@@ -1,5 +1,7 @@
 package com.memecommerce.notification.wiring.consumer.event;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.notification.infra.consumer.event.repository.NotificationConsumerEventDdbAdapterV1;
 import com.memecommerce.notification.infra.consumer.event.service.NotificationConsumerEventServiceImplV1;
 import com.memecommerce.notification.infra.consumer.event.validator.NotificationConsumerEventValidator;
@@ -71,23 +73,7 @@ public class NotificationConsumerEventWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (NotificationConsumerEventWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조

@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":session:port:session-port")
     implementation project(":session:infra:session-infra")
     implementation project(":session:domain:session-domain")

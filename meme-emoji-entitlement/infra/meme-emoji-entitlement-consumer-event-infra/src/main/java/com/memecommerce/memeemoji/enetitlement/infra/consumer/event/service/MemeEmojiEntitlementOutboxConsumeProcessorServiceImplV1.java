@@ -1,38 +1,21 @@
-package com.memecommerce.emoji.entitlement.infra.consumer.event.service;
+package com.memecommerce.memeemoji.enetitlement.infra.consumer.event.service;
 
+import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.command.CreateMemeEmojiEntitlementCommand;
+import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.command.RefundMemeEmojiEntitlementCommand;
 import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.repository.MemeEmojiEntitlementOutboxConsumeDdbAdapterV1;
-import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.service.CreateMemeEmojiEntitlementCommand;
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.schema.MemeEmojiEntitlementOutboxDdbSchema;
-import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.service.MemeEmojiEntitlementCommandServiceImplV1;
 import com.memecommerce.memeemoji.entitlement.port.consumer.event.service.MemeEmojiEntitlementOutboxConsumeProcessorServiceV1;
 import com.memecommerce.memeemoji.entitlement.port.consumer.event.usecase.message.MemeEmojiEntitlementOutboxConsumerMessage;
-import com.memecommerce.memeemoji.entitlement.usecase.command.RefundMemeEmojiEntitlementCommand;
 import java.time.Clock;
 import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class MemeEmojiEntitlementOutboxConsumeProcessorServiceImplV1
     implements MemeEmojiEntitlementOutboxConsumeProcessorServiceV1 {
   private final Clock clock;
   private final MemeEmojiEntitlementOutboxConsumeDdbAdapterV1 outboxAdapter;
-  private final MemeEmojiEntitlementCommandServiceImplV1 commandService;
-
-  public MemeEmojiEntitlementOutboxConsumeProcessorServiceImplV1(
-      Clock clock,
-      MemeEmojiEntitlementOutboxConsumeDdbAdapterV1 outboxAdapter,
-      MemeEmojiEntitlementCommandServiceImplV1 commandService) {
-    if (clock == null) {
-      throw new IllegalArgumentException("clock is required");
-    }
-    if (outboxAdapter == null) {
-      throw new IllegalArgumentException("outboxAdapter is required");
-    }
-    if (commandService == null) {
-      throw new IllegalArgumentException("commandService is required");
-    }
-    this.clock = clock;
-    this.outboxAdapter = outboxAdapter;
-    this.commandService = commandService;
-  }
+  private final MemeEmojiEntitlementCommandOutboundServiceImplV1 commandService;
 
   @Override
   public void consume(MemeEmojiEntitlementOutboxConsumerMessage message) {

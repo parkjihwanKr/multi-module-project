@@ -1,15 +1,15 @@
 name: Memes
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'meme/**'
-#      - 'infra/cfn/meme/meme.yml'
-#      - '.github/workflows/memes.yml'
-#      - '.github/workflows/meme-adapters.yml'
-#      - '.github/workflows/meme-libs.yml'
-#      - '.github/workflows/cfn-setup-meme.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'meme/**'
+      - 'infra/cfn/meme/meme.yml'
+      - '.github/workflows/memes.yml'
+      - '.github/workflows/meme-adapters.yml'
+      - '.github/workflows/meme-libs.yml'
+      - '.github/workflows/cfn-setup-meme.yml'
 
 permissions:
   contents: read

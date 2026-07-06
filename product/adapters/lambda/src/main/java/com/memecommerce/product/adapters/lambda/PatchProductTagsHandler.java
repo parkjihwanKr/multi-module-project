@@ -5,13 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.file.wiring.export.FileExportWiring;
-import com.memecommerce.inventory.wiring.InventoryWiring;
-import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -23,7 +19,6 @@ import com.memecommerce.product.api.dto.ProductRequestDto.PatchTagsDto;
 import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.response.PatchProductTagsResponse;
 import com.memecommerce.product.wiring.ProductWiring;
-import com.memecommerce.user.wiring.export.UserExportWiring;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -46,13 +41,7 @@ public class PatchProductTagsHandler
   private final ProductApplicationServiceV1 productApplicationService;
 
   public PatchProductTagsHandler() {
-    this(ProductWiring.productApplicationService(
-        UserExportWiring.useOutboundPort(),
-        FileExportWiring.outboundPort(),
-        NotificationWiring.commandOutboundPort(),
-        InventoryWiring.queryOutboundPort(),
-        CommerceCatalogOutboxWiring.outboundPort()
-    ));
+    this(ProductWiring.productApplicationService());
   }
 
   public PatchProductTagsHandler(ProductApplicationServiceV1 productApplicationService) {

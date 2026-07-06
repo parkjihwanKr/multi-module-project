@@ -9,17 +9,6 @@ dependencies {
     api project(':product:api:product-api')
     implementation project(':product:wiring:product-wiring')
 
-    implementation project(':file:wiring:file-export-wiring')
-    implementation project(':file:port:file-export')
-    implementation project(':user:wiring:user-export-wiring')
-    implementation project(':user:port:user-export')
-    implementation project(':notification:wiring:notification-wiring')
-    implementation project(':notification:port:notification-port')
-    implementation project(':inventory:wiring:inventory-wiring')
-    implementation project(':inventory:port:inventory-port')
-    implementation project(':commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring')
-    implementation project(':commerce-catalog-outbox:port:commerce-catalog-outbox-port')
-
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

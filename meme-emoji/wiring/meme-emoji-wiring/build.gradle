@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":meme-emoji:app:meme-emoji-app")

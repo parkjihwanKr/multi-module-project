@@ -1,0 +1,26 @@
+name: Commerce Metrics
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'commerce-metric/**'
+      - 'infra/cfn/commercemetric/commerce-metric.yml'
+      - '.github/workflows/commerce-metrics.yml'
+      - '.github/workflows/commerce-metric-libs.yml'
+      - '.github/workflows/cfn-setup-commerce-metric.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  commerce-metric-libs:
+    uses: ./.github/workflows/commerce-metric-libs.yml
+    secrets: inherit
+
+  cfn-setup-commerce-metric:
+    if: github.event_name == 'push'
+    needs: commerce-metric-libs
+    uses: ./.github/workflows/cfn-setup-commerce-metric.yml
+    secrets: inherit

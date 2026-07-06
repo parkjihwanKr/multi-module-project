@@ -1,5 +1,7 @@
 package com.memecommerce.user.wiring.cognito;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.platform.json.JsonMapperFactory;
@@ -18,14 +20,8 @@ import com.memecommerce.user.port.generator.PubIdGenerator;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
-import java.time.Duration;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class CognitoTriggerWiring {
@@ -35,8 +31,6 @@ public final class CognitoTriggerWiring {
   private static final Clock UTC_CLOCK = Clock.systemUTC();
 
   private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile DynamoDbClient cachedDdbClient;
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserFactory cachedUserFactory;
   private static volatile UserValidator cachedUserValidator;
@@ -58,7 +52,8 @@ public final class CognitoTriggerWiring {
     synchronized (CognitoTriggerWiring.class) {
       if (cachedPostConfirmationApplicationService == null) {
         cachedPostConfirmationApplicationService =
-            new PostConfirmationTriggerApplicationServiceImplV1(userService(), identityParser());
+            new PostConfirmationTriggerApplicationServiceImplV1(
+                userService(ddbClient()), identityParser());
       }
       return cachedPostConfirmationApplicationService;
     }
@@ -73,13 +68,13 @@ public final class CognitoTriggerWiring {
     synchronized (CognitoTriggerWiring.class) {
       if (cachedPostAuthenticationApplicationService == null) {
         cachedPostAuthenticationApplicationService =
-            new PostAuthenticationTriggerApplicationServiceImplV1(userService());
+            new PostAuthenticationTriggerApplicationServiceImplV1(userService(ddbClient()));
       }
       return cachedPostAuthenticationApplicationService;
     }
   }
 
-  private static UserServiceV1 userService() {
+  private static UserServiceV1 userService(DynamoDbClient dynamoDbClient) {
     UserServiceV1 local = cachedUserService;
     if (local != null) {
       return local;
@@ -89,13 +84,16 @@ public final class CognitoTriggerWiring {
       if (cachedUserService == null) {
         cachedUserService =
             new UserServiceImplV1(
-                UTC_CLOCK, userFactory(), userQueryRepository(), userAtomicRepository());
+                UTC_CLOCK,
+                userFactory(),
+                userQueryRepository(dynamoDbClient),
+                userAtomicRepository(dynamoDbClient));
       }
       return cachedUserService;
     }
   }
 
-  private static UserQueryRepositoryV1 userQueryRepository() {
+  private static UserQueryRepositoryV1 userQueryRepository(DynamoDbClient dynamoDbClient) {
     UserQueryRepositoryV1 local = cachedUserQueryRepository;
     if (local != null) {
       return local;
@@ -104,13 +102,13 @@ public final class CognitoTriggerWiring {
     synchronized (CognitoTriggerWiring.class) {
       if (cachedUserQueryRepository == null) {
         cachedUserQueryRepository =
-            new UserQueryRepositoryImplV1(ddbClient(), USERS_TABLE, userValidator());
+            new UserQueryRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator());
       }
       return cachedUserQueryRepository;
     }
   }
 
-  private static UserAtomicRepositoryV1 userAtomicRepository() {
+  private static UserAtomicRepositoryV1 userAtomicRepository(DynamoDbClient dynamoDbClient) {
     UserAtomicRepositoryV1 local = cachedUserAtomicRepository;
     if (local != null) {
       return local;
@@ -119,7 +117,7 @@ public final class CognitoTriggerWiring {
     synchronized (CognitoTriggerWiring.class) {
       if (cachedUserAtomicRepository == null) {
         cachedUserAtomicRepository =
-            new UserAtomicRepositoryImplV1(ddbClient(), USERS_TABLE, userValidator());
+            new UserAtomicRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator());
       }
       return cachedUserAtomicRepository;
     }
@@ -196,48 +194,7 @@ public final class CognitoTriggerWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
-  }
-
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-        .build();
+    return AwsDdbClients.ddbClient();
   }
 
   private static final class CognitoTriggerIdentityParser implements IdentityParser {

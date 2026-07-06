@@ -1,9 +1,8 @@
 dependencies {
     implementation project(":reaction:port:reaction-port")
     implementation project(":reaction:domain:reaction-domain")
-    implementation project(":comment:port:comment-port")
-    implementation project(":comment:domain:comment-domain")
-    implementation project(":post:port:post-port")
+    implementation project(":comment:port:comment-export")
+    implementation project(":post:port:post-export")
     implementation project(":emoji:port:emoji-export")
     implementation project(":meme-emoji:port:meme-emoji-export")
 

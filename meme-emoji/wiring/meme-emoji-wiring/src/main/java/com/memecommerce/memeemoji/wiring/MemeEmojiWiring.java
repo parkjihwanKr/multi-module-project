@@ -1,5 +1,7 @@
 package com.memecommerce.memeemoji.wiring;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
@@ -592,22 +594,7 @@ public class MemeEmojiWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (MemeEmojiWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -1,15 +1,15 @@
 name: Carts
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'cart/**'
-#      - 'infra/cfn/cart/cart.yml'
-#      - '.github/workflows/carts.yml'
-#      - '.github/workflows/cart-adapters.yml'
-#      - '.github/workflows/cart-libs.yml'
-#      - '.github/workflows/cfn-setup-cart.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'cart/**'
+      - 'infra/cfn/cart/cart.yml'
+      - '.github/workflows/carts.yml'
+      - '.github/workflows/cart-adapters.yml'
+      - '.github/workflows/cart-libs.yml'
+      - '.github/workflows/cfn-setup-cart.yml'
 
 permissions:
   contents: read

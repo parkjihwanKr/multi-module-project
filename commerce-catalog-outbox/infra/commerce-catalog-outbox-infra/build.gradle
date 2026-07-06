@@ -5,7 +5,7 @@ dependencies {
     implementation project('::commerce-catalog-outbox:contract::commerce-catalog-outbox-contract')
 
     
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
 
     // jackson

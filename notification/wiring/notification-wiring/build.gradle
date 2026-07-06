@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(':notification:app:notification-app')
     implementation project(':notification:port:notification-port')
     implementation project(':notification:infra:notification-infra')

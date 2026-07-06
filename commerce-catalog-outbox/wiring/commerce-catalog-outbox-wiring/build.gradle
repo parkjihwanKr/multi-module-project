@@ -7,5 +7,5 @@ dependencies {
     implementation project(":platform:json")
     implementation project(":platform:aws:sqs")
     implementation project(":platform:aws:scheduler")
-    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:ddb-codec")
 }

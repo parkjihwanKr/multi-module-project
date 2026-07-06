@@ -4,7 +4,7 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.usecase.request.HardDeleteCommentRequest;
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.Objects;
 

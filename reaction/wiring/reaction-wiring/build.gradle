@@ -3,19 +3,20 @@ plugins {
 }
 
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":reaction:app:reaction-app")
     implementation project(":reaction:domain:reaction-domain")
     implementation project(":reaction:infra:reaction-infra")
     implementation project(":reaction:port:reaction-port")
 
-    implementation project(":post:port:post-port")
-    implementation project(":comment:port:comment-port")
+    implementation project(":post:port:post-export")
+    implementation project(":comment:port:comment-export")
     implementation project(":meme-emoji:port:meme-emoji-export")
     implementation project(":emoji:port:emoji-export")
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-export")
-    implementation project(":post:infra:post-infra")
-    implementation project(":comment:infra:comment-infra")
+    implementation project(":post:wiring:post-export-wiring")
+    implementation project(":comment:wiring:comment-export-wiring")
     implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
     implementation project(":emoji:wiring:emoji-export-wiring")
     implementation project(":user:wiring:user-export-wiring")

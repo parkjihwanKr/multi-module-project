@@ -1,0 +1,246 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Meme Emoji Entitlement - DynamoDB + Outbox Lambda"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  MemeEmojiEntitlementTableName:
+    Type: String
+    Default: "memeowhub-meme-emoji-entitlement-dev"
+  MemeEmojiEntitlementOutboxTableName:
+    Type: String
+    Default: "memeowhub-meme-emoji-entitlement-outbox-dev"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing meme emoji entitlement lambda jars"
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing meme emoji entitlement stream event lambda jar"
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing meme emoji entitlement consumer event lambda jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 512
+  Timeout:
+    Type: Number
+    Default: 60
+
+Resources:
+  MemeEmojiEntitlementTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref MemeEmojiEntitlementTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userSubStatus
+          AttributeType: S
+        - AttributeName: purchasedAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: userSubStatusPurchasedAtIndex
+          KeySchema:
+            - AttributeName: userSubStatus
+              KeyType: HASH
+            - AttributeName: purchasedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: meme-emoji-entitlement
+        - Key: Env
+          Value: !Ref DeployEnv
+
+  MemeEmojiEntitlementOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref MemeEmojiEntitlementOutboxTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: meme-emoji-entitlement
+        - Key: Env
+          Value: !Ref DeployEnv
+
+  MemeEmojiEntitlementOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-meme-emoji-entitlement-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: meme-emoji-entitlement
+        - Key: Env
+          Value: !Ref DeployEnv
+
+  MemeEmojiEntitlementLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-meme-emoji-entitlement-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: meme-emoji-entitlement-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt MemeEmojiEntitlementTable.Arn
+                  - !Sub "${MemeEmojiEntitlementTable.Arn}/index/*"
+                  - !GetAtt MemeEmojiEntitlementOutboxTable.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !Sub "${MemeEmojiEntitlementOutboxTable.Arn}/stream/*"
+        - PolicyName: meme-emoji-entitlement-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt MemeEmojiEntitlementOutboxQueue.Arn
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                  - sqs:ChangeMessageVisibility
+                Resource:
+                  - !GetAtt MemeEmojiEntitlementOutboxQueue.Arn
+
+  MemeEmojiEntitlementOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "meme-emoji-entitlement-outbox-stream-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.memeemoji.entitlement.adapters.lambda.stream.event.MemeEmojiEntitlementOutboxStreamHandler::handleRequest"
+      Role: !GetAtt MemeEmojiEntitlementLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref StreamEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          EMOJI_ENTITLEMENT_OUTBOX_QUEUE_URL: !Ref MemeEmojiEntitlementOutboxQueue
+
+  MemeEmojiEntitlementOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "meme-emoji-entitlement-outbox-consumer-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.memeMemeEmoji.entitlement.adapters.lambda.consumer.event.MemeEmojiEntitlementOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt MemeEmojiEntitlementLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          MEME_EMOJI_ENTITLEMENT_TABLE: !Ref MemeEmojiEntitlementTable
+          MEME_EMOJI_ENTITLEMENT_OUTBOX_TABLE: !Ref MemeEmojiEntitlementOutboxTable
+
+  MemeEmojiEntitlementOutboxStreamEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt MemeEmojiEntitlementOutboxTable.StreamArn
+      FunctionName: !Ref MemeEmojiEntitlementOutboxStreamFn
+      StartingPosition: LATEST
+      BatchSize: 10
+      MaximumBatchingWindowInSeconds: 1
+
+  MemeEmojiEntitlementOutboxConsumerEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt MemeEmojiEntitlementOutboxQueue.Arn
+      FunctionName: !Ref MemeEmojiEntitlementOutboxConsumerFn
+      BatchSize: 10
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+Outputs:
+  MemeEmojiEntitlementTableName:
+    Description: "Meme emoji entitlement DynamoDB table name"
+    Value: !Ref MemeEmojiEntitlementTable
+  MemeEmojiEntitlementOutboxTableName:
+    Description: "Meme emoji entitlement outbox DynamoDB table name"
+    Value: !Ref MemeEmojiEntitlementOutboxTable
+  MemeEmojiEntitlementOutboxQueueUrl:
+    Description: "Meme emoji entitlement outbox queue url"
+    Value: !Ref MemeEmojiEntitlementOutboxQueue
+  MemeEmojiEntitlementOutboxStreamFunctionName:
+    Description: "Meme emoji entitlement outbox stream Lambda function name"
+    Value: !Ref MemeEmojiEntitlementOutboxStreamFn
+  MemeEmojiEntitlementOutboxConsumerFunctionName:
+    Description: "Meme emoji entitlement outbox consumer Lambda function name"
+    Value: !Ref MemeEmojiEntitlementOutboxConsumerFn

@@ -1,6 +1,6 @@
 package com.memecommerce.reaction.app.policy.cancel;
 
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;

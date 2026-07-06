@@ -1,5 +1,7 @@
 package com.memecommerce.commerce.metric.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.commerce.metric.infra.export.repository.CommerceMetricOutboundDdbAdapterV1;
 import com.memecommerce.commerce.metric.infra.export.service.CommerceMetricCommandOutboundPortImplV1;
 import com.memecommerce.commerce.metric.infra.export.service.CommerceMetricQueryOutboundPortImplV1;
@@ -36,10 +38,16 @@ public final class CommerceMetricExportWiring {
       if (cachedCommandOutboundPort == null) {
         cachedCommandOutboundPort = new CommerceMetricCommandOutboundPortImplV1(
             UTC_CLOCK,
-            adapter());
+            adapter(ddbClient()));
       }
       return cachedCommandOutboundPort;
     }
+  }
+
+  public static CommerceMetricCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new CommerceMetricCommandOutboundPortImplV1(
+            UTC_CLOCK,
+            adapter(dynamoDbClient));
   }
 
   public static CommerceMetricQueryOutboundPortV1 queryOutboundPort() {
@@ -48,7 +56,7 @@ public final class CommerceMetricExportWiring {
 
     synchronized (CommerceMetricExportWiring.class) {
       if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CommerceMetricQueryOutboundPortImplV1(adapter());
+        cachedQueryOutboundPort = new CommerceMetricQueryOutboundPortImplV1(adapter(ddbClient()));
       }
       return cachedQueryOutboundPort;
     }
@@ -61,14 +69,14 @@ public final class CommerceMetricExportWiring {
             COMMERCE_METRIC_TABLE));
   }
 
-  private static CommerceMetricOutboundDdbAdapterV1 adapter() {
+  private static CommerceMetricOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
     CommerceMetricOutboundDdbAdapterV1 local = cachedAdapter;
     if (local != null) return local;
 
     synchronized (CommerceMetricExportWiring.class) {
       if (cachedAdapter == null) {
         cachedAdapter = new CommerceMetricOutboundDdbAdapterV1(
-            ddbClient(),
+            dynamoDbClient,
             COMMERCE_METRIC_TABLE);
       }
       return cachedAdapter;
@@ -76,22 +84,7 @@ public final class CommerceMetricExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CommerceMetricExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

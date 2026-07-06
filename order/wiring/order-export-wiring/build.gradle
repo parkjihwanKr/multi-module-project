@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":order:port:order-export")
     implementation project(":order:infra:order-export-infra")
 

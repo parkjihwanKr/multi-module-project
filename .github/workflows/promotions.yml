@@ -1,15 +1,15 @@
 name: Promotions
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'promotion/**'
-#      - 'infra/cfn/promotion/promotion.yml'
-#      - '.github/workflows/promotions.yml'
-#      - '.github/workflows/promotion-adapters.yml'
-#      - '.github/workflows/promotion-libs.yml'
-#      - '.github/workflows/cfn-setup-promotion.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'promotion/**'
+      - 'infra/cfn/promotion/promotion.yml'
+      - '.github/workflows/promotions.yml'
+      - '.github/workflows/promotion-adapters.yml'
+      - '.github/workflows/promotion-libs.yml'
+      - '.github/workflows/cfn-setup-promotion.yml'
 
 permissions:
   contents: read
@@ -32,3 +32,10 @@ jobs:
     secrets: inherit
     with:
       artifact_key: ${{ needs.promotion-adapters.outputs.artifact_key }}
+      register_artifact_key: ${{ needs.promotion-adapters.outputs.register_artifact_key }}
+      query_artifact_key: ${{ needs.promotion-adapters.outputs.query_artifact_key }}
+      refund_artifact_key: ${{ needs.promotion-adapters.outputs.refund_artifact_key }}
+      performance_artifact_key: ${{ needs.promotion-adapters.outputs.performance_artifact_key }}
+      schedule_artifact_key: ${{ needs.promotion-adapters.outputs.schedule_artifact_key }}
+      stream_event_artifact_key: ${{ needs.promotion-adapters.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ needs.promotion-adapters.outputs.consumer_event_artifact_key }}

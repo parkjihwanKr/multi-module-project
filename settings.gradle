@@ -26,6 +26,7 @@ include(
         ":platform:aws:s3",
         ":platform:aws:sqs",
         ":platform:aws:ddb",
+        ":platform:aws:ddb-codec",
         ":platform:aws:cognito",
         ":platform:aws:scheduler"
 )
@@ -399,22 +400,21 @@ include(
         ":emoji-entitlement:domain",
         ":emoji-entitlement:domain:emoji-entitlement-domain",
         ":emoji-entitlement:infra",
-        ":emoji-entitlement:infra:emoji-entitlement-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-export-infra",
         ":emoji-entitlement:infra:emoji-entitlement-ddb-infra",
-        ":emoji-entitlement:infra:emoji-entitlement-event-export-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-export-infra",
         ":emoji-entitlement:infra:emoji-entitlement-stream-event-infra",
         ":emoji-entitlement:infra:emoji-entitlement-consumer-event-infra",
         ":emoji-entitlement:port",
+        ":emoji-entitlement:port:emoji-entitlement-port",
         ":emoji-entitlement:port:emoji-entitlement-export",
-        ":emoji-entitlement:port:emoji-entitlement-event-export",
         ":emoji-entitlement:port:emoji-entitlement-stream-event-port",
         ":emoji-entitlement:port:emoji-entitlement-consumer-event-port",
-        ":emoji-entitlement:port:emoji-entitlement-port",
         ":emoji-entitlement:wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-export-wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-stream-event-wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-consumer-event-wiring",
-        ":emoji-entitlement:wiring:emoji-entitlement-event-export-wiring"
+        ":emoji-entitlement:wiring:emoji-entitlement-wiring"
 )
 
 include(
@@ -426,13 +426,12 @@ include(
         ":meme-emoji-entitlement:domain:meme-emoji-entitlement-domain",
         ":meme-emoji-entitlement:infra",
         ":meme-emoji-entitlement:infra:meme-emoji-entitlement-infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-export-infra",
         ":meme-emoji-entitlement:infra:meme-emoji-entitlement-ddb-infra",
-        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-event-export-infra",
         ":meme-emoji-entitlement:infra:meme-emoji-entitlement-stream-event-infra",
         ":meme-emoji-entitlement:infra:meme-emoji-entitlement-consumer-event-infra",
         ":meme-emoji-entitlement:port",
         ":meme-emoji-entitlement:port:meme-emoji-entitlement-export",
-        ":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export",
         ":meme-emoji-entitlement:port:meme-emoji-entitlement-stream-event-port",
         ":meme-emoji-entitlement:port:meme-emoji-entitlement-consumer-event-port",
         ":meme-emoji-entitlement:port:meme-emoji-entitlement-port",
@@ -440,8 +439,7 @@ include(
         ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-wiring",
         ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring",
         ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-stream-event-wiring",
-        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-consumer-event-wiring",
-        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-event-export-wiring"
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-consumer-event-wiring"
 )
 
 include(
@@ -507,11 +505,14 @@ include(
         ":post:domain:post-domain",
         ":post:infra",
         ":post:infra:post-infra",
+        ":post:infra:post-export-infra",
         ":post:infra:post-ddb-infra",
         ":post:port",
         ":post:port:post-port",
+        ":post:port:post-export",
         ":post:wiring",
-        ":post:wiring:post-wiring"
+        ":post:wiring:post-wiring",
+        ":post:wiring:post-export-wiring"
 )
 
 include(
@@ -527,10 +528,13 @@ include(
         ":comment:infra",
         ":comment:infra:comment-infra",
         ":comment:infra:comment-ddb-infra",
+        ":comment:infra:comment-export-infra",
         ":comment:port",
         ":comment:port:comment-port",
+        ":comment:port:comment-export",
         ":comment:wiring",
-        ":comment:wiring:comment-wiring"
+        ":comment:wiring:comment-wiring",
+        ":comment:wiring:comment-export-wiring"
 )
 
 include(
@@ -549,7 +553,7 @@ include(
         ":reaction:port",
         ":reaction:port:reaction-port",
         ":reaction:wiring",
-        ":reaction:wiring:reaction-wiring"
+        ":reaction:wiring:reaction-wiring",
 )
 
 include(

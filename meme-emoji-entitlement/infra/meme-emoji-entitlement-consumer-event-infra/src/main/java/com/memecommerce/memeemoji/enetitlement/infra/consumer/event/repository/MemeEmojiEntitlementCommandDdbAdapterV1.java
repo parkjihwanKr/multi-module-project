@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.enetitlement.infra.consumer.event.repository;
 
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.constants.MemeEmojiEntitlementDdbExpressions;
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.constants.MemeEmojiEntitlementDdbTokens;
-import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.validator.MemeEmojiEntitlementEventValidator;
+import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.validator.MemeEmojiEntitlementConsumerEventValidator;
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.schema.MemeEmojiEntitlementDdbSchema;
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.support.MemeEmojiEntitlementRepositorySupport;
 import com.memecommerce.memeemoji.entitlement.domain.entity.MemeEmojiEntitlement;
@@ -18,10 +18,10 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 public class MemeEmojiEntitlementCommandDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
-  private final MemeEmojiEntitlementEventValidator validator;
+  private final MemeEmojiEntitlementConsumerEventValidator validator;
 
   public MemeEmojiEntitlementCommandDdbAdapterV1(
-      DynamoDbClient dynamoDbClient, String table, MemeEmojiEntitlementEventValidator validator) {
+      DynamoDbClient dynamoDbClient, String table, MemeEmojiEntitlementConsumerEventValidator validator) {
     this.dynamoDbClient =
         MemeEmojiEntitlementRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.table = MemeEmojiEntitlementRepositorySupport.requireTable(table);

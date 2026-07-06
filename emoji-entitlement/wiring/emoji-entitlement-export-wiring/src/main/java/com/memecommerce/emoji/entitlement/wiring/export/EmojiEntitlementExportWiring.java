@@ -1,11 +1,14 @@
 package com.memecommerce.emoji.entitlement.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
 import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementQueryOutboundPortV1;
-import com.memecommerce.emoji.entitlement.infra.repository.EmojiEntitlementCommandDdbAdapterV1;
-import com.memecommerce.emoji.entitlement.infra.repository.EmojiEntitlementQueryDdbAdapterV1;
-import com.memecommerce.emoji.entitlement.infra.service.EmojiEntitlementCommandOutboundPortImplV1;
-import com.memecommerce.emoji.entitlement.infra.service.EmojiEntitlementQueryOutboundPortImplV1;
+import com.memecommerce.emoji.entitlement.infra.ddb.factory.EmojiEntitlementOutboxFactory;
+import com.memecommerce.emoji.entitlement.infra.event.export.repository.EmojiEntitlementOutboxAdapterV1;
+import com.memecommerce.emoji.entitlement.infra.event.export.repository.EmojiEntitlementQueryDdbAdapterV1;
+import com.memecommerce.emoji.entitlement.infra.event.export.service.EmojiEntitlementCommandOutboundPortImplV1;
+import com.memecommerce.emoji.entitlement.infra.event.export.service.EmojiEntitlementQueryOutboundPortImplV1;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -22,16 +25,35 @@ public class EmojiEntitlementExportWiring {
   private static final String EMOJI_ENTITLEMENT_TABLE =
       Optional.ofNullable(System.getenv("EMOJI_ENTITLEMENT_TABLE"))
           .orElse("memeowhub-emoji-entitlements");
+  private static final String OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("EMOJI_ENTITLEMENT_OUTBOX_TABLE"))
+          .orElse("memeowhub-emoji-entitlements-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static volatile EmojiEntitlementOutboxFactory cachedFactory;
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile EmojiEntitlementCommandDdbAdapterV1 cachedCommandDdbAdapter;
+  private static volatile EmojiEntitlementOutboxAdapterV1 cachedOutboxDdbAdapter;
   private static volatile EmojiEntitlementQueryDdbAdapterV1 cachedQueryDdbAdapter;
   private static volatile EmojiEntitlementCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile EmojiEntitlementQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static Clock clock() {
     return UTC_CLOCK;
+  }
+
+  private static EmojiEntitlementOutboxFactory factory() {
+    EmojiEntitlementOutboxFactory local = cachedFactory;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (EmojiEntitlementExportWiring.class) {
+      if (cachedFactory == null) {
+        cachedFactory =
+            new EmojiEntitlementOutboxFactory();
+      }
+      return cachedFactory;
+    }
   }
 
   public static EmojiEntitlementCommandOutboundPortV1 commandOutboundPort() {
@@ -45,10 +67,17 @@ public class EmojiEntitlementExportWiring {
         cachedCommandOutboundPort =
             new EmojiEntitlementCommandOutboundPortImplV1(
                 clock(),
-                commandDdbAdapter());
+                factory(),
+                outboxDdbAdapter(ddbClient()));
       }
       return cachedCommandOutboundPort;
     }
+  }
+
+  public static EmojiEntitlementCommandOutboundPortV1 commandOutboundPort(
+      DynamoDbClient dynamoDbClient) {
+    return new EmojiEntitlementCommandOutboundPortImplV1(
+        clock(), factory(), new EmojiEntitlementOutboxAdapterV1(dynamoDbClient, OUTBOX_TABLE));
   }
 
   public static EmojiEntitlementQueryOutboundPortV1 queryOutboundPort() {
@@ -60,28 +89,28 @@ public class EmojiEntitlementExportWiring {
     synchronized (EmojiEntitlementExportWiring.class) {
       if (cachedQueryOutboundPort == null) {
         cachedQueryOutboundPort =
-            new EmojiEntitlementQueryOutboundPortImplV1(queryDdbAdapter());
+            new EmojiEntitlementQueryOutboundPortImplV1(queryDdbAdapter(ddbClient()));
       }
       return cachedQueryOutboundPort;
     }
   }
 
-  private static EmojiEntitlementCommandDdbAdapterV1 commandDdbAdapter() {
-    EmojiEntitlementCommandDdbAdapterV1 local = cachedCommandDdbAdapter;
+  private static EmojiEntitlementOutboxAdapterV1 outboxDdbAdapter(DynamoDbClient dynamoDbClient) {
+    EmojiEntitlementOutboxAdapterV1 local = cachedOutboxDdbAdapter;
     if (local != null) {
       return local;
     }
 
     synchronized (EmojiEntitlementExportWiring.class) {
-      if (cachedCommandDdbAdapter == null) {
-        cachedCommandDdbAdapter =
-            new EmojiEntitlementCommandDdbAdapterV1(ddbClient(), EMOJI_ENTITLEMENT_TABLE);
+      if (cachedOutboxDdbAdapter == null) {
+        cachedOutboxDdbAdapter =
+            new EmojiEntitlementOutboxAdapterV1(dynamoDbClient, OUTBOX_TABLE);
       }
-      return cachedCommandDdbAdapter;
+      return cachedOutboxDdbAdapter;
     }
   }
 
-  private static EmojiEntitlementQueryDdbAdapterV1 queryDdbAdapter() {
+  private static EmojiEntitlementQueryDdbAdapterV1 queryDdbAdapter(DynamoDbClient dynamoDbClient) {
     EmojiEntitlementQueryDdbAdapterV1 local = cachedQueryDdbAdapter;
     if (local != null) {
       return local;
@@ -90,30 +119,14 @@ public class EmojiEntitlementExportWiring {
     synchronized (EmojiEntitlementExportWiring.class) {
       if (cachedQueryDdbAdapter == null) {
         cachedQueryDdbAdapter =
-            new EmojiEntitlementQueryDdbAdapterV1(ddbClient(), EMOJI_ENTITLEMENT_TABLE);
+            new EmojiEntitlementQueryDdbAdapterV1(dynamoDbClient, EMOJI_ENTITLEMENT_TABLE);
       }
       return cachedQueryDdbAdapter;
     }
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (EmojiEntitlementExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

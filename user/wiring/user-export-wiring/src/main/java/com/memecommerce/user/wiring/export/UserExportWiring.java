@@ -1,5 +1,7 @@
 package com.memecommerce.user.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.user.infra.export.repository.UserQueryDdbAdapterImplV1;
 import com.memecommerce.user.infra.export.service.UserQueryOutboundPortImplV1;
 import com.memecommerce.user.infra.export.validator.UserOutboundValidator;
@@ -24,23 +26,7 @@ public class UserExportWiring {
   private static volatile UserQueryDdbAdapterImplV1 cachedOutboundDdbPort;
   private static volatile UserOutboundValidator cachedValidator;
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (UserExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조
@@ -90,7 +76,7 @@ public class UserExportWiring {
         new UserQueryDdbAdapterImplV1(dynamoDbClient, ENV_TABLE, validator()));
   }
 
-  public static UserQueryDdbAdapterImplV1 useOutboundPortDdb() {
+  private static UserQueryDdbAdapterImplV1 useOutboundPortDdb() {
     UserQueryDdbAdapterImplV1 local = cachedOutboundDdbPort;
     if (local != null)
       return local;
@@ -104,7 +90,7 @@ public class UserExportWiring {
     }
   }
 
-  public static UserOutboundValidator validator() {
+  private static UserOutboundValidator validator() {
     UserOutboundValidator local = cachedValidator;
     if (local != null)
       return local;

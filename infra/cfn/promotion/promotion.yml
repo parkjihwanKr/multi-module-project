@@ -11,6 +11,9 @@ Parameters:
   PromotionTableName:
     Type: String
     Default: "memeowhub-promotions-dev"
+  PromotionOutboxTableName:
+    Type: String
+    Default: "memeowhub-promotions-outbox-dev"
   DailyPromotionPerformanceTableName:
     Type: String
     Default: "memeowhub-daily-promotion-performances-dev"
@@ -46,7 +49,28 @@ Parameters:
     Description: "S3 bucket containing promotion adapters jar"
   ArtifactKey:
     Type: String
-    Description: "S3 key containing promotion adapters jar"
+    Description: "S3 key containing legacy promotion adapters jar"
+  RegisterArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion register adapters jar"
+  QueryArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion query adapters jar"
+  RefundArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion refund adapters jar"
+  PerformanceArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion performance adapters jar"
+  ScheduleArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion schedule adapters jar"
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion stream event adapters jar"
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion consumer event adapters jar"
   Runtime:
     Type: String
     Default: "java17"
@@ -179,6 +203,46 @@ Resources:
         - Key: Domain
           Value: promotion
 
+  PromotionOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref PromotionOutboxTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: promotion
+
+  PromotionOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-promotion-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: promotion
+
   PromotionLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -213,6 +277,7 @@ Resources:
                   - !GetAtt PromotionsTable.Arn
                   - !Sub "${PromotionsTable.Arn}/index/*"
                   - !GetAtt DailyPromotionPerformancesTable.Arn
+                  - !GetAtt PromotionOutboxTable.Arn
               - Sid: PromotionCrossDomainTables
                 Effect: Allow
                 Action:
@@ -243,6 +308,24 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              - Sid: PromotionOutboxQueueConsume
+                Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                  - sqs:ChangeMessageVisibility
+                Resource:
+                  - !GetAtt PromotionOutboxQueue.Arn
+              - Sid: PromotionOutboxQueuePublish
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt PromotionOutboxQueue.Arn
               - Sid: NotificationOutboxQueuePublish
                 Effect: Allow
                 Action:
@@ -251,6 +334,19 @@ Resources:
                   - sqs:GetQueueUrl
                 Resource:
                   - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-notification-*"
+        - PolicyName: promotion-outbox-stream-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PromotionOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !Sub "${PromotionOutboxTable.Arn}/stream/*"
         - PolicyName: promotion-scheduler-management
           PolicyDocument:
             Version: "2012-10-17"
@@ -293,6 +389,7 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}"
                   - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:cleanup-promotion-adapters-${DeployEnv}"
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-daily-promotion-performance-adapters-${DeployEnv}"
 
   PromotionHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -316,7 +413,7 @@ Resources:
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref RegisterArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -336,11 +433,11 @@ Resources:
     Properties:
       FunctionName: !Sub "check-promotion-registration-period-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.CheckPromotionRegistrationPeriodHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.query.CheckPromotionRegistrationPeriodHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -360,11 +457,11 @@ Resources:
     Properties:
       FunctionName: !Sub "get-promotion-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionSummaryPageHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.query.GetPromotionSummaryPageHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -384,11 +481,11 @@ Resources:
     Properties:
       FunctionName: !Sub "get-my-promotion-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.GetMyPromotionPageHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.query.GetMyPromotionPageHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -408,11 +505,11 @@ Resources:
     Properties:
       FunctionName: !Sub "get-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.query.GetPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -504,11 +601,11 @@ Resources:
     Properties:
       FunctionName: !Sub "refund-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.RefundPromotionHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.refund.RefundPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref RefundArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -532,7 +629,7 @@ Resources:
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ScheduleArtifactKey
       MemorySize: !Ref CleanupMemorySize
       Timeout: !Ref CleanupTimeout
       Environment:
@@ -547,17 +644,37 @@ Resources:
     Properties:
       FunctionName: !Sub "process-daily-promotion-performance-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.ProcessDailyPromotionPerformanceHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.performance.ProcessDailyPromotionPerformanceHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref PerformanceArtifactKey
       MemorySize: !Ref CleanupMemorySize
       Timeout: !Ref CleanupTimeout
       Environment:
         Variables:
           PROMOTION_TABLE: !Ref PromotionsTable
           DAILY_PROMOTION_PERFORMANCE_TABLE: !Ref DailyPromotionPerformancesTable
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ORDERS_TABLE: !Ref OrdersTableName
+
+  GetPromotionPerformanceFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-promotion-performance-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.performance.GetPromotionPerformanceHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref PerformanceArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          DAILY_PROMOTION_PERFORMANCE_TABLE: !Ref DailyPromotionPerformancesTable
+          USERS_TABLE: !Ref UsersTableName
           PRODUCTS_TABLE: !Ref ProductsTableName
           ORDERS_TABLE: !Ref OrdersTableName
 
@@ -618,7 +735,7 @@ Resources:
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ScheduleArtifactKey
       MemorySize: !Ref CleanupMemorySize
       Timeout: !Ref CleanupTimeout
       Environment:
@@ -632,6 +749,60 @@ Resources:
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  PromotionOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "promotion-outbox-stream-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommer.promotion.adapters.lambda.stream.PromotionOutboxStreamHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref StreamEventArtifactKey
+      MemorySize: !Ref CleanupMemorySize
+      Timeout: !Ref CleanupTimeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          PROMOTION_OUTBOX_TABLE: !Ref PromotionOutboxTable
+          PROMOTION_OUTBOX_QUEUE_URL: !Ref PromotionOutboxQueue
+
+  PromotionOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "promotion-outbox-consumer-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommer.promotion.adapters.lambda.consumer.PromotionOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      MemorySize: !Ref CleanupMemorySize
+      Timeout: !Ref CleanupTimeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          PROMOTION_OUTBOX_TABLE: !Ref PromotionOutboxTable
+          PROMOTION_OUTBOX_QUEUE_URL: !Ref PromotionOutboxQueue
+
+  PromotionOutboxStreamEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt PromotionOutboxTable.StreamArn
+      FunctionName: !Ref PromotionOutboxStreamFn
+      StartingPosition: LATEST
+      BatchSize: 10
+      MaximumBatchingWindowInSeconds: 1
+
+  PromotionOutboxConsumerEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt PromotionOutboxQueue.Arn
+      FunctionName: !Ref PromotionOutboxConsumerFn
+      BatchSize: 10
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
 
   IntegRegisterPromotion:
     Type: AWS::ApiGatewayV2::Integration
@@ -768,13 +939,20 @@ Resources:
       RouteKey: "PATCH /v1/promotions/{id}/refund"
       Target: !Sub "integrations/${IntegRefundPromotion}"
 
-  IntegConfirmPromotionTossPayment:
+  IntegGetPromotionPerformance:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmPromotionTossPaymentFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionPerformanceFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
+
+  RouteGetPromotionPerformance:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /v1/promotions/{id}/performance"
+      Target: !Sub "integrations/${IntegGetPromotionPerformance}"
 
   IntegRestorePromotion:
     Type: AWS::ApiGatewayV2::Integration
@@ -878,11 +1056,11 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
-  PermInvokeConfirmPromotionTossPayment:
+  PermInvokeGetPromotionPerformance:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ConfirmPromotionTossPaymentFn
+      FunctionName: !Ref GetPromotionPerformanceFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -950,6 +1128,15 @@ Outputs:
   DailyPromotionPerformanceTableName:
     Description: "Daily promotion performance DynamoDB table name"
     Value: !Ref DailyPromotionPerformancesTable
+  PromotionOutboxTableName:
+    Description: "Promotion outbox DynamoDB table name"
+    Value: !Ref PromotionOutboxTable
+  PromotionOutboxQueueUrl:
+    Description: "Promotion outbox queue url"
+    Value: !Ref PromotionOutboxQueue
+  PromotionOutboxQueueArn:
+    Description: "Promotion outbox queue ARN"
+    Value: !GetAtt PromotionOutboxQueue.Arn
   CleanupPromotionFunctionName:
     Description: "Promotion cleanup Lambda function name"
     Value: !Ref CleanupPromotionFn
@@ -968,6 +1155,15 @@ Outputs:
   ProcessDailyPromotionPerformanceFunctionName:
     Description: "Daily promotion performance Lambda function name"
     Value: !Ref ProcessDailyPromotionPerformanceFn
+  GetPromotionPerformanceFunctionName:
+    Description: "Promotion performance query Lambda function name"
+    Value: !Ref GetPromotionPerformanceFn
+  PromotionOutboxStreamFunctionName:
+    Description: "Promotion outbox stream Lambda function name"
+    Value: !Ref PromotionOutboxStreamFn
+  PromotionOutboxConsumerFunctionName:
+    Description: "Promotion outbox consumer Lambda function name"
+    Value: !Ref PromotionOutboxConsumerFn
   PromotionScheduleGroupName:
     Description: "EventBridge Scheduler group name for promotion start and end schedules"
     Value: !Ref PromotionScheduleGroup

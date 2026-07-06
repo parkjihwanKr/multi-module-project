@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":post:port:post-export")
+    implementation project(":post:domain:post-domain")
+    implementation project(":post:infra:post-ddb-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

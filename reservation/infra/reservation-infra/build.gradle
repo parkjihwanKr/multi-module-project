@@ -3,7 +3,7 @@ dependencies {
     implementation project(':reservation:port:reservation-port');
     implementation project(':reservation:port:reservation-event-export');
 
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

@@ -3,8 +3,11 @@ package com.memecommerce.comment.infra.repository;
 import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
-import com.memecommerce.comment.infra.constant.CommentDdbConstants;
-import com.memecommerce.comment.infra.mapper.CommentItemMapper;
+import com.memecommerce.comment.infra.ddb.constants.CommentDdbExpressions;
+import com.memecommerce.comment.infra.ddb.constants.CommentDdbTokens;
+import com.memecommerce.comment.infra.ddb.mapper.CommentItemMapper;
+import com.memecommerce.comment.infra.ddb.schema.CommentDdbSchema;
+import com.memecommerce.comment.infra.ddb.support.CommentRepositorySupport;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.repository.CommentTxnRepositoryV1;
 import com.memecommerce.comment.port.usecase.command.PatchCommentCommand;
@@ -46,9 +49,9 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     PutItemRequest request = PutItemRequest.builder()
         .tableName(table)
         .item(CommentItemMapper.toItem(comment))
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
+        .conditionExpression(CommentDdbExpressions.conditionAttributeNotExistsId())
         .expressionAttributeNames(
-            Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+            Map.of(CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID))
         .build();
 
     try {
@@ -77,21 +80,21 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(command.getId()))
-        .updateExpression(CommentDdbConstants.SOFT_DELETE)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .updateExpression(CommentDdbExpressions.updateSoftDelete())
+        .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
         .expressionAttributeNames(
             Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_CONTENT, CommentDdbConstants.FIELD_CONTENT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
+                CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+                CommentDdbTokens.NAME_CONTENT, CommentDdbSchema.FIELD_CONTENT,
+                CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+                CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER))
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .build();
 
     try {
@@ -108,21 +111,21 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(command.getId()))
-        .updateExpression(CommentDdbConstants.PATCH)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .updateExpression(CommentDdbExpressions.updatePatch())
+        .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
         .expressionAttributeNames(
             Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_CONTENT, CommentDdbConstants.FIELD_CONTENT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
+                CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+                CommentDdbTokens.NAME_CONTENT, CommentDdbSchema.FIELD_CONTENT,
+                CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+                CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER))
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .returnValues(ReturnValue.ALL_NEW)
         .build();
 
@@ -167,9 +170,9 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
                 .delete(Delete.builder()
                     .tableName(table)
                     .key(CommentRepositorySupport.pk(reply.getId()))
-                    .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+                    .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
                     .expressionAttributeNames(
-                        Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+                        Map.of(CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID))
                     .build())
                 .build(),
             TransactWriteItem.builder()
@@ -191,21 +194,21 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(command.getId()))
-        .updateExpression(CommentDdbConstants.PATCH)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .updateExpression(CommentDdbExpressions.updatePatch())
+        .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
         .expressionAttributeNames(
             Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_CONTENT, CommentDdbConstants.FIELD_CONTENT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
+                CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+                CommentDdbTokens.NAME_CONTENT, CommentDdbSchema.FIELD_CONTENT,
+                CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+                CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER))
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_CONTENT, AttributeValue.fromS(command.getContent()),
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .returnValues(ReturnValue.ALL_NEW)
         .build();
 
@@ -224,25 +227,25 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(id))
-        .updateExpression(CommentDdbConstants.INCREASE_REACTION_COUNT)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .updateExpression(CommentDdbExpressions.updateIncreaseReactionCount())
+        .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
         .expressionAttributeNames(
             Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_REACTION_COUNT,
-                CommentDdbConstants.FIELD_REACTION_COUNT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
+                CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+                CommentDdbTokens.NAME_REACTION_COUNT,
+                CommentDdbSchema.FIELD_REACTION_COUNT,
+                CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+                CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER))
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_REACTION_COUNT_ZERO,
+                CommentDdbTokens.VALUE_REACTION_COUNT_ZERO,
                 CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_REACTION_COUNT_INCREMENT,
+                CommentDdbTokens.VALUE_REACTION_COUNT_INCREMENT,
                 CommentItemMapper.longAttr(1L),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .build();
 
     try {
@@ -259,23 +262,23 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(id))
-        .updateExpression(CommentDdbConstants.DECREASE_REACTION_COUNT)
-        .conditionExpression(CommentDdbConstants.CONDITION_CAN_DECREASE_REACTION_COUNT)
+        .updateExpression(CommentDdbExpressions.updateDecreaseReactionCount())
+        .conditionExpression(CommentDdbExpressions.conditionCanDecreaseReactionCount())
         .expressionAttributeNames(
             Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_REACTION_COUNT,
-                CommentDdbConstants.FIELD_REACTION_COUNT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
+                CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+                CommentDdbTokens.NAME_REACTION_COUNT,
+                CommentDdbSchema.FIELD_REACTION_COUNT,
+                CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+                CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER))
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_REACTION_COUNT_DECREMENT,
+                CommentDdbTokens.VALUE_REACTION_COUNT_DECREMENT,
                 CommentItemMapper.longAttr(1L),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .build();
 
     try {
@@ -289,9 +292,9 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     return Put.builder()
         .tableName(table)
         .item(CommentItemMapper.toItem(reply))
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
+        .conditionExpression(CommentDdbExpressions.conditionAttributeNotExistsId())
         .expressionAttributeNames(
-            Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+            Map.of(CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID))
         .build();
   }
 
@@ -299,18 +302,18 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     return Update.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(commentId))
-        .updateExpression(CommentDdbConstants.INCREASE_REPLY_COUNT)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .updateExpression(CommentDdbExpressions.updateIncreaseReplyCount())
+        .conditionExpression(CommentDdbExpressions.conditionAttributeExistsId())
         .expressionAttributeNames(replyCountNames())
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_REPLY_COUNT_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_REPLY_COUNT_INCREMENT,
+                CommentDdbTokens.VALUE_REPLY_COUNT_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_REPLY_COUNT_INCREMENT,
                 CommentItemMapper.longAttr((long) increment),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .build();
   }
 
@@ -318,25 +321,25 @@ public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
     return Update.builder()
         .tableName(table)
         .key(CommentRepositorySupport.pk(commentId))
-        .updateExpression(CommentDdbConstants.DECREASE_REPLY_COUNT)
-        .conditionExpression(CommentDdbConstants.CONDITION_CAN_DECREASE_REPLY_COUNT)
+        .updateExpression(CommentDdbExpressions.updateDecreaseReplyCount())
+        .conditionExpression(CommentDdbExpressions.conditionCanDecreaseReplyCount())
         .expressionAttributeNames(replyCountNames())
         .expressionAttributeValues(
             Map.of(
-                CommentDdbConstants.VALUE_REPLY_COUNT_DECREMENT,
+                CommentDdbTokens.VALUE_REPLY_COUNT_DECREMENT,
                 CommentItemMapper.longAttr(1L),
-                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentDdbTokens.VALUE_UPDATED_AT,
                 CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+                CommentDdbTokens.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbTokens.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
         .build();
   }
 
   private Map<String, String> replyCountNames() {
     return Map.of(
-        CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-        CommentDdbConstants.NAME_REPLY_COUNT, CommentDdbConstants.FIELD_REPLY_COUNT,
-        CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-        CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER);
+        CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID,
+        CommentDdbTokens.NAME_REPLY_COUNT, CommentDdbSchema.FIELD_REPLY_COUNT,
+        CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT,
+        CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER);
   }
 }

@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.consumer.event;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.promotion.infra.consumer.event.adapter.PromotionConsumerEventDdbAdapterV1;
 import com.memecommerce.promotion.infra.consumer.event.service.PromotionConsumerEventServiceImplV1;
 import com.memecommerce.promotion.port.consumer.event.service.PromotionConsumerEventServiceV1;
@@ -58,23 +60,7 @@ public class PromotionConsumerEventWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (PromotionConsumerEventWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

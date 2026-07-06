@@ -4,7 +4,7 @@ dependencies {
 
     
     // implementation project(':platform:aws:sqs')
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
 
     // AWS SQS

@@ -1,5 +1,7 @@
 package com.memecommerce.emoji.entitlement.wiring.event;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.emoji.entitlement.infra.consumer.event.repository.EmojiEntitlementOutboxConsumeDdbAdapterV1;
 import com.memecommerce.emoji.entitlement.infra.consumer.event.service.EmojiEntitlementOutboxConsumeProcessorServiceImplV1;
 import com.memecommerce.emoji.entitlement.port.consumer.event.service.EmojiEntitlementOutboxConsumeProcessorServiceV1;
@@ -63,23 +65,7 @@ public class EmojiEntitlementConsumerEventWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (EmojiEntitlementConsumerEventWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

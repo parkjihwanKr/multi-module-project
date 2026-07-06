@@ -1,5 +1,7 @@
 package com.memecommerce.order.wiring.query;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.order.app.query.GetOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.query.policy.GetOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.GetOrderApplicationServiceV1;
@@ -30,22 +32,7 @@ public class QueryOrderWiring {
   private static volatile OrderQueryValidator cachedValidator;
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (QueryOrderWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

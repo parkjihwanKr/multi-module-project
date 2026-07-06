@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":commerce-catalog:domain:commerce-catalog-domain")
     implementation project(":commerce-catalog:app:commerce-catalog-app")
     implementation project(":commerce-catalog:port:commerce-catalog-port")

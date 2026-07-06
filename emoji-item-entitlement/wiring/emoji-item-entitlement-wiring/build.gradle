@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":emoji-item-entitlement:infra:emoji-item-entitlement-infra")
     implementation project(":emoji-item-entitlement:app:emoji-item-entitlement-app")
     implementation project(":emoji-item-entitlement:contract:emoji-item-entitlement-contract")

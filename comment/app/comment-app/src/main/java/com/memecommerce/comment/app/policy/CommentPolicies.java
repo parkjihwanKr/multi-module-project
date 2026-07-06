@@ -19,7 +19,7 @@ import com.memecommerce.comment.port.usecase.request.PatchCommentRequest;
 import com.memecommerce.comment.port.usecase.request.PatchReplyRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteCommentRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteReplyRequest;
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 

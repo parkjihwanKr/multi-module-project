@@ -48,6 +48,9 @@ jobs:
           - id: platform-aws-ddb
             gradlePath: ':platform:aws:ddb'
             dir: 'platform/aws/ddb'
+          - id: platform-aws-ddb-codec
+            gradlePath: ':platform:aws:ddb-codec'
+            dir: 'platform/aws/ddb'
           - id: platform-aws-cognito
             gradlePath: ':platform:aws:cognito'
             dir: 'platform/aws/cognito'

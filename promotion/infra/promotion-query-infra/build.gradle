@@ -3,7 +3,7 @@ dependencies {
     implementation project(":promotion:infra:promotion-ddb-infra")
     implementation project(":promotion:port:promotion-query-port")
 
-    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:ddb-codec")
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"

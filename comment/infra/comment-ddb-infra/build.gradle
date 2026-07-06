@@ -1,4 +1,4 @@
 dependencies {
-    api project(":comment:domain:comment-domain")
-    api project(":platform:aws:ddb")
+    implementation project(":comment:domain:comment-domain")
+    implementation project(":platform:aws:ddb-codec")
 }

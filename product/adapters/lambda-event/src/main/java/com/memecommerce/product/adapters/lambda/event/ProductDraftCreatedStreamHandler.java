@@ -3,7 +3,6 @@ package com.memecommerce.product.adapters.lambda.event;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
-import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.product.adapters.lambda.event.converter.ProductDraftCreatedStreamCommandConverter;
 import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.PublishProductDraftCreatedToQueueRequest;
@@ -17,9 +16,7 @@ public class ProductDraftCreatedStreamHandler implements RequestHandler<Dynamodb
   private final ProductEventApplicationServiceV1 productEventApplicationService;
 
   public ProductDraftCreatedStreamHandler() {
-    this(ProductEventWiring.productEventApplicationService(
-        NotificationWiring.commandOutboundPort()
-    ));
+    this(ProductEventWiring.productEventApplicationService());
   }
 
   public ProductDraftCreatedStreamHandler(

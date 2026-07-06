@@ -1,5 +1,7 @@
 package com.memecommerce.file.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.infra.export.repository.FileDdbOutboundAdapterImplV1;
@@ -20,7 +22,6 @@ import com.memecommerce.file.infra.export.validator.RoleProofFileCommandValidato
 import com.memecommerce.file.infra.export.validator.UserProfileFileCommandValidator;
 import com.memecommerce.file.infra.outbox.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.s3.S3Clients;
 import com.memecommerce.platform.aws.s3.S3ObjectStorage;
 import java.time.Clock;
@@ -90,19 +91,31 @@ public class FileExportWiring {
 
     synchronized (FileExportWiring.class) {
       if (cachedOutboundPort != null) return cachedOutboundPort;
-
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedOutboundPort = new FileOutboundPortImplV1(
-          productFileService(),
-          emojiFileService(),
-          memeEmojiFileService(),
-          roleProofFileService(),
-          userProfileFileService(),
-          postFileService()
+          productFileService(dynamoDbClient),
+          emojiFileService(dynamoDbClient),
+          memeEmojiFileService(dynamoDbClient),
+          roleProofFileService(dynamoDbClient),
+          userProfileFileService(dynamoDbClient),
+          postFileService(dynamoDbClient)
       );
 
       return cachedOutboundPort;
     }
   }
+
+  public static FileOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
+    return new FileOutboundPortImplV1(
+          productFileService(dynamoDbClient),
+          emojiFileService(dynamoDbClient),
+          memeEmojiFileService(dynamoDbClient),
+          roleProofFileService(dynamoDbClient),
+          userProfileFileService(dynamoDbClient),
+          postFileService(dynamoDbClient)
+      );
+  }
+
 
   private static ObjectStoragePort objectStorage() {
     ObjectStoragePort local = cachedObjectStorage;
@@ -128,7 +141,7 @@ public class FileExportWiring {
     }
   }
 
-  private static FileDdbOutboundAdapterImplV1 fileDdbOutboundAdapter() {
+  private static FileDdbOutboundAdapterImplV1 fileDdbOutboundAdapter(DynamoDbClient dynamoDbClient) {
     FileDdbOutboundAdapterImplV1 local = cachedFileDdbOutboundAdapter;
     if (local != null) return local;
 
@@ -136,7 +149,7 @@ public class FileExportWiring {
       if (cachedFileDdbOutboundAdapter != null) return cachedFileDdbOutboundAdapter;
 
       cachedFileDdbOutboundAdapter = new FileDdbOutboundAdapterImplV1(
-          ddbClient(),
+          dynamoDbClient,
           FILE_TABLE_NAME,
           fileOutboundAdapterValidator()
       );
@@ -145,7 +158,7 @@ public class FileExportWiring {
     }
   }
 
-  private static FileOutboxRepositoryImplV1 cleanupOutboxRepository() {
+  private static FileOutboxRepositoryImplV1 cleanupOutboxRepository(DynamoDbClient dynamoDbClient) {
     FileOutboxRepositoryImplV1 local = cachedCleanupOutboxRepository;
     if (local != null) return local;
 
@@ -153,7 +166,7 @@ public class FileExportWiring {
       if (cachedCleanupOutboxRepository != null) return cachedCleanupOutboxRepository;
 
       cachedCleanupOutboxRepository = new FileOutboxRepositoryImplV1(
-          ddbClient(),
+          dynamoDbClient,
           FILE_OUTBOX_TABLE_NAME
       );
 
@@ -277,7 +290,7 @@ public class FileExportWiring {
     }
   }
 
-  private static EmojiFileService emojiFileService() {
+  private static EmojiFileService emojiFileService(DynamoDbClient dynamoDbClient) {
     EmojiFileService local = cachedEmojiFileService;
     if (local != null) return local;
 
@@ -288,17 +301,17 @@ public class FileExportWiring {
           emojiFileCommandValidator(),
           clock(),
           fileFactory(),
-          fileDdbOutboundAdapter(),
+          fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PRIVATE_BUCKET_NAME,
-          cleanupOutboxRepository()
+          cleanupOutboxRepository(dynamoDbClient)
       );
 
       return cachedEmojiFileService;
     }
   }
 
-  private static ProductFileService productFileService() {
+  private static ProductFileService productFileService(DynamoDbClient dynamoDbClient) {
     ProductFileService local = cachedProductFileService;
     if (local != null) return local;
 
@@ -309,17 +322,17 @@ public class FileExportWiring {
           productFileCommandValidator(),
           clock(),
           fileFactory(),
-          fileDdbOutboundAdapter(),
+          fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PRIVATE_BUCKET_NAME,
-          cleanupOutboxRepository()
+          cleanupOutboxRepository(dynamoDbClient)
       );
 
       return cachedProductFileService;
     }
   }
 
-  private static PostFileService postFileService() {
+  private static PostFileService postFileService(DynamoDbClient dynamoDbClient) {
     PostFileService local = cachedPostFileService;
     if (local != null) return local;
 
@@ -330,17 +343,17 @@ public class FileExportWiring {
           postFileCommandValidator(),
           clock(),
           fileFactory(),
-          fileDdbOutboundAdapter(),
+          fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PUBLIC_BUCKET_NAME,
-          cleanupOutboxRepository()
+          cleanupOutboxRepository(dynamoDbClient)
       );
 
       return cachedPostFileService;
     }
   }
 
-  private static MemeEmojiFileService memeEmojiFileService() {
+  private static MemeEmojiFileService memeEmojiFileService(DynamoDbClient dynamoDbClient) {
     MemeEmojiFileService local = cachedMemeEmojiFileService;
     if (local != null) return local;
 
@@ -351,7 +364,7 @@ public class FileExportWiring {
           memeEmojiFileCommandValidator(),
           clock(),
           fileFactory(),
-          fileDdbOutboundAdapter(),
+          fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PUBLIC_BUCKET_NAME
       );
@@ -360,7 +373,7 @@ public class FileExportWiring {
     }
   }
 
-  private static RoleProofFileService roleProofFileService() {
+  private static RoleProofFileService roleProofFileService(DynamoDbClient dynamoDbClient) {
     RoleProofFileService local = cachedRoleProofFileService;
     if (local != null) return local;
 
@@ -371,7 +384,7 @@ public class FileExportWiring {
           roleProofFileCommandValidator(),
           clock(),
           fileFactory(),
-          fileDdbOutboundAdapter(),
+          fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PRIVATE_BUCKET_NAME
       );
@@ -380,7 +393,7 @@ public class FileExportWiring {
     }
   }
 
-  private static UserProfileFileService userProfileFileService() {
+  private static UserProfileFileService userProfileFileService(DynamoDbClient dynamoDbClient) {
     UserProfileFileService local = cachedUserProfileFileService;
     if (local != null) return local;
 
@@ -389,7 +402,7 @@ public class FileExportWiring {
 
       cachedUserProfileFileService = new UserProfileFileService(
           userProfileFileCommandValidator(),
-          fileDdbOutboundAdapter()
+          fileDdbOutboundAdapter(dynamoDbClient)
       );
 
       return cachedUserProfileFileService;
@@ -397,23 +410,7 @@ public class FileExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (FileExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

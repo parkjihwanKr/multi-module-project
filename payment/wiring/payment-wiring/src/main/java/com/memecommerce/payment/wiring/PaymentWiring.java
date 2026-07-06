@@ -1,9 +1,9 @@
 package com.memecommerce.payment.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.emoji.entitlment.wiring.event.export.EmojiEntitlementEventExportWiring;
+import com.memecommerce.emoji.entitlement.wiring.export.EmojiEntitlementExportWiring;
 import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
-import com.memecommerce.memeemoji.entitlement.wiring.event.export.MemeEmojiEntitlementEventExportWiring;
+import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentApplicationServiceImplV1;
@@ -32,6 +32,7 @@ import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.promotion.wiring.export.PromotionExportWiring;
@@ -74,7 +75,7 @@ public class PaymentWiring {
   private PaymentWiring() {}
 
   private static volatile SdkHttpClient cachedHttp;
-  private static volatile DynamoDbClient cachedDdb;
+  private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SqsClient cachedSqs;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile PaymentValidator cachedValidator;
@@ -125,25 +126,8 @@ public class PaymentWiring {
     }
   }
 
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-    synchronized (PaymentWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb =
-            DynamoDbClient.builder()
-                .region(region())
-                .httpClient(httpClient())
-                .overrideConfiguration(
-                    ClientOverrideConfiguration.builder()
-                        .apiCallAttemptTimeout(Duration.ofMillis(800))
-                        .apiCallTimeout(Duration.ofSeconds(3))
-                        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-                        .build())
-                .build();
-      }
-      return cachedDdb;
-    }
+  public static DynamoDbClient dynamoDbClient() {
+    return AwsDdbClients.ddbClient();
   }
 
   private static SqsClient sqs() {
@@ -283,43 +267,43 @@ public class PaymentWiring {
     synchronized (PaymentWiring.class) {
       if (cachedPaymentQueryRepository == null) {
         cachedPaymentQueryRepository =
-            new PaymentQueryRepositoryImplV1(ddb(), ENV_TABLE, validator());
+            new PaymentQueryRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       }
       return cachedPaymentQueryRepository;
     }
   }
 
-  public static PaymentAtomicRepositoryV1 paymentAtomicRepository() {
+  public static PaymentAtomicRepositoryV1 paymentAtomicRepository(DynamoDbClient dynamoDbClient) {
     PaymentAtomicRepositoryV1 local = cachedPaymentAtomicRepository;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentAtomicRepository == null) {
         cachedPaymentAtomicRepository =
-            new PaymentAtomicRepositoryImplV1(ddb(), ENV_TABLE, validator());
+            new PaymentAtomicRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator());
       }
       return cachedPaymentAtomicRepository;
     }
   }
 
-  public static PaymentTxnRepositoryV2 paymentTxnRepository() {
+  public static PaymentTxnRepositoryV2 paymentTxnRepository(DynamoDbClient dynamoDbClient) {
     PaymentTxnRepositoryV2 local = cachedPaymentTxnRepository;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentTxnRepository == null) {
         cachedPaymentTxnRepository =
-            new PaymentTxnRepositoryImplV2(ddb(), ENV_TABLE, ENV_OUT_BOX, validator());
+            new PaymentTxnRepositoryImplV2(dynamoDbClient, ENV_TABLE, ENV_OUT_BOX, validator());
       }
       return cachedPaymentTxnRepository;
     }
   }
 
-  public static PaymentOutboxRepositoryV1 paymentOutboxRepository() {
+  public static PaymentOutboxRepositoryV1 paymentOutboxRepository(DynamoDbClient dynamoDbClient) {
     PaymentOutboxRepositoryV1 local = cachedPaymentOutboxRepository;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentOutboxRepository == null) {
         cachedPaymentOutboxRepository =
-            new PaymentOutboxRepositoryImplV1(ddb(), ENV_OUT_BOX, paymentOutboxValidator());
+            new PaymentOutboxRepositoryImplV1(dynamoDbClient, ENV_OUT_BOX, paymentOutboxValidator());
       }
       return cachedPaymentOutboxRepository;
     }
@@ -334,23 +318,20 @@ public class PaymentWiring {
             new PaymentCommandServiceImplV1(
                 clock(),
                 paymentFactory(),
-                paymentAtomicRepository(),
-                paymentTxnRepository());
+                paymentAtomicRepository(dynamoDbClient()),
+                paymentTxnRepository(dynamoDbClient()));
       }
       return cachedPaymentCommandService;
     }
   }
 
-//  public static PaymentQueryServiceV1 paymentQueryService() {
-//    PaymentQueryServiceV1 local = cachedPaymentQueryService;
-//    if (local != null) return local;
-//    synchronized (PaymentWiring.class) {
-//      if (cachedPaymentQueryService == null) {
-//        cachedPaymentQueryService = new PaymentQueryServiceImplV1(paymentQueryRepository());
-//      }
-//      return cachedPaymentQueryService;
-//    }
-//  }
+  public static PaymentCommandServiceV1 paymentCommandService(DynamoDbClient dynamoDbClient) {
+    return new PaymentCommandServiceImplV1(
+                clock(),
+                paymentFactory(),
+                paymentAtomicRepository(dynamoDbClient),
+                paymentTxnRepository(dynamoDbClient));
+  }
 
   public static PaymentProviderGatewayServiceV1 paymentProviderGatewayService() {
     PaymentProviderGatewayServiceV1 local = cachedPaymentProviderGatewayService;
@@ -372,12 +353,21 @@ public class PaymentWiring {
         cachedPaymentOutboxProcessorService =
             new PaymentOutboxProcessorServiceImplV1(
                 clock(),
-                paymentOutboxRepository(),
+                paymentOutboxRepository(dynamoDbClient()),
                 sqsEventPublisher(),
                 queueUrl);
       }
       return cachedPaymentOutboxProcessorService;
     }
+  }
+
+  public static PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService(DynamoDbClient dynamoDbClient) {
+    String queueUrl = requireNonBlank("PAYMENT_OUTBOX_QUEUE_URL", PAYMENT_OUTBOX_QUEUE_URL);
+    return new PaymentOutboxProcessorServiceImplV1(
+                clock(),
+                paymentOutboxRepository(dynamoDbClient),
+                sqsEventPublisher(),
+                queueUrl);
   }
 
   private static ConfirmPaymentPolicy confirmPaymentPolicy() {
@@ -434,8 +424,8 @@ public class PaymentWiring {
                 PromotionExportWiring::outboxOutboundPort,
                 InventoryEventExportWiring::eventOutboundPort,
                 InventoryReservationEventExportWiring::eventOutboundPort,
-                EmojiEntitlementEventExportWiring::eventOutboundPort,
-                MemeEmojiEntitlementEventExportWiring::eventOutboundPort);
+                EmojiEntitlementExportWiring::commandOutboundPort,
+                MemeEmojiEntitlementExportWiring::outboundPort);
       }
       return cachedConfirmPaymentApplicationService;
     }

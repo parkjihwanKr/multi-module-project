@@ -9,7 +9,7 @@ import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -26,7 +26,7 @@ public final class InventoryWiring {
   private static volatile InventoryValidator cachedInventoryValidator;
 
   public static DynamoDbClient dynamoDbClient() {
-    return AwsClients.DDB;
+    return AwsDdbClients.ddbClient();
   }
 
   private static final Clock UTC_CLOCK = Clock.systemUTC();

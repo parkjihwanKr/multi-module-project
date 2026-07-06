@@ -1,5 +1,7 @@
 package com.memecommerce.order.wiring.create;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.cart.wiring.export.CartExportWiring;
 import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
 import com.memecommerce.order.app.create.CheckoutOrderApplicationServiceImplV1;
@@ -103,21 +105,7 @@ public class CreateOrderWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (CreateOrderWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -1,5 +1,7 @@
 package com.memecommerce.cart.wiring;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.cart.app.CartApplicationServiceImplV1;
 import com.memecommerce.cart.app.policy.CartPolicies;
 import com.memecommerce.cart.app.policy.create.CreateCartPolicy;
@@ -59,7 +61,7 @@ public class CartWiring {
     return UTC_CLOCK;
   }
 
-  public static CartFactory factory() {
+  private static CartFactory factory() {
     CartFactory local = cachedFactory;
     if (local != null) return local;
 
@@ -71,7 +73,7 @@ public class CartWiring {
     }
   }
 
-  public static CartValidator validator() {
+  private static CartValidator validator() {
     CartValidator local = cachedValidator;
     if (local != null) return local;
 
@@ -119,7 +121,7 @@ public class CartWiring {
     }
   }
 
-  public static CartPolicies policies() {
+  private static CartPolicies policies() {
     CartPolicies local = cachedPolicies;
     if (local != null) return local;
 
@@ -132,7 +134,7 @@ public class CartWiring {
     }
   }
 
-  public static CartQueryServiceV1 queryService(){
+  private static CartQueryServiceV1 queryService(DynamoDbClient dynamoDbClient){
     CartQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
@@ -140,19 +142,19 @@ public class CartWiring {
       if (cachedQueryService != null)
         return cachedQueryService;
       cachedQueryService = new CartQueryServiceImplV1(
-          queryRepository());
+          queryRepository(dynamoDbClient));
       return cachedQueryService;
     }
   }
 
-  private static CartQueryRepositoryImplV1 queryRepository() {
+  private static CartQueryRepositoryImplV1 queryRepository(DynamoDbClient dynamoDbClient) {
     CartQueryRepositoryImplV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new CartQueryRepositoryImplV1(
-            ddbClient(),
+            dynamoDbClient,
             CARTS_TABLE,
             validator());
       }
@@ -160,7 +162,7 @@ public class CartWiring {
     }
   }
 
-  public static CartCommandServiceV1 commandService(){
+  private static CartCommandServiceV1 commandService(DynamoDbClient dynamoDbClient){
     CartCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
@@ -169,21 +171,21 @@ public class CartWiring {
         cachedCommandService = new CartCommandServiceImplV1(
             clock(),
             factory(),
-            atomicRepository(),
-            txnRepository());
+            atomicRepository(dynamoDbClient),
+            txnRepository(dynamoDbClient));
       }
       return cachedCommandService;
     }
   }
 
-  public static CartTxnRepositoryV1 txnRepository() {
+  private static CartTxnRepositoryV1 txnRepository(DynamoDbClient dynamoDbClient) {
     CartTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
       if (cachedTxnRepository == null) {
         cachedTxnRepository = new CartTxnRepositoryImplV1(
-            ddbClient(),
+            dynamoDbClient,
             CARTS_TABLE,
             validator());
       }
@@ -191,14 +193,14 @@ public class CartWiring {
     }
   }
 
-  public static CartAtomicRepositoryV1 atomicRepository() {
+  private static CartAtomicRepositoryV1 atomicRepository(DynamoDbClient dynamoDbClient) {
     CartAtomicRepositoryV1 local = cachedAtomicRepository;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
       if (cachedAtomicRepository == null) {
         cachedAtomicRepository = new CartAtomicRepositoryImplV1(
-            ddbClient(),
+            dynamoDbClient,
             CARTS_TABLE,
             validator());
       }
@@ -213,35 +215,21 @@ public class CartWiring {
     synchronized (CartWiring.class) {
       if (cachedCartApplicationService != null)
         return cachedCartApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedCartApplicationService = new CartApplicationServiceImplV1(
           policies(),
-          queryService(),
-          commandService(),
-          UserExportWiring.useOutboundPort(ddbClient()),
-          ProductExportWiring.queryOutboundPort(ddbClient()),
-          EmojiExportWiring.queryOutboundPort(ddbClient()),
-          MemeEmojiExportWiring.outboundPort(ddbClient()));
+          queryService(dynamoDbClient),
+          commandService(dynamoDbClient),
+          UserExportWiring.useOutboundPort(dynamoDbClient),
+          ProductExportWiring.queryOutboundPort(dynamoDbClient),
+          EmojiExportWiring.queryOutboundPort(dynamoDbClient),
+          MemeEmojiExportWiring.outboundPort(dynamoDbClient));
       return cachedCartApplicationService;
     }
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CartWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

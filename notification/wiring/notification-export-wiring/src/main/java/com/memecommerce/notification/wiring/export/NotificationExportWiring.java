@@ -1,5 +1,7 @@
 package com.memecommerce.notification.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.notification.infra.export.repository.NotificationOutboundDdbAdapterV1;
 import com.memecommerce.notification.infra.export.service.NotificationOutboundPortImplV1;
 import com.memecommerce.notification.infra.export.validator.NotificationOutboundValidator;
@@ -28,6 +30,10 @@ public class NotificationExportWiring {
 
   private static Clock clock() {
     return UTC_CLOCK;
+  }
+
+  public static NotificationOutboundPortV1 outboundPort() {
+    return outboundPort(ddbClient());
   }
 
   public static NotificationOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient){
@@ -71,22 +77,7 @@ public class NotificationExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (NotificationExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

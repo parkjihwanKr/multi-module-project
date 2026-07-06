@@ -4,6 +4,7 @@ import com.memecommerce.event.infra.export.event.repository.InventoryOutboxOutbo
 import com.memecommerce.event.infra.export.event.service.InventoryEventOutboundPortImplV1;
 import com.memecommerce.event.infra.export.event.validator.InventoryValidator;
 import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -76,23 +77,7 @@ public class InventoryEventExportWiring {
   }
 
   private static DynamoDbClient dynamoDbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryEventExportWiring.class) {
-      if (cachedDdbClient == null) {
-        var builder =
-            DynamoDbClient.builder()
-                .httpClient(httpClient())
-                .credentialsProvider(DefaultCredentialsProvider.create())
-                .overrideConfiguration(clientOverrideConfiguration());
-        region().ifPresent(builder::region);
-        cachedDdbClient = builder.build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient httpClient() {

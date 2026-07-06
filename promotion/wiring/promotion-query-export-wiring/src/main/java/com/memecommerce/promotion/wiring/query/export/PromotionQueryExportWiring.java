@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.query.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.promotion.infra.query.repsitory.PromotionQueryRepositoryImplV1;
 import com.memecommerce.promotion.infra.query.service.PromotionQueryServiceImplV1;
 import com.memecommerce.promotion.infra.query.validator.PromotionQueryValidator;
@@ -69,23 +71,7 @@ public class PromotionQueryExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PromotionQueryExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조

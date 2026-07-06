@@ -1,8 +1,11 @@
 package com.memecommerce.comment.infra.repository;
 
 import com.memecommerce.comment.domain.entity.Comment;
-import com.memecommerce.comment.infra.constant.CommentDdbConstants;
-import com.memecommerce.comment.infra.mapper.CommentItemMapper;
+import com.memecommerce.comment.infra.ddb.constants.CommentDdbExpressions;
+import com.memecommerce.comment.infra.ddb.constants.CommentDdbTokens;
+import com.memecommerce.comment.infra.ddb.mapper.CommentItemMapper;
+import com.memecommerce.comment.infra.ddb.schema.CommentDdbSchema;
+import com.memecommerce.comment.infra.ddb.support.CommentRepositorySupport;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
@@ -150,14 +153,14 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
 
     // 2) 게시글 아이디 조건값 구성
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(CommentDdbConstants.VALUE_POST_ID, CommentItemMapper.stringAttr(query.getPostId()));
+    values.put(CommentDdbTokens.VALUE_POST_ID, CommentItemMapper.stringAttr(query.getPostId()));
 
     // 3) 게시글 기준 댓글 페이지 조회 QueryRequest 생성
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(CommentDdbConstants.INDEX_POST_ID_CREATED_AT)
-        .keyConditionExpression(CommentDdbConstants.KEY_CONDITION_POST_ID)
-        .filterExpression(CommentDdbConstants.FILTER_TOP_LEVEL_COMMENT)
+        .indexName(CommentDdbSchema.INDEX_POST_ID_CREATED_AT)
+        .keyConditionExpression(CommentDdbExpressions.keyConditionPostId())
+        .filterExpression(CommentDdbExpressions.filterTopLevelComment())
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .projectionExpression(projectionExpression())
@@ -183,14 +186,14 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
     // 2) 부모 댓글 아이디 조건값 구성
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(
-        CommentDdbConstants.VALUE_PARENT_COMMENT_ID,
+        CommentDdbTokens.VALUE_PARENT_COMMENT_ID,
         CommentItemMapper.stringAttr(query.getCommentId()));
 
     // 3) 부모 댓글 기준 답글 페이지 조회 QueryRequest 생성
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(CommentDdbConstants.INDEX_PARENT_COMMENT_ID_CREATED_AT)
-        .keyConditionExpression(CommentDdbConstants.KEY_CONDITION_PARENT_COMMENT_ID)
+        .indexName(CommentDdbSchema.INDEX_PARENT_COMMENT_ID_CREATED_AT)
+        .keyConditionExpression(CommentDdbExpressions.keyConditionParentCommentId())
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .projectionExpression(projectionExpression())
@@ -209,18 +212,18 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
   private static Map<String, String> commonExpressionNames() {
     // 1) 댓글 조회 ProjectionExpression에서 사용할 attribute name 매핑
     Map<String, String> names = new HashMap<>();
-    names.put(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID);
-    names.put(CommentDdbConstants.NAME_POST_ID, CommentDdbConstants.FIELD_POST_ID);
+    names.put(CommentDdbTokens.NAME_ID, CommentDdbSchema.FIELD_ID);
+    names.put(CommentDdbTokens.NAME_POST_ID, CommentDdbSchema.FIELD_POST_ID);
     names.put(
-        CommentDdbConstants.NAME_PARENT_COMMENT_ID,
-        CommentDdbConstants.FIELD_PARENT_COMMENT_ID);
-    names.put(CommentDdbConstants.NAME_ROOT_COMMENT_ID, CommentDdbConstants.FIELD_ROOT_COMMENT_ID);
-    names.put(CommentDdbConstants.NAME_USER_SUB, CommentDdbConstants.FIELD_USER_SUB);
-    names.put(CommentDdbConstants.NAME_CONTENT, CommentDdbConstants.FIELD_CONTENT);
-    names.put(CommentDdbConstants.NAME_REPLY_COUNT, CommentDdbConstants.FIELD_REPLY_COUNT);
-    names.put(CommentDdbConstants.NAME_CREATED_AT, CommentDdbConstants.FIELD_CREATED_AT);
-    names.put(CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT);
-    names.put(CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER);
+        CommentDdbTokens.NAME_PARENT_COMMENT_ID,
+        CommentDdbSchema.FIELD_PARENT_COMMENT_ID);
+    names.put(CommentDdbTokens.NAME_ROOT_COMMENT_ID, CommentDdbSchema.FIELD_ROOT_COMMENT_ID);
+    names.put(CommentDdbTokens.NAME_USER_SUB, CommentDdbSchema.FIELD_USER_SUB);
+    names.put(CommentDdbTokens.NAME_CONTENT, CommentDdbSchema.FIELD_CONTENT);
+    names.put(CommentDdbTokens.NAME_REPLY_COUNT, CommentDdbSchema.FIELD_REPLY_COUNT);
+    names.put(CommentDdbTokens.NAME_CREATED_AT, CommentDdbSchema.FIELD_CREATED_AT);
+    names.put(CommentDdbTokens.NAME_UPDATED_AT, CommentDdbSchema.FIELD_UPDATED_AT);
+    names.put(CommentDdbTokens.NAME_VER, CommentDdbSchema.FIELD_VER);
     return names;
   }
 
@@ -228,15 +231,15 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
     // 1) 댓글 조회 시 필요한 필드만 ProjectionExpression으로 구성
     return String.join(
         ", ",
-        CommentDdbConstants.NAME_ID,
-        CommentDdbConstants.NAME_POST_ID,
-        CommentDdbConstants.NAME_PARENT_COMMENT_ID,
-        CommentDdbConstants.NAME_ROOT_COMMENT_ID,
-        CommentDdbConstants.NAME_USER_SUB,
-        CommentDdbConstants.NAME_CONTENT,
-        CommentDdbConstants.NAME_REPLY_COUNT,
-        CommentDdbConstants.NAME_CREATED_AT,
-        CommentDdbConstants.NAME_UPDATED_AT,
-        CommentDdbConstants.NAME_VER);
+        CommentDdbTokens.NAME_ID,
+        CommentDdbTokens.NAME_POST_ID,
+        CommentDdbTokens.NAME_PARENT_COMMENT_ID,
+        CommentDdbTokens.NAME_ROOT_COMMENT_ID,
+        CommentDdbTokens.NAME_USER_SUB,
+        CommentDdbTokens.NAME_CONTENT,
+        CommentDdbTokens.NAME_REPLY_COUNT,
+        CommentDdbTokens.NAME_CREATED_AT,
+        CommentDdbTokens.NAME_UPDATED_AT,
+        CommentDdbTokens.NAME_VER);
   }
 }

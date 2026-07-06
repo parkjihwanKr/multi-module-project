@@ -1,14 +1,14 @@
 package com.memecommerce.reaction.app;
 
-import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
-import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
+import com.memecommerce.comment.port.export.service.CommentCommandOutboundPortV1;
+import com.memecommerce.comment.port.export.service.CommentQueryOutboundPortV1;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackImageSnapshot;
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
-import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
-import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
+import com.memecommerce.post.port.export.service.PostCommandOutboundPortV1;
+import com.memecommerce.post.port.export.service.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
 import com.memecommerce.reaction.app.support.ReactionEmojiSnapshots;
 import com.memecommerce.reaction.app.support.ReactionTargetSnapshots;

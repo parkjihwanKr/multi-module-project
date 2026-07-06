@@ -1,11 +1,17 @@
 package com.memecommerce.product.wiring;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
-import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.inventory.wiring.InventoryWiring;
+import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
+import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CheckProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CreateProductApplicationServiceImplV1;
@@ -52,6 +58,7 @@ import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -111,26 +118,8 @@ public final class ProductWiring {
   private static volatile ProductIdGenerator cachedProductIdGenerator;
   private static volatile ProductDeletedAccessPolicy cachedDeletedAccessPolicy;
   private static volatile ProductStatusNotificationSender cachedNotificationSender;
-  private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
-      Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
-          .orElse("product.draft-created.fifo");
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (ProductWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
@@ -180,62 +169,74 @@ public final class ProductWiring {
     }
   }
 
-  private static ProductTxnRepositoryV1 productTxnRepository() {
+  private static ProductTxnRepositoryV1 productTxnRepository(DynamoDbClient dynamoDbClient) {
     ProductTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedTxnRepository != null) return cachedTxnRepository;
       cachedTxnRepository = new ProductTxnRepositoryImplV1(
-          ddbClient(), PRODUCT_TABLE, INVENTORY_TABLE,
+          dynamoDbClient, PRODUCT_TABLE, INVENTORY_TABLE,
           COMMERCE_CATALOG_OUTBOX_TABLE, validator());
       return cachedTxnRepository;
     }
   }
 
-  public static ProductQueryRepositoryV1 productQueryRepository() {
+  public static ProductQueryRepositoryV1 productQueryRepository(DynamoDbClient dynamoDbClient) {
     ProductQueryRepositoryV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedQueryRepository != null) return cachedQueryRepository;
-      cachedQueryRepository = new ProductQueryRepositoryImplV1(PRODUCT_TABLE, ddbClient(), validator());
+      cachedQueryRepository = new ProductQueryRepositoryImplV1(PRODUCT_TABLE, dynamoDbClient, validator());
       return cachedQueryRepository;
     }
   }
 
-  public static ProductAtomicRepositoryV1 atomicRepository() {
+  public static ProductAtomicRepositoryV1 atomicRepository(DynamoDbClient dynamoDbClient) {
     ProductAtomicRepositoryV1 local = cachedAtomicRepository;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedAtomicRepository != null) return cachedAtomicRepository;
-      cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, ddbClient(), validator());
+      cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, dynamoDbClient, validator());
       return cachedAtomicRepository;
     }
   }
 
-  public static ProductQueryServiceV1 queryService() {
+  public static ProductQueryServiceV1 queryService(DynamoDbClient dynamoDbClient) {
     ProductQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedQueryService != null) return cachedQueryService;
-      cachedQueryService = new ProductQueryServiceImplV1(productQueryRepository());
+      cachedQueryService = new ProductQueryServiceImplV1(productQueryRepository(dynamoDbClient));
       return cachedQueryService;
     }
   }
 
-  public static ProductCommandServiceV1 commandService() {
+  public static ProductQueryServiceV1 queryService() {
+    return queryService(ddbClient());
+  }
+
+  public static ProductCommandServiceV1 commandService(DynamoDbClient dynamoDbClient) {
     ProductCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedCommandService != null) return cachedCommandService;
       cachedCommandService =
-          new ProductCommandServiceImplV1(clock(), factoryV2(), atomicRepository(), productTxnRepository());
+          new ProductCommandServiceImplV1(
+              clock(),
+              factoryV2(),
+              atomicRepository(dynamoDbClient),
+              productTxnRepository(dynamoDbClient));
       return cachedCommandService;
     }
+  }
+
+  public static ProductCommandServiceV1 commandService() {
+    return commandService(ddbClient());
   }
 
   private static ProfanityFilter profanityFilter() {
@@ -333,30 +334,35 @@ public final class ProductWiring {
   }
 
   public static ProductApplicationServiceV1 productApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboundPort
   ){
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedApplicationService =
           new ProductApplicationServiceImplV1(
               approveRejectProductApplicationService(
-                  userQueryOutboundPort, notificationCommandOutboundPort, commerceCatalogOutboundPort),
+                  UserExportWiring.useOutboundPort(dynamoDbClient),
+                  NotificationExportWiring.outboundPort(dynamoDbClient),
+                  CommerceCatalogOutboxWiring.outboundPort()),
               checkProductApplicationService(),
               createProductApplicationService(
-                  userQueryOutboundPort, fileOutboundPort, commerceCatalogOutboundPort),
+                  UserExportWiring.useOutboundPort(dynamoDbClient),
+                  FileExportWiring.outboundPort(dynamoDbClient),
+                  CommerceCatalogOutboxWiring.outboundPort()),
               deleteProductApplicationService(
-                  userQueryOutboundPort, notificationCommandOutboundPort, commerceCatalogOutboundPort),
+                  UserExportWiring.useOutboundPort(dynamoDbClient),
+                  NotificationExportWiring.outboundPort(dynamoDbClient),
+                  CommerceCatalogOutboxWiring.outboundPort()),
               getProductApplicationService(
-                  userQueryOutboundPort),
+                  UserExportWiring.useOutboundPort(dynamoDbClient)),
               patchProductApplicationService(
-                  userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort, commerceCatalogOutboundPort));
+                  UserExportWiring.useOutboundPort(dynamoDbClient),
+                  FileExportWiring.outboundPort(dynamoDbClient),
+                  InventoryWiring.queryOutboundPort(),
+                  CommerceCatalogOutboxWiring.outboundPort()));
       return cachedApplicationService;
     }
   }
@@ -370,10 +376,11 @@ public final class ProductWiring {
 
     synchronized (ProductWiring.class) {
       if (cachedCreateApplicationService != null) return cachedCreateApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedCreateApplicationService =
           new CreateProductApplicationServiceImplV1(
               clock(),
-              commandService(),
+              commandService(dynamoDbClient),
               productPolicies(),
               userQueryOutboundPort,
               productFileCleanupCoordinator(fileOutboundPort),
@@ -404,7 +411,7 @@ public final class ProductWiring {
 
   public static DeleteProductApplicationServiceV1 deleteProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      NotificationOutboundPortV1 notificationOutboundPort,
       CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     DeleteProductApplicationServiceV1 local = cachedDeleteApplicationService;
     if (local != null) return local;
@@ -418,7 +425,7 @@ public final class ProductWiring {
               productPolicies(),
               userQueryOutboundPort,
               catalogOutboxComposer(commerceCatalogOutboxOutboundPort),
-              notificationSender(notificationCommandOutboundPort),
+              notificationSender(notificationOutboundPort),
               clock());
       return cachedDeleteApplicationService;
     }
@@ -426,7 +433,7 @@ public final class ProductWiring {
 
   public static ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      NotificationOutboundPortV1 notificationOutboundPort,
       CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     ApproveRejectProductApplicationServiceV1 local = cachedApproveRejectApplicationService;
     if (local != null) return local;
@@ -440,7 +447,7 @@ public final class ProductWiring {
               productPolicies(),
               userQueryOutboundPort,
               catalogOutboxComposer(commerceCatalogOutboxOutboundPort),
-              notificationSender(notificationCommandOutboundPort));
+              notificationSender(notificationOutboundPort));
       return cachedApproveRejectApplicationService;
     }
   }
@@ -530,7 +537,7 @@ public final class ProductWiring {
   }
 
   public static ProductStatusNotificationSender notificationSender(
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort
+      NotificationOutboundPortV1 notificationOutboundPort
   ) {
     ProductStatusNotificationSender local = cachedNotificationSender;
     if (local != null)
@@ -539,7 +546,7 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedNotificationSender != null)
         return cachedNotificationSender;
-      cachedNotificationSender = new ProductStatusNotificationSender(notificationCommandOutboundPort);
+      cachedNotificationSender = new ProductStatusNotificationSender(notificationOutboundPort);
       return cachedNotificationSender;
     }
   }

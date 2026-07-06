@@ -1,5 +1,7 @@
 package com.memecommerce.reservation.wiring.event.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.reservation.infra.event.export.repository.InventoryReservationEventOutboxDdbAdapterV1;
 import com.memecommerce.reservation.infra.event.export.service.InventoryReservationEventOutboundPortImplV1;
 import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
@@ -60,23 +62,7 @@ public final class InventoryReservationEventExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationEventExportWiring.class) {
-      if (cachedDdbClient == null) {
-        var builder =
-            DynamoDbClient.builder()
-                .httpClient(ddbHttpClient())
-                .credentialsProvider(DefaultCredentialsProvider.create())
-                .overrideConfiguration(ddbOverrides());
-        region().ifPresent(builder::region);
-        cachedDdbClient = builder.build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

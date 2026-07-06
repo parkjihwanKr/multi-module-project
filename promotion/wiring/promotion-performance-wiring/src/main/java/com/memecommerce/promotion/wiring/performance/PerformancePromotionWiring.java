@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.performance;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.promotion.app.performance.GetDailyPerformancePromotionApplicationServiceImplV1;
@@ -55,7 +57,7 @@ public class PerformancePromotionWiring {
         DynamoDbClient ddbClient = ddbClient();
         cachedApplicationService = new GetDailyPerformancePromotionApplicationServiceImplV1(
             PromotionQueryExportWiring.queryService(ddbClient),
-            queryService(),
+            queryService(ddbClient),
             UserExportWiring.useOutboundPort(ddbClient),
             OrderExportWiring.outboundPort(ddbClient),
             CommerceMetricExportWiring.queryOutboundPort(ddbClient),
@@ -76,8 +78,8 @@ public class PerformancePromotionWiring {
         cachedProcessApplicationService = new ProcessDailyPromotionPerformanceApplicationServiceImplV1(
             clock(),
             PromotionQueryExportWiring.queryService(ddbClient),
-            queryService(),
-            commandService(),
+            queryService(ddbClient),
+            commandService(ddbClient),
             CommerceMetricExportWiring.queryOutboundPort(ddbClient),
             OrderExportWiring.outboundPort(ddbClient)
         );
@@ -87,14 +89,14 @@ public class PerformancePromotionWiring {
   }
 
 
-  private static DailyPromotionPerformanceQueryServiceV1 queryService(){
+  private static DailyPromotionPerformanceQueryServiceV1 queryService(DynamoDbClient dynamoDbClient){
     DailyPromotionPerformanceQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
     synchronized (PerformancePromotionWiring.class) {
       if (cachedQueryService == null) {
         cachedQueryService = new DailyPromotionPerformanceQueryServiceImplV1(
-            dailyPromotionPerformanceQueryRepository());
+            dailyPromotionPerformanceQueryRepository(dynamoDbClient));
       }
       return cachedQueryService;
     }
@@ -111,40 +113,40 @@ public class PerformancePromotionWiring {
     }
   }
 
-  public static DailyPromotionPerformanceCommandServiceV1 commandService() {
+  public static DailyPromotionPerformanceCommandServiceV1 commandService(DynamoDbClient dynamoDbClient) {
     DailyPromotionPerformanceCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
     synchronized (PerformancePromotionWiring.class) {
       if (cachedCommandService == null) {
         cachedCommandService = new DailyPromotionPerformanceCommandServiceImplV1(
-            factory(), dailyPromotionPerformanceCommandRepository());
+            factory(), dailyPromotionPerformanceCommandRepository(dynamoDbClient));
       }
       return cachedCommandService;
     }
   }
 
-  private static DailyPromotionPerformanceQueryRepositoryImplV1 dailyPromotionPerformanceQueryRepository() {
+  private static DailyPromotionPerformanceQueryRepositoryImplV1 dailyPromotionPerformanceQueryRepository(DynamoDbClient dynamoDbClient) {
     DailyPromotionPerformanceQueryRepositoryImplV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (PerformancePromotionWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new DailyPromotionPerformanceQueryRepositoryImplV1(
-            ddbClient(), DAILY_PROMOTION_PERFORMANCE_TABLE, validator());
+            dynamoDbClient, DAILY_PROMOTION_PERFORMANCE_TABLE, validator());
       }
       return cachedQueryRepository;
     }
   }
 
-  private static DailyPromotionPerformanceCommandRepositoryImplV1 dailyPromotionPerformanceCommandRepository() {
+  private static DailyPromotionPerformanceCommandRepositoryImplV1 dailyPromotionPerformanceCommandRepository(DynamoDbClient dynamoDbClient) {
     DailyPromotionPerformanceCommandRepositoryImplV1 local = cachedCommandRepository;
     if (local != null) return local;
 
     synchronized (PerformancePromotionWiring.class) {
       if (cachedCommandRepository == null) {
         cachedCommandRepository = new DailyPromotionPerformanceCommandRepositoryImplV1(
-            ddbClient(), DAILY_PROMOTION_PERFORMANCE_TABLE, validator());
+            dynamoDbClient, DAILY_PROMOTION_PERFORMANCE_TABLE, validator());
       }
       return cachedCommandRepository;
     }
@@ -164,21 +166,7 @@ public class PerformancePromotionWiring {
 
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (PerformancePromotionWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

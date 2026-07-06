@@ -3,7 +3,7 @@ dependencies {
     api project(':cart:infra:cart-ddb-infra')
 
     implementation project(':common:utils')
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
 
     // jackson
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"

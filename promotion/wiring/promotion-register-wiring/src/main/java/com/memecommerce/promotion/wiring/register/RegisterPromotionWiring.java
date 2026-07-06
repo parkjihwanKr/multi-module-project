@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.register;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.promotion.app.register.RegisterPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.register.policy.RegisterPromotionPolicyImplV1;
@@ -43,25 +45,26 @@ public class RegisterPromotionWiring {
 
     synchronized (RegisterPromotionWiring.class) {
       if (cachedApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedApplicationService = new RegisterPromotionApplicationServiceImplV1(
-            PromotionQueryExportWiring.queryService(ddbClient()),
-            service(),
+            PromotionQueryExportWiring.queryService(dynamoDbClient),
+            service(dynamoDbClient),
             new RegisterPromotionPolicyImplV1(clock()),
-            UserExportWiring.useOutboundPort(ddbClient()),
-            OrderExportWiring.outboundPort(ddbClient())
+            UserExportWiring.useOutboundPort(dynamoDbClient),
+            OrderExportWiring.outboundPort(dynamoDbClient)
         );
       }
       return cachedApplicationService;
     }
   }
 
-  private static RegisterPromotionServiceV1 service(){
+  private static RegisterPromotionServiceV1 service(DynamoDbClient dynamoDbClient){
     RegisterPromotionServiceV1 local = cachedService;
     if (local != null) return local;
 
     synchronized (RegisterPromotionWiring.class) {
       if (cachedService == null) {
-        cachedService = new RegisterPromotionServiceImplV1(clock(), factory(), repository());
+        cachedService = new RegisterPromotionServiceImplV1(clock(), factory(), repository(dynamoDbClient));
       }
       return cachedService;
     }
@@ -79,13 +82,13 @@ public class RegisterPromotionWiring {
     }
   }
 
-  private static RegisterPromotionRepositoryV1 repository() {
+  private static RegisterPromotionRepositoryV1 repository(DynamoDbClient dynamoDbClient) {
     RegisterPromotionRepositoryV1 local = cachedRepository;
     if (local != null) return local;
 
     synchronized (RegisterPromotionWiring.class) {
       if (cachedRepository == null) {
-        cachedRepository = new RegisterPromotionRepositoryV1(ddbClient(), PROMOTION_TABLE, validator());
+        cachedRepository = new RegisterPromotionRepositoryV1(dynamoDbClient, PROMOTION_TABLE, validator());
       }
       return cachedRepository;
     }
@@ -104,22 +107,7 @@ public class RegisterPromotionWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (RegisterPromotionWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

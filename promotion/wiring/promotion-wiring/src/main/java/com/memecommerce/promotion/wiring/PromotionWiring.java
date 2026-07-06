@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.promotion.app.ApplyPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.DeletePromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PatchPromotionApplicationServiceImplV1;
@@ -27,7 +29,6 @@ import com.memecommerce.promotion.infra.service.PromotionCommandServiceImplV1;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.wiring.query.export.PromotionQueryExportWiring;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
@@ -77,25 +78,25 @@ public final class PromotionWiring {
     }
   }
 
-  private static PromotionTxnRepositoryImplV1 txnRepository() {
+  private static PromotionTxnRepositoryImplV1 txnRepository(DynamoDbClient dynamoDbClient) {
     PromotionTxnRepositoryImplV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
       if (cachedTxnRepository != null) return cachedTxnRepository;
-      cachedTxnRepository = new PromotionTxnRepositoryImplV1(PROMOTION_TABLE, ddbClient(), validator());
+      cachedTxnRepository = new PromotionTxnRepositoryImplV1(PROMOTION_TABLE, dynamoDbClient, validator());
       return cachedTxnRepository;
     }
   }
 
-  private static PromotionCommandServiceV1 commandService() {
+  private static PromotionCommandServiceV1 commandService(DynamoDbClient dynamoDbClient) {
     PromotionCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
       if (cachedCommandService != null) return cachedCommandService;
       cachedCommandService =
-          new PromotionCommandServiceImplV1(clock(), txnRepository());
+          new PromotionCommandServiceImplV1(clock(), txnRepository(dynamoDbClient));
       return cachedCommandService;
     }
   }
@@ -184,25 +185,21 @@ public final class PromotionWiring {
     }
   }
 
-  public static DeletePromotionApplicationServiceV1 deleteApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static DeletePromotionApplicationServiceV1 deleteApplicationService() {
     DeletePromotionApplicationServiceV1 local = cachedDeleteApplicationService;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
       if (cachedDeleteApplicationService != null) return cachedDeleteApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedDeleteApplicationService =
           new DeletePromotionApplicationServiceImplV1(
-              PromotionQueryExportWiring.queryService(),
-              commandService(),
+              PromotionQueryExportWiring.queryService(dynamoDbClient),
+              commandService(dynamoDbClient),
               policies(),
-              userQueryOutboundPort);
+              UserExportWiring.useOutboundPort(dynamoDbClient));
       return cachedDeleteApplicationService;
     }
-  }
-
-  public static DeletePromotionApplicationServiceV1 deleteApplicationService() {
-    return deleteApplicationService(UserExportWiring.useOutboundPort());
   }
 
   public static PatchPromotionApplicationServiceV1 patchApplicationService() {
@@ -211,74 +208,51 @@ public final class PromotionWiring {
 
     synchronized (PromotionWiring.class) {
       if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedPatchApplicationService =
           new PatchPromotionApplicationServiceImplV1(
-              PromotionQueryExportWiring.queryService(),
-              commandService());
+              PromotionQueryExportWiring.queryService(dynamoDbClient),
+              commandService(dynamoDbClient));
       return cachedPatchApplicationService;
     }
   }
 
-  public static RejectPromotionApplicationServiceV1 rejectApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static RejectPromotionApplicationServiceV1 rejectApplicationService() {
     RejectPromotionApplicationServiceV1 local = cachedRejectApplicationService;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
       if (cachedRejectApplicationService != null) return cachedRejectApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedRejectApplicationService =
           new RejectPromotionApplicationServiceImplV1(
-              PromotionQueryExportWiring.queryService(),
-              commandService(),
+              PromotionQueryExportWiring.queryService(dynamoDbClient),
+              commandService(dynamoDbClient),
               policies(),
-              userQueryOutboundPort);
+              UserExportWiring.useOutboundPort(dynamoDbClient));
       return cachedRejectApplicationService;
     }
   }
 
-  public static RejectPromotionApplicationServiceV1 rejectApplicationService() {
-    return rejectApplicationService(UserExportWiring.useOutboundPort());
-  }
-
-  public static ApplyPromotionApplicationServiceV1 applyApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static ApplyPromotionApplicationServiceV1 applyApplicationService() {
     ApplyPromotionApplicationServiceV1 local = cachedApplyApplicationService;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
       if (cachedApplyApplicationService != null) return cachedApplyApplicationService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedApplyApplicationService =
           new ApplyPromotionApplicationServiceImplV1(
-              PromotionQueryExportWiring.queryService(),
-              commandService(),
+              PromotionQueryExportWiring.queryService(dynamoDbClient),
+              commandService(dynamoDbClient),
               policies(),
-              userQueryOutboundPort);
+              UserExportWiring.useOutboundPort(dynamoDbClient));
       return cachedApplyApplicationService;
     }
   }
 
-  public static ApplyPromotionApplicationServiceV1 applyApplicationService() {
-    return applyApplicationService(UserExportWiring.useOutboundPort());
-  }
-
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

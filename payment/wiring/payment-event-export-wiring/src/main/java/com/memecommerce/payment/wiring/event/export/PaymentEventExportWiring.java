@@ -1,5 +1,7 @@
 package com.memecommerce.payment.wiring.event.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.payment.infra.event.export.repository.PaymentOutboundDdbAdapterV1;
 import com.memecommerce.payment.infra.event.export.service.PaymentEventOutboundPortImplV1;
 import com.memecommerce.payment.infra.event.export.validator.PaymentEventOutboundValidator;
@@ -42,20 +44,20 @@ public class PaymentEventExportWiring {
     synchronized (PaymentEventExportWiring.class) {
       if (cachedEventOutboundPort == null) {
         cachedEventOutboundPort =
-            new PaymentEventOutboundPortImplV1(clock(), adapter());
+            new PaymentEventOutboundPortImplV1(clock(), adapter(ddbClient()));
       }
       return cachedEventOutboundPort;
     }
   }
 
-  public static PaymentOutboundDdbAdapterV1 adapter() {
+  public static PaymentOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
     PaymentOutboundDdbAdapterV1 local = cachedAdapter;
     if (local != null) return local;
 
     synchronized (PaymentEventExportWiring.class) {
       if (cachedAdapter == null) {
         cachedAdapter = new PaymentOutboundDdbAdapterV1(
-            ddbClient(), ENV_TABLE, ENV_OUT_BOX, validator()
+            dynamoDbClient, ENV_TABLE, ENV_OUT_BOX, validator()
         );
       }
       return cachedAdapter;
@@ -63,22 +65,7 @@ public class PaymentEventExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PaymentEventExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

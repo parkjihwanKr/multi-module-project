@@ -1,4 +1,4 @@
 dependencies {
     api project(":meme:domain:meme-domain")
-    api project(":platform:aws:ddb")
+    api project(":platform:aws:ddb-codec")
 }

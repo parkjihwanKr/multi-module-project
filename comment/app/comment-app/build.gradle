@@ -2,7 +2,7 @@ dependencies {
     implementation project(":comment:port:comment-port")
     implementation project(":comment:domain:comment-domain")
 
-    implementation project(":post:port:post-port")
+    implementation project(":post:port:post-export")
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
     implementation project(":emoji:port:emoji-export")

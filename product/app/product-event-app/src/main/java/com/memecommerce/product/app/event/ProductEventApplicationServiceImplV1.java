@@ -1,7 +1,7 @@
 package com.memecommerce.product.app.event;
 
-import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.notification.port.usecase.command.SendProductDraftCommand;
+import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
+import com.memecommerce.notification.port.export.usecase.command.CreateNotificationOutboxCommand;
 import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductDraftCreatedQueueMessage;
 import com.memecommerce.product.contract.event.PublishProductDraftCreatedToQueueRequest;
@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 public class ProductEventApplicationServiceImplV1 implements ProductEventApplicationServiceV1 {
 
   private final ProductDraftEventProcessorServiceV1 productDraftEventProcessorService;
-  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
+  private final NotificationOutboundPortV1 notificationOutboundPort;
 
   @Override
   public void publishDraftCreated(PublishProductDraftCreatedToQueueRequest request) {
@@ -32,9 +32,12 @@ public class ProductEventApplicationServiceImplV1 implements ProductEventApplica
       return;
     }
 
-    notificationCommandOutboundPort.sendProductDraft(
-        SendProductDraftCommand.of(
-            message.userSub(), message.productId(), message.productName(), message.ownerNickname()));
+    notificationOutboundPort.createOutbox(
+        CreateNotificationOutboxCommand.productDraftCreated(
+            message.userSub(),
+            message.productId(),
+            message.productName(),
+            message.ownerNickname()));
   }
 
   private static boolean isBlank(String value) {
