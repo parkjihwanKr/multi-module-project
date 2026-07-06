@@ -110,10 +110,18 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
       return AuthCallbackExchangeResult.invalidRequest("refreshToken is missing");
     }
 
+    String email = JwtUtils.getEmail(tokens.getIdToken()).orElse(null);
+    String name =
+        firstText(
+            JwtUtils.getClaim(tokens.getIdToken(), "name", String.class).orElse(null),
+            JwtUtils.getClaim(tokens.getIdToken(), "nickname", String.class).orElse(null));
+
     int refreshTtlSec = parseIntOrDefault(refreshTtlSecStr, DEFAULT_REFRESH_TTL_SEC);
 
     return AuthCallbackExchangeResult.success(
         sub,
+        email,
+        name,
         tokens.getRefreshToken(),
         refreshTtlSec,
         redirectAfterLogin,
@@ -254,5 +262,18 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     } catch (NumberFormatException ignore) {
       return def;
     }
+  }
+
+  private static String firstText(String... values) {
+    if (values == null) {
+      return null;
+    }
+    for (String value : values) {
+      String normalized = trimToNull(value);
+      if (normalized != null) {
+        return normalized;
+      }
+    }
+    return null;
   }
 }
