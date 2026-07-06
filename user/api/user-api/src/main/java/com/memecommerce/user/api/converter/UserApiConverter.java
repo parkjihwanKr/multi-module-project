@@ -36,8 +36,8 @@ public class UserApiConverter {
   public static PatchUserRequest toPatchRequest(
       String sub, PatchOneDto dto){
     return PatchUserRequest.of(
-        sub, dto.getName(), dto.getGender(), dto.getNickname(),
-        dto.getPhoneNumber(), dto.getAddress(), dto.getEmail());
+        sub, dto.getGender(), dto.getNickname(),
+        dto.getPhoneNumber(), dto.getAddress());
   }
 
   public static SoftDeleteOrRestoreRequest toSoftDeleteOrRestoreRequest(String sub, boolean flags) {
