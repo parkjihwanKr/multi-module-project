@@ -7,10 +7,13 @@ import com.memecommerce.user.port.generator.PubIdGenerator;
 import java.time.Instant;
 import java.util.Objects;
 
-/** 영속성 모델과 도메인 모델의 데이터 변환 */
+/** 외부 모델을 도메인 모델로 변환한다. */
 public class UserFactory {
+  private static final String DEFAULT_DISPLAY_NAME = "아무개";
+
   private final PubIdGenerator pubIdGenerator;
-  public UserFactory(PubIdGenerator pubIdGenerator){
+
+  public UserFactory(PubIdGenerator pubIdGenerator) {
     this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
   }
 
@@ -23,16 +26,18 @@ public class UserFactory {
       Gender gender,
       String phoneNumber,
       String address,
-      Instant now){
-    if (gender == null) gender = Gender.OTHER;
-    if (name == null) name = "아무개";
+      Instant now) {
+    Gender normalizedGender = gender == null ? Gender.OTHER : gender;
+    String normalizedNickname = defaultIfBlank(nickname);
+    String normalizedName = defaultIfBlank(name);
+
     return User.builder()
         .sub(sub)
         .email(email)
         .provider(providerName)
-        .nickname(nickname)
-        .name(name)
-        .gender(gender)
+        .nickname(normalizedNickname)
+        .name(normalizedName)
+        .gender(normalizedGender)
         .phoneNumber(phoneNumber)
         .address(address)
         .pubId(pubIdGenerator.generate())
@@ -41,5 +46,9 @@ public class UserFactory {
         .updatedAt(now)
         .lastLoginAt(now)
         .build();
+  }
+
+  private static String defaultIfBlank(String value) {
+    return value == null || value.isBlank() ? DEFAULT_DISPLAY_NAME : value;
   }
 }
