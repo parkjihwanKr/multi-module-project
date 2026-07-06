@@ -4,16 +4,17 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent.RequestContext;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent.RequestContext.Authorizer;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
-import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
-import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import com.memecommerce.user.wiring.getmyinfo.GetMyInfoWiring;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /*
@@ -23,10 +24,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final GetMyInfoApplicationServiceV1 applicationService;
+  private volatile GetMyInfoApplicationServiceV1 applicationService;
 
   public GetMyInfoHandler() {
-    this(GetMyInfoWiring.applicationService());
+    this(null);
   }
 
   public GetMyInfoHandler(GetMyInfoApplicationServiceV1 applicationService) {
@@ -36,10 +37,8 @@ public class GetMyInfoHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long startedAtNanos = System.nanoTime();
-    GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
-    log.info("[GetMyInfo] request adapted. elapsedMs={}", elapsedMillis(startedAtNanos));
     try {
-      String sub = AuthClaims.extractSub(request);
+      String sub = extractSub(event);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
@@ -47,7 +46,7 @@ public class GetMyInfoHandler
 
       log.info("[GetMyInfo] authentication completed. elapsedMs={}",
           elapsedMillis(startedAtNanos));
-      GetUserResponse userResponse = applicationService.get(sub);
+      GetUserResponse userResponse = applicationService().get(sub);
       log.info("[GetMyInfo] application service completed. elapsedMs={}",
           elapsedMillis(startedAtNanos));
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
@@ -61,5 +60,39 @@ public class GetMyInfoHandler
 
   private static long elapsedMillis(long startedAtNanos) {
     return (System.nanoTime() - startedAtNanos) / 1_000_000;
+  }
+
+  private GetMyInfoApplicationServiceV1 applicationService() {
+    GetMyInfoApplicationServiceV1 local = applicationService;
+    if (local != null) {
+      return local;
+    }
+    synchronized (this) {
+      if (applicationService == null) {
+        applicationService = GetMyInfoWiring.applicationService();
+      }
+      return applicationService;
+    }
+  }
+
+  private static String extractSub(APIGatewayV2HTTPEvent event) {
+    if (event == null) {
+      return null;
+    }
+    RequestContext context = event.getRequestContext();
+    if (context == null) {
+      return null;
+    }
+    Authorizer authorizer = context.getAuthorizer();
+    if (authorizer == null) {
+      return null;
+    }
+    JWT jwt = authorizer.getJwt();
+    if (jwt == null || jwt.getClaims() == null) {
+      return null;
+    }
+    Map<String, String> claims = jwt.getClaims();
+    String sub = claims.get("sub");
+    return sub == null || sub.isBlank() ? null : sub.trim();
   }
 }

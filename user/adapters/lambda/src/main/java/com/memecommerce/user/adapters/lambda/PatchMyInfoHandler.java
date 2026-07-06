@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
@@ -23,8 +22,6 @@ import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.PatchUserResponse;
 import com.memecommerce.user.wiring.UserWiring;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -34,8 +31,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final Validator VALIDATOR =
-      Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   private final UserApplicationServiceV1 userApplicationService;
@@ -72,10 +67,10 @@ public class PatchMyInfoHandler
       // 3) 요청 바디 파싱
       UserRequestDto.PatchOneDto dto
           = OM.readValue(req.body(), PatchOneDto.class);
-      var violations = VALIDATOR.validate(dto);
-      if (!violations.isEmpty())
+      if (dto == null) {
         return ApiErrorResponses.badRequest(
-            ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
+            ErrorCode.BAD_REQUEST.getCode(), "request body is required", t0);
+      }
 
       // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
       // 마스킹을 Result 안에서 처리

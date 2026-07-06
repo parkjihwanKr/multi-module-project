@@ -33,16 +33,6 @@ tasks.named('shadowJar') {
     archiveVersion.set('')
     archiveClassifier.set('')
 
-    exclude 'com/memecommerce/file/infra/export/service/FileOutboundPortImplV1.class'
-    exclude 'com/memecommerce/file/infra/export/service/ProductFileService.class'
-    exclude 'com/memecommerce/file/infra/export/service/EmojiFileService.class'
-    exclude 'com/memecommerce/file/infra/export/service/MemeEmojiFileService.class'
-    exclude 'com/memecommerce/file/infra/export/service/PostFileService.class'
-    exclude 'com/memecommerce/file/infra/export/validator/ProductFileCommandValidator.class'
-    exclude 'com/memecommerce/file/infra/export/validator/EmojiFileCommandValidator.class'
-    exclude 'com/memecommerce/file/infra/export/validator/MemeEmojiFileCommandValidator.class'
-    exclude 'com/memecommerce/file/infra/export/validator/PostFileCommandValidator.class'
-
     mergeServiceFiles()
 }
 
