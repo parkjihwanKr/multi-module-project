@@ -19,12 +19,10 @@ public class UserRequestDto {
   @NoArgsConstructor
   @JsonIgnoreProperties(ignoreUnknown = true)
   public static class PatchOneDto {
-    @NotBlank(message = "실명은 필수 입력란입니다.")
-    private String name;
     @NotBlank(message = "성별은 필수 입력값입니다.")
     @Pattern(
-        regexp = "^(MALE|FEMALE|OTHER)$",
-        message = "성별은 MALE, FEMALE, OTHER 중 하나여야 합니다.")
+        regexp = "^(MALE|FEMALE)$",
+        message = "성별은 MALE, FEMALE 중 하나여야 합니다.")
     private String gender;
     @NotBlank(message = "전화번호는 필수 입력란입니다.")
     private String phoneNumber;         // 수정 가능 항목 예시
@@ -32,8 +30,6 @@ public class UserRequestDto {
     private String nickname;
     @NotBlank(message = "주소는 필수 입력란입니다.")
     private String address;
-    @NotBlank(message = "이메일은 필수 입력란입니다.")
-    private String email;
   }
 
   @Getter

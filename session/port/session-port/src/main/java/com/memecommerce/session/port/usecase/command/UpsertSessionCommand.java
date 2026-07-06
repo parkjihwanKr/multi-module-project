@@ -1,5 +1,6 @@
 package com.memecommerce.session.port.usecase.command;
 
+import com.memecommerce.session.domain.entity.SessionType;
 import com.memecommerce.session.domain.exception.SessionCustomException;
 import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import lombok.Builder;
@@ -16,7 +17,6 @@ public class UpsertSessionCommand {
   @Builder
   private UpsertSessionCommand(
       String sessionId, String sessionType, String userSub, String refreshToken, long refreshTtl){
-    requireNonBlank(sessionId, "sessionId");
     requireNonBlank(sessionType, "sessionType");
     requireNonBlank(userSub, "userSub");
     requireNonBlank(refreshToken, "refreshToken");
@@ -36,6 +36,15 @@ public class UpsertSessionCommand {
     return UpsertSessionCommand.builder()
         .sessionId(sessionId)
         .sessionType(sessionType)
+        .userSub(userSub)
+        .refreshToken(refreshToken)
+        .refreshTtl(refreshTtl)
+        .build();
+  }
+
+  public static UpsertSessionCommand web(String userSub, String refreshToken, long refreshTtl) {
+    return UpsertSessionCommand.builder()
+        .sessionType(SessionType.webCode())
         .userSub(userSub)
         .refreshToken(refreshToken)
         .refreshTtl(refreshTtl)

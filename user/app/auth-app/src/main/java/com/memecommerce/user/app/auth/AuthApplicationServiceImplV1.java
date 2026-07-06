@@ -2,7 +2,6 @@ package com.memecommerce.user.app.auth;
 
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
-import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
 import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
 import com.memecommerce.session.port.usecase.command.UpsertSessionCommand;
 import com.memecommerce.session.port.usecase.query.GetSessionQuery;
@@ -49,8 +48,8 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     ensureUserExists(result);
 
     SessionSnapshot sessionSnapshot =
-        sessionCommandOutboundPort.save(
-            CreateSessionCommand.of(
+        sessionCommandOutboundPort.upsert(
+            UpsertSessionCommand.web(
                 result.getSub(),
                 result.getRefreshToken(),
                 result.getRefreshTtlSec()));

@@ -186,16 +186,6 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
         update);
 
     appendTextUpdate(
-        command.getName(),
-        UserDdbTokens.NAME_NAME,
-        UserDdbSchema.FIELD_NAME,
-        UserDdbTokens.VALUE_NAME,
-        UserDdbExpressions.UPDATE_ASSIGN_NAME,
-        names,
-        values,
-        update);
-
-    appendTextUpdate(
         command.getGender() == null ? null : command.getGender().getCode(),
         UserDdbTokens.NAME_GENDER,
         UserDdbSchema.FIELD_GENDER,
@@ -221,16 +211,6 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
         UserDdbSchema.FIELD_ADDRESS,
         UserDdbTokens.VALUE_ADDRESS,
         UserDdbExpressions.UPDATE_ASSIGN_ADDRESS,
-        names,
-        values,
-        update);
-
-    appendTextUpdate(
-        command.getEmail(),
-        UserDdbTokens.NAME_EMAIL,
-        UserDdbSchema.FIELD_EMAIL,
-        UserDdbTokens.VALUE_EMAIL,
-        UserDdbExpressions.UPDATE_ASSIGN_EMAIL,
         names,
         values,
         update);
