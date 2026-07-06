@@ -9,7 +9,6 @@ import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
-// 테스트
 public final class AwsDdbClients {
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile DynamoDbClient cachedDdbClient;
