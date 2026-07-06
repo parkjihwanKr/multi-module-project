@@ -2,6 +2,7 @@ package com.memecommerce.user.domain.entity;
 
 import java.time.Instant;
 
+// 테스트2
 public final class User {
   private final String sub;
   private final String email;
