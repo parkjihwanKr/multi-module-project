@@ -160,6 +160,21 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+
+  PreSignupVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PreSignupFn
+      Description: !Sub "ArtifactKey=${ArtifactKey}"
+
+  PreSignupAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PreSignupFn
+      FunctionVersion: !GetAtt PreSignupVersion.Version
 
   PostConfirmationFn:
     Type: AWS::Lambda::Function
@@ -235,6 +250,21 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+
+  PreTokenGenerationVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PreTokenGenerationFn
+      Description: !Sub "ArtifactKey=${ArtifactKey}"
+
+  PreTokenGenerationAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PreTokenGenerationFn
+      FunctionVersion: !GetAtt PreTokenGenerationVersion.Version
 
   # Cognito User Pool
   # 1) Cognito 이름
@@ -264,10 +294,10 @@ Resources:
           - Name: verified_email
             Priority: 1
       LambdaConfig:
-        PreSignUp: !GetAtt PreSignupFn.Arn
+        PreSignUp: !Ref PreSignupAlias
         PostConfirmation: !Ref PostConfirmationAlias
         PostAuthentication: !Ref PostAuthenticationAlias
-        PreTokenGeneration: !GetAtt PreTokenGenerationFn.Arn
+        PreTokenGeneration: !Ref PreTokenGenerationAlias
       Schema:
         - Name: email
           AttributeDataType: String
@@ -318,7 +348,7 @@ Resources:
       AttributeMapping:
         # sub와 identities는 Cognito가 federated user에 자동 생성한다.
         email: email
-        nickname: nickname
+        name: nickname
         username: sub
 
   # Cognito Hosted UI Domain
@@ -403,7 +433,7 @@ Resources:
   AllowCognitoInvokePreSignup:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref PreSignupFn
+      FunctionName: !Ref PreSignupAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
@@ -427,7 +457,7 @@ Resources:
   AllowCognitoInvokePreTokenGeneration:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref PreTokenGenerationFn
+      FunctionName: !Ref PreTokenGenerationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn

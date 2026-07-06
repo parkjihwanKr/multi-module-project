@@ -17,6 +17,7 @@ public class PostConfirmationHandler
   private static final String POST_CONFIRMATION_PREFIX = "PostConfirmation_";
   private static final String SUB = "sub";
   private static final String EMAIL = "email";
+  private static final String DEFAULT_NICKNAME = "아무개";
   private static final String NICKNAME = "nickname";
   private static final String NAME = "name";
   private static final String GENDER = "gender";
@@ -61,7 +62,7 @@ public class PostConfirmationHandler
 
     applicationService.postConfirm(
         toPostConfirmRequest(
-        sub, email, attrs.get(NICKNAME), attrs.get(NAME),
+        sub, email, DEFAULT_NICKNAME, firstText(attrs.get(NAME), attrs.get(NICKNAME)),
         attrs.get(GENDER), attrs.get(PHONE_NUMBER),
         attrs.get(ADDRESS), attrs.get(IDENTITIES)));
 
@@ -82,5 +83,17 @@ public class PostConfirmationHandler
         .address(address)
         .identitiesJson(identitiesJson)
         .build();
+  }
+
+  private static String firstText(String... values) {
+    if (values == null) {
+      return null;
+    }
+    for (String value : values) {
+      if (value != null && !value.isBlank()) {
+        return value;
+      }
+    }
+    return null;
   }
 }
