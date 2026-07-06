@@ -228,6 +228,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref SessionCreatePolicy
+        - !Ref UserTableWritePolicy
 
   LoginLambdaRole:
     Type: AWS::IAM::Role
