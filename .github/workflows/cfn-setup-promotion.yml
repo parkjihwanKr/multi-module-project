@@ -6,6 +6,27 @@ on:
       artifact_key:
         description: "S3 key containing promotion adapters jar"
         required: true
+      register_artifact_key:
+        description: "S3 key containing promotion register adapters jar"
+        required: true
+      query_artifact_key:
+        description: "S3 key containing promotion query adapters jar"
+        required: true
+      refund_artifact_key:
+        description: "S3 key containing promotion refund adapters jar"
+        required: true
+      performance_artifact_key:
+        description: "S3 key containing promotion performance adapters jar"
+        required: true
+      schedule_artifact_key:
+        description: "S3 key containing promotion schedule adapters jar"
+        required: true
+      stream_event_artifact_key:
+        description: "S3 key containing promotion stream event adapters jar"
+        required: true
+      consumer_event_artifact_key:
+        description: "S3 key containing promotion consumer event adapters jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -17,6 +38,27 @@ on:
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      register_artifact_key:
+        required: true
+        type: string
+      query_artifact_key:
+        required: true
+        type: string
+      refund_artifact_key:
+        required: true
+        type: string
+      performance_artifact_key:
+        required: true
+        type: string
+      schedule_artifact_key:
+        required: true
+        type: string
+      stream_event_artifact_key:
+        required: true
+        type: string
+      consumer_event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -79,13 +121,24 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-promotion-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      REGISTER_ARTIFACT_KEY: ${{ inputs.register_artifact_key || github.event.inputs.register_artifact_key }}
+      QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
+      REFUND_ARTIFACT_KEY: ${{ inputs.refund_artifact_key || github.event.inputs.refund_artifact_key }}
+      PERFORMANCE_ARTIFACT_KEY: ${{ inputs.performance_artifact_key || github.event.inputs.performance_artifact_key }}
+      SCHEDULE_ARTIFACT_KEY: ${{ inputs.schedule_artifact_key || github.event.inputs.schedule_artifact_key }}
+      STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
+      CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       TOSS_BASE_URL: https://api.tosspayments.com
       API_NAME: api-promotion
       PROMOTION_TABLE_NAME: memeowhub-promotions-dev
+      PROMOTION_OUTBOX_TABLE_NAME: memeowhub-promotions-outbox-dev
+      DAILY_PROMOTION_PERFORMANCE_TABLE_NAME: memeowhub-daily-promotion-performances-dev
       USERS_TABLE_NAME: memeowhub-users-dev
       PRODUCTS_TABLE_NAME: memeowhub-products-dev
+      ORDERS_TABLE_NAME: memeowhub-orders-dev
+      COMMERCE_METRIC_TABLE_NAME: memeowhub-commerce-metric-dev
       PAYMENT_TABLE_NAME: memeowhub-payments-dev
       PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
       NOTIFICATION_TABLE_NAME: memeowhub-notifications-dev
@@ -122,9 +175,20 @@ jobs:
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${REGISTER_ARTIFACT_KEY:?REGISTER_ARTIFACT_KEY is required}"
+          : "${QUERY_ARTIFACT_KEY:?QUERY_ARTIFACT_KEY is required}"
+          : "${REFUND_ARTIFACT_KEY:?REFUND_ARTIFACT_KEY is required}"
+          : "${PERFORMANCE_ARTIFACT_KEY:?PERFORMANCE_ARTIFACT_KEY is required}"
+          : "${SCHEDULE_ARTIFACT_KEY:?SCHEDULE_ARTIFACT_KEY is required}"
+          : "${STREAM_EVENT_ARTIFACT_KEY:?STREAM_EVENT_ARTIFACT_KEY is required}"
+          : "${CONSUMER_EVENT_ARTIFACT_KEY:?CONSUMER_EVENT_ARTIFACT_KEY is required}"
           : "${PROMOTION_TABLE_NAME:?PROMOTION_TABLE_NAME is required}"
+          : "${PROMOTION_OUTBOX_TABLE_NAME:?PROMOTION_OUTBOX_TABLE_NAME is required}"
+          : "${DAILY_PROMOTION_PERFORMANCE_TABLE_NAME:?DAILY_PROMOTION_PERFORMANCE_TABLE_NAME is required}"
           : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
           : "${PRODUCTS_TABLE_NAME:?PRODUCTS_TABLE_NAME is required}"
+          : "${ORDERS_TABLE_NAME:?ORDERS_TABLE_NAME is required}"
+          : "${COMMERCE_METRIC_TABLE_NAME:?COMMERCE_METRIC_TABLE_NAME is required}"
           : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
           : "${PAYMENT_OUTBOX_TABLE_NAME:?PAYMENT_OUTBOX_TABLE_NAME is required}"
           : "${NOTIFICATION_TABLE_NAME:?NOTIFICATION_TABLE_NAME is required}"
@@ -136,13 +200,24 @@ jobs:
             "ApiName=${API_NAME}"
             "DeployEnv=${DEPLOY_ENV}"
             "PromotionTableName=${PROMOTION_TABLE_NAME}"
+            "PromotionOutboxTableName=${PROMOTION_OUTBOX_TABLE_NAME}"
+            "DailyPromotionPerformanceTableName=${DAILY_PROMOTION_PERFORMANCE_TABLE_NAME}"
             "UsersTableName=${USERS_TABLE_NAME}"
             "ProductsTableName=${PRODUCTS_TABLE_NAME}"
+            "OrdersTableName=${ORDERS_TABLE_NAME}"
+            "CommerceMetricTableName=${COMMERCE_METRIC_TABLE_NAME}"
             "PaymentTableName=${PAYMENT_TABLE_NAME}"
             "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
             "NotificationTableName=${NOTIFICATION_TABLE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
+            "RegisterArtifactKey=${REGISTER_ARTIFACT_KEY}"
+            "QueryArtifactKey=${QUERY_ARTIFACT_KEY}"
+            "RefundArtifactKey=${REFUND_ARTIFACT_KEY}"
+            "PerformanceArtifactKey=${PERFORMANCE_ARTIFACT_KEY}"
+            "ScheduleArtifactKey=${SCHEDULE_ARTIFACT_KEY}"
+            "StreamEventArtifactKey=${STREAM_EVENT_ARTIFACT_KEY}"
+            "ConsumerEventArtifactKey=${CONSUMER_EVENT_ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"

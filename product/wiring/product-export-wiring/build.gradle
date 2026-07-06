@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":product:app:product-app")
     implementation project(":product:infra:product-infra")
     implementation project(":product:infra:product-export-infra")
@@ -10,7 +11,6 @@ dependencies {
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
     implementation project(":inventory:port:inventory-port")
-    implementation project(":notification:port:notification-port")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 
     implementation project(":common:utils")

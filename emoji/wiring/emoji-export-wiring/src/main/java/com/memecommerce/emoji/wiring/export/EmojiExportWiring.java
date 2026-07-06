@@ -1,5 +1,7 @@
 package com.memecommerce.emoji.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.emoji.infra.export.repository.EmojiQueryOutboundDdbAdapterV1;
 import com.memecommerce.emoji.infra.export.service.EmojiQueryOutboundPortImplV1;
 import com.memecommerce.emoji.infra.export.validator.EmojiQueryOutboundValidator;
@@ -67,22 +69,7 @@ public class EmojiExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (EmojiExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

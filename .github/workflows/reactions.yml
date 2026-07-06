@@ -1,14 +1,14 @@
 name: Reactions
 
-#on:
-#  workflow_dispatch:
-#  push:
-#    paths:
-#      - 'reaction/**'
-#      - 'infra/cfn/reaction/reaction.yml'
-#      - '.github/workflows/reactions.yml'
-#      - '.github/workflows/reaction-adapters.yml'
-#      - '.github/workflows/cfn-setup-reaction.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'reaction/**'
+      - 'infra/cfn/reaction/reaction.yml'
+      - '.github/workflows/reactions.yml'
+      - '.github/workflows/reaction-adapters.yml'
+      - '.github/workflows/cfn-setup-reaction.yml'
 
 permissions:
   contents: read

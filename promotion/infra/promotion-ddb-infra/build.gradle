@@ -1,4 +1,4 @@
 dependencies {
     api project(":promotion:domain:promotion-domain")
-    api project(":platform:aws:ddb")
+    api project(":platform:aws:ddb-codec")
 }

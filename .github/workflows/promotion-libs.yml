@@ -24,15 +24,108 @@ jobs:
           - id: promotion-port
             gradlePath: ':promotion:port:promotion-port'
             dir: 'promotion/port/promotion-port'
+          - id: promotion-query-port
+            gradlePath: ':promotion:port:promotion-query-port'
+            dir: 'promotion/port/promotion-query-port'
+          - id: promotion-register-port
+            gradlePath: ':promotion:port:promotion-register-port'
+            dir: 'promotion/port/promotion-register-port'
+          - id: promotion-refund-port
+            gradlePath: ':promotion:port:promotion-refund-port'
+            dir: 'promotion/port/promotion-refund-port'
+          - id: promotion-performance-port
+            gradlePath: ':promotion:port:promotion-performance-port'
+            dir: 'promotion/port/promotion-performance-port'
+          - id: promotion-schedule-port
+            gradlePath: ':promotion:port:promotion-schedule-port'
+            dir: 'promotion/port/promotion-schedule-port'
+          - id: promotion-stream-event-port
+            gradlePath: ':promotion:port:promotion-stream-event-port'
+            dir: 'promotion/port/promotion-stream-event-port'
+          - id: promotion-consumer-event-port
+            gradlePath: ':promotion:port:promotion-consumer-event-port'
+            dir: 'promotion/port/promotion-consumer-event-port'
+          - id: promotion-export
+            gradlePath: ':promotion:port:promotion-export'
+            dir: 'promotion/port/promotion-export'
           - id: promotion-app
             gradlePath: ':promotion:app:promotion-app'
             dir: 'promotion/app/promotion-app'
+          - id: promotion-query-app
+            gradlePath: ':promotion:app:promotion-query-app'
+            dir: 'promotion/app/promotion-query-app'
+          - id: promotion-register-app
+            gradlePath: ':promotion:app:promotion-register-app'
+            dir: 'promotion/app/promotion-register-app'
+          - id: promotion-refund-app
+            gradlePath: ':promotion:app:promotion-refund-app'
+            dir: 'promotion/app/promotion-refund-app'
+          - id: promotion-performance-app
+            gradlePath: ':promotion:app:promotion-performance-app'
+            dir: 'promotion/app/promotion-performance-app'
+          - id: promotion-schedule-app
+            gradlePath: ':promotion:app:promotion-schedule-app'
+            dir: 'promotion/app/promotion-schedule-app'
           - id: promotion-wiring
             gradlePath: ':promotion:wiring:promotion-wiring'
             dir: 'promotion/wiring/promotion-wiring'
+          - id: promotion-query-wiring
+            gradlePath: ':promotion:wiring:promotion-query-wiring'
+            dir: 'promotion/wiring/promotion-query-wiring'
+          - id: promotion-register-wiring
+            gradlePath: ':promotion:wiring:promotion-register-wiring'
+            dir: 'promotion/wiring/promotion-register-wiring'
+          - id: promotion-refund-wiring
+            gradlePath: ':promotion:wiring:promotion-refund-wiring'
+            dir: 'promotion/wiring/promotion-refund-wiring'
+          - id: promotion-performance-wiring
+            gradlePath: ':promotion:wiring:promotion-performance-wiring'
+            dir: 'promotion/wiring/promotion-performance-wiring'
+          - id: promotion-schedule-wiring
+            gradlePath: ':promotion:wiring:promotion-schedule-wiring'
+            dir: 'promotion/wiring/promotion-schedule-wiring'
+          - id: promotion-stream-event-wiring
+            gradlePath: ':promotion:wiring:promotion-stream-event-wiring'
+            dir: 'promotion/wiring/promotion-stream-event-wiring'
+          - id: promotion-consumer-event-wiring
+            gradlePath: ':promotion:wiring:promotion-consumer-event-wiring'
+            dir: 'promotion/wiring/promotion-consumer-event-wiring'
+          - id: promotion-export-wiring
+            gradlePath: ':promotion:wiring:promotion-export-wiring'
+            dir: 'promotion/wiring/promotion-export-wiring'
+          - id: promotion-query-export-wiring
+            gradlePath: ':promotion:wiring:promotion-query-export-wiring'
+            dir: 'promotion/wiring/promotion-query-export-wiring'
           - id: promotion-infra
             gradlePath: ':promotion:infra:promotion-infra'
             dir: 'promotion/infra/promotion-infra'
+          - id: promotion-query-infra
+            gradlePath: ':promotion:infra:promotion-query-infra'
+            dir: 'promotion/infra/promotion-query-infra'
+          - id: promotion-register-infra
+            gradlePath: ':promotion:infra:promotion-register-infra'
+            dir: 'promotion/infra/promotion-register-infra'
+          - id: promotion-refund-infra
+            gradlePath: ':promotion:infra:promotion-refund-infra'
+            dir: 'promotion/infra/promotion-refund-infra'
+          - id: promotion-performance-infra
+            gradlePath: ':promotion:infra:promotion-performance-infra'
+            dir: 'promotion/infra/promotion-performance-infra'
+          - id: promotion-schedule-infra
+            gradlePath: ':promotion:infra:promotion-schedule-infra'
+            dir: 'promotion/infra/promotion-schedule-infra'
+          - id: promotion-stream-event-infra
+            gradlePath: ':promotion:infra:promotion-stream-event-infra'
+            dir: 'promotion/infra/promotion-stream-event-infra'
+          - id: promotion-consumer-event-infra
+            gradlePath: ':promotion:infra:promotion-consumer-event-infra'
+            dir: 'promotion/infra/promotion-consumer-event-infra'
+          - id: promotion-export-infra
+            gradlePath: ':promotion:infra:promotion-export-infra'
+            dir: 'promotion/infra/promotion-export-infra'
+          - id: promotion-ddb-infra
+            gradlePath: ':promotion:infra:promotion-ddb-infra'
+            dir: 'promotion/infra/promotion-ddb-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

@@ -1,5 +1,7 @@
 package com.memecommerce.payment.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.payment.infra.export.repository.PaymentDdbAdapterV1;
 import com.memecommerce.payment.infra.export.service.PaymentOutboundPortImplV1;
 import com.memecommerce.payment.infra.export.validator.PaymentOutboundValidator;
@@ -42,23 +44,7 @@ public class PaymentExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (PaymentExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -1,51 +1,69 @@
 package com.memecommerce.memeemoji.entitlement.wiring.export;
 
-import com.memecommerce.memeemoji.entitlement.export.MemeEmojiEntitlementCommandOutboundPortV1;
-import com.memecommerce.memeemoji.entitlement.infra.export.MemeEmojiEntitlementCommandCommandOutboundPortImplV1;
-import com.memecommerce.memeemoji.entitlement.infra.repsitory.MemeEmojiEntitlementCommandDdbAdapterV1;
-import com.memecommerce.memeemoji.entitlement.infra.validator.MemeEmojiEntitlementValidator;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
+import com.memecommerce.memeemoji.enetitlement.infra.ddb.factory.MemeEmojiEntitlementOutboxFactory;
+import com.memecommerce.memeemoji.enetitlement.infra.export.repository.MemeEmojiEntitlementOutboxAdapterV1;
+import com.memecommerce.memeemoji.enetitlement.infra.export.service.MemeEmojiEntitlementOutboundPortImplV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementOutboundPortV1;
 import java.time.Clock;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class MemeEmojiEntitlementExportWiring {
   private MemeEmojiEntitlementExportWiring(){}
-  private static final String ENV_TABLE =
-      Optional.ofNullable(System.getenv("MEME_EMOJI_ENTITLEMENT_TABLE"))
-          .orElse("memeowhub-meme-emoji-entitlements");
+  private static final String OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("MEME_EMOJI_ENTITLEMENT_OUTBOX_TABLE"))
+          .orElse("memeowhub-meme-emoji-entitlements-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
 
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile MemeEmojiEntitlementValidator cachedValidator;
-  private static volatile MemeEmojiEntitlementCommandDdbAdapterV1 cachedCommandDdbAdapter;
-  private static volatile MemeEmojiEntitlementCommandOutboundPortV1 cachedCommandOutboundPort;
-
-  public static MemeEmojiEntitlementCommandOutboundPortV1 commandOutboundPort() {
-    MemeEmojiEntitlementCommandOutboundPortV1 local = cachedCommandOutboundPort;
+  private static volatile MemeEmojiEntitlementOutboxAdapterV1 cachedCommandDdbAdapter;
+  private static volatile MemeEmojiEntitlementOutboundPortV1 cachedOutboundPort;
+  private static volatile MemeEmojiEntitlementOutboxFactory cachedFactory;
+  private static MemeEmojiEntitlementOutboxFactory factory() {
+    MemeEmojiEntitlementOutboxFactory local = cachedFactory;
+    if (local != null) return local;
+    synchronized (MemeEmojiEntitlementExportWiring.class) {
+      if (cachedFactory == null) cachedFactory = new MemeEmojiEntitlementOutboxFactory();
+      return cachedFactory;
+    }
+  }
+  
+  public static MemeEmojiEntitlementOutboundPortV1 outboundPort() {
+    MemeEmojiEntitlementOutboundPortV1 local = cachedOutboundPort;
     if (local != null) {
       return local;
     }
 
     synchronized (MemeEmojiEntitlementExportWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort =
-            new MemeEmojiEntitlementCommandCommandOutboundPortImplV1(
+      if (cachedOutboundPort == null) {
+        cachedOutboundPort =
+            new MemeEmojiEntitlementOutboundPortImplV1(
                 UTC_CLOCK,
-                commandDdbAdapter());
+                factory(),
+                commandDdbAdapter(ddbClient()));
       }
-      return cachedCommandOutboundPort;
+      return cachedOutboundPort;
     }
   }
 
-  private static MemeEmojiEntitlementCommandDdbAdapterV1 commandDdbAdapter() {
-    MemeEmojiEntitlementCommandDdbAdapterV1 local = cachedCommandDdbAdapter;
+  public static MemeEmojiEntitlementOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
+    return new MemeEmojiEntitlementOutboundPortImplV1(
+                UTC_CLOCK,
+                factory(),
+                commandDdbAdapter(dynamoDbClient));
+  }
+
+  private static MemeEmojiEntitlementOutboxAdapterV1 commandDdbAdapter(DynamoDbClient dynamoDbClient) {
+    MemeEmojiEntitlementOutboxAdapterV1 local = cachedCommandDdbAdapter;
     if (local != null) {
       return local;
     }
@@ -53,46 +71,16 @@ public class MemeEmojiEntitlementExportWiring {
     synchronized (MemeEmojiEntitlementExportWiring.class) {
       if (cachedCommandDdbAdapter == null) {
         cachedCommandDdbAdapter =
-            new MemeEmojiEntitlementCommandDdbAdapterV1(
-                ddbClient(),
-                ENV_TABLE,
-                validator());
+            new MemeEmojiEntitlementOutboxAdapterV1(
+                dynamoDbClient,
+                OUTBOX_TABLE);
       }
       return cachedCommandDdbAdapter;
     }
   }
 
-  private static MemeEmojiEntitlementValidator validator() {
-    MemeEmojiEntitlementValidator local = cachedValidator;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (MemeEmojiEntitlementExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new MemeEmojiEntitlementValidator();
-      }
-      return cachedValidator;
-    }
-  }
-
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (MemeEmojiEntitlementExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

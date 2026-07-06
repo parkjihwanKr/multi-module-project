@@ -1,10 +1,10 @@
 package com.memecommerce.product.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.product.infra.export.repository.ProductSnapshotDdbOutboundAdapterImplV1;
-import com.memecommerce.product.infra.export.service.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.service.ProductQueryOutboundPortImplV1;
 import com.memecommerce.product.infra.export.validator.ProductOutboundValidator;
-import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,36 +21,17 @@ public class ProductExportWiring {
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile ProductCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile ProductSnapshotDdbOutboundAdapterImplV1 cachedAdapter;
   private static volatile ProductOutboundValidator cachedOutboundValidator;
 
   private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
       .orElse("memeowhub-products");
-  private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
-      Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
-          .orElse("product.draft-created.fifo");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (ProductExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
@@ -93,17 +74,6 @@ public class ProductExportWiring {
   public static ProductQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient) {
     return new ProductQueryOutboundPortImplV1(
         new ProductSnapshotDdbOutboundAdapterImplV1(dynamoDbClient, PRODUCT_TABLE, outboundValidator()));
-  }
-
-  public static ProductCommandOutboundPortV1 commandOutboundPort() {
-    ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (ProductExportWiring.class) {
-      if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
-      cachedCommandOutboundPort = new ProductCommandOutboundPortImplV1(clock(), outboundAdapter());
-      return cachedCommandOutboundPort;
-    }
   }
 
   public static ProductSnapshotDdbOutboundAdapterImplV1 outboundAdapter() {

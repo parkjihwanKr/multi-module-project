@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Commerce Metric - DynamoDB"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  CommerceMetricTableName:
+    Type: String
+    Default: "memeowhub-commerce-metric-dev"
+
+Resources:
+  CommerceMetricTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref CommerceMetricTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: commerce-metric
+        - Key: Env
+          Value: !Ref DeployEnv
+
+Outputs:
+  CommerceMetricTableName:
+    Description: "Commerce metric DynamoDB table name"
+    Value: !Ref CommerceMetricTable
+  CommerceMetricTableArn:
+    Description: "Commerce metric DynamoDB table ARN"
+    Value: !GetAtt CommerceMetricTable.Arn

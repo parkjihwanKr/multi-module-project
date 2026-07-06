@@ -1,5 +1,7 @@
 package com.memecommerce.cart.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.cart.infra.export.repository.CartDdbAdapterV1;
 import com.memecommerce.cart.infra.export.service.CartQueryOutboundPortImplV1;
 import com.memecommerce.cart.infra.export.validator.CartOutboundValidator;
@@ -30,19 +32,24 @@ public class CartExportWiring {
 
     synchronized (CartExportWiring.class) {
       if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CartQueryOutboundPortImplV1(adapter());
+        cachedQueryOutboundPort = new CartQueryOutboundPortImplV1(adapter(ddbClient()));
       }
       return cachedQueryOutboundPort;
     }
   }
 
-  private static CartDdbAdapterV1 adapter(){
+  public static CartQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new CartQueryOutboundPortImplV1(adapter(dynamoDbClient));
+  }
+
+
+  private static CartDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient){
     CartDdbAdapterV1 local = cachedAdapter;
     if (local != null) return local;
 
     synchronized (CartExportWiring.class) {
       if (cachedAdapter == null) {
-        cachedAdapter = new CartDdbAdapterV1(ddbClient(), CARTS_TABLE, validator());
+        cachedAdapter = new CartDdbAdapterV1(dynamoDbClient, CARTS_TABLE, validator());
       }
       return cachedAdapter;
     }
@@ -61,23 +68,7 @@ public class CartExportWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (CartExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.schedule;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
@@ -48,14 +50,15 @@ public class PromotionScheduleWiring {
 
     synchronized (PromotionScheduleWiring.class) {
       if (cachedScheduleApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedScheduleApplicationService = new ProcessPromotionScheduleApplicationServiceImplV1(
             clock(),
             new ProcessPromotionSchedulePolicyImplV1(),
-            PromotionQueryExportWiring.queryService(ddbClient()),
-            service(),
-            OrderExportWiring.outboundPort(ddbClient()),
-            CommerceMetricExportWiring.queryOutboundPort(ddbClient()),
-            NotificationExportWiring.outboundPort(ddbClient())
+            PromotionQueryExportWiring.queryService(dynamoDbClient),
+            service(dynamoDbClient),
+            OrderExportWiring.outboundPort(dynamoDbClient),
+            CommerceMetricExportWiring.queryOutboundPort(dynamoDbClient),
+            NotificationExportWiring.outboundPort(dynamoDbClient)
         );
       }
       return cachedScheduleApplicationService;
@@ -68,10 +71,11 @@ public class PromotionScheduleWiring {
 
     synchronized (PromotionScheduleWiring.class) {
       if (cachedRetentionApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedRetentionApplicationService = new PromotionRetentionApplicationServiceImplV1(
             clock(),
-            PromotionQueryExportWiring.queryService(ddbClient()),
-            service(),
+            PromotionQueryExportWiring.queryService(dynamoDbClient),
+            service(dynamoDbClient),
             new ProcessPromotionSchedulePolicyImplV1()
         );
       }
@@ -85,35 +89,36 @@ public class PromotionScheduleWiring {
 
     synchronized (PromotionScheduleWiring.class) {
       if (cachedDueScheduleApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedDueScheduleApplicationService =
             new ProcessDuePromotionScheduleApplicationServiceImplV1(
                 clock(),
-                PromotionQueryExportWiring.queryService(ddbClient()),
+                PromotionQueryExportWiring.queryService(dynamoDbClient),
                 scheduleApplicationService());
       }
       return cachedDueScheduleApplicationService;
     }
   }
 
-  private static PromotionScheduleServiceV1 service(){
+  private static PromotionScheduleServiceV1 service(DynamoDbClient dynamoDbClient){
     PromotionScheduleServiceV1 local = cachedService;
     if (local != null) return local;
 
     synchronized (PromotionScheduleWiring.class) {
       if (cachedService == null) {
-        cachedService = new PromotionScheduleServiceImplV1(clock(), repository());
+        cachedService = new PromotionScheduleServiceImplV1(clock(), repository(dynamoDbClient));
       }
       return cachedService;
     }
   }
 
-  private static PromotionScheduleRepositoryV1 repository() {
+  private static PromotionScheduleRepositoryV1 repository(DynamoDbClient dynamoDbClient) {
     PromotionScheduleRepositoryV1 local = cachedRepository;
     if (local != null) return local;
 
     synchronized (PromotionScheduleWiring.class) {
       if (cachedRepository == null) {
-        cachedRepository = new PromotionScheduleRepositoryV1(ddbClient(), PROMOTION_TABLE, validator());
+        cachedRepository = new PromotionScheduleRepositoryV1(dynamoDbClient, PROMOTION_TABLE, validator());
       }
       return cachedRepository;
     }
@@ -132,23 +137,7 @@ public class PromotionScheduleWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) return local;
-
-    synchronized (PromotionScheduleWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(
-                    Region.of(
-                        Optional.ofNullable(System.getenv("AWS_REGION"))
-                            .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

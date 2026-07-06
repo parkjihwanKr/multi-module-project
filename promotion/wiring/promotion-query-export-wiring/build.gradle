@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":promotion:domain:promotion-domain")
     implementation project(":promotion:port:promotion-query-port")
     implementation project(":promotion:infra:promotion-query-infra")

@@ -27,7 +27,7 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: reaction/adapters/lambda
-      GRADLE_PROJECT: :reaction:adapters:reaction-adapters-lambda
+      GRADLE_PROJECT: :reaction:adapters:lambda-reaction-adapters
       ARTIFACT_NAME: reaction-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
@@ -57,6 +57,9 @@ jobs:
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
+      - name: Check adapters Gradle project
+        shell: bash
+        run: ./gradlew ${GRADLE_PROJECT}:help
       - name: Select artifact location
         id: repo
         shell: bash

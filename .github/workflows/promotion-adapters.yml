@@ -1,4 +1,4 @@
-name: Promotion - Build promotion-adapters-lambda
+name: Promotion - Build promotion lambda adapters
 
 on:
   workflow_dispatch:
@@ -8,8 +8,29 @@ on:
         description: "Uploaded artifact bucket"
         value: ${{ jobs.build.outputs.artifact_bucket }}
       artifact_key:
-        description: "Uploaded artifact key"
+        description: "Uploaded legacy promotion adapter artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      register_artifact_key:
+        description: "Uploaded promotion register adapter artifact key"
+        value: ${{ jobs.build.outputs.register_artifact_key }}
+      query_artifact_key:
+        description: "Uploaded promotion query adapter artifact key"
+        value: ${{ jobs.build.outputs.query_artifact_key }}
+      refund_artifact_key:
+        description: "Uploaded promotion refund adapter artifact key"
+        value: ${{ jobs.build.outputs.refund_artifact_key }}
+      performance_artifact_key:
+        description: "Uploaded promotion performance adapter artifact key"
+        value: ${{ jobs.build.outputs.performance_artifact_key }}
+      schedule_artifact_key:
+        description: "Uploaded promotion schedule adapter artifact key"
+        value: ${{ jobs.build.outputs.schedule_artifact_key }}
+      stream_event_artifact_key:
+        description: "Uploaded promotion stream event adapter artifact key"
+        value: ${{ jobs.build.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key:
+        description: "Uploaded promotion consumer event adapter artifact key"
+        value: ${{ jobs.build.outputs.consumer_event_artifact_key }}
 
 permissions:
   contents: read
@@ -18,17 +39,23 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
-      artifact_key: ${{ steps.s3.outputs.key }}
+      artifact_key: ${{ steps.s3.outputs.artifact_key }}
+      register_artifact_key: ${{ steps.s3.outputs.register_artifact_key }}
+      query_artifact_key: ${{ steps.s3.outputs.query_artifact_key }}
+      refund_artifact_key: ${{ steps.s3.outputs.refund_artifact_key }}
+      performance_artifact_key: ${{ steps.s3.outputs.performance_artifact_key }}
+      schedule_artifact_key: ${{ steps.s3.outputs.schedule_artifact_key }}
+      stream_event_artifact_key: ${{ steps.s3.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ steps.s3.outputs.consumer_event_artifact_key }}
+
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: promotion/adapters/lambda
-      GRADLE_PROJECT: :promotion:adapters:promotion-adapters-lambda
-      ARTIFACT_NAME: promotion-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -36,6 +63,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - name: Init submodules
         shell: bash
         run: |
@@ -43,69 +71,84 @@ jobs:
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: buildPromotionAdapters
-      - name: Validate build inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${MODULE_DIR}"
-          test -n "${GRADLE_PROJECT}"
-          test -n "${ARTIFACT_NAME}"
+
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
-      - name: Check adapters Gradle project
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
-      - name: Select artifact location
-        id: repo
+
+      - name: Build promotion adapter fat jars
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "lambda_base=${BUCKET_BASE}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "lambda_base=${BUCKET_BASE}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build promotion adapters fat jar
-        shell: bash
-        run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
-      - name: Derive S3 bucket and key
+          MODULES=(
+            ":promotion:adapters:lambda-promotion-adapters"
+            ":promotion:adapters:lambda-promotion-register"
+            ":promotion:adapters:lambda-promotion-query"
+            ":promotion:adapters:lambda-promotion-refund"
+            ":promotion:adapters:lambda-promotion-performance"
+            ":promotion:adapters:lambda-promotion-schedule"
+            ":promotion:adapters:lambda-promotion-stream-event"
+            ":promotion:adapters:lambda-promotion-consumer-event"
+          )
+          for module in "${MODULES[@]}"; do
+            ./gradlew "${module}:shadowJar" --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          done
+
+      - name: Upload promotion adapter fat jars
         id: s3
         shell: bash
         run: |
           set -euo pipefail
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-      - name: Upload promotion adapters jar
-        shell: bash
-        run: |
-          set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
-            exit 1
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE="${BUCKET_BASE}/releases"
+            VERSION="${GITHUB_REF_NAME#v}"
+            KEY_SCOPE="${VERSION}"
+          else
+            BASE="${BUCKET_BASE}/snapshots"
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            KEY_SCOPE="${BRANCH}/${SHORT_SHA}"
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+          BUCKET="${BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
+          PREFIX="${BASE#s3://$BUCKET/}"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+
+          upload_adapter() {
+            local output_name="$1"
+            local module_dir="$2"
+            local artifact_name="$3"
+            local jar_path
+            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
+            if [[ -z "${jar_path}" ]]; then
+              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+              exit 1
+            fi
+            local key="lambda/${artifact_name}/${KEY_SCOPE}/${artifact_name}.jar"
+            aws s3 cp "${jar_path}" "${BASE}/${key}"
+            echo "${output_name}=${PREFIX}/${key}" >> "$GITHUB_OUTPUT"
+          }
+
+          upload_adapter "artifact_key" "promotion/adapters/lambda" "lambda-promotion-adapters"
+          upload_adapter "register_artifact_key" "promotion/adapters/lambda-register" "lambda-promotion-register"
+          upload_adapter "query_artifact_key" "promotion/adapters/lambda-query" "lambda-promotion-query"
+          upload_adapter "refund_artifact_key" "promotion/adapters/lambda-refund" "lambda-promotion-refund"
+          upload_adapter "performance_artifact_key" "promotion/adapters/lambda-performance" "lambda-promotion-performance"
+          upload_adapter "schedule_artifact_key" "promotion/adapters/lambda-schedule" "lambda-promotion-schedule"
+          upload_adapter "stream_event_artifact_key" "promotion/adapters/lambda-stream-event" "lambda-promotion-stream-event"
+          upload_adapter "consumer_event_artifact_key" "promotion/adapters/lambda-consumer-event" "lambda-promotion-consumer-event"

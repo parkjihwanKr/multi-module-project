@@ -4,7 +4,6 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
@@ -14,9 +13,6 @@ import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.file.wiring.export.FileExportWiring;
-import com.memecommerce.inventory.wiring.InventoryWiring;
-import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -25,7 +21,6 @@ import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.contract.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.wiring.ProductWiring;
-import com.memecommerce.user.wiring.export.UserExportWiring;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "get-product-summary-page-adapters"
@@ -37,13 +32,7 @@ public class GetProductSummaryPageHandler
   private final ProductApplicationServiceV1 productApplicationService;
 
   public GetProductSummaryPageHandler() {
-    this(ProductWiring.productApplicationService(
-        UserExportWiring.useOutboundPort(),
-        FileExportWiring.outboundPort(),
-        NotificationWiring.commandOutboundPort(),
-        InventoryWiring.queryOutboundPort(),
-        CommerceCatalogOutboxWiring.outboundPort()
-    ));
+    this(ProductWiring.productApplicationService());
   }
 
   public GetProductSummaryPageHandler(ProductApplicationServiceV1 productApplicationService) {

@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":order:port:order-consumer-event-port")
     implementation project(":order:infra:order-consumer-event-infra")
     implementation project(":order:app:order-consumer-event-app")
@@ -9,10 +10,10 @@ dependencies {
     implementation project(":reservation:wiring:reservation-event-export-wiring")
     implementation project(":payment:port:payment-event-export")
     implementation project(":payment:wiring:payment-event-export-wiring")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-event-export-wiring")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export")
-    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-event-export-wiring")
+    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
+    implementation project(":emoji-entitlement:wiring:emoji-entitlement-export-wiring")
+    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
+    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring")
 
     implementation project(":platform:json")
 

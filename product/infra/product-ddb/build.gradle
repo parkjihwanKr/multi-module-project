@@ -1,4 +1,4 @@
 dependencies {
     api project(":product:domain:product-domain")
-    api project(":platform:aws:ddb")
+    api project(":platform:aws:ddb-codec")
 }

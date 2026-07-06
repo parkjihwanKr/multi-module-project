@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.support;
 
-import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.comment.port.export.snapshot.CommentSnapshot;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 
 public final class ReactionTargetSnapshots {
 

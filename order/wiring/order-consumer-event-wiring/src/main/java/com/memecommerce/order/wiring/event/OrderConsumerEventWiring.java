@@ -1,9 +1,11 @@
 package com.memecommerce.order.wiring.event;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.emoji.entitlment.wiring.event.export.EmojiEntitlementEventExportWiring;
+import com.memecommerce.emoji.entitlement.wiring.export.EmojiEntitlementExportWiring;
 import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
-import com.memecommerce.memeemoji.entitlement.wiring.event.export.MemeEmojiEntitlementEventExportWiring;
+import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.order.app.consumer.event.OrderConsumerEventServiceImplV1;
 import com.memecommerce.order.infra.consumer.event.repository.OrderConsumerEventDdbAdapterV1;
 import com.memecommerce.order.infra.consumer.event.service.OrderConsumerOutboxProcessorServiceImplV1;
@@ -53,8 +55,8 @@ public class OrderConsumerEventWiring {
               InventoryEventExportWiring.eventOutboundPort(),
               InventoryReservationEventExportWiring.eventOutboundPort(),
               PaymentEventExportWiring.eventOutboundPort(),
-              EmojiEntitlementEventExportWiring.eventOutboundPort(),
-              MemeEmojiEntitlementEventExportWiring.eventOutboundPort());
+              EmojiEntitlementExportWiring.commandOutboundPort(),
+              MemeEmojiEntitlementExportWiring.outboundPort());
       return cachedConsumerEventService;
     }
   }
@@ -88,23 +90,7 @@ public class OrderConsumerEventWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (OrderConsumerEventWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

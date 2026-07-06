@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":post:app:post-app")
     implementation project(":post:domain:post-domain")
     implementation project(":post:infra:post-infra")

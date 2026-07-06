@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.export;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.promotion.infra.export.repository.PromotionOutboundDdbAdapterV1;
 import com.memecommerce.promotion.infra.export.repository.PromotionOutboxOutboundDdbAdapterV1;
 import com.memecommerce.promotion.infra.export.service.PromotionOutboxOutboundPortImplV1;
@@ -41,10 +43,14 @@ public class PromotionExportWiring {
 
     synchronized (PromotionExportWiring.class) {
       if (cachedOutboundPort == null) {
-        cachedOutboundPort = new PromotionQueryOutboundPortImplV1(adapter());
+        cachedOutboundPort = new PromotionQueryOutboundPortImplV1(adapter(ddbClient()));
       }
       return cachedOutboundPort;
     }
+  }
+
+  public static PromotionQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient){
+    return new PromotionQueryOutboundPortImplV1(adapter(dynamoDbClient));
   }
 
   public static PromotionOutboxOutboundPortV1 outboxOutboundPort(){
@@ -54,55 +60,44 @@ public class PromotionExportWiring {
     synchronized (PromotionExportWiring.class) {
       if (cachedOutboxOutboundPort == null) {
         cachedOutboxOutboundPort = new PromotionOutboxOutboundPortImplV1(
-            clock(), outboxAdapter());
+            clock(), outboxAdapter(ddbClient()));
       }
       return cachedOutboxOutboundPort;
     }
   }
 
-  private static PromotionOutboundDdbAdapterV1 adapter(){
+  public static PromotionOutboxOutboundPortV1 outboxOutboundPort(DynamoDbClient dynamoDbClient){
+    return new PromotionOutboxOutboundPortImplV1(
+            clock(), outboxAdapter(dynamoDbClient));
+  }
+
+  private static PromotionOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient){
     PromotionOutboundDdbAdapterV1 local = cachedAdapter;
     if (local != null) return cachedAdapter;
 
     synchronized (PromotionExportWiring.class) {
       if (cachedAdapter == null) {
-        cachedAdapter = new PromotionOutboundDdbAdapterV1(ddbClient(), PROMOTION_TABLE);
+        cachedAdapter = new PromotionOutboundDdbAdapterV1(dynamoDbClient, PROMOTION_TABLE);
       }
       return cachedAdapter;
     }
   }
 
-  private static PromotionOutboxOutboundDdbAdapterV1 outboxAdapter() {
+  private static PromotionOutboxOutboundDdbAdapterV1 outboxAdapter(DynamoDbClient dynamoDbClient) {
     PromotionOutboxOutboundDdbAdapterV1 local = cachedOutboxAdapter;
     if (local != null) return cachedOutboxAdapter;
 
     synchronized (PromotionExportWiring.class) {
       if (cachedOutboxAdapter == null) {
         cachedOutboxAdapter = new PromotionOutboxOutboundDdbAdapterV1(
-            ddbClient(), PROMOTION_TABLE, PROMOTION_OUTBOX_TABLE);
+            dynamoDbClient, PROMOTION_TABLE, PROMOTION_OUTBOX_TABLE);
       }
       return cachedOutboxAdapter;
     }
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PromotionExportWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조

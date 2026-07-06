@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":user:app:cognito-trigger-app")
     implementation project(":user:infra:user-infra")
     implementation project(":user:contract:auth-contract")

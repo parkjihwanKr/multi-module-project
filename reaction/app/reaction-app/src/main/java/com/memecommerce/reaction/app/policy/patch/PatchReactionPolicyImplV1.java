@@ -1,9 +1,9 @@
 package com.memecommerce.reaction.app.policy.patch;
 
-import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.comment.port.export.snapshot.CommentSnapshot;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackImageSnapshot;
 import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;

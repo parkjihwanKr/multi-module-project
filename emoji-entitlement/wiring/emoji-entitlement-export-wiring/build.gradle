@@ -1,7 +1,9 @@
 dependencies {
-    implementation project(":emoji-entitlement:infra:emoji-entitlement-infra")
+    implementation project(":platform:aws:ddb")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-export-infra")
     implementation project(":emoji-entitlement:port:emoji-entitlement-export")
     implementation project(":emoji-entitlement:domain:emoji-entitlement-domain")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-ddb-infra")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

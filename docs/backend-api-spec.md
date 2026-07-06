@@ -1,11 +1,6 @@
 # Backend API Specification v2
 
-Generated v2: 2026-07-05
-
-Source of truth for route keys: `multi-module-project/infra/cfn/**/*.yml` `AWS::ApiGatewayV2::Route`, with Handler-side route/comment corrections reflected where the `Route Mismatches To Review` section lists an aligned target RouteKey.
-Handler route comments were used to add representative query parameters, spot mismatches, and align target RouteKeys when requested.
-Request/response contracts are based on each domain API module `*RequestDto`, API converter usage, and port module response types observed in Lambda handlers.
-Current CFN RouteKey count: `107`.
+Generated v2: 2026-07-06
 
 Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 
@@ -165,6 +160,7 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | GET | `/v1/promotions` | Query `size,cursor`; app `PromotionApiConverter.toGetPromotionSummaryPageRequest(...)` | `StandardResponse<PageResult<GetPromotionSummaryResponse>>` | Query: `size`, `cursor` |
 | GET | `/v1/promotions/my` | Auth sub + query `size,status,displayAt`; app `PromotionApiConverter.toGetMyPromotionPageRequest(...)` | `StandardResponse<PageResult<GetMyPromotionResponse>>` | Query: `size`, `status`, `displayAt` |
 | GET | `/v1/promotions/{id}` | Path `id`; get promotion request built in handler/app | `StandardResponse<GetPromotionResponse>` | Get promotion |
+| GET | `/v1/promotions/{id}/performance` | Auth sub + path `id`; app `PromotionApiConverter.toGetPerformanceRequest(...)` | `StandardResponse<GetPromotionPerformanceResponse>` | Get promotion performance |
 | PATCH | `/v1/promotions/{id}` | Path `id` + body `PromotionRequestDto.PatchDto`; app `PromotionApiConverter.toPatchRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Patch promotion |
 | PATCH | `/v1/promotions/{id}/apply` | Path `id` + auth sub; app `PromotionApiConverter.toApplyRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Apply promotion |
 | PATCH | `/v1/promotions/{id}/reject` | Path `id` + body `PromotionRequestDto.RejectDto`; app `PromotionApiConverter.toRejectRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Reject promotion |
@@ -209,6 +205,6 @@ These handlers were found under backend adapters/triggers but are not API Gatewa
 | order | order outbox stream, order outbox consumer |
 | payment | payment outbox stream, payment outbox consumer |
 | product | product draft created stream, product draft created consumer |
-| promotion | schedule/performance/cleanup batch handlers |
+| promotion | schedule/performance/cleanup batch handlers, promotion outbox stream, promotion outbox consumer |
 | reaction | comment reaction cleanup consumer |
 | user | Cognito user-pool trigger handlers |

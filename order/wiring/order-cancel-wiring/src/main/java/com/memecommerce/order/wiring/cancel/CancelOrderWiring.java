@@ -1,5 +1,7 @@
 package com.memecommerce.order.wiring.cancel;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
 import com.memecommerce.order.app.cancel.CancelUnpaidOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.cancel.policy.CancelOrderPolicyImplV1;
@@ -103,23 +105,7 @@ public class CancelOrderWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CancelOrderWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION"))
-                    .orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

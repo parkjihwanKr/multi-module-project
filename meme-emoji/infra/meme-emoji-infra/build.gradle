@@ -3,7 +3,7 @@ dependencies {
     implementation project(':meme-emoji:port:meme-emoji-port')
 
     
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
     implementation project(
             ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract")

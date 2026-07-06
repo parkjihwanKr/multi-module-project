@@ -38,13 +38,13 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
-  private final String orderTable;
+  private final String entitlementTable;
   private final String outboxTable;
 
   public EmojiEntitlementOutboxConsumeDdbAdapterV1(
-      DynamoDbClient dynamoDbClient, String orderTable, String outboxTable) {
+      DynamoDbClient dynamoDbClient, String entitlementTable, String outboxTable) {
     this.dynamoDbClient = EmojiEntitlementOutboxRepositorySupport.requireDynamoDbClient(dynamoDbClient);
-    this.orderTable = EmojiEntitlementOutboxRepositorySupport.requireTable(orderTable);
+    this.entitlementTable = EmojiEntitlementOutboxRepositorySupport.requireTable(entitlementTable);
     this.outboxTable = EmojiEntitlementOutboxRepositorySupport.requireTable(outboxTable);
   }
 
@@ -92,7 +92,7 @@ public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
 
     PutItemRequest request =
         PutItemRequest.builder()
-            .tableName(orderTable)
+            .tableName(entitlementTable)
             .item(toItem(entitlement))
             .conditionExpression(EmojiEntitlementDdbExpressions.conditionCreateIdempotent())
             .expressionAttributeNames(createExpressionAttributeNames())
@@ -108,7 +108,7 @@ public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
     Instant now = Instant.now();
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
-            .tableName(orderTable)
+            .tableName(entitlementTable)
             .key(Map.of(
                 EmojiEntitlementDdbSchema.FIELD_ID,
                 AttributeValue.fromS(EmojiEntitlement.idOf(orderId))))

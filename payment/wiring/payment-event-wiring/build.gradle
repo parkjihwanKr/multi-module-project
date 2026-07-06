@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":payment:contract:payment-contract")
     implementation project(":payment:port:payment-port")
     implementation project(":payment:port:payment-export")
@@ -9,8 +10,12 @@ dependencies {
     implementation project(":payment:wiring:payment-wiring")
     implementation project(":payment:wiring:payment-export-wiring")
     implementation project(":payment:domain:payment-domain")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-event-export-wiring")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export")
-    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-event-export-wiring")
+    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
+    implementation project(":emoji-entitlement:wiring:emoji-entitlement-export-wiring")
+    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
+    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

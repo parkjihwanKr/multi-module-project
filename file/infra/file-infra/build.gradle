@@ -2,7 +2,7 @@ dependencies {
     api project(':file:port:file-port')
     api project(":file:infra:file-ddb-infra")
     implementation project(':common:port')
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb-codec')
     
     implementation project(':platform:aws:s3')
 

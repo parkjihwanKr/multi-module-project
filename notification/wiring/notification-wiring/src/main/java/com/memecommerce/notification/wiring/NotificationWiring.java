@@ -15,7 +15,7 @@ import com.memecommerce.notification.port.repository.NotificationQueryRepository
 import com.memecommerce.notification.port.repository.NotificationTransactionRepositoryV1;
 import com.memecommerce.notification.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notification.port.service.NotificationQueryServiceV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
@@ -111,7 +111,7 @@ public final class NotificationWiring {
       if (cachedQueryRepository == null) {
         cachedQueryRepository =
             new NotificationQueryRepositoryImplV1(
-                AwsClients.DDB, NOTIFICATION_TABLE_NAME, validator());
+                AwsDdbClients.ddbClient(), NOTIFICATION_TABLE_NAME, validator());
       }
       return cachedQueryRepository;
     }
@@ -125,7 +125,7 @@ public final class NotificationWiring {
       if (cachedAtomicRepository == null) {
         cachedAtomicRepository =
             new NotificationAtomicRepositoryImplV1(
-                AwsClients.DDB,
+                AwsDdbClients.ddbClient(),
                 requireNonBlank("NOTIFICATION_TABLE_NAME", NOTIFICATION_TABLE_NAME),
                 validator());
       }
@@ -141,7 +141,7 @@ public final class NotificationWiring {
       if (cachedTransactionRepository == null) {
         cachedTransactionRepository =
             new NotificationTransactionRepositoryImplV1(
-                AwsClients.DDB, requireNonBlank("NOTIFICATION_TABLE_NAME", NOTIFICATION_TABLE_NAME));
+                AwsDdbClients.ddbClient(), requireNonBlank("NOTIFICATION_TABLE_NAME", NOTIFICATION_TABLE_NAME));
       }
       return cachedTransactionRepository;
     }
@@ -161,22 +161,7 @@ public final class NotificationWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (NotificationWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.wiring.refund;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.promotion.app.refund.RefundPromotionApplicationServiceImplV1;
@@ -46,12 +48,13 @@ public class RefundPromotionWiring {
 
     synchronized (RefundPromotionWiring.class) {
       if (cachedApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedApplicationService = new RefundPromotionApplicationServiceImplV1(
-            PromotionQueryExportWiring.queryService(),
-            service(),
-            UserExportWiring.useOutboundPort(ddbClient()),
-            OrderExportWiring.outboundPort(ddbClient()),
-            NotificationExportWiring.outboundPort(ddbClient()),
+            PromotionQueryExportWiring.queryService(dynamoDbClient),
+            service(dynamoDbClient),
+            UserExportWiring.useOutboundPort(dynamoDbClient),
+            OrderExportWiring.outboundPort(dynamoDbClient),
+            NotificationExportWiring.outboundPort(dynamoDbClient),
             ADMIN_NOTIFICATION_TARGET_KEY
         );
       }
@@ -60,22 +63,7 @@ public class RefundPromotionWiring {
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (RefundPromotionWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
@@ -104,28 +92,28 @@ public class RefundPromotionWiring {
         .build();
   }
 
-  private static RefundPromotionServiceV1 service(){
+  private static RefundPromotionServiceV1 service(DynamoDbClient dynamoDbClient){
     RefundPromotionServiceV1 local = cachedService;
     if (local != null) return local;
 
     synchronized (RefundPromotionWiring.class) {
       if (cachedService == null) {
         cachedService = new RefundPromotionServiceImplV1(
-            clock(), repository()
+            clock(), repository(dynamoDbClient)
         );
       }
       return cachedService;
     }
   }
 
-  private static RefundPromotionRepositoryV1 repository(){
+  private static RefundPromotionRepositoryV1 repository(DynamoDbClient dynamoDbClient){
     RefundPromotionRepositoryV1 local = cachedRepository;
     if (local != null) return local;
 
     synchronized (RefundPromotionWiring.class) {
       if (cachedRepository == null) {
         cachedRepository = new RefundPromotionRepositoryV1(
-            ddbClient(), PROMOTION_TABLE, validator());
+            dynamoDbClient, PROMOTION_TABLE, validator());
       }
       return cachedRepository;
     }

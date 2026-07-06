@@ -3,8 +3,8 @@ package com.memecommerce.comment.app.policy.create;
 import com.memecommerce.comment.app.policy.CommentContentPolicy;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
-import com.memecommerce.post.port.policy.PostAccessPolicy;
-import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.post.port.export.policy.PostAccessPolicy;
+import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

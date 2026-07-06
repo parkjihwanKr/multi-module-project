@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app;
 
-import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
-import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
+import com.memecommerce.comment.port.export.service.CommentCommandOutboundPortV1;
+import com.memecommerce.post.port.export.service.PostCommandOutboundPortV1;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;

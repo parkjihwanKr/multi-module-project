@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":payment:port:payment-export")
     implementation project(":payment:infra:payment-export-infra")
 

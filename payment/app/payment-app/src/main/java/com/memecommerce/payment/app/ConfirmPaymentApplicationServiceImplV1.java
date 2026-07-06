@@ -1,7 +1,7 @@
 package com.memecommerce.payment.app;
 
-import com.memecommerce.emoji.entitlement.port.event.export.service.EmojiEntitlementEventOutboundPortV1;
-import com.memecommerce.emoji.entitlement.port.event.export.service.usecase.command.CreateEmojiEntitlementOutboxCommand;
+import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
+import com.memecommerce.emoji.entitlement.export.usecase.command.CreateEmojiEntitlementOutboxCommand;
 import com.memecommerce.inventory.port.event.export.command.ConfirmPaymentInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
 import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
@@ -21,7 +21,7 @@ import com.memecommerce.promotion.port.export.service.PromotionOutboxOutboundPor
 import com.memecommerce.promotion.port.export.usecase.command.PutPaymentConfirmedPromotionOutboxCommand;
 import com.memecommerce.reservation.port.export.event.command.ConfirmInventoryReservationEventCommand;
 import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
-import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateMemeEmojiEntitlementOutboxCommand;
 import java.math.BigDecimal;
 import java.util.function.Supplier;
@@ -39,8 +39,8 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
   private final Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundProvider;
   private final Supplier<InventoryEventOutboundPortV1> inventoryEventOutboundPortProvider;
   private final Supplier<InventoryReservationEventOutboundPortV1> reservationEventOutboundPortProvider;
-  private final Supplier<EmojiEntitlementEventOutboundPortV1> emojiEntitlementEventOutboundPortProvider;
-  private final Supplier<MemeEmojiEntitlementEventOutboundPortV1> memeEmojiEntitlementEventOutboundPortProvider;
+  private final Supplier<EmojiEntitlementCommandOutboundPortV1> emojiEntitlementEventOutboundPortProvider;
+  private final Supplier<MemeEmojiEntitlementOutboundPortV1> memeEmojiEntitlementEventOutboundPortProvider;
 
   @Override
   public ConfirmTargetPaymentResponse confirmTarget(ConfirmTargetPaymentRequest request) {

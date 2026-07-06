@@ -1,5 +1,7 @@
 package com.memecommerce.session.wiring;
 
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+
 import com.memecomerce.session.infra.crypto.KmsSessionRefreshTokenCipher;
 import com.memecomerce.session.infra.crypto.SessionRefreshTokenCipher;
 import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
@@ -38,22 +40,7 @@ public final class SessionWiring {
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (SessionWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient =
-            DynamoDbClient.builder()
-                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
-                .httpClient(ddbHttpClient())
-                .overrideConfiguration(ddbOverrides())
-                .build();
-      }
-      return cachedDdbClient;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {

@@ -3,13 +3,14 @@ plugins {
 }
 
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":comment:app:comment-app")
     implementation project(":comment:domain:comment-domain")
     implementation project(":comment:infra:comment-infra")
     implementation project(":comment:port:comment-port")
 
-    implementation project(":post:port:post-port")
-    implementation project(":post:infra:post-infra")
+    implementation project(":post:port:post-export")
+    implementation project(":post:wiring:post-export-wiring")
     implementation project(":file:port:file-port")
     implementation project(":file:wiring:file-wiring")
     implementation project(":emoji:port:emoji-export")

@@ -1,7 +1,8 @@
 package com.memecommerce.product.wiring.event;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
+import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.app.event.ProductEventApplicationServiceImplV1;
@@ -41,8 +42,12 @@ public class ProductEventWiring {
     }
   }
 
+  public static ProductEventApplicationServiceV1 productEventApplicationService() {
+    return productEventApplicationService(NotificationExportWiring.outboundPort());
+  }
+
   public static ProductEventApplicationServiceV1 productEventApplicationService(
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      NotificationOutboundPortV1 notificationOutboundPort) {
     ProductEventApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -51,7 +56,7 @@ public class ProductEventWiring {
       cachedApplicationService =
           new ProductEventApplicationServiceImplV1(
               productDraftEventProcessorService(),
-              notificationCommandOutboundPort);
+              notificationOutboundPort);
       return cachedApplicationService;
     }
   }

@@ -6,8 +6,6 @@ plugins {
 dependencies {
     api project(':product:contract:product-contract')
     implementation project(':product:wiring:product-event-wiring')
-    implementation project(':notification:wiring:notification-wiring')
-    implementation project(':notification:port:notification-port')
 
     api project(':common:error')
     implementation project(":platform:json")

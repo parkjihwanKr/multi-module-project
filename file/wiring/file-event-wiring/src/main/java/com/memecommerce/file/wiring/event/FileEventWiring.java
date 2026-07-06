@@ -7,7 +7,7 @@ import com.memecommerce.file.infra.outbox.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
 import com.memecommerce.file.infra.validator.FileValidator;
 import com.memecommerce.file.port.event.service.FileOutboxProcessorServiceV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import java.util.Optional;
@@ -37,7 +37,7 @@ public class FileEventWiring {
   private static volatile FileEventApplicationServiceV1 cachedEventApplicationService;
 
   private static DynamoDbClient ddb() {
-    return AwsClients.DDB;
+    return AwsDdbClients.ddbClient();
   }
 
   private static SqsEventPublisher sqsEventPublisher() {

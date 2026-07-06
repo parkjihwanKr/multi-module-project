@@ -4,6 +4,6 @@ dependencies {
     implementation project(":inventory:port:inventory-event-export")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":payment:port:payment-event-export")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export")
+    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
+    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
 }

@@ -1,11 +1,11 @@
 package com.memecommerce.order.app.consumer.event;
 
-import com.memecommerce.emoji.entitlement.port.event.export.service.EmojiEntitlementEventOutboundPortV1;
-import com.memecommerce.emoji.entitlement.port.event.export.service.usecase.command.CreateRefundingEmojiEntitlementOutboxCommand;
+import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
+import com.memecommerce.emoji.entitlement.export.usecase.command.CreateRefundingEmojiEntitlementOutboxCommand;
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.command.RefundInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
-import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateRefundingMemeEmojiEntitlementOutboxCommand;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerEventServiceV1;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerOutboxProcessorServiceV1;
@@ -39,8 +39,8 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
   private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
   private final PaymentEventOutboundPortV1 paymentEventOutboundPort;
-  private final EmojiEntitlementEventOutboundPortV1 emojiEntitlementEventOutboundPort;
-  private final MemeEmojiEntitlementEventOutboundPortV1 memeEmojiEntitlementEventOutboundPort;
+  private final EmojiEntitlementCommandOutboundPortV1 emojiEntitlementCommandOutboundPort;
+  private final MemeEmojiEntitlementOutboundPortV1 memeEmojiEntitlementCommandOutboundPort;
 
   @Override
   public void consume(ConsumeOrderOutboxCommand cmd) {
@@ -135,7 +135,7 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
     }
 
     if (TARGET_TYPE_EMOJI.equals(targetType)) {
-      emojiEntitlementEventOutboundPort.createRefundingOutbox(
+      emojiEntitlementCommandOutboundPort.createRefundingOutbox(
           CreateRefundingEmojiEntitlementOutboxCommand.of(
               messageResult.getOrderId(),
               messageResult.getTargetId(),
@@ -146,7 +146,7 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
     }
 
     if (TARGET_TYPE_MEME_EMOJI.equals(targetType)) {
-      memeEmojiEntitlementEventOutboundPort.createRefundingOutbox(
+      memeEmojiEntitlementCommandOutboundPort.createRefundingOutbox(
           CreateRefundingMemeEmojiEntitlementOutboxCommand.of(
               messageResult.getOrderId(),
               messageResult.getTargetId(),

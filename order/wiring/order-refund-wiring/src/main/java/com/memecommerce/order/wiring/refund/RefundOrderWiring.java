@@ -8,6 +8,7 @@ import com.memecommerce.order.infra.refund.service.RefundOrderServiceImplV1;
 import com.memecommerce.order.infra.refund.validator.RefundOrderValidator;
 import com.memecommerce.order.port.refund.service.RefundOrderServiceV1;
 import com.memecommerce.order.wiring.query.QueryOrderWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -85,24 +86,7 @@ public class RefundOrderWiring {
   }
 
   private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-    synchronized (RefundOrderWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb =
-            DynamoDbClient.builder()
-                .region(region())
-                .httpClient(httpClient())
-                .overrideConfiguration(
-                    ClientOverrideConfiguration.builder()
-                        .apiCallAttemptTimeout(Duration.ofMillis(800))
-                        .apiCallTimeout(Duration.ofSeconds(3))
-                        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-                        .build())
-                .build();
-      }
-      return cachedDdb;
-    }
+    return AwsDdbClients.ddbClient();
   }
 
   private static RefundOrderRepositoryV1 repository(){

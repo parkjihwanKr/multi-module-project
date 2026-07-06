@@ -1,15 +1,15 @@
 name: Comments
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'comment/**'
-#      - 'infra/cfn/comment/comment.yml'
-#      - '.github/workflows/comments.yml'
-#      - '.github/workflows/comment-adapters.yml'
-#      - '.github/workflows/comment-libs.yml'
-#      - '.github/workflows/cfn-setup-comment.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'comment/**'
+      - 'infra/cfn/comment/comment.yml'
+      - '.github/workflows/comments.yml'
+      - '.github/workflows/comment-adapters.yml'
+      - '.github/workflows/comment-libs.yml'
+      - '.github/workflows/cfn-setup-comment.yml'
 
 permissions:
   contents: read

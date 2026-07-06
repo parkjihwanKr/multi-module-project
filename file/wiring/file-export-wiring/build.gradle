@@ -6,6 +6,7 @@ dependencies {
     implementation project(":file:infra:file-outbox-infra")
     
     implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:ddb-codec")
     implementation project(":platform:aws:s3")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

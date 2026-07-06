@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":emoji-entitlement:port:emoji-entitlement-consumer-event-port")
     implementation project(":emoji-entitlement:port:emoji-entitlement-export")
     implementation project(":emoji-entitlement:infra:emoji-entitlement-consumer-event-infra")

@@ -3,12 +3,14 @@ plugins {
 }
 
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":cart:app:cart-app")
     implementation project(":cart:domain:cart-domain")
     implementation project(":cart:infra:cart-infra")
     implementation project(":cart:port:cart-port")
 
-    implementation project(":post:port:post-port")
+    implementation project(":post:port:post-export")
+    implementation project(":post:wiring:post-export-wiring")
     implementation project(":user:port:user-export")
     implementation project(":user:wiring:user-export-wiring")
     implementation project(":product:port:product-export")

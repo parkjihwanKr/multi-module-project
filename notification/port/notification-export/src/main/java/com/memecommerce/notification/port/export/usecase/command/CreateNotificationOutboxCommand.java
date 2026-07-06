@@ -270,6 +270,82 @@ public final class CreateNotificationOutboxCommand {
         idempotencyKey);
   }
 
+  public static CreateNotificationOutboxCommand productStatus(
+      String recipientSub,
+      String senderSub,
+      String productId,
+      String productName,
+      String ownerNickname,
+      String eventType,
+      String category,
+      String title,
+      String message) {
+    String dedupeKey = eventType.toLowerCase() + ":" + productId;
+    String metadataJson = String.format(
+        "{\"productId\":\"%s\",\"productName\":\"%s\",\"ownerNickname\":\"%s\",\"eventType\":\"%s\"}",
+        jsonEscape(productId), jsonEscape(productName), jsonEscape(ownerNickname), eventType);
+    String payloadJson = String.format(
+        "{\"productId\":\"%s\",\"eventType\":\"%s\"}",
+        jsonEscape(productId), eventType);
+
+    return of(
+        "product",
+        "Product",
+        productId,
+        eventType,
+        category,
+        NotificationAudienceType.USER,
+        NotificationAudienceType.SYSTEM,
+        NotificationChannel.IN_APP,
+        NotificationSeverity.NORMAL,
+        recipientSub,
+        senderSub,
+        recipientSub,
+        eventType,
+        title,
+        message,
+        dedupeKey,
+        metadataJson,
+        payloadJson,
+        dedupeKey);
+  }
+
+  public static CreateNotificationOutboxCommand productDraftCreated(
+      String recipientSub,
+      String productId,
+      String productName,
+      String ownerNickname) {
+    String eventType = "PRODUCT_DRAFT_CREATED";
+    String dedupeKey = "product-draft-created:" + productId;
+    String metadataJson = String.format(
+        "{\"productId\":\"%s\",\"productName\":\"%s\",\"ownerNickname\":\"%s\"}",
+        jsonEscape(productId), jsonEscape(productName), jsonEscape(ownerNickname));
+    String payloadJson = String.format(
+        "{\"productId\":\"%s\",\"eventType\":\"%s\"}",
+        jsonEscape(productId), eventType);
+
+    return of(
+        "product",
+        "Product",
+        productId,
+        eventType,
+        "PRODUCT_DRAFT",
+        NotificationAudienceType.USER,
+        NotificationAudienceType.SYSTEM,
+        NotificationChannel.IN_APP,
+        NotificationSeverity.NORMAL,
+        recipientSub,
+        "system",
+        recipientSub,
+        eventType,
+        "Product draft created",
+        ownerNickname + "'s product '" + productName + "' draft was registered for review.",
+        dedupeKey,
+        metadataJson,
+        payloadJson,
+        dedupeKey);
+  }
+
   private static String jsonEscape(String value) {
     if (value == null) return "";
     return value.replace("\\", "\\\\").replace("\"", "\\\"");

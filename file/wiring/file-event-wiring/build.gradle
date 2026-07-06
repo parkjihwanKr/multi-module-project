@@ -10,7 +10,8 @@ dependencies {
     implementation project(":user:port:user-export")
 
     implementation project(":platform:json")
+    implementation project(":platform:aws:ddb")
     implementation project(":platform:aws:s3")
     implementation project(":platform:aws:sqs")
-    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:ddb-codec")
 }

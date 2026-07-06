@@ -23,7 +23,7 @@ import com.memecommerce.commerce.catalog.port.repository.CommerceCatalogSearchRe
 import com.memecommerce.commerce.catalog.port.service.CommerceCatalogCommandServiceV1;
 import com.memecommerce.commerce.catalog.port.service.CommerceCatalogQueryServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.provider.CommerceCatalogSearchProvider;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -80,7 +80,7 @@ public class CatalogWiring {
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile CommerceCatalogValidator cachedValidator;
   private static DynamoDbClient dynamoDbClient() {
-    return AwsClients.DDB;
+    return AwsDdbClients.ddbClient();
   }
   private static CatalogPolicies policies() {
     CatalogPolicies local = cachedPolicies;

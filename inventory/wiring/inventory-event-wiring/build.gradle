@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":inventory:port:inventory-port")
     implementation project(":inventory:wiring:inventory-wiring")
     implementation project(":inventory:infra:inventory-infra")

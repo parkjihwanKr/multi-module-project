@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
     implementation project(":inventory:port:inventory-event-export")
     implementation project(":inventory:infra:inventory-event-export-infra")
 
