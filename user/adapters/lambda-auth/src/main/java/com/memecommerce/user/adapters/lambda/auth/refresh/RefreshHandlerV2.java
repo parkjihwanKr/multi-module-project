@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * Lambda name : refresh-adapters-${DeployEnv}
  * Route Path  : POST /v1/auth/refresh
  */
+// 테스트 1
 public class RefreshHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 

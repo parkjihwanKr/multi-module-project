@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  * Lambda name : check-nickname-adapters-${DeployEnv}
  * Route Path  : PATCH /v1/users/{id}?nickname="ddd"
  */
+// 테스트 1
 public class CheckNicknameHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
 
