@@ -3,6 +3,7 @@ dependencies {
     implementation project(":user:app:user-app")
     implementation project(":user:infra:user-infra")
     implementation project(":user:infra:user-export-infra")
+    implementation project(":user:infra:user-ddb")
     implementation project(":user:contract:user-contract")
     implementation project(":user:port:user-export")
     implementation project(":user:port:user-port")

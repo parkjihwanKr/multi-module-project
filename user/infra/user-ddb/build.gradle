@@ -1,5 +1,6 @@
 dependencies {
     implementation project(":user:domain:user-domain")
+    implementation project(":user:port:user-port")
 
     api 'software.amazon.awssdk:dynamodb'
 }
