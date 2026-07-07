@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * Lambda name : auth-callback-adapters-${DeployEnv}
  * Route Path  : GET /v1/auth/callback
  */
+// 테스트 3
 public class AuthCallbackHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final AuthCallbackApplicationServiceV1 authApplicationService;
