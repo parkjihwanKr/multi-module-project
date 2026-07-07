@@ -23,10 +23,10 @@ public class UserRepositorySupport {
     return dynamoDbClient;
   }
 
-  public static Map<String, AttributeValue> pk(String id) {
-    if (id == null || id.isBlank()) {
+  public static Map<String, AttributeValue> pk(String sub) {
+    if (sub == null || sub.isBlank()) {
       throw new UserCustomException(UserExceptionCode.NOT_FOUND);
     }
-    return Map.of(UserDdbSchema.FIELD_ID, AttributeValue.fromS(id));
+    return Map.of(UserDdbSchema.FIELD_SUB, AttributeValue.fromS(sub));
   }
 }
