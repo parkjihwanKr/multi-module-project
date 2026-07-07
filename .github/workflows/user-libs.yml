@@ -52,12 +52,39 @@ jobs:
           - id: auth-app
             gradlePath: ':user:app:auth-app'
             dir: 'user/app/auth-app'
+          - id: auth-callback-app
+            gradlePath: ':user:app:auth-callback-app'
+            dir: 'user/app/auth-callback-app'
+          - id: auth-refresh-app
+            gradlePath: ':user:app:auth-refresh-app'
+            dir: 'user/app/auth-refresh-app'
+          - id: auth-logout-app
+            gradlePath: ':user:app:auth-logout-app'
+            dir: 'user/app/auth-logout-app'
+          - id: cognito-trigger-app
+            gradlePath: ':user:app:cognito-trigger-app'
+            dir: 'user/app/cognito-trigger-app'
           - id: user-wiring
             gradlePath: ':user:wiring:user-wiring'
             dir: 'user/wiring/user-wiring'
           - id: auth-wiring
             gradlePath: ':user:wiring:auth-wiring'
             dir: 'user/wiring/auth-wiring'
+          - id: auth-callback-wiring
+            gradlePath: ':user:wiring:auth-callback-wiring'
+            dir: 'user/wiring/auth-callback-wiring'
+          - id: auth-refresh-wiring
+            gradlePath: ':user:wiring:auth-refresh-wiring'
+            dir: 'user/wiring/auth-refresh-wiring'
+          - id: auth-logout-wiring
+            gradlePath: ':user:wiring:auth-logout-wiring'
+            dir: 'user/wiring/auth-logout-wiring'
+          - id: cognito-trigger-wiring
+            gradlePath: ':user:wiring:cognito-trigger-wiring'
+            dir: 'user/wiring/cognito-trigger-wiring'
+          - id: auth-infra-wiring
+            gradlePath: ':user:wiring:auth-infra-wiring'
+            dir: 'user/wiring/auth-infra-wiring'
           - id: get-my-info-wiring
             gradlePath: ':user:wiring:get-my-info-wiring'
             dir: 'user/wiring/get-my-info-wiring'
@@ -73,12 +100,30 @@ jobs:
           - id: auth-infra
             gradlePath: ':user:infra:auth-infra'
             dir: 'user/infra/auth-infra'
+          - id: auth-callback-infra
+            gradlePath: ':user:infra:auth-callback-infra'
+            dir: 'user/infra/auth-callback-infra'
+          - id: auth-refresh-infra
+            gradlePath: ':user:infra:auth-refresh-infra'
+            dir: 'user/infra/auth-refresh-infra'
+          - id: auth-logout-infra
+            gradlePath: ':user:infra:auth-logout-infra'
+            dir: 'user/infra/auth-logout-infra'
           - id: cognito-infra
             gradlePath: ':user:infra:cognito-infra'
             dir: 'user/infra/cognito-infra'
           - id: user-export-infra
             gradlePath: ':user:infra:user-export-infra'
             dir: 'user/infra/user-export-infra'
+          - id: auth-callback-port
+            gradlePath: ':user:port:auth-callback-port'
+            dir: 'user/port/auth-callback-port'
+          - id: auth-refresh-port
+            gradlePath: ':user:port:auth-refresh-port'
+            dir: 'user/port/auth-refresh-port'
+          - id: auth-logout-port
+            gradlePath: ':user:port:auth-logout-port'
+            dir: 'user/port/auth-logout-port'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
