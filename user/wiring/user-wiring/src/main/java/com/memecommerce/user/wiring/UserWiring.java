@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
+// 테스트 1
 public final class UserWiring {
   private UserWiring(){}
   private static final Clock UTC_CLOCK = Clock.systemUTC();
