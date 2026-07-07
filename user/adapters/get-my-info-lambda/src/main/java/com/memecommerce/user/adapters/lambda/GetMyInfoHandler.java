@@ -28,7 +28,7 @@ public class GetMyInfoHandler
   private volatile GetMyInfoApplicationServiceV1 applicationService;
 
   public GetMyInfoHandler() {
-    this(null);
+    this(GetMyInfoWiring.applicationService());
   }
 
   public GetMyInfoHandler(GetMyInfoApplicationServiceV1 applicationService) {

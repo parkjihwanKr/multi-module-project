@@ -4,7 +4,7 @@ import java.time.Duration;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.scheduler.SchedulerClient;
 
@@ -13,11 +13,9 @@ public final class SchedulerClients {
       Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
 
   private static final SdkHttpClient SCHEDULER_HTTP =
-      ApacheHttpClient.builder()
+      UrlConnectionHttpClient.builder()
           .connectionTimeout(Duration.ofMillis(300))
           .socketTimeout(Duration.ofSeconds(3))
-          .maxConnections(40)
-          .tcpKeepAlive(true)
           .build();
 
   private static final ClientOverrideConfiguration SCHEDULER_OVERRIDES =
