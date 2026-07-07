@@ -14,17 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PostConfirmationHandler
     implements RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
-
-  private static final String POST_CONFIRMATION_PREFIX = "PostConfirmation_";
-  private static final String SUB = "sub";
-  private static final String EMAIL = "email";
-  private static final String DEFAULT_NICKNAME = "아무개";
-  private static final String NICKNAME = "nickname";
-  private static final String NAME = "name";
-  private static final String GENDER = "gender";
-  private static final String PHONE_NUMBER = "phone_number";
-  private static final String ADDRESS = "address";
-  private static final String IDENTITIES = "identities";
   private final PostConfirmationApplicationServiceV1 applicationService;
 
   public PostConfirmationHandler() {
@@ -41,7 +30,7 @@ public class PostConfirmationHandler
       CognitoUserPoolPostConfirmationEvent event, Context context) {
     if (event == null
         || event.getTriggerSource() == null
-        || !event.getTriggerSource().startsWith(POST_CONFIRMATION_PREFIX)
+        || !event.getTriggerSource().startsWith(CognitoUserPoolConstants.POST_CONFIRMATION_PREFIX)
         || event.getRequest() == null
         || event.getRequest().getUserAttributes() == null) {
       log.info("[PostConfirm] invalid or non-PostConfirmation call. fast-return.");
@@ -49,8 +38,8 @@ public class PostConfirmationHandler
     }
 
     Map<String, String> attrs = event.getRequest().getUserAttributes();
-    String sub = attrs.get(SUB);
-    String email = attrs.get(EMAIL);
+    String sub = attrs.get(CognitoUserPoolConstants.SUB);
+    String email = attrs.get(CognitoUserPoolConstants.EMAIL);
 
     if (sub == null || sub.isBlank()) {
       log.info("[PostConfirm] missing sub. skip.");
@@ -63,9 +52,11 @@ public class PostConfirmationHandler
 
     applicationService.postConfirm(
         toPostConfirmRequest(
-        sub, email, DEFAULT_NICKNAME, firstText(attrs.get(NAME), attrs.get(NICKNAME)),
-        attrs.get(GENDER), attrs.get(PHONE_NUMBER),
-        attrs.get(ADDRESS), attrs.get(IDENTITIES)));
+        sub, email,
+            CognitoUserPoolConstants.DEFAULT_NICKNAME,
+            firstText(attrs.get(CognitoUserPoolConstants.NAME), attrs.get(CognitoUserPoolConstants.NICKNAME)),
+        attrs.get(CognitoUserPoolConstants.GENDER), attrs.get(CognitoUserPoolConstants.PHONE_NUMBER),
+        attrs.get(CognitoUserPoolConstants.ADDRESS), attrs.get(CognitoUserPoolConstants.IDENTITIES)));
 
     log.info("[PostConfirm] done. sub={}", sub);
     return event;
