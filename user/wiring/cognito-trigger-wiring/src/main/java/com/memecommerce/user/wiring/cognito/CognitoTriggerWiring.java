@@ -1,16 +1,15 @@
 package com.memecommerce.user.wiring.cognito;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.user.app.cognito.PostAuthenticationTriggerApplicationServiceImplV1;
 import com.memecommerce.user.app.cognito.PostConfirmationTriggerApplicationServiceImplV1;
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
-import com.memecommerce.user.infra.factory.UserFactory;
-import com.memecommerce.user.infra.generator.PubIdGeneratorImplV1;
+import com.memecommerce.user.infra.ddb.factory.UserFactory;
+import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
@@ -93,6 +92,34 @@ public final class CognitoTriggerWiring {
     }
   }
 
+  private static UserFactory userFactory() {
+    UserFactory local = cachedUserFactory;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CognitoTriggerWiring.class) {
+      if (cachedUserFactory == null) {
+        cachedUserFactory = new UserFactory(pubIdGenerator());
+      }
+      return cachedUserFactory;
+    }
+  }
+
+  private static PubIdGenerator pubIdGenerator() {
+    PubIdGenerator local = cachedPubIdGenerator;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CognitoTriggerWiring.class) {
+      if (cachedPubIdGenerator == null) {
+        cachedPubIdGenerator = new PubIdGeneratorImplV1();
+      }
+      return cachedPubIdGenerator;
+    }
+  }
+
   private static UserQueryRepositoryV1 userQueryRepository(DynamoDbClient dynamoDbClient) {
     UserQueryRepositoryV1 local = cachedUserQueryRepository;
     if (local != null) {
@@ -120,34 +147,6 @@ public final class CognitoTriggerWiring {
             new UserAtomicRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator());
       }
       return cachedUserAtomicRepository;
-    }
-  }
-
-  private static UserFactory userFactory() {
-    UserFactory local = cachedUserFactory;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserFactory == null) {
-        cachedUserFactory = new UserFactory(pubIdGenerator());
-      }
-      return cachedUserFactory;
-    }
-  }
-
-  private static PubIdGenerator pubIdGenerator() {
-    PubIdGenerator local = cachedPubIdGenerator;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedPubIdGenerator == null) {
-        cachedPubIdGenerator = new PubIdGeneratorImplV1();
-      }
-      return cachedPubIdGenerator;
     }
   }
 

@@ -4,6 +4,7 @@ import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.infra.constants.UserDdbExpressions;
+import com.memecommerce.user.infra.constants.UserDdbTokens;
 import com.memecommerce.user.infra.ddb.constants.UserDdbSchema;
 import com.memecommerce.user.infra.ddb.mapper.UserRecordMapper;
 import com.memecommerce.user.infra.ddb.support.UserRepositorySupport;
@@ -26,13 +27,22 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
   private static final String PROFILE_PROJECTION =
       String.join(
           ", ",
-          UserDdbSchema.FIELD_SUB,
-          UserDdbSchema.FIELD_NAME,
-          UserDdbSchema.FIELD_GENDER,
-          UserDdbSchema.FIELD_NICKNAME,
-          UserDdbSchema.FIELD_PHONE_NUMBER,
-          UserDdbSchema.FIELD_ADDRESS,
-          UserDdbSchema.FIELD_EMAIL);
+          UserDdbTokens.NAME_SUB,
+          UserDdbTokens.NAME_NAME,
+          UserDdbTokens.NAME_GENDER,
+          UserDdbTokens.NAME_NICKNAME,
+          UserDdbTokens.NAME_PHONE_NUMBER,
+          UserDdbTokens.NAME_ADDRESS,
+          UserDdbTokens.NAME_EMAIL);
+  private static final Map<String, String> PROFILE_PROJECTION_NAMES =
+      Map.of(
+          UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB,
+          UserDdbTokens.NAME_NAME, UserDdbSchema.FIELD_NAME,
+          UserDdbTokens.NAME_GENDER, UserDdbSchema.FIELD_GENDER,
+          UserDdbTokens.NAME_NICKNAME, UserDdbSchema.FIELD_NICKNAME,
+          UserDdbTokens.NAME_PHONE_NUMBER, UserDdbSchema.FIELD_PHONE_NUMBER,
+          UserDdbTokens.NAME_ADDRESS, UserDdbSchema.FIELD_ADDRESS,
+          UserDdbTokens.NAME_EMAIL, UserDdbSchema.FIELD_EMAIL);
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;
@@ -63,7 +73,9 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
             .tableName(table)
             .key(pk(sub));
     if (projectionExpression != null && !projectionExpression.isBlank()) {
-      requestBuilder.projectionExpression(projectionExpression);
+      requestBuilder
+          .projectionExpression(projectionExpression)
+          .expressionAttributeNames(PROFILE_PROJECTION_NAMES);
     }
 
     GetItemResponse response = dynamoDbClient.getItem(requestBuilder.build());

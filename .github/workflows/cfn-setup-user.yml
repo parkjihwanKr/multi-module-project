@@ -10,6 +10,15 @@ on:
       auth_artifact_key:
         description: "S3 key containing the user auth adapters deployment jar"
         required: true
+      auth_callback_artifact_key:
+        description: "S3 key containing the auth callback adapters deployment jar"
+        required: true
+      auth_refresh_artifact_key:
+        description: "S3 key containing the auth refresh adapters deployment jar"
+        required: true
+      auth_logout_artifact_key:
+        description: "S3 key containing the auth logout adapters deployment jar"
+        required: true
       get_my_info_artifact_key:
         description: "S3 key containing the GetMyInfo adapters deployment jar"
         required: true
@@ -27,6 +36,15 @@ on:
         required: true
         type: string
       auth_artifact_key:
+        required: true
+        type: string
+      auth_callback_artifact_key:
+        required: true
+        type: string
+      auth_refresh_artifact_key:
+        required: true
+        type: string
+      auth_logout_artifact_key:
         required: true
         type: string
       get_my_info_artifact_key:
@@ -101,6 +119,9 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       AUTH_ARTIFACT_KEY: ${{ inputs.auth_artifact_key || github.event.inputs.auth_artifact_key }}
+      AUTH_CALLBACK_ARTIFACT_KEY: ${{ inputs.auth_callback_artifact_key || github.event.inputs.auth_callback_artifact_key }}
+      AUTH_REFRESH_ARTIFACT_KEY: ${{ inputs.auth_refresh_artifact_key || github.event.inputs.auth_refresh_artifact_key }}
+      AUTH_LOGOUT_ARTIFACT_KEY: ${{ inputs.auth_logout_artifact_key || github.event.inputs.auth_logout_artifact_key }}
       GET_MY_INFO_ARTIFACT_KEY: ${{ inputs.get_my_info_artifact_key || github.event.inputs.get_my_info_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
@@ -163,6 +184,21 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${AUTH_CALLBACK_ARTIFACT_KEY}" ]]; then
+            echo "AUTH_CALLBACK_ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
+          if [[ -z "${AUTH_REFRESH_ARTIFACT_KEY}" ]]; then
+            echo "AUTH_REFRESH_ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
+          if [[ -z "${AUTH_LOGOUT_ARTIFACT_KEY}" ]]; then
+            echo "AUTH_LOGOUT_ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
           if [[ -z "${GET_MY_INFO_ARTIFACT_KEY}" ]]; then
             echo "GET_MY_INFO_ARTIFACT_KEY is empty"
             exit 1
@@ -177,6 +213,9 @@ jobs:
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
           echo "AUTH_ARTIFACT_KEY=${AUTH_ARTIFACT_KEY}"
+          echo "AUTH_CALLBACK_ARTIFACT_KEY=${AUTH_CALLBACK_ARTIFACT_KEY}"
+          echo "AUTH_REFRESH_ARTIFACT_KEY=${AUTH_REFRESH_ARTIFACT_KEY}"
+          echo "AUTH_LOGOUT_ARTIFACT_KEY=${AUTH_LOGOUT_ARTIFACT_KEY}"
           echo "GET_MY_INFO_ARTIFACT_KEY=${GET_MY_INFO_ARTIFACT_KEY}"
           echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
@@ -344,6 +383,9 @@ jobs:
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
               AuthArtifactKey="${AUTH_ARTIFACT_KEY}" \
+              AuthCallbackArtifactKey="${AUTH_CALLBACK_ARTIFACT_KEY}" \
+              AuthRefreshArtifactKey="${AUTH_REFRESH_ARTIFACT_KEY}" \
+              AuthLogoutArtifactKey="${AUTH_LOGOUT_ARTIFACT_KEY}" \
               GetMyInfoArtifactKey="${GET_MY_INFO_ARTIFACT_KEY}" \
               SessionTableName="${SESSION_TABLE_NAME}" \
               SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
@@ -447,6 +489,34 @@ jobs:
             sleep 10
           done
           echo "Logout SnapStart optimization did not reach On"
+          exit 1
+
+      - name: Verify Refresh SnapStart alias optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          FUNCTION_NAME="refresh-adapters-${DEPLOY_ENV}"
+          for attempt in $(seq 1 30); do
+            VERSION="$(aws lambda get-alias \
+              --function-name "${FUNCTION_NAME}" \
+              --name live \
+              --query 'FunctionVersion' \
+              --output text)"
+            STATUS="$(aws lambda get-function-configuration \
+              --function-name "${FUNCTION_NAME}" \
+              --qualifier "${VERSION}" \
+              --query 'SnapStart.OptimizationStatus' \
+              --output text)"
+            echo "Refresh alias version=${VERSION} SnapStart.OptimizationStatus=${STATUS} attempt=${attempt}"
+            if [[ "${STATUS}" == "On" ]]; then
+              exit 0
+            fi
+            if [[ "${STATUS}" == "Failed" ]]; then
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Refresh SnapStart optimization did not reach On"
           exit 1
 
       - name: Print stack status on failure

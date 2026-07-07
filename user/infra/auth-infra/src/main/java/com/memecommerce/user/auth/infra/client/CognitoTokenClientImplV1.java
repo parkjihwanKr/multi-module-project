@@ -3,11 +3,10 @@ package com.memecommerce.user.auth.infra.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.user.auth.infra.constants.AuthConstants;
-import com.memecommerce.user.port.cognito.client.CognitoTokenClient;
-import com.memecommerce.user.port.cognito.result.TokenBundle;
-import com.memecommerce.user.port.cognito.usecase.request.CognitoRefreshRequest;
-import com.memecommerce.user.port.cognito.usecase.request.CognitoRevokeRequest;
-import com.memecommerce.user.port.cognito.usecase.request.CognitoTokenRequest;
+import com.memecommerce.user.auth.infra.usecase.command.CognitoRefreshCommand;
+import com.memecommerce.user.auth.infra.usecase.command.CognitoRevokeCommand;
+import com.memecommerce.user.auth.infra.usecase.command.CognitoTokenCommand;
+import com.memecommerce.user.auth.infra.usecase.result.TokenBundle;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -20,33 +19,32 @@ import java.util.Base64;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CognitoTokenClientImplV1 implements CognitoTokenClient {
+public class CognitoTokenClientImplV1 {
 
   private static final Base64.Encoder B64 = Base64.getEncoder();
 
   private final ObjectMapper OM;
   private final HttpClient httpClient;
 
-  @Override
-  public TokenBundle exchangeAuthCode(CognitoTokenRequest request) {
-    String form = createForm(request.getCode(), request.getRedirectUri());
+  public TokenBundle exchangeAuthCode(CognitoTokenCommand command) {
+    String form = createForm(command.getCode(), command.getRedirectUri());
 
     String authorization = null;
-    if (!isBlank(request.getClientSecret())) {
+    if (!isBlank(command.getClientSecret())) {
       authorization =
           AuthConstants.BASIC
               + " "
               + B64.encodeToString(
-                  (request.getClientId() + ":" + request.getClientSecret())
+                  (command.getClientId() + ":" + command.getClientSecret())
                       .getBytes(StandardCharsets.UTF_8));
     } else {
-      form += "&client_id=" + url(request.getClientId());
+      form += "&client_id=" + url(command.getClientId());
     }
 
     try {
       HttpRequest.Builder rb =
           HttpRequest.newBuilder()
-              .uri(URI.create(request.getTokenEndpoint()))
+              .uri(URI.create(command.getTokenEndpoint()))
               .timeout(Duration.ofSeconds(10))
               .header("Content-Type", "application/x-www-form-urlencoded")
               .header("Accept", "application/json")
@@ -84,19 +82,18 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
     }
   }
 
-  @Override
-  public TokenBundle refresh(CognitoRefreshRequest request) {
-    String form = createRefreshTokenForm(request.getRefreshToken());
-    String authorization = buildBasicAuthorization(request.getClientId(), request.getClientSecret());
+  public TokenBundle refresh(CognitoRefreshCommand command) {
+    String form = createRefreshTokenForm(command.getRefreshToken());
+    String authorization = buildBasicAuthorization(command.getClientId(), command.getClientSecret());
 
     if (authorization == null) {
-      form = appendClientId(form, request.getClientId());
+      form = appendClientId(form, command.getClientId());
     }
 
     try {
       HttpRequest.Builder rb =
           HttpRequest.newBuilder()
-              .uri(URI.create(request.getTokenEndpoint()))
+              .uri(URI.create(command.getTokenEndpoint()))
               .timeout(Duration.ofSeconds(10))
               .header("Content-Type", "application/x-www-form-urlencoded")
               .header("Accept", "application/json")
@@ -127,12 +124,11 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
     }
   }
 
-  @Override
-  public void revoke(CognitoRevokeRequest request) {
-    final String revokeEndPoint = request.getRevokeEndpoint();
-    final String refreshToken = request.getRefreshToken();
-    final String clientId = request.getClientId();
-    final String clientSecret = request.getClientSecret();
+  public void revoke(CognitoRevokeCommand command) {
+    final String revokeEndPoint = command.getRevokeEndpoint();
+    final String refreshToken = command.getRefreshToken();
+    final String clientId = command.getClientId();
+    final String clientSecret = command.getClientSecret();
 
     String form = createRevokeForm(refreshToken);
     String authorization = buildBasicAuthorization(clientId, clientSecret);

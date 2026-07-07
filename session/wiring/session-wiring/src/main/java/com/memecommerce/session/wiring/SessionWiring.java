@@ -1,12 +1,11 @@
 package com.memecommerce.session.wiring;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecomerce.session.infra.crypto.KmsSessionRefreshTokenCipher;
 import com.memecomerce.session.infra.crypto.SessionRefreshTokenCipher;
 import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
 import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.session.domain.exception.SessionCustomException;
 import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import com.memecommerce.session.domain.factory.SessionFactory;
@@ -16,7 +15,6 @@ import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
@@ -125,9 +123,13 @@ public final class SessionWiring {
     if (local != null) return local;
     synchronized (SessionWiring.class) {
       if (cachedQueryOutboundPort == null)
-        cachedQueryOutboundPort = new SessionQueryOutboundPortImplV1(sessionRepository());
+        cachedQueryOutboundPort = new SessionQueryOutboundPortImplV1(sessionRepository(ddbClient()));
       return cachedQueryOutboundPort;
     }
+  }
+
+  public static SessionQueryOutboundPortV1 sessionQueryOutboundPort(DynamoDbClient dynamoDbClient){
+    return new SessionQueryOutboundPortImplV1(sessionRepository(dynamoDbClient));
   }
 
   public static SessionCommandOutboundPortV1 sessionCommandOutboundPort(){
@@ -136,19 +138,23 @@ public final class SessionWiring {
     synchronized (SessionWiring.class) {
       if (cachedCommandOutboundPort == null)
         cachedCommandOutboundPort
-            = new SessionCommandOutboundPortImplV1(clock(), sessionFactory(), sessionRepository());
+            = new SessionCommandOutboundPortImplV1(clock(), sessionFactory(), sessionRepository(ddbClient()));
       return cachedCommandOutboundPort;
     }
   }
 
-  private static SessionRepositoryV1 sessionRepository(){
+  public static SessionCommandOutboundPortV1 sessionCommandOutboundPort(DynamoDbClient dynamoDbClient){
+    return new SessionCommandOutboundPortImplV1(clock(), sessionFactory(), sessionRepository(dynamoDbClient));
+  }
+
+  private static SessionRepositoryV1 sessionRepository(DynamoDbClient dynamoDbClient){
     SessionRepositoryV1 local = cachedRepo;
     if (local != null) return local;
     synchronized (SessionWiring.class) {
       if (cachedRepo == null)
         cachedRepo =
             new SessionRepositoryImplV1(
-                ddbClient(), ENV_TABLE, sessionValidator(), refreshTokenCipher());
+                dynamoDbClient, ENV_TABLE, sessionValidator(), refreshTokenCipher());
       return cachedRepo;
     }
   }

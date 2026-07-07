@@ -1,0 +1,17 @@
+dependencies {
+    implementation project(":user:contract:auth-contract")
+    implementation project(":user:app:auth-logout-app")
+    implementation project(":user:infra:auth-logout-infra")
+    implementation project(":user:port:auth-logout-port")
+
+    implementation project(":user:infra:auth-infra")
+    implementation project(":user:wiring:auth-infra-wiring")
+    implementation project(":session:port:session-port")
+    implementation project(":session:wiring:session-wiring")
+
+    implementation project(":platform:aws:ddb")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

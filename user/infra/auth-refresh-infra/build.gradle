@@ -1,0 +1,14 @@
+dependencies {
+    implementation project(":user:domain:user-domain")
+    implementation project(":user:infra:user-ddb")
+    implementation project(":user:infra:auth-infra")
+    implementation project(":user:port:auth-refresh-port")
+
+    implementation project(":platform:json")
+    implementation project(":platform:jwt")
+    implementation project(":platform:aws:cognito")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

@@ -3,6 +3,7 @@ dependencies {
     implementation project(":user:app:auth-app")
     implementation project(":user:infra:auth-infra")
     implementation project(":user:infra:user-infra")
+    implementation project(":user:infra:user-ddb")
     implementation project(":user:contract:auth-contract")
     implementation project(":user:port:user-port")
     implementation project(":user:port:auth-port")
@@ -11,6 +12,7 @@ dependencies {
     implementation project(":session:wiring:session-wiring")
 
     implementation project(":platform:json")
+    implementation project(":platform:aws:ddb")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

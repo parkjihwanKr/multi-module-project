@@ -291,7 +291,10 @@ include(
         ":user",
         ":user:adapters",
         ":user:adapters:lambda",
-        ":user:adapters:lambda-auth",
+        ":user:adapters:lambda-auth",           // login
+        ":user:adapters:lambda-auth-callback",
+        ":user:adapters:lambda-auth-refresh",
+        ":user:adapters:lambda-auth-logout",
         ":user:adapters:get-my-info-lambda",
         ":user:adapters:lambda-cognito",
         ":user:adapters:lambda-cognito-postauth",
@@ -302,6 +305,9 @@ include(
         ":user:app:user-app",
         ":user:app:get-my-info-app",
         ":user:app:auth-app",
+        ":user:app:auth-callback-app",
+        ":user:app:auth-refresh-app",
+        ":user:app:auth-logout-app",
         ":user:app:cognito-trigger-app",
         ":user:domain",
         ":user:domain:user-domain",
@@ -309,16 +315,26 @@ include(
         ":user:infra:user-ddb",
         ":user:infra:user-infra",
         ":user:infra:auth-infra",
+        ":user:infra:auth-callback-infra",
+        ":user:infra:auth-refresh-infra",
+        ":user:infra:auth-logout-infra",
         ":user:infra:user-export-infra",
         ":user:infra:cognito-infra",
         ":user:port",
         ":user:port:user-port",
         ":user:port:auth-port",
+        ":user:port:auth-callback-port",
+        ":user:port:auth-refresh-port",
+        ":user:port:auth-logout-port",
         ":user:port:cognito-port",
         ":user:port:user-export",
         ":user:wiring",
         ":user:wiring:auth-wiring",
+        ":user:wiring:auth-callback-wiring",
+        ":user:wiring:auth-refresh-wiring",
+        ":user:wiring:auth-logout-wiring",
         ":user:wiring:cognito-trigger-wiring",
+        ":user:wiring:auth-infra-wiring",
         ":user:wiring:user-wiring",
         ":user:wiring:get-my-info-wiring",
         ":user:wiring:user-export-wiring",
@@ -644,6 +660,9 @@ include(
 // adapters:lambda leaf name 충돌 방지
 project(":user:adapters:lambda").name = "lambda-user-adapters"
 project(":user:adapters:lambda-auth").name = "lambda-user-auth"
+project(":user:adapters:lambda-auth-callback").name = "lambda-user-auth-callback"
+project(":user:adapters:lambda-auth-refresh").name = "lambda-user-auth-refresh"
+project(":user:adapters:lambda-auth-logout").name = "lambda-user-auth-logout"
 project(":user:adapters:lambda-cognito").name = "lambda-user-cognito"
 project(":user:adapters:lambda-cognito-postauth").name = "lambda-user-cognito-postauth"
 project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito-postconfirm"
