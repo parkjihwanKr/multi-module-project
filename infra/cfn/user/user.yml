@@ -563,7 +563,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref AuthCallbackAdaptersFn
-      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey};SessionTable=${SessionTableName}"
+      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey};SessionTable=${SessionTableName};SnapStart=PublishedVersions"
 
   AuthCallbackAdaptersAlias:
     Type: AWS::Lambda::Alias

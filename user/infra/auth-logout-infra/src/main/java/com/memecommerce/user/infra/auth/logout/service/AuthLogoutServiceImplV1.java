@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
+// 테스트 3
 @RequiredArgsConstructor
 public class AuthLogoutServiceImplV1 implements AuthLogoutServiceV1 {
   private final EnvProvider env;
