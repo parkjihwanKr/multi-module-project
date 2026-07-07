@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
-// 테스트 2
+// 테스트 3
 @Slf4j
 public class PostConfirmationHandler
     implements RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
