@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
  * Lambda name : patch-my-info-adapters-${DeployEnv}
  * Route Path  : PATCH /v1/users/me
  */
+// 테스트 2
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();

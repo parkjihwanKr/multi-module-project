@@ -62,12 +62,6 @@ Parameters:
     Type: Number
     Default: 30
 
-  AuthCallbackProvisionedConcurrency:
-    Type: Number
-    Default: 1
-    MinValue: 1
-    Description: "Provisioned concurrency for the auth callback lambda alias"
-
   ApiName:
     Type: String
     Default: "api-user"
@@ -562,6 +556,8 @@ Resources:
           REDIRECT_AFTER_LOGIN: !Ref RedirectAfterLogin
           COOKIE_DOMAIN: !Ref CookieDomain
           REFRESH_TTL_SEC: !Ref RefreshTtlSec
+      SnapStart:
+        ApplyOn: PublishedVersions
 
   AuthCallbackAdaptersVersion:
     Type: AWS::Lambda::Version
@@ -575,8 +571,6 @@ Resources:
       Name: live
       FunctionName: !Ref AuthCallbackAdaptersFn
       FunctionVersion: !GetAtt AuthCallbackAdaptersVersion.Version
-      ProvisionedConcurrencyConfig:
-        ProvisionedConcurrentExecutions: !Ref AuthCallbackProvisionedConcurrency
 
   # Login lambda
   LoginAdaptersFn:
