@@ -20,6 +20,10 @@ Parameters:
     Type: String
     Description: "S3 key containing lambda jar"
 
+  FileEventArtifactKey:
+    Type: String
+    Description: "S3 key containing file event lambda jar"
+
   Runtime:
     Type: String
     Default: "java17"
@@ -393,7 +397,7 @@ Resources:
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref FileEventArtifactKey
       MemorySize: 1024
       Timeout: 30
       Environment:
@@ -426,7 +430,7 @@ Resources:
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref FileEventArtifactKey
       MemorySize: 1024
       Timeout: 60
       Environment:
