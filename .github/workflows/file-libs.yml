@@ -18,21 +18,54 @@ jobs:
           - id: file-api
             gradlePath: ':file:api:file-api'
             dir: 'file/api/file-api'
+          - id: file-contract
+            gradlePath: ':file:contract:file-contract'
+            dir: 'file/contract/file-contract'
           - id: file-domain
             gradlePath: ':file:domain:file-domain'
             dir: 'file/domain/file-domain'
           - id: file-port
             gradlePath: ':file:port:file-port'
             dir: 'file/port/file-port'
+          - id: file-event-port
+            gradlePath: ':file:port:file-event-port'
+            dir: 'file/port/file-event-port'
+          - id: file-export
+            gradlePath: ':file:port:file-export'
+            dir: 'file/port/file-export'
           - id: file-app
             gradlePath: ':file:app:file-app'
             dir: 'file/app/file-app'
+          - id: file-event-app
+            gradlePath: ':file:app:file-event-app'
+            dir: 'file/app/file-event-app'
           - id: file-wiring
             gradlePath: ':file:wiring:file-wiring'
             dir: 'file/wiring/file-wiring'
+          - id: file-event-wiring
+            gradlePath: ':file:wiring:file-event-wiring'
+            dir: 'file/wiring/file-event-wiring'
+          - id: file-export-wiring
+            gradlePath: ':file:wiring:file-export-wiring'
+            dir: 'file/wiring/file-export-wiring'
           - id: file-infra
             gradlePath: ':file:infra:file-infra'
             dir: 'file/infra/file-infra'
+          - id: file-ddb-infra
+            gradlePath: ':file:infra:file-ddb-infra'
+            dir: 'file/infra/file-ddb-infra'
+          - id: file-event-infra
+            gradlePath: ':file:infra:file-event-infra'
+            dir: 'file/infra/file-event-infra'
+          - id: file-export-infra
+            gradlePath: ':file:infra:file-export-infra'
+            dir: 'file/infra/file-export-infra'
+          - id: file-outbox-infra
+            gradlePath: ':file:infra:file-outbox-infra'
+            dir: 'file/infra/file-outbox-infra'
+          - id: file-s3-infra
+            gradlePath: ':file:infra:file-s3-infra'
+            dir: 'file/infra/file-s3-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
