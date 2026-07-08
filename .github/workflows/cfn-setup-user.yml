@@ -124,6 +124,7 @@ jobs:
       AUTH_LOGOUT_ARTIFACT_KEY: ${{ inputs.auth_logout_artifact_key || github.event.inputs.auth_logout_artifact_key }}
       GET_MY_INFO_ARTIFACT_KEY: ${{ inputs.get_my_info_artifact_key || github.event.inputs.get_my_info_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      FILE_TABLE_NAME: memeowhub-files-dev
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
@@ -388,6 +389,7 @@ jobs:
               GetMyInfoArtifactKey="${GET_MY_INFO_ARTIFACT_KEY}" \
               SessionTableName="${SESSION_TABLE_NAME}" \
               SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
+              FileTableName="${FILE_TABLE_NAME}" \
               CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \

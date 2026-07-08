@@ -44,6 +44,11 @@ Parameters:
     Type: String
     Description: "KMS key ARN used to encrypt session refresh tokens"
 
+  FileTableName:
+    Type: String
+    Default: "memeowhub-files-dev"
+    Description: "File DynamoDB table name used by user profile file metadata sync"
+
   CorsAllowedOrigin:
     Type: String
     Default: "https://memeowhub.com"
@@ -167,6 +172,22 @@ Resources:
             Resource:
               - !GetAtt UserTable.Arn
               - !Sub "${UserTable.Arn}/index/*"
+
+  PatchMyInfoFileTablePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memeowhub-patch-my-info-file-table-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:BatchWriteItem
+              - dynamodb:DescribeTable
+              - dynamodb:Query
+            Resource:
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
 
   SessionCreatePolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -294,6 +315,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref UserTableWritePolicy
+        - !Ref PatchMyInfoFileTablePolicy
 
   CheckNicknameLambdaRole:
     Type: AWS::IAM::Role
@@ -679,6 +701,7 @@ Resources:
       Environment:
         Variables:
           USERS_TABLE: !Ref UserTable
+          FILE_TABLE_NAME: !Ref FileTableName
 
   # Check nickname lambda
   CheckNicknameAdaptersFn:

@@ -19,24 +19,24 @@ on:
         description: Artifact S3 bucket
         required: true
         default: maven-meme-commerce-apne2
-#  workflow_call:
-#    inputs:
-#      github_org:
-#        required: false
-#        type: string
-#        default: parkjihwanKr
-#      github_repo:
-#        required: false
-#        type: string
-#        default: multi-module-project
-#      github_branch:
-#        required: false
-#        type: string
-#        default: master
-#      artifact_bucket_name:
-#        required: false
-#        type: string
-#        default: maven-meme-commerce-apne2
+  workflow_call:
+    inputs:
+      github_org:
+        required: false
+        type: string
+        default: parkjihwanKr
+      github_repo:
+        required: false
+        type: string
+        default: multi-module-project
+      github_branch:
+        required: false
+        type: string
+        default: master
+      artifact_bucket_name:
+        required: false
+        type: string
+        default: maven-meme-commerce-apne2
 
 permissions:
   contents: read
