@@ -125,7 +125,7 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        Comment: !Sub "MemeCommerce public asset CDN - ${DeployEnv}"
+        Comment: !Sub "Memeowhub public asset CDN - ${DeployEnv}"
         HttpVersion: http2
         PriceClass: PriceClass_200
         Origins:
@@ -265,6 +265,7 @@ Resources:
               - Sid: FilesTableCrud
                 Effect: Allow
                 Action:
+                  - dynamodb:BatchWriteItem
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                   - dynamodb:UpdateItem
@@ -393,7 +394,7 @@ Resources:
     Properties:
       FunctionName: !Sub "file-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.file.adapters.lambda.stream.FileOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.file.adapters.event.FileOutboxStreamHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -426,7 +427,7 @@ Resources:
     Properties:
       FunctionName: !Sub "file-outbox-consume-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.file.adapters.lambda.consume.FileOutboxConsumeHandler::handleRequest"
+      Handler: "com.memecommerce.file.adapters.event.FileOutboxConsumeHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
