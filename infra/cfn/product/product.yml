@@ -344,6 +344,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -399,6 +401,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -417,6 +421,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -435,6 +441,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -453,6 +461,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -471,6 +481,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -488,6 +500,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -505,6 +519,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -522,6 +538,8 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -539,12 +557,144 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+
+  CreateProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CreateProductFn
+      Description: !Sub "create product artifact ${CrudArtifactKey}"
+
+  CreateProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CreateProductFn
+      FunctionVersion: !GetAtt CreateProductVersion.Version
+
+  PatchProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PatchProductFn
+      Description: !Sub "patch product artifact ${CrudArtifactKey}"
+
+  PatchProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PatchProductFn
+      FunctionVersion: !GetAtt PatchProductVersion.Version
+
+  PatchProductTagsVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PatchProductTagsFn
+      Description: !Sub "patch product tags artifact ${CrudArtifactKey}"
+
+  PatchProductTagsAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PatchProductTagsFn
+      FunctionVersion: !GetAtt PatchProductTagsVersion.Version
+
+  ApproveProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ApproveProductFn
+      Description: !Sub "approve product artifact ${ArtifactKey}"
+
+  ApproveProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref ApproveProductFn
+      FunctionVersion: !GetAtt ApproveProductVersion.Version
+
+  RejectProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RejectProductFn
+      Description: !Sub "reject product artifact ${ArtifactKey}"
+
+  RejectProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RejectProductFn
+      FunctionVersion: !GetAtt RejectProductVersion.Version
+
+  SoftDeleteProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SoftDeleteProductFn
+      Description: !Sub "soft delete product artifact ${ArtifactKey}"
+
+  SoftDeleteProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref SoftDeleteProductFn
+      FunctionVersion: !GetAtt SoftDeleteProductVersion.Version
+
+  RestoreProductVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RestoreProductFn
+      Description: !Sub "restore product artifact ${ArtifactKey}"
+
+  RestoreProductAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RestoreProductFn
+      FunctionVersion: !GetAtt RestoreProductVersion.Version
+
+  GetProductDetailsVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetProductDetailsFn
+      Description: !Sub "get product details artifact ${QueryArtifactKey}"
+
+  GetProductDetailsAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetProductDetailsFn
+      FunctionVersion: !GetAtt GetProductDetailsVersion.Version
+
+  GetSummarizedProductsVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetSummarizedProductsFn
+      Description: !Sub "get product summary artifact ${QueryArtifactKey}"
+
+  GetSummarizedProductsAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetSummarizedProductsFn
+      FunctionVersion: !GetAtt GetSummarizedProductsVersion.Version
+
+  CheckProductNameAvailabilityVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CheckProductNameAvailabilityFn
+      Description: !Sub "check product name availability artifact ${ArtifactKey}"
+
+  CheckProductNameAvailabilityAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CheckProductNameAvailabilityFn
+      FunctionVersion: !GetAtt CheckProductNameAvailabilityVersion.Version
 
   # 4) Integrations + Routes
   #    (RouteKey는 handler 주석/일반 REST 관례 기반으로 매핑)
@@ -569,7 +719,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteCreateProduct:
@@ -584,7 +734,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RoutePatchProduct:
@@ -599,7 +749,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductTagsFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductTagsAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RoutePatchProductTags:
@@ -614,7 +764,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteApproveProduct:
@@ -629,7 +779,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteRejectProduct:
@@ -644,7 +794,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteSoftDeleteProduct:
@@ -659,7 +809,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreProductAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteRestoreProduct:
@@ -674,7 +824,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetProductDetailsFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetProductDetailsAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteGetProductDetails:
@@ -689,7 +839,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedProductsFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedProductsAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteGetSummarizedProducts:
@@ -704,7 +854,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckProductNameAvailabilityFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckProductNameAvailabilityAlias.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteCheckProductNameAvailability:
@@ -727,7 +877,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref CreateProductFn
+      FunctionName: !Ref CreateProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -735,7 +885,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref PatchProductFn
+      FunctionName: !Ref PatchProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -743,7 +893,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref PatchProductTagsFn
+      FunctionName: !Ref PatchProductTagsAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -751,7 +901,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ApproveProductFn
+      FunctionName: !Ref ApproveProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -759,7 +909,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RejectProductFn
+      FunctionName: !Ref RejectProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -767,7 +917,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref SoftDeleteProductFn
+      FunctionName: !Ref SoftDeleteProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -775,7 +925,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RestoreProductFn
+      FunctionName: !Ref RestoreProductAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -783,7 +933,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetProductDetailsFn
+      FunctionName: !Ref GetProductDetailsAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -791,7 +941,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetSummarizedProductsFn
+      FunctionName: !Ref GetSummarizedProductsAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -799,7 +949,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref CheckProductNameAvailabilityFn
+      FunctionName: !Ref CheckProductNameAvailabilityAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 

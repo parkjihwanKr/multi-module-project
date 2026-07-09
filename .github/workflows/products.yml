@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'product/**'
-      - 'infra/cfn/product/product.yml'
+      - 'infra/cfn/product/*.yml'
       - '.github/workflows/products.yml'
       - '.github/workflows/product-adapters.yml'
       - '.github/workflows/product-libs.yml'
