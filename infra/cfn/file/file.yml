@@ -372,6 +372,20 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - "https://memeowhub.com"
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
 
   # 12) File HTTP stage
   FileHttpStage:
@@ -385,7 +399,7 @@ Resources:
   UploadsPresignFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "uploads-presign-handler"
+      FunctionName: !Sub "uploads-presign-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
