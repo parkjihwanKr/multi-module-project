@@ -24,15 +24,45 @@ jobs:
           - id: notification-port
             gradlePath: ':notification:port:notification-port'
             dir: 'notification/port/notification-port'
+          - id: notification-stream-event-port
+            gradlePath: ':notification:port:notification-stream-event-port'
+            dir: 'notification/port/notification-stream-event-port'
+          - id: notification-consumer-event-port
+            gradlePath: ':notification:port:notification-consumer-event-port'
+            dir: 'notification/port/notification-consumer-event-port'
+          - id: notification-export
+            gradlePath: ':notification:port:notification-export'
+            dir: 'notification/port/notification-export'
           - id: notification-app
             gradlePath: ':notification:app:notification-app'
             dir: 'notification/app/notification-app'
           - id: notification-wiring
             gradlePath: ':notification:wiring:notification-wiring'
             dir: 'notification/wiring/notification-wiring'
+          - id: notification-export-wiring
+            gradlePath: ':notification:wiring:notification-export-wiring'
+            dir: 'notification/wiring/notification-export-wiring'
+          - id: notification-stream-event-wiring
+            gradlePath: ':notification:wiring:notification-stream-event-wiring'
+            dir: 'notification/wiring/notification-stream-event-wiring'
+          - id: notification-consumer-event-wiring
+            gradlePath: ':notification:wiring:notification-consumer-event-wiring'
+            dir: 'notification/wiring/notification-consumer-event-wiring'
           - id: notification-infra
             gradlePath: ':notification:infra:notification-infra'
             dir: 'notification/infra/notification-infra'
+          - id: notification-export-infra
+            gradlePath: ':notification:infra:notification-export-infra'
+            dir: 'notification/infra/notification-export-infra'
+          - id: notification-stream-event-infra
+            gradlePath: ':notification:infra:notification-stream-event-infra'
+            dir: 'notification/infra/notification-stream-event-infra'
+          - id: notification-consumer-event-infra
+            gradlePath: ':notification:infra:notification-consumer-event-infra'
+            dir: 'notification/infra/notification-consumer-event-infra'
+          - id: notification-ddb-infra
+            gradlePath: ':notification:infra:notification-ddb-infra'
+            dir: 'notification/infra/notification-ddb-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
