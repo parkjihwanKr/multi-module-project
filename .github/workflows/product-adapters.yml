@@ -117,6 +117,39 @@ jobs:
             :product:adapters:lambda-product-consumer-event:shadowJar \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
+      - name: Verify product handler classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          require_class() {
+            local module_dir="$1"
+            local class_path="$2"
+            local jar_path
+            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
+            if [[ -z "${jar_path}" ]]; then
+              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+              exit 1
+            fi
+            if ! jar tf "${jar_path}" | grep -Fqx "${class_path}"; then
+              echo "Handler class ${class_path} not found in ${jar_path}"
+              exit 1
+            fi
+          }
+
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/HealthCheckProductHandler.class"
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/ApproveProductHandler.class"
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/RejectProductHandler.class"
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/SoftDeleteProductHandler.class"
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/RestoreProductHandler.class"
+          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/CheckProductNameAvailabilityHandler.class"
+          require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/CreateProductDraftHandler.class"
+          require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/PatchProductHandler.class"
+          require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/PatchProductTagsHandler.class"
+          require_class "product/adapters/lambda-query" "com/memecommerce/product/adapters/lambda/query/GetProductDetailsHandler.class"
+          require_class "product/adapters/lambda-query" "com/memecommerce/product/adapters/lambda/query/GetProductSummaryPageHandler.class"
+          require_class "product/adapters/lambda-stream-event" "com/memecommerce/product/lambda/stream/event/ProductStreamEventHandler.class"
+          require_class "product/adapters/lambda-consumer-event" "com/memecommerce/product/adapters/lambda/consumer/event/ProductConsumerEventHandler.class"
+
       - name: Derive S3 bucket and keys
         id: s3
         shell: bash

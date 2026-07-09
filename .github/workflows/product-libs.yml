@@ -27,39 +27,78 @@ jobs:
           - id: product-port
             gradlePath: ':product:port:product-port'
             dir: 'product/port/product-port'
+          - id: product-crud-port
+            gradlePath: ':product:port:product-crud-port'
+            dir: 'product/port/product-crud-port'
+          - id: product-query-port
+            gradlePath: ':product:port:product-query-port'
+            dir: 'product/port/product-query-port'
           - id: product-export
             gradlePath: ':product:port:product-export'
             dir: 'product/port/product-export'
-          - id: product-event-port
-            gradlePath: ':product:port:product-event-port'
-            dir: 'product/port/product-event-port'
+          - id: product-stream-event-port
+            gradlePath: ':product:port:product-stream-event-port'
+            dir: 'product/port/product-stream-event-port'
+          - id: product-consumer-event-port
+            gradlePath: ':product:port:product-consumer-event-port'
+            dir: 'product/port/product-consumer-event-port'
           - id: product-app
             gradlePath: ':product:app:product-app'
             dir: 'product/app/product-app'
-          - id: product-event-app
-            gradlePath: ':product:app:product-event-app'
-            dir: 'product/app/product-event-app'
+          - id: product-crud-app
+            gradlePath: ':product:app:product-crud-app'
+            dir: 'product/app/product-crud-app'
+          - id: product-query-app
+            gradlePath: ':product:app:product-query-app'
+            dir: 'product/app/product-query-app'
+          - id: product-stream-event-app
+            gradlePath: ':product:app:product-stream-event-app'
+            dir: 'product/app/product-stream-event-app'
+          - id: product-consumer-event-app
+            gradlePath: ':product:app:product-consumer-event-app'
+            dir: 'product/app/product-consumer-event-app'
           - id: product-wiring
             gradlePath: ':product:wiring:product-wiring'
             dir: 'product/wiring/product-wiring'
+          - id: product-crud-wiring
+            gradlePath: ':product:wiring:product-crud-wiring'
+            dir: 'product/wiring/product-crud-wiring'
+          - id: product-query-wiring
+            gradlePath: ':product:wiring:product-query-wiring'
+            dir: 'product/wiring/product-query-wiring'
+          - id: product-query-infra-wiring
+            gradlePath: ':product:wiring:product-query-infra-wiring'
+            dir: 'product/wiring/product-query-infra-wiring'
           - id: product-export-wiring
             gradlePath: ':product:wiring:product-export-wiring'
             dir: 'product/wiring/product-export-wiring'
-          - id: product-event-wiring
-            gradlePath: ':product:wiring:product-event-wiring'
-            dir: 'product/wiring/product-event-wiring'
+          - id: product-stream-event-wiring
+            gradlePath: ':product:wiring:product-stream-event-wiring'
+            dir: 'product/wiring/product-stream-event-wiring'
+          - id: product-consumer-event-wiring
+            gradlePath: ':product:wiring:product-consumer-event-wiring'
+            dir: 'product/wiring/product-consumer-event-wiring'
           - id: product-infra
             gradlePath: ':product:infra:product-infra'
             dir: 'product/infra/product-infra'
+          - id: product-crud-infra
+            gradlePath: ':product:infra:product-crud-infra'
+            dir: 'product/infra/product-crud-infra'
+          - id: product-query-infra
+            gradlePath: ':product:infra:product-query-infra'
+            dir: 'product/infra/product-query-infra'
           - id: product-ddb
             gradlePath: ':product:infra:product-ddb'
             dir: 'product/infra/product-ddb'
           - id: product-export-infra
             gradlePath: ':product:infra:product-export-infra'
             dir: 'product/infra/product-export-infra'
-          - id: product-event-infra
-            gradlePath: ':product:infra:product-event-infra'
-            dir: 'product/infra/product-event-infra'
+          - id: product-stream-event-infra
+            gradlePath: ':product:infra:product-stream-event-infra'
+            dir: 'product/infra/product-stream-event-infra'
+          - id: product-consumer-event-infra
+            gradlePath: ':product:infra:product-consumer-event-infra'
+            dir: 'product/infra/product-consumer-event-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
