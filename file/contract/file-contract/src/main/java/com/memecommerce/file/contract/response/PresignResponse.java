@@ -11,6 +11,8 @@ public class PresignResponse {
   private final String url;
   private final String key;
   private final Map<String, String> headers;
+  private final List<PresignResponse> items;
+
   public static PresignResponse of(String url, String key, Map<String, String> headers){
     return PresignResponse.builder()
         .url(url)
@@ -20,6 +22,8 @@ public class PresignResponse {
   }
 
   public static PresignResponse batch(List<PresignResponse> items){
-    return null;
+    return PresignResponse.builder()
+        .items(items)
+        .build();
   }
 }
