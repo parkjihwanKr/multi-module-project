@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.paltform.lambda.http.auth.CookieUtils;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -65,6 +66,11 @@ public class AuthCallbackHandlerV2
       log.error("AuthCallback invalid state", e);
       return ApiErrorResponses.serverError(
           "AUTH_INVALID_STATE", e.getMessage(), startNano);
+    } catch (BusinessException e) {
+      log.warn("AuthCallback business error: code={}, message={}",
+          e.getErrorCode(), e.getMessage());
+      return ApiErrorResponses.customError(
+          e.getStatus(), e.getErrorCode(), e.getMessage(), startNano);
     } catch (RuntimeException e) {
       log.error("AuthCallback server error", e);
       return ApiErrorResponses.serverError(

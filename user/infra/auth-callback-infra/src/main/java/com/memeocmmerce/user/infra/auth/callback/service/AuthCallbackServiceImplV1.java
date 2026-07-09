@@ -7,18 +7,23 @@ import com.memecommerce.user.auth.infra.client.CognitoTokenClientImplV1;
 import com.memecommerce.user.auth.infra.env.EnvProvider;
 import com.memecommerce.user.auth.infra.usecase.command.CognitoTokenCommand;
 import com.memecommerce.user.auth.infra.usecase.result.TokenBundle;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.exception.UserExceptionCode;
+import com.memecommerce.user.domain.entity.Gender;
+import com.memecommerce.user.domain.entity.Role;
+import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.port.auth.callback.service.AuthCallbackServiceV1;
 import com.memecommerce.user.port.auth.callback.usecase.command.AuthCallbackCommand;
 import com.memecommerce.user.port.auth.callback.usecase.result.AuthCallbackExchangeResult;
 import com.memeocmmerce.user.infra.auth.callback.repository.AuthCallbackRepositoryV1;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -26,15 +31,42 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
   private static final int DEFAULT_REFRESH_TTL_SEC = 2592000;
   private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://memeowhub.com/";
+  private static final String DEFAULT_PROVIDER_NAME = "KAKAO";
+  private static final String DEFAULT_DISPLAY_NAME = "User";
 
   private final EnvProvider env;
   private final AuthCallbackRepositoryV1 authCallbackRepository;
   private final CognitoTokenClientImplV1 cognitoTokenClient;
+  private final Clock clock;
+  private final PubIdGeneratorImplV1 pubIdGenerator;
 
   @Override
-  public void findBySub(String sub) {
-    authCallbackRepository.findBySub(sub).orElseThrow(
-        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+  public void ensureUserExists(AuthCallbackExchangeResult result) {
+    String sub = result.getSub();
+    if (authCallbackRepository.findBySub(sub).isPresent()) {
+      return;
+    }
+
+    Instant now = Instant.now(clock);
+    User user = User.builder()
+        .sub(sub)
+        .email(trimToNull(result.getEmail()))
+        .provider(DEFAULT_PROVIDER_NAME)
+        .nickname(defaultDisplayName(result))
+        .name(defaultDisplayName(result))
+        .gender(Gender.OTHER)
+        .pubId(pubIdGenerator.generate())
+        .role(Role.USER)
+        .createdAt(now)
+        .updatedAt(now)
+        .lastLoginAt(now)
+        .build();
+
+    try {
+      authCallbackRepository.create(user, now);
+    } catch (ConditionalCheckFailedException ignored) {
+      log.info("AuthCallback user already created by another request. sub={}", sub);
+    }
   }
 
   @Override
@@ -161,5 +193,19 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
       }
     }
     return null;
+  }
+
+  private static String defaultDisplayName(AuthCallbackExchangeResult result) {
+    String name = firstText(result.getName(), emailLocalPart(result.getEmail()));
+    return name == null ? DEFAULT_DISPLAY_NAME : name;
+  }
+
+  private static String emailLocalPart(String email) {
+    String normalized = trimToNull(email);
+    if (normalized == null) {
+      return null;
+    }
+    int at = normalized.indexOf('@');
+    return at <= 0 ? normalized : normalized.substring(0, at);
   }
 }

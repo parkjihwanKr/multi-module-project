@@ -5,6 +5,7 @@ dependencies {
     implementation project(":user:port:auth-callback-port")
 
     implementation project(":user:infra:auth-infra")
+    implementation project(":user:infra:user-ddb")
     implementation project(":user:wiring:auth-infra-wiring")
     implementation project(":session:port:session-port")
     implementation project(":session:wiring:session-wiring")
