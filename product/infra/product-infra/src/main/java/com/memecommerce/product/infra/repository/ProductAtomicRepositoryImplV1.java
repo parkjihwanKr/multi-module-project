@@ -1,23 +1,18 @@
 package com.memecommerce.product.infra.repository;
 
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.constants.ProductDdbExpressions;
+import com.memecommerce.product.infra.ddb.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import com.memecommerce.product.infra.ddb.support.ProductRepositorySupport;
 import com.memecommerce.product.infra.mapper.PatchProductItemMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
-import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -28,7 +23,7 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 {
+public class ProductAtomicRepositoryImplV1 {
 
   private final String table;
   private final DynamoDbClient dynamoDbClient;
@@ -44,7 +39,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     this.validator = Objects.requireNonNull(validator);
   }
 
-  @Override
   public Product approve(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 승인 요청 검증
     validator.validateUpdate(command, now);
@@ -53,7 +47,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     return updateReviewPendingStatus(command, now, ProductStatus.ON_SALE);
   }
 
-  @Override
   public Product reject(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 반려 요청 검증
     validator.validateUpdate(command, now);
@@ -62,7 +55,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     return updateReviewPendingStatus(command, now, ProductStatus.REJECTED);
   }
 
-  @Override
   public Product softDelete(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 삭제 Command 검증
     validator.validateSoftDelete(command, now);
@@ -98,7 +90,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     }
   }
 
-  @Override
   public Product restore(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 복원 Command 검증
     validator.validateSoftDelete(command, now);
@@ -134,7 +125,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     }
   }
 
-  @Override
   public Product updateSoldOut(String id, Instant now) {
     // 1) 품절 변경 UpdateItem 요청 생성
     UpdateItemRequest request =
@@ -156,62 +146,6 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
       // 3) 상품 미존재 처리
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
-  }
-
-  @Override
-  public Product patchTags(PatchProductTagsTxnCommand command, Instant now) {
-    // 1) 상품 태그 수정 Command 검증
-    validator.validatePatchTags(command, now);
-
-    // 2) 상품 태그 수정 UpdateItem 요청 생성
-    UpdateItemRequest request =
-        UpdateItemRequest.builder()
-            .tableName(table)
-            .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(ProductDdbExpressions.updatePatchTags())
-            .conditionExpression(ProductDdbExpressions.conditionAttributeExistsId())
-            .expressionAttributeNames(
-                namesOf(
-                    ProductDdbSchema.FIELD_ID,
-                    ProductDdbSchema.FIELD_TAGS,
-                    ProductDdbSchema.FIELD_UPDATED_AT,
-                    ProductDdbSchema.FIELD_VER))
-            .expressionAttributeValues(patchTagsAttributeValues(command, now))
-            .returnValues(ReturnValue.ALL_NEW)
-            .build();
-
-    try {
-      // 3) 태그 수정 후 최신 상품 반환
-      UpdateItemResponse response = dynamoDbClient.updateItem(request);
-      return ProductItemMapper.toDomain(response.attributes());
-    } catch (ConditionalCheckFailedException e) {
-      // 4) 상품 미존재 처리
-      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
-    }
-  }
-
-  private Map<String, AttributeValue> patchTagsAttributeValues(
-      PatchProductTagsTxnCommand command,
-      Instant now
-  ) {
-    return Map.ofEntries(
-        Map.entry(ProductDdbExpressions.valueTags(), productTagListAttr(command.getProductTags())),
-        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
-        Map.entry(ProductDdbExpressions.valueZero(), ProductItemMapper.numberAttr(0)),
-        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
-    );
-  }
-
-  private AttributeValue productTagListAttr(List<CatalogTag> tags) {
-    List<AttributeValue> values = new ArrayList<>();
-    if (tags != null) {
-      for (CatalogTag tag : tags) {
-        if (tag != null) {
-          values.add(ProductItemMapper.stringAttr(tag.getCode()));
-        }
-      }
-    }
-    return AttributeValue.builder().l(values).build();
   }
 
   private Product updateReviewPendingStatus(

@@ -15,23 +15,21 @@ import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.wiring.ProductWiring;
-import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "reject-product-adapters"
 // Route Path : PATCH /v1/products/{id}/reject
-@Slf4j
 public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final ProductApplicationServiceV1 productApplicationService;
+  private final ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService;
 
   public RejectProductHandler(){
-    this(ProductWiring.productApplicationService());
+    this(ProductWiring.approveRejectProductApplicationService());
   }
 
-  public RejectProductHandler(ProductApplicationServiceV1 productApplicationService){
-    this.productApplicationService = productApplicationService;
+  public RejectProductHandler(ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService){
+    this.approveRejectProductApplicationService = approveRejectProductApplicationService;
   }
 
   @Override
@@ -52,7 +50,7 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) 상품 승인/거절 요청
-      ApproveRejectProductResponse response = productApplicationService.approveOrReject(
+      ApproveRejectProductResponse response = approveRejectProductApplicationService.approveOrReject(
           ProductApiConverter.toApproveRejectRequest(sub, id, false));
 
       // 5) 상품 승인/거절 최종 응답

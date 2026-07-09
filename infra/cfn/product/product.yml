@@ -14,10 +14,19 @@ Parameters:
     Description: "S3 bucket containing initial jar"
   ArtifactKey:
     Type: String
-    Description: "S3 key for initial jar"
-  ProductEventArtifactKey:
+    Description: "S3 key for legacy product adapter jar"
+  CrudArtifactKey:
     Type: String
-    Description: "S3 key for product event jar"
+    Description: "S3 key for product crud adapter jar"
+  QueryArtifactKey:
+    Type: String
+    Description: "S3 key for product query adapter jar"
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key for product stream event adapter jar"
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key for product consumer event adapter jar"
 
   Runtime:
     Type: String
@@ -154,16 +163,35 @@ Resources:
             ReadCapacityUnits: 5
             WriteCapacityUnits: 1
 
+  ProductOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memeowhub-products-outbox
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 1
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
   ProductDraftCreatedDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memeowhub-product-draft-created-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-product-outbox-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
       MessageRetentionPeriod: 1209600
 
   ProductDraftCreatedQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memeowhub-product-draft-created-${DeployEnv}"
+      QueueName: !Sub "memeowhub-product-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
@@ -211,6 +239,7 @@ Resources:
                 Resource:
                   - !GetAtt ProductsTable.Arn
                   - !Sub "${ProductsTable.Arn}/index/*"
+                  - !GetAtt ProductOutboxTable.Arn
 
               - Sid: ProductAndInventoryTransactionWrite
                 Effect: Allow
@@ -219,6 +248,7 @@ Resources:
                   - dynamodb:TransactGetItems
                 Resource:
                   - !GetAtt ProductsTable.Arn
+                  - !GetAtt ProductOutboxTable.Arn
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
 
               - Sid: InventoryTableCrud
@@ -234,7 +264,7 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
 
-              - Sid: ProductTableStreamRead
+              - Sid: ProductOutboxStreamRead
                 Effect: Allow
                 Action:
                   - dynamodb:DescribeStream
@@ -242,13 +272,13 @@ Resources:
                   - dynamodb:GetShardIterator
                   - dynamodb:ListStreams
                 Resource:
-                  - !GetAtt ProductsTable.StreamArn
+                  - !GetAtt ProductOutboxTable.StreamArn
 
         - PolicyName: product-sqs
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ProductDraftQueuePublishConsume
+              - Sid: ProductOutboxQueuePublishConsume
                 Effect: Allow
                 Action:
                   - sqs:SendMessage
@@ -268,8 +298,8 @@ Resources:
                   - dynamodb:TransactWriteItems
                   - dynamodb:TransactGetItems
                 Resource:
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products"
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-outbox"
+                  - !GetAtt ProductsTable.Arn
+                  - !GetAtt ProductOutboxTable.Arn
 
   # 2) HTTP API
   ProductHttpApi:
@@ -299,6 +329,7 @@ Resources:
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -308,14 +339,15 @@ Resources:
     Properties:
       FunctionName: "create-product-draft-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.CreateProductDraftHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapter.lambda.crud.CreateProductDraftHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -323,52 +355,54 @@ Resources:
   ProductDraftCreatedStreamFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "product-draft-created-stream-handler-${DeployEnv}"
+      FunctionName: !Sub "product-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.event.ProductDraftCreatedStreamHandler::handleRequest"
+      Handler: "com.memecommerce.product.lambda.stream.event.ProductStreamEventHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ProductEventArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref StreamEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
+          PRODUCT_STREAM_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
   ProductDraftCreatedConsumeFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "product-draft-created-consume-handler-${DeployEnv}"
+      FunctionName: !Sub "product-outbox-consumer-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.event.ProductDraftCreatedConsumeHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.consumer.event.ProductConsumerEventHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ProductEventArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ConsumerEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: 60
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
   PatchProductFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "patch-product-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.PatchProductHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapter.lambda.crud.PatchProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -378,14 +412,15 @@ Resources:
     Properties:
       FunctionName: "patch-product-tags-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.PatchProductTagsHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapter.lambda.crud.PatchProductTagsHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -403,6 +438,7 @@ Resources:
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -420,6 +456,7 @@ Resources:
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -463,9 +500,9 @@ Resources:
     Properties:
       FunctionName: "get-product-details-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.GetProductDetailsHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.query.GetProductDetailsHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -480,9 +517,9 @@ Resources:
     Properties:
       FunctionName: "get-product-summary-page-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.GetProductSummaryPageHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.query.GetProductSummaryPageHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -771,7 +808,7 @@ Resources:
     Properties:
       BatchSize: 10
       StartingPosition: LATEST
-      EventSourceArn: !GetAtt ProductsTable.StreamArn
+      EventSourceArn: !GetAtt ProductOutboxTable.StreamArn
       FunctionName: !Ref ProductDraftCreatedStreamFn
       Enabled: true
       MaximumRetryAttempts: 3
@@ -803,22 +840,30 @@ Outputs:
     Description: "DynamoDB products table stream ARN"
     Value: !GetAtt ProductsTable.StreamArn
 
+  ProductOutboxTableName:
+    Description: "DynamoDB product outbox table name"
+    Value: !Ref ProductOutboxTable
+
+  ProductOutboxTableStreamArn:
+    Description: "DynamoDB product outbox table stream ARN"
+    Value: !GetAtt ProductOutboxTable.StreamArn
+
   ProductDraftCreatedQueueName:
-    Description: "Product draft created queue name"
+    Description: "Product outbox queue name"
     Value: !GetAtt ProductDraftCreatedQueue.QueueName
 
   ProductDraftCreatedQueueArn:
-    Description: "Product draft created queue ARN"
+    Description: "Product outbox queue ARN"
     Value: !GetAtt ProductDraftCreatedQueue.Arn
 
   ProductDraftCreatedDlqName:
-    Description: "Product draft created DLQ name"
+    Description: "Product outbox DLQ name"
     Value: !GetAtt ProductDraftCreatedDlq.QueueName
 
   ProductDraftCreatedStreamFnName:
-    Description: "Product draft created stream handler name"
+    Description: "Product outbox stream handler name"
     Value: !Ref ProductDraftCreatedStreamFn
 
   ProductDraftCreatedConsumeFnName:
-    Description: "Product draft created consume handler name"
+    Description: "Product outbox consume handler name"
     Value: !Ref ProductDraftCreatedConsumeFn

@@ -12,24 +12,22 @@ import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import java.util.NoSuchElementException;
-import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "soft-delete-product-adapters"
 // Route Path : PATCH /v1/products/{id}/soft-delete
-@Slf4j
 public class SoftDeleteProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final ProductApplicationServiceV1 productApplicationService;
+  private final DeleteProductApplicationServiceV1 deleteProductApplicationService;
 
   public SoftDeleteProductHandler(){
-    this(ProductWiring.productApplicationService());
+    this(ProductWiring.deleteProductApplicationService());
   }
 
-  public SoftDeleteProductHandler(ProductApplicationServiceV1 productApplicationService){
-    this.productApplicationService = productApplicationService;
+  public SoftDeleteProductHandler(DeleteProductApplicationServiceV1 deleteProductApplicationService){
+    this.deleteProductApplicationService = deleteProductApplicationService;
   }
 
   @Override
@@ -40,11 +38,9 @@ public class SoftDeleteProductHandler
     try {
       String id = GatewayRequestParams.requirePathParam(req, "id");
 
-      // 1) ?�품 ??��
-      productApplicationService.softDeleteOfRestore(
+      deleteProductApplicationService.softDeleteOfRestore(
           ProductApiConverter.toDeleteRequest(id, userSub, true));
 
-      // 2) ?�품 ??��???�???�답�?
       return ApiSuccessResponses.noContents(t0, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);

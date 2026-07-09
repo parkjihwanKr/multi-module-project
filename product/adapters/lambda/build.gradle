@@ -13,7 +13,6 @@ dependencies {
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
 }
 
 configurations.configureEach {

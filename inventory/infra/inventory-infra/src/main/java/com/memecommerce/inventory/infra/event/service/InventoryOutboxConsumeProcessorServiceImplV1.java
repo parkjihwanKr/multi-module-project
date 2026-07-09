@@ -1,15 +1,18 @@
 package com.memecommerce.inventory.infra.event.service;
 
+import com.memecommerce.inventory.infra.service.InventoryCommandServiceV1;
 import com.memecommerce.inventory.port.event.service.InventoryOutboxConsumeProcessorServiceV1;
 import com.memecommerce.inventory.port.event.usecase.message.InventoryOutboxMessage;
-import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
+import com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.inventory.port.usecase.command.RestockInventoryCommand;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
+@RequiredArgsConstructor
 public class InventoryOutboxConsumeProcessorServiceImplV1
     implements InventoryOutboxConsumeProcessorServiceV1 {
   private static final String FIELD_ID = "id";
@@ -29,27 +32,9 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
   private static final String ACTION_INCREASE_RESERVED = "INCREASE_RESERVED";
   private static final String ACTION_DECREASE_RESERVED = "DECREASE_RESERVED";
 
-  private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
+  private final InventoryCommandServiceV1 inventoryCommandOutboundPort;
   private final DynamoDbClient ddb;
   private final String outboxTable;
-
-  public InventoryOutboxConsumeProcessorServiceImplV1(
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      DynamoDbClient ddb,
-      String outboxTable) {
-    if (inventoryCommandOutboundPort == null) {
-      throw new IllegalArgumentException("inventoryCommandOutboundPort is required");
-    }
-    if (ddb == null) {
-      throw new IllegalArgumentException("ddb is required");
-    }
-    if (outboxTable == null || outboxTable.isBlank()) {
-      throw new IllegalArgumentException("outboxTable is required");
-    }
-    this.inventoryCommandOutboundPort = inventoryCommandOutboundPort;
-    this.ddb = ddb;
-    this.outboxTable = outboxTable;
-  }
 
   @Override
   public void consume(InventoryOutboxMessage message) {
@@ -94,7 +79,7 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
     String action = requireNonBlank("inventoryAction", message.inventoryAction());
     if (ACTION_INCREASE_RESERVED.equals(action)) {
       inventoryCommandOutboundPort.reserved(
-          com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand.of(
+          ReserveInventoryCommand.of(
               requireNonBlank("productId", message.productId()), delta));
       return;
     }

@@ -310,6 +310,42 @@ public final class CreateNotificationOutboxCommand {
         dedupeKey);
   }
 
+  public static CreateNotificationOutboxCommand approve(
+      String recipientSub,
+      String senderSub,
+      String productId,
+      String productName,
+      String ownerNickname) {
+    return productStatus(
+        recipientSub,
+        senderSub,
+        productId,
+        productName,
+        ownerNickname,
+        "PRODUCT_APPROVED",
+        "PRODUCT_STATUS",
+        "Product approved",
+        ownerNickname + "'s product '" + productName + "' was approved.");
+  }
+
+  public static CreateNotificationOutboxCommand reject(
+      String recipientSub,
+      String senderSub,
+      String productId,
+      String productName,
+      String ownerNickname) {
+    return productStatus(
+        recipientSub,
+        senderSub,
+        productId,
+        productName,
+        ownerNickname,
+        "PRODUCT_REJECTED",
+        "PRODUCT_STATUS",
+        "Product rejected",
+        ownerNickname + "'s product '" + productName + "' was rejected.");
+  }
+
   public static CreateNotificationOutboxCommand productDraftCreated(
       String recipientSub,
       String productId,

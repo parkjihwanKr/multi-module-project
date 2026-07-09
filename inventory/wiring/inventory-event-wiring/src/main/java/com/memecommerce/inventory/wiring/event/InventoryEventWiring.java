@@ -3,10 +3,9 @@ package com.memecommerce.inventory.wiring.event;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.inventory.infra.event.service.InventoryOutboxConsumeProcessorServiceImplV1;
 import com.memecommerce.inventory.infra.event.service.InventoryOutboxStreamProcessorServiceImplV1;
+import com.memecommerce.inventory.infra.service.InventoryCommandServiceV1;
 import com.memecommerce.inventory.port.event.service.InventoryOutboxConsumeProcessorServiceV1;
 import com.memecommerce.inventory.port.event.service.InventoryOutboxStreamProcessorServiceV1;
-import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Duration;
 import java.util.Optional;
@@ -17,7 +16,6 @@ import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-import software.amazon.awssdk.services.dynamodb.DynamoDbClientBuilder;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 
@@ -34,7 +32,7 @@ public final class InventoryEventWiring {
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile SqsClient cachedSqs;
-  private static volatile InventoryCommandOutboundPortV1 cachedCommandOutboundPort;
+  private static volatile InventoryCommandServiceV1 cachedCommandOutboundPort;
   private static volatile InventoryOutboxStreamProcessorServiceV1 cachedStreamProcessorService;
   private static volatile InventoryOutboxConsumeProcessorServiceV1 cachedConsumeProcessorService;
   private static volatile ObjectMapper cachedObjectMapper;
@@ -65,25 +63,27 @@ public final class InventoryEventWiring {
       if (cachedConsumeProcessorService == null) {
         cachedConsumeProcessorService =
             new InventoryOutboxConsumeProcessorServiceImplV1(
-                inventoryCommandOutboundPort(), dynamoDbClient(), outboxTable());
+                null, dynamoDbClient(), outboxTable());
+                //inventoryCommandOutboundPort(),
       }
       return cachedConsumeProcessorService;
     }
   }
 
-  public static InventoryCommandOutboundPortV1 inventoryCommandOutboundPort() {
-    InventoryCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryEventWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = InventoryWiring.commandOutboundPort();
-      }
-      return cachedCommandOutboundPort;
-    }
-  }
+//  public static InventoryCommandServiceV1 inventoryCommandOutboundPort() {
+//    InventoryCommandServiceV1 local = cachedCommandOutboundPort;
+//    if (local != null) {
+//      return local;
+//    }
+//
+//    synchronized (InventoryEventWiring.class) {
+//      if (cachedCommandOutboundPort == null) {
+//        cachedCommandOutboundPort = new InventoryCommandServiceV1(
+//            clock(), new InventoryAtomicRepositoryImplV1(dynamoDbClient(), INVENTORY_TABLE, validator()));
+//      }
+//      return cachedCommandOutboundPort;
+//    }
+//  }
 
   public static DynamoDbClient dynamoDbClient() {
     return AwsDdbClients.ddbClient();

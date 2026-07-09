@@ -13,14 +13,12 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Lambda Func name : "health-check-product-adapters"
  * Route Path : GET /v1/products/health
  */
 
-@Slf4j
 public class HealthCheckProductHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final String SERVICE = "product";
@@ -31,12 +29,12 @@ public class HealthCheckProductHandler implements RequestHandler<APIGatewayV2HTT
     ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // (?�택) ?�우???�출 ?�인???�한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
-      log.debug("[ProductHealth] {} {}", method, path);
+      if (context != null) {
+        context.getLogger().log("[ProductHealth] " + method + " " + path);
+      }
 
-      // payload???�영/모니?�링???�기 ?�게 key ?�렬(LinkedHashMap)
       Map<String, Object> body = new LinkedHashMap<>();
       body.put("status", "ok");
       body.put("service", SERVICE);
@@ -44,7 +42,6 @@ public class HealthCheckProductHandler implements RequestHandler<APIGatewayV2HTT
       body.put("ts", Instant.now().toString());
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
-      // CheckoutOrderHandler?� ?�일?�게 ?��? Success Response ?�용
       return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
 
     } catch (BusinessException de) {
@@ -54,7 +51,9 @@ public class HealthCheckProductHandler implements RequestHandler<APIGatewayV2HTT
           de.getMessage(),
           t0);
     } catch (Exception e) {
-      log.error("order health check error", e);
+      if (context != null) {
+        context.getLogger().log("product health check error: " + safe(e.getMessage()));
+      }
       return ApiErrorResponses.serverError("SERVER-ERROR", safe(e.getMessage()), t0);
     }
   }

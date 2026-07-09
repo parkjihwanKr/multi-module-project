@@ -2,7 +2,7 @@ package com.memecommerce.product.app.access;
 
 import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.result.GetProductSummaryResult;
+import com.memecommerce.product.port.query.usecase.result.GetProductSummaryResult;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.util.List;

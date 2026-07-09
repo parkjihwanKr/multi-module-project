@@ -1,0 +1,106 @@
+package com.memecommerce.product.app.crud;
+
+import com.memecommerce.product.app.crud.cleanup.ProductFileCleanupCoordinator;
+import com.memecommerce.product.app.crud.cleanup.ProductFileWork;
+import com.memecommerce.product.app.crud.policy.CreateProductPolicyImplV1;
+import com.memecommerce.product.contract.app.CreateProductApplicationServiceV1;
+import com.memecommerce.product.contract.event.ProductEventTypes;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.contract.usecase.response.CreateProductDraftResponse;
+import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.port.crud.service.ProductCrudServiceV1;
+import com.memecommerce.product.port.crud.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.crud.usecase.result.CreateTxnResult;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class CreateProductApplicationServiceImplV1 implements CreateProductApplicationServiceV1 {
+
+  private final Clock clock;
+  private final ProductCrudServiceV1 productCrudService;
+  private final CreateProductPolicyImplV1 policy;
+
+  private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final ProductFileCleanupCoordinator fileCleanupCoordinator;
+
+  @Override
+  public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
+    UserIdentitySnapshot user =
+        userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+
+    policy.validate(request, user);
+
+    ProductFileWork fileWork = null;
+
+    try {
+      fileWork = fileCleanupCoordinator.createFiles(request, user);
+
+      String productId = generate();
+      long searchBoostScore = 0L;
+      ProductStatus status = ProductStatus.REVIEW_PENDING;
+      Instant now = Instant.now(clock);
+
+      CreateTxnResult created =
+          productCrudService.create(
+              CreateTxnCommand.of(
+                  productId,
+                  request.getUserSub(),
+                  request.getName(),
+                  user.getNickname(),
+                  request.getDescription(),
+                  request.getQuantity(),
+                  request.getPrice(),
+                  status,
+                  request.getCategory(),
+                  request.getColor(),
+                  request.getSize(),
+                  request.getTags(),
+                  request.getCoverImageKey(),
+                  request.getImageKeyList(),
+                  request.getCertificateKeyList(),
+                  false,
+                  request.isSearchable(),
+                  searchBoostScore,
+                  now,
+                  now,
+                  request.getSaleStartAt(),
+                  request.getSaleEndAt(),
+                  generate(),
+                  ProductEventTypes.PRODUCT_DRAFT_CREATED));
+
+      return CreateProductDraftResponse.of(
+          created.getId(),
+          created.getName(),
+          created.getDescription(),
+          created.getPrice(),
+          created.getCategory().getCode(),
+          created.getColor().getCode(),
+          created.getSize().getCode(),
+          created.getOwnerNickname(),
+          created.getCreatedAt(),
+          created.getCertificateKeyList(),
+          created.getImageKeyList(),
+          created.getTags().stream().map(tag -> tag.getCode()).toList(),
+          created.isSearchable(),
+          created.getSearchBoostScore(),
+          created.getCoverImageKey(),
+          created.getImageKeyList(),
+          created.isCertVisibility(),
+          created.getAvailQty(),
+          created.getReservedQty(),
+          created.getTotalQty());
+    } catch (Exception e) {
+      fileCleanupCoordinator.enqueueCleanupQuietly(fileWork);
+      throw e;
+    }
+  }
+
+  public String generate() {
+    return UUID.randomUUID().toString();
+  }
+}

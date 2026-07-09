@@ -1,7 +1,3 @@
 dependencies {
-    api project(":common:contract")
-    api project(":common:utils");
-    api project(":common:types");
 
-    implementation project(':commerce-catalog-outbox:contract:commerce-catalog-outbox-contract')
 }

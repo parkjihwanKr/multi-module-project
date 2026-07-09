@@ -1,4 +1,0 @@
-dependencies {
-    api project(":common:utils")
-    implementation project(":product:contract:product-contract")
-}
