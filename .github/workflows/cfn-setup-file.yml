@@ -89,6 +89,7 @@ jobs:
       FILE_EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       PRIVATE_BUCKET_NAME_INPUT: ${{ inputs.private_bucket_name || '' }}
       PUBLIC_BUCKET_NAME_INPUT: ${{ inputs.public_bucket_name || '' }}
+      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -135,6 +136,12 @@ jobs:
           echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
 
+          CREATE_CUSTOM_DOMAIN_MAPPING="false"
+          if [[ "${DEPLOY_ENV}" == "prod" ]]; then
+            CREATE_CUSTOM_DOMAIN_MAPPING="true"
+          fi
+          echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}" >> "$GITHUB_ENV"
+
       # 6) CloudFormation template validate
       - name: Validate CloudFormation template
         shell: bash
@@ -160,7 +167,9 @@ jobs:
               ArtifactKey="${ARTIFACT_KEY}" \
               FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}" \
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
-              PublicBucketName="${PUBLIC_BUCKET_NAME}"
+              PublicBucketName="${PUBLIC_BUCKET_NAME}" \
+              CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
+              ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
 
       # 8) 성공 시 stack outputs 확인
       - name: Print stack outputs

@@ -44,6 +44,20 @@ Parameters:
     Type: String
     Description: "S3 public asset bucket used for presigned uploads and CloudFront origin"
 
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /uploads on the shared API custom domain to this file API"
+
+  ApiCustomDomainName:
+    Type: String
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
+
+Conditions:
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
 Resources:
   # 1) Private asset bucket
   PrivateBucket:
@@ -471,6 +485,22 @@ Resources:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /uploads/presign"
       Target: !Sub "integrations/${IntegUploadsPresign}"
+
+  RouteUploadsPresignMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref FileHttpApi
+      RouteKey: "POST /presign"
+      Target: !Sub "integrations/${IntegUploadsPresign}"
+
+  UploadsApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Properties:
+      ApiId: !Ref FileHttpApi
+      DomainName: !Ref ApiCustomDomainName
+      Stage: !Ref FileHttpStage
+      ApiMappingKey: uploads
 
   # 20) API Gateway invoke permission
   PermApiInvokeUploadsPresign:

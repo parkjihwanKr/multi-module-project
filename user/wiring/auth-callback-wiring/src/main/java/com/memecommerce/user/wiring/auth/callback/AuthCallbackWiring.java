@@ -4,7 +4,6 @@ import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.app.auth.callback.AuthCallbackApplicationServiceImplV1;
 import com.memecommerce.user.auth.contract.app.AuthCallbackApplicationServiceV1;
-import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.port.auth.callback.service.AuthCallbackServiceV1;
 import com.memecommerce.user.wiring.auth.infra.AuthInfraWiring;
 import com.memeocmmerce.user.infra.auth.callback.repository.AuthCallbackRepositoryV1;
@@ -24,7 +23,7 @@ public final class AuthCallbackWiring {
   private static volatile AuthCallbackRepositoryV1 cachedRepository;
   private static volatile AuthCallbackValidator cachedValidator;
   private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile PubIdGeneratorImplV1 cachedPubIdGenerator;
+
   public static AuthCallbackApplicationServiceV1 applicationService(){
     AuthCallbackApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -49,24 +48,9 @@ public final class AuthCallbackWiring {
             AuthInfraWiring.envProvider(),
             repository(dynamoDbClient),
             AuthInfraWiring.cognitoTokenClientImpl(),
-            UTC_CLOCK,
-            pubIdGenerator());
+            UTC_CLOCK);
       }
       return cachedService;
-    }
-  }
-
-  private static PubIdGeneratorImplV1 pubIdGenerator() {
-    PubIdGeneratorImplV1 local = cachedPubIdGenerator;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (AuthCallbackWiring.class) {
-      if (cachedPubIdGenerator == null) {
-        cachedPubIdGenerator = new PubIdGeneratorImplV1();
-      }
-      return cachedPubIdGenerator;
     }
   }
 
