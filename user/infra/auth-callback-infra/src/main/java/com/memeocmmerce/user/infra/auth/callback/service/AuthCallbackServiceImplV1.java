@@ -10,14 +10,15 @@ import com.memecommerce.user.auth.infra.usecase.result.TokenBundle;
 import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.port.auth.callback.service.AuthCallbackServiceV1;
 import com.memecommerce.user.port.auth.callback.usecase.command.AuthCallbackCommand;
 import com.memecommerce.user.port.auth.callback.usecase.result.AuthCallbackExchangeResult;
 import com.memeocmmerce.user.infra.auth.callback.repository.AuthCallbackRepositoryV1;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,12 +34,13 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
   private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://memeowhub.com/";
   private static final String DEFAULT_PROVIDER_NAME = "KAKAO";
   private static final String DEFAULT_DISPLAY_NAME = "User";
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
 
   private final EnvProvider env;
   private final AuthCallbackRepositoryV1 authCallbackRepository;
   private final CognitoTokenClientImplV1 cognitoTokenClient;
   private final Clock clock;
-  private final PubIdGeneratorImplV1 pubIdGenerator;
 
   @Override
   public void ensureUserExists(AuthCallbackExchangeResult result) {
@@ -55,7 +57,7 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
         .nickname(defaultDisplayName(result))
         .name(defaultDisplayName(result))
         .gender(Gender.OTHER)
-        .pubId(pubIdGenerator.generate())
+        .pubId(generatePubId())
         .role(Role.USER)
         .createdAt(now)
         .updatedAt(now)
@@ -207,5 +209,11 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     }
     int at = normalized.indexOf('@');
     return at <= 0 ? normalized : normalized.substring(0, at);
+  }
+
+  private static String generatePubId() {
+    byte[] buf = new byte[10];
+    RANDOM.nextBytes(buf);
+    return "ns-" + B64.encodeToString(buf);
   }
 }
