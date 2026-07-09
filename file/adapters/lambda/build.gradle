@@ -16,9 +16,6 @@ dependencies {
     implementation project(':platform:lambda:http')
     implementation project(':platform:lambda:http-auth')
 
-    // valid - api 모듈 -> common:api 존재
-    // implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
-
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }
