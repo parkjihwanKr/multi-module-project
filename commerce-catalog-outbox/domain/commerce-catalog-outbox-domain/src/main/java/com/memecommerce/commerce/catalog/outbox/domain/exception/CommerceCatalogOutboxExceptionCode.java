@@ -20,6 +20,10 @@ public enum CommerceCatalogOutboxExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-004",
       "COMMERCE-CATALOG-OUTBOX DDB Table 명과 일치하지 않습니다."
   ),
+  REQUIRE_FILED(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-005",
+      "해당 필드가 누락되었습니다."
+  ),
   ;
 
   private final int status;

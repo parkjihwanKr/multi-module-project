@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":product:domain:product-domain")
+    implementation project(":common:types")
+}

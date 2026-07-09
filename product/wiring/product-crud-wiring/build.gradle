@@ -1,0 +1,20 @@
+dependencies {
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:app:product-crud-app")
+    implementation project(":product:port:product-crud-port")
+    implementation project(":product:infra:product-crud-infra")
+    implementation project(":product:domain:product-domain")
+
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":file:port:file-export")
+    implementation project(":file:wiring:file-export-wiring")
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":inventory:wiring:inventory-export-wiring")
+
+    implementation project(":platform:aws:ddb")
+    implementation project(":common:utils")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+}

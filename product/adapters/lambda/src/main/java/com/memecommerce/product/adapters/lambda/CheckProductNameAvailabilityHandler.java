@@ -12,7 +12,7 @@ import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import java.util.Map;
 
@@ -20,14 +20,14 @@ import java.util.Map;
 // Route Path : GET /v1/products/name/duplicate?productName=productName
 public class CheckProductNameAvailabilityHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final ProductApplicationServiceV1 productApplicationService;
+  private final CheckProductApplicationServiceV1 checkProductApplicationService;
 
   public CheckProductNameAvailabilityHandler(){
-    this(ProductWiring.productApplicationService());
+    this(ProductWiring.checkProductApplicationService());
   }
 
-  public CheckProductNameAvailabilityHandler(ProductApplicationServiceV1 productApplicationService){
-    this.productApplicationService = productApplicationService;
+  public CheckProductNameAvailabilityHandler(CheckProductApplicationServiceV1 checkProductApplicationService){
+    this.checkProductApplicationService = checkProductApplicationService;
   }
 
   @Override
@@ -48,7 +48,7 @@ public class CheckProductNameAvailabilityHandler
       String name = qs.get("productName");
 
       // 3) 상품 명 체크
-      productApplicationService.checkDuplicateName(name);
+      checkProductApplicationService.checkDuplicateName(name);
       return ApiSuccessResponses.ok(
           "해당 상품명을 사용할 수 있습니다.", t0, context.getAwsRequestId());
     } catch (BusinessException de) {

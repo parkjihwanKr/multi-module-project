@@ -1,6 +1,7 @@
 package com.memecommerce.product.contract.usecase.response;
 
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,7 +17,7 @@ public class GetProductResponse {
   private final String color;
   private final String size;
   private final String ownerNickname;
-  private final Instant createdAt;
+  private final String createdAt;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final String coverImageKey;
@@ -27,7 +28,7 @@ public class GetProductResponse {
   @Builder
   private GetProductResponse(
       String id, String name, String description, String price, String status,
-      String categories, String color, String size, String ownerNickname, Instant createdAt,
+      String categories, String color, String size, String ownerNickname, String createdAt,
       List<String> certificatesToString, List<String> imageListToString, String coverImageKey,
       List<String> imageKeyList, boolean certVisibility, long viewCount) {
     this.id = id;
@@ -63,7 +64,7 @@ public class GetProductResponse {
         .color(color)
         .size(size)
         .ownerNickname(ownerNickname)
-        .createdAt(createdAt)
+        .createdAt(toIsoInstantString(createdAt))
         .imageKeyList(imageKeyList)
         .certificatesToString(certificateKeyList)
         .imageListToString(imageKeyList)
@@ -87,12 +88,16 @@ public class GetProductResponse {
         .color(color)
         .size(size)
         .ownerNickname(ownerNickname)
-        .createdAt(createdAt)
+        .createdAt(toIsoInstantString(createdAt))
         .imageKeyList(imageKeyList)
         .imageListToString(imageKeyList)
         .coverImageKey(coverImageKey)
         .certVisibility(certVisibility)
         .viewCount(viewCount)
         .build();
+  }
+
+  private static String toIsoInstantString(Instant instant) {
+    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
   }
 }

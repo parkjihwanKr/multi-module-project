@@ -1,18 +1,19 @@
 package com.memecommerce.product.app;
 
-import com.memecommerce.product.app.composer.ProductCatalogOutboxComposer;
-import com.memecommerce.product.app.composer.ProductCatalogOutboxDraft;
-import com.memecommerce.product.app.notification.ProductStatusNotificationSender;
+import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
+import com.memecommerce.notification.port.export.usecase.command.CreateNotificationOutboxCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
+import com.memecommerce.product.contract.event.ProductEventTypes;
 import com.memecommerce.product.contract.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.port.query.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
-import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -24,8 +25,7 @@ public class ApproveRejectProductApplicationServiceImplV1
   private final ProductPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final ProductCatalogOutboxComposer catalogOutboxComposer;
-  private final ProductStatusNotificationSender notificationSender;
+  private final NotificationOutboundPortV1 notificationOutboundPort;
 
   @Override
   public ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request) {
@@ -38,36 +38,55 @@ public class ApproveRejectProductApplicationServiceImplV1
     Product before = productQueryService.getById(id);
     policies.validateApprove(before.getStatus());
 
-    ProductCatalogOutboxDraft catalogOutbox =
-        approve
-            ? catalogOutboxComposer.forApprove(before)
-            : catalogOutboxComposer.forReject(before);
-
-    ApproveRejectProductTxnResult result =
-        approve
-            ? productCommandService.approve(
-            ApproveRejectProductTxnCommand.of(
-                sub,
-                id,
-                catalogOutbox.getOutboxId(),
-                catalogOutbox.getPayloadJson()))
-            : productCommandService.reject(
-                ApproveRejectProductTxnCommand.of(
-                    sub,
-                    id,
-                    catalogOutbox.getOutboxId(),
-                    catalogOutbox.getPayloadJson()));
-
+    ApproveRejectProductTxnResult result = null;
     if (approve) {
-      notificationSender.approved(before, sub, result.getId());
-    } else {
-      notificationSender.rejected(before, sub, result.getId());
+      result = productCommandService.approve(
+          ApproveRejectProductTxnCommand.of(
+              sub,
+              id,
+              before.getUserSub(),
+              before.getName(),
+              before.getOwnerNickname(),
+              UUID.randomUUID().toString(),
+              ProductEventTypes.PRODUCT_APPROVED,
+              generateId(),
+              null));
+    }else{
+      result = productCommandService.reject(
+          ApproveRejectProductTxnCommand.of(
+              sub,
+              id,
+              before.getUserSub(),
+              before.getName(),
+              before.getOwnerNickname(),
+              UUID.randomUUID().toString(),
+              ProductEventTypes.PRODUCT_REJECTED,
+              generateId(),
+              null));
     }
+    notificationOutboundPort.createOutbox(
+        approve
+            ? CreateNotificationOutboxCommand.approve(
+                before.getUserSub(),
+                sub,
+                result.getId(),
+                before.getName(),
+                before.getOwnerNickname())
+            : CreateNotificationOutboxCommand.reject(
+                before.getUserSub(),
+                sub,
+                result.getId(),
+                before.getName(),
+                before.getOwnerNickname()));
 
     return ApproveRejectProductResponse.of(
         result.getId(),
         result.getStatus().getCode(),
         result.getUpdatedAt(),
         approve);
+  }
+
+  private String generateId(){
+    return UUID.randomUUID().toString();
   }
 }

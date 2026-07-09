@@ -6,7 +6,6 @@ import com.memecommerce.inventory.domain.exception.InventoryExceptionCode;
 import com.memecommerce.inventory.infra.constants.InventoryDdbConstants;
 import com.memecommerce.inventory.infra.mapper.InventoryItemMapper;
 import com.memecommerce.inventory.infra.validator.InventoryValidator;
-import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.inventory.port.usecase.command.RestockInventoryCommand;
 import java.time.Instant;
@@ -19,7 +18,7 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositoryV1 {
+public class InventoryAtomicRepositoryImplV1{
   private final DynamoDbClient ddb;
   private final String table;
   private final InventoryValidator validator;
@@ -37,7 +36,6 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
   }
 
   /** HOLD: available -= qty, reserved += qty */
-  @Override
   public Inventory reserve(ReserveInventoryCommand command, Instant now) {
     // 0) 상수 선언
     final String productId = command.getProductId();
@@ -76,7 +74,6 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
   }
 
   /** CONFIRM/CONSUME: reserved -= qty */
-  @Override
   public Inventory consume(String productId, Long qty, Instant now) {
     validator.validProductId(productId);
     validator.validPositiveQty(qty);
@@ -107,7 +104,6 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
   }
 
   /** RELEASE/EXPIRE: reserved -= qty, available += qty */
-  @Override
   public Inventory release(String productId, Long qty, Instant now) {
     validator.validProductId(productId);
     validator.validPositiveQty(qty);
@@ -138,7 +134,6 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
     }
   }
 
-  @Override
   public Inventory refundRestock(RestockInventoryCommand command, Instant now) {
     // 0) 상수 선언
     final String productId = command.getProductId();
@@ -201,7 +196,6 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
     }
   }
 
-  @Override
   public Inventory put(Inventory inventory) {
     validator.validInventory(inventory);
 

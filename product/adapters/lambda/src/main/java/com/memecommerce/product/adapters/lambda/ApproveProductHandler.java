@@ -15,24 +15,22 @@ import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.wiring.ProductWiring;
-import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "approve-product-adapters"
 // Route Path : PATCH /v1/products/{id}/approve
-@Slf4j
 public class ApproveProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final ProductApplicationServiceV1 productApplicationService;
+  private final ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService;
   public ApproveProductHandler() {
-    this(ProductWiring.productApplicationService());
+    this(ProductWiring.approveRejectProductApplicationService());
   }
 
   public ApproveProductHandler(
-      ProductApplicationServiceV1 productApplicationService) {
-    this.productApplicationService = productApplicationService;
+      ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService) {
+    this.approveRejectProductApplicationService = approveRejectProductApplicationService;
   }
 
   @Override
@@ -57,7 +55,7 @@ public class ApproveProductHandler
 
       // 5) 상품 승인 요청 객체를 생성하고 ApplicationService에 위임한다.
       ApproveRejectProductResponse response =
-          productApplicationService.approveOrReject(
+          approveRejectProductApplicationService.approveOrReject(
               ProductApiConverter.toApproveRejectRequest(sub, id, true));
 
       // 6) 상품 승인 결과를 표준 응답으로 감싸 반환한다.

@@ -1,0 +1,19 @@
+dependencies {
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:app:product-query-app")
+    implementation project(":product:port:product-query-port")
+    implementation project(":product:infra:product-query-infra")
+    implementation project(":product:domain:product-domain")
+
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":product:wiring:product-query-infra-wiring")
+    implementation project(":commerce-metric:port:commerce-metric-export")
+    implementation project(":commerce-metric:wiring:commerce-metric-export-wiring")
+
+    implementation project(":platform:aws:ddb")
+    implementation project(":common:utils")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+}

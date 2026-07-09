@@ -1,13 +1,9 @@
 package com.memecommerce.product.infra.validator;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
-import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -15,59 +11,6 @@ import java.util.List;
 import java.util.Objects;
 
 public class ProductValidator {
-
-  public void validateCreate(Product product) {
-    requireNonNull("product", product);
-    requireNonBlank(ProductDdbSchema.FIELD_ID, product.getId());
-    requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, product.getUserSub());
-    requireNonBlank(ProductDdbSchema.FIELD_NAME, product.getName());
-    requireNonNull(ProductDdbSchema.FIELD_PRICE, product.getPrice());
-    requireNonNull(ProductDdbSchema.FIELD_CREATED_AT, product.getCreatedAt());
-    requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, product.getUpdatedAt());
-    requireNonNull(ProductDdbSchema.FIELD_VER, product.getVer());
-    requireNonNull(ProductDdbSchema.FIELD_STATUS, product.getStatus());
-    requireNonBlank(ProductDdbSchema.FIELD_STATUS_CREATED_AT, product.getStatusCreatedAt());
-    requirePositive(ProductDdbSchema.FIELD_VER, product.getVer());
-    requireValidSalePeriod(product.getSaleStartAt(), product.getSaleEndAt());
-  }
-
-  public void validateCreateTxn(CreateTxnCommand command, String id, Instant now){
-    requireNonNull("command", command);
-    requireNonBlank(ProductDdbSchema.FIELD_ID, id);
-    requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getUserSub());
-    requireNonBlank(ProductDdbSchema.FIELD_OWNER_NICKNAME, command.getOwnerNickname());
-    requireNonBlank(ProductDdbSchema.FIELD_NAME, command.getName());
-    requireNonNull(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requirePositive(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requirePositive(ProductDdbSchema.FIELD_TOTAL_QTY, command.getQuantity());
-    requireNonNull(ProductDdbSchema.FIELD_CREATED_AT, now);
-    requireNoBlankElements(ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
-    requireNoBlankElements(
-        ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
-    requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getTags());
-    requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
-  }
-
-  public void validateUpdateTxn(PatchTxnCommand command, Instant now) {
-    requireNonNull("command", command);
-    requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
-    requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getUserSub());
-    requireNonBlank(ProductDdbSchema.FIELD_OWNER_NICKNAME, command.getOwnerNickname());
-    requireNonBlank(ProductDdbSchema.FIELD_NAME, command.getName());
-    requireNonNull(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requirePositive(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requireNonBlank(ProductDdbSchema.FIELD_STATUS, command.getStatus().getCode());
-    requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
-    requireNonNull(ProductDdbSchema.FIELD_CREATED_AT, command.getCreatedAt());
-    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
-    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
-    requirePositiveIfPresent(ProductDdbSchema.FIELD_TOTAL_QTY, command.getQuantity());
-    requireNoBlankElements(ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
-    requireNoBlankElements(
-        ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
-    requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getTags());
-    requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
-  }
 
   public void validateUpdate(ApproveRejectProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
@@ -80,24 +23,7 @@ public class ProductValidator {
       SoftDeleteRestoreProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
-    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
-    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
-  }
-
-  public void validatePatchTags(PatchProductTagsTxnCommand command, Instant now) {
-    requireNonNull("command", command);
-    requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
-    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
-    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
-    requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
-    requireNonNull(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
-    if (command.getProductTags().isEmpty()) {
-      throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_TAGS);
-    }
-    requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
   }
 
   public void validateApproveRejectTxn(

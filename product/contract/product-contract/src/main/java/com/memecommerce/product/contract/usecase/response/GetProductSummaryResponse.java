@@ -12,7 +12,7 @@ public class GetProductSummaryResponse {
   private final String id;
   private final String name;
   private final String description;
-  private final BigDecimal price;
+  private final String price;
   private final String categories;
   private final String ownerNickname;
   private final String createdAt;
@@ -38,7 +38,7 @@ public class GetProductSummaryResponse {
     this.id = id;
     this.name = name;
     this.description = description;
-    this.price = price;
+    this.price = price.toPlainString();
     this.categories = categories;
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;

@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":product:domain:product-domain")
+    implementation project(":product:port:product-consumer-event-port")
+    implementation project(":product:infra:product-ddb")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

@@ -70,13 +70,16 @@ include(
         ":inventory:domain:inventory-domain",
         ":inventory:infra",
         ":inventory:infra:inventory-infra",
+        ":inventory:infra:inventory-export-infra",
         ":inventory:infra:inventory-event-export-infra",
         ":inventory:port",
         ":inventory:port:inventory-port",
+        ":inventory:port:inventory-export",
         ":inventory:port:inventory-event-export",
         ":inventory:wiring",
         ":inventory:wiring:inventory-wiring",
         ":inventory:wiring:inventory-event-wiring",
+        ":inventory:wiring:inventory-export-wiring",
         ":inventory:wiring:inventory-event-export-wiring"
 )
 
@@ -175,29 +178,45 @@ include(
         ":product",
         ":product:adapters",
         ":product:adapters:lambda",
-        ":product:adapters:lambda-event",
+        ":product:adapters:lambda-query",
+        ":product:adapters:lambda-crud",
+        ":product:adapters:lambda-stream-event",
+        ":product:adapters:lambda-consumer-event",
         ":product:api",
         ":product:api:product-api",
         ":product:app",
         ":product:app:product-app",
-        ":product:app:product-event-app",
+        ":product:app:product-stream-event-app",
+        ":product:app:product-consumer-event-app",
+        ":product:app:product-query-app",
+        ":product:app:product-crud-app",
         ":product:contract",
         ":product:contract:product-contract",
         ":product:domain",
         ":product:domain:product-domain",
         ":product:infra",
         ":product:infra:product-infra",
+        ":product:infra:product-query-infra",
+        ":product:infra:product-crud-infra",
         ":product:infra:product-export-infra",
-        ":product:infra:product-event-infra",
+        ":product:infra:product-stream-event-infra",
+        ":product:infra:product-consumer-event-infra",
         ":product:infra:product-ddb",
         ":product:port",
         ":product:port:product-port",
+        ":product:port:product-crud-port",
+        ":product:port:product-query-port",
         ":product:port:product-export",
-        ":product:port:product-event-port",
+        ":product:port:product-stream-event-port",
+        ":product:port:product-consumer-event-port",
         ":product:wiring",
         ":product:wiring:product-wiring",
+        ":product:wiring:product-query-wiring",
+        ":product:wiring:product-query-infra-wiring",
+        ":product:wiring:product-crud-wiring",
         ":product:wiring:product-export-wiring",
-        ":product:wiring:product-event-wiring",
+        ":product:wiring:product-stream-event-wiring",
+        ":product:wiring:product-consumer-event-wiring",
 )
 
 include(
@@ -604,12 +623,15 @@ include(
         ":commerce-catalog:app:commerce-catalog-app",
         ":commerce-catalog:port",
         ":commerce-catalog:port:commerce-catalog-port",
+        ":commerce-catalog:port:commerce-catalog-export",
         ":commerce-catalog:wiring",
         ":commerce-catalog:wiring:commerce-catalog-wiring",
+        ":commerce-catalog:wiring:commerce-catalog-export-wiring",
         ":commerce-catalog:domain",
         ":commerce-catalog:domain:commerce-catalog-domain",
         ":commerce-catalog:infra",
         ":commerce-catalog:infra:commerce-catalog-infra",
+        ":commerce-catalog:infra:commerce-catalog-export-infra",
         ":commerce-catalog:infra:commerce-catalog-ddb-infra",
 )
 
@@ -619,6 +641,7 @@ include(
         ":commerce-catalog-outbox:port:commerce-catalog-outbox-port",
         ":commerce-catalog-outbox:wiring",
         ":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring",
+        ":commerce-catalog-outbox:wiring:commerce-catalog-outbox-export-wiring",
         ":commerce-catalog-outbox:domain",
         ":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain",
         ":commerce-catalog-outbox:infra",
@@ -680,7 +703,10 @@ project(":payment:adapters:lambda").name = "lambda-payment-adapters"
 project(":payment:adapters:lambda-event").name = "lambda-payment-event"
 
 project(":product:adapters:lambda").name = "lambda-product-adapters"
-project(":product:adapters:lambda-event").name = "lambda-product-event"
+project(":product:adapters:lambda-stream-event").name = "lambda-product-stream-event"
+project(":product:adapters:lambda-consumer-event").name = "lambda-product-consumer-event"
+project(":product:adapters:lambda-query").name = "lambda-product-query"
+project(":product:adapters:lambda-crud").name = "lambda-product-crud"
 
 project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
 project(":promotion:adapters:lambda-stream-event").name = "lambda-promotion-stream-event"

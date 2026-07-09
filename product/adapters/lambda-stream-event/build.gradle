@@ -1,0 +1,19 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(':product:port:product-stream-event-port')
+    implementation project(':product:infra:product-stream-event-infra')
+
+    api project(':common:error')
+    implementation project(":platform:json")
+    implementation project(":platform:aws:sqs")
+    implementation project(":platform:lambda:ddb")
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

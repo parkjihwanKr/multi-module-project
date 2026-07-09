@@ -1,0 +1,13 @@
+dependencies {
+    implementation project(':product:domain:product-domain')
+    implementation project(':product:port:product-stream-event-port')
+
+    implementation project(':platform:aws:sqs')
+    implementation project(':common:utils')
+
+    implementation 'software.amazon.awssdk:sqs'
+
+    // Jackson
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2'
+}

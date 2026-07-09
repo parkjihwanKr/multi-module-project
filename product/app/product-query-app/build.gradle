@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":product:domain:product-domain")
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:port:product-query-port")
+
+    implementation project(":common:utils")
+
+    implementation project(":user:port:user-export")
+    implementation project(":commerce-metric:port:commerce-metric-export")
+}

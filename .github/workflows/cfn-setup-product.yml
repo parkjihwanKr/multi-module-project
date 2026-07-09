@@ -4,10 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       artifact_key:
-        description: "S3 key containing deployment jar"
+        description: "S3 key containing legacy product deployment jar"
         required: true
-      event_artifact_key:
-        description: "S3 key containing product event deployment jar"
+      crud_artifact_key:
+        description: "S3 key containing product crud deployment jar"
+        required: true
+      query_artifact_key:
+        description: "S3 key containing product query deployment jar"
+        required: true
+      stream_event_artifact_key:
+        description: "S3 key containing product stream event deployment jar"
+        required: true
+      consumer_event_artifact_key:
+        description: "S3 key containing product consumer event deployment jar"
         required: true
       deploy_env:
         description: "Environment"
@@ -26,7 +35,16 @@ on:
       artifact_key:
         required: true
         type: string
-      event_artifact_key:
+      crud_artifact_key:
+        required: true
+        type: string
+      query_artifact_key:
+        required: true
+        type: string
+      stream_event_artifact_key:
+        required: true
+        type: string
+      consumer_event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -94,7 +112,10 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
-      EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || github.event.inputs.event_artifact_key }}
+      CRUD_ARTIFACT_KEY: ${{ inputs.crud_artifact_key || github.event.inputs.crud_artifact_key }}
+      QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
+      STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
+      CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
@@ -125,7 +146,10 @@ jobs:
           fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
-          test -n "${EVENT_ARTIFACT_KEY}"
+          test -n "${CRUD_ARTIFACT_KEY}"
+          test -n "${QUERY_ARTIFACT_KEY}"
+          test -n "${STREAM_EVENT_ARTIFACT_KEY}"
+          test -n "${CONSUMER_EVENT_ARTIFACT_KEY}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -170,7 +194,10 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
-              ProductEventArtifactKey="${EVENT_ARTIFACT_KEY}" \
+              CrudArtifactKey="${CRUD_ARTIFACT_KEY}" \
+              QueryArtifactKey="${QUERY_ARTIFACT_KEY}" \
+              StreamEventArtifactKey="${STREAM_EVENT_ARTIFACT_KEY}" \
+              ConsumerEventArtifactKey="${CONSUMER_EVENT_ARTIFACT_KEY}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
