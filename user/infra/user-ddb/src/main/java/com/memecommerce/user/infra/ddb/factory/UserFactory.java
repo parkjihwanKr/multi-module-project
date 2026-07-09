@@ -3,7 +3,7 @@ package com.memecommerce.user.infra.ddb.factory;
 import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.port.generator.PubIdGenerator;
+import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -11,9 +11,9 @@ import java.util.Objects;
 public class UserFactory {
   private static final String DEFAULT_DISPLAY_NAME = "아무개";
 
-  private final PubIdGenerator pubIdGenerator;
+  private final PubIdGeneratorImplV1 pubIdGenerator;
 
-  public UserFactory(PubIdGenerator pubIdGenerator) {
+  public UserFactory(PubIdGeneratorImplV1 pubIdGenerator) {
     this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
   }
 

@@ -52,6 +52,6 @@ public class AuthCallbackApplicationServiceImplV1 implements AuthCallbackApplica
   }
   
   private void requireUserExists(AuthCallbackExchangeResult result) {
-    authService.findBySub(result.getSub());
+    authService.ensureUserExists(result);
   }
 }

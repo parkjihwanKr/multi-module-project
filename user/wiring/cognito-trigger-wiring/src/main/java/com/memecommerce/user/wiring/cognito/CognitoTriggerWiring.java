@@ -15,7 +15,6 @@ import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
 import com.memecommerce.user.port.auth.identity.IdentityParser;
-import com.memecommerce.user.port.generator.PubIdGenerator;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
@@ -30,7 +29,7 @@ public final class CognitoTriggerWiring {
   private static final Clock UTC_CLOCK = Clock.systemUTC();
 
   private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile PubIdGenerator cachedPubIdGenerator;
+  private static volatile PubIdGeneratorImplV1 cachedPubIdGenerator;
   private static volatile UserFactory cachedUserFactory;
   private static volatile UserValidator cachedUserValidator;
   private static volatile UserQueryRepositoryV1 cachedUserQueryRepository;
@@ -106,8 +105,8 @@ public final class CognitoTriggerWiring {
     }
   }
 
-  private static PubIdGenerator pubIdGenerator() {
-    PubIdGenerator local = cachedPubIdGenerator;
+  private static PubIdGeneratorImplV1 pubIdGenerator() {
+    PubIdGeneratorImplV1 local = cachedPubIdGenerator;
     if (local != null) {
       return local;
     }
