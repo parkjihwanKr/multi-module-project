@@ -623,7 +623,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
-      RouteKey: "POST /"
+      RouteKey: "$default"
       AuthorizationType: JWT
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
@@ -660,7 +660,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/*"
 
 Outputs:
   FileApiId:
