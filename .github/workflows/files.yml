@@ -128,8 +128,8 @@ jobs:
     uses: ./.github/workflows/cfn-setup-file.yml
     secrets: inherit
     with:
-      deploy_env: ${{ inputs.deploy_env || 'dev' }}
-      stack_name: ${{ inputs.stack_name || 'memeowhub-file-dev' }}
+      deploy_env: ${{ inputs.deploy_env || 'prod' }}
+      stack_name: ${{ inputs.stack_name || 'memeowhub-file-prod' }}
       artifact_bucket: ${{ needs.file-adapters.outputs.artifact_bucket || inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       artifact_key: ${{ needs.file-adapters.outputs.artifact_key || inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
       register_artifact_key: ${{ needs.file-adapters.outputs.create_artifact_key || inputs.register_artifact_key || 'bootstrap/file-create-adapters.jar' }}
