@@ -61,7 +61,7 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key }}
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key }}
       POST_AUTHENTICATION_ARTIFACT_KEY: ${{ inputs.post_authentication_artifact_key }}
-      TEMPLATE_FILE: "infra/auth.yml"
+      TEMPLATE_FILE: "infra/cfn/user/auth.yml"
       RUNTIME: "java17"
       TRIGGER_MEMORY_SIZE: 512
       TRIGGER_TIMEOUT: 30
@@ -85,13 +85,13 @@ jobs:
         shell: bash
         run: |
           if [ "${DEPLOY_ENV}" = "prod" ]; then
-            echo "KAKAO_CLIENT_ID=${{ secrets.PROD_KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
-            echo "KAKAO_CLIENT_SECRET=${{ secrets.PROD_KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
+            echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
+            echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
             echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
             echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
           else
-            echo "KAKAO_CLIENT_ID=${{ secrets.DEV_KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
-            echo "KAKAO_CLIENT_SECRET=${{ secrets.DEV_KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
+            echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
+            echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
             echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
             echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
           fi
@@ -99,6 +99,11 @@ jobs:
       - name: Deploy Cognito Stack
         shell: bash
         run: |
+          if [[ -z "${KAKAO_CLIENT_ID}" || -z "${KAKAO_CLIENT_SECRET}" ]]; then
+            echo "Kakao OAuth secrets are missing for ${DEPLOY_ENV}: configure KAKAO_CLIENT_ID and KAKAO_CLIENT_SECRET (or PROD_KAKAO_CLIENT_ID and PROD_KAKAO_CLIENT_SECRET)."
+            exit 1
+          fi
+
           PARAMETER_OVERRIDES=(
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
