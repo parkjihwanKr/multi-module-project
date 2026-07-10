@@ -199,24 +199,23 @@ jobs:
             local parameter_key="$2"
             local current_key="$3"
 
-            if aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${current_key}" >/dev/null 2>&1; then
-              echo "${env_name}=${current_key}" >> "$GITHUB_ENV"
-              echo "${env_name}=${current_key}"
-              return
-            fi
-
             local previous_key
             previous_key="$(jq -r --arg key "${parameter_key}" '.[] | select(.ParameterKey==$key) | .ParameterValue // empty' <<< "${STACK_PARAMETERS}")"
 
-            if [[ -n "${previous_key}" && "${previous_key}" != "None" ]] \
-              && aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${previous_key}" >/dev/null 2>&1; then
+            if [[ "${current_key}" == bootstrap/* && -n "${previous_key}" && "${previous_key}" != "None" ]]; then
               echo "${env_name}=${previous_key}" >> "$GITHUB_ENV"
               echo "${env_name}=${previous_key}"
               return
             fi
 
-            echo "S3 artifact key does not exist and no reusable stack parameter was found. env=${env_name}, key=${current_key}, stack=${STACK_NAME}"
-            exit 1
+            if [[ "${current_key}" == bootstrap/* ]]; then
+              echo "Reusable ${parameter_key} was not found in ${STACK_NAME}. Run file-adapters once or pass an existing ${parameter_key} explicitly."
+              exit 1
+            fi
+
+            echo "${env_name}=${current_key}" >> "$GITHUB_ENV"
+            echo "${env_name}=${current_key}"
+            return
           }
 
           resolve_artifact_key "ARTIFACT_KEY" "ArtifactKey" "${ARTIFACT_KEY}"
