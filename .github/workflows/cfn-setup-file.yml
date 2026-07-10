@@ -343,6 +343,28 @@ jobs:
           done
 
           if [[ "${REGISTER_ENDPOINT_STATUS}" != "401" ]]; then
+            DOMAIN_CONFIGURATION="$(aws apigatewayv2 get-domain-name \
+              --domain-name "${API_CUSTOM_DOMAIN}" \
+              --output json)"
+            REGIONAL_DOMAIN="$(jq -r \
+              '.DomainNameConfigurations[] | select(.EndpointType == "REGIONAL") | .ApiGatewayDomainName // empty' \
+              <<< "${DOMAIN_CONFIGURATION}")"
+            REGIONAL_IP="$(getent ahostsv4 "${REGIONAL_DOMAIN}" | awk 'NR == 1 { print $1 }' || true)"
+
+            if [[ -n "${REGIONAL_IP}" ]]; then
+              FORCED_ENDPOINT_STATUS="$(curl --silent --show-error \
+                --output /tmp/register-uploaded-files-forced-response.json \
+                --write-out '%{http_code}' \
+                --request POST \
+                --connect-timeout 10 \
+                --max-time 20 \
+                --resolve "${API_CUSTOM_DOMAIN}:443:${REGIONAL_IP}" \
+                "https://${API_CUSTOM_DOMAIN}/v1/uploads" || true)"
+
+              echo "API Gateway regional domain: ${REGIONAL_DOMAIN} (${REGIONAL_IP})"
+              echo "Forced regional endpoint status: ${FORCED_ENDPOINT_STATUS:-no response}"
+            fi
+
             echo "Expected 401 from POST https://${API_CUSTOM_DOMAIN}/v1/uploads without a JWT, got ${REGISTER_ENDPOINT_STATUS:-no response}"
             cat /tmp/register-uploaded-files-response.json 2>/dev/null || true
             exit 1
