@@ -488,8 +488,8 @@ Resources:
           - DELETE
           - OPTIONS
         AllowHeaders:
-          - Content-Type
-          - Authorization
+          - content-type
+          - authorization
         AllowCredentials: true
         MaxAge: 3600
 
@@ -530,7 +530,7 @@ Resources:
       ApiId: !Ref UserHttpApi
       DomainName: !Ref UserApiCustomDomain
       Stage: !Ref UserHttpStage
-      ApiMappingKey: v1 # ◀ [수정] 파일서버와 매핑 레벨을 맞춰 강탈 현상을 막음
+      # ApiMappingKey를 명시하지 않고 공백((none))으로 되돌려 검증 파이프라인과 내부 파싱 규칙을 완벽히 만족시킵니다.
 
   UserApiCustomDomainRecord:
     Condition: UseCustomDomain
@@ -818,12 +818,11 @@ Resources:
         - AliasArn: !Ref AuthCallbackAdaptersAlias
       PayloadFormatVersion: "2.0"
 
-  # [수정] ApiMappingKey가 v1이 되므로 내부 라우트 식별을 위해 매핑에 중복되는 /v1을 삭제합니다.
   RouteAuthCallback:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /auth/callback"
+      RouteKey: "GET /v1/auth/callback"
       Target: !Sub "integrations/${IntegAuthCallback}"
 
   IntegLogin:
@@ -838,7 +837,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /auth/login"
+      RouteKey: "GET /v1/auth/login"
       Target: !Sub "integrations/${IntegLogin}"
 
   IntegGetMyInfo:
@@ -855,7 +854,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /users/me"
+      RouteKey: "GET /v1/users/me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyInfo}"
@@ -874,7 +873,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /auth/logout"
+      RouteKey: "POST /v1/auth/logout"
       Target: !Sub "integrations/${IntegLogout}"
 
   IntegPatchMyInfo:
@@ -889,7 +888,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /users/me"
+      RouteKey: "PATCH /v1/users/me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
@@ -906,7 +905,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /users/{id}"
+      RouteKey: "PATCH /v1/users/{id}"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegCheckNickname}"
@@ -923,7 +922,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /users/role"
+      RouteKey: "PATCH /v1/users/role"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchRole}"
@@ -940,7 +939,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /users/softDelete"
+      RouteKey: "PATCH /v1/users/softDelete"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteUser}"
@@ -957,7 +956,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /users/restore"
+      RouteKey: "PATCH /v1/users/restore"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreUser}"
@@ -976,7 +975,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /auth/refresh"
+      RouteKey: "POST /v1/auth/refresh"
       Target: !Sub "integrations/${IntegRefresh}"
 
   IntegHealthCheckUser:
@@ -991,7 +990,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /users/health"
+      RouteKey: "GET /v1/users/health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckUser}"
 
@@ -1108,7 +1107,7 @@ Outputs:
     Value: !If
       - UseCustomDomain
       - !Sub
-        - "https://{ApiDomain}/v1"
+        - "https://${ApiDomain}"
         - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
       - ""
 
