@@ -145,10 +145,7 @@ jobs:
             PUBLIC_BUCKET_NAME="memeowhub-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
           fi
 
-          CREATE_CUSTOM_DOMAIN_MAPPING="false"
-          if [[ "${DEPLOY_ENV}" == "prod" ]]; then
-            CREATE_CUSTOM_DOMAIN_MAPPING="true"
-          fi
+          CREATE_CUSTOM_DOMAIN_MAPPING="true"
 
           if [[ "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "true" && "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "false" ]]; then
             echo "enable_file_outbox_consumers must be true or false"
