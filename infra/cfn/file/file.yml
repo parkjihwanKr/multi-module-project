@@ -615,7 +615,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
-      RouteKey: "POST /presign"
+      RouteKey: "POST /uploads/presign"
       AuthorizationType: JWT
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegUploadsPresign}"
@@ -624,7 +624,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
-      RouteKey: "POST /"
+      RouteKey: "POST /uploads"
       AuthorizationType: JWT
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
@@ -642,7 +642,7 @@ Resources:
       ApiId: !Ref FileHttpApi
       DomainName: !Ref ApiCustomDomainName
       Stage: !Ref FileHttpStage
-      ApiMappingKey: v1/uploads
+      ApiMappingKey: v1
 
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
@@ -650,7 +650,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref UploadsPresignFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/uploads/presign"
 
   PermApiInvokeRegisterUploadedFilesFromFileApi:
     Type: AWS::Lambda::Permission
@@ -658,7 +658,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/uploads"
 
 Outputs:
   FileApiId:
@@ -671,7 +671,7 @@ Outputs:
 
   FileApiDefaultInvokeUrl:
     Description: "Default API Gateway invoke URL for uploads presign"
-    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/presign"
+    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/uploads/presign"
 
   FileApiCustomDomainInvokeUrl:
     Condition: UseCustomDomainMapping
@@ -680,7 +680,7 @@ Outputs:
 
   RegisterUploadedFilesDefaultInvokeUrl:
     Description: "Default API Gateway invoke URL for register uploaded files"
-    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/"
+    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/uploads"
 
   RegisterUploadedFilesCustomDomainInvokeUrl:
     Condition: UseCustomDomainMapping
