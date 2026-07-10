@@ -631,6 +631,12 @@ Resources:
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - FileHttpStage
+      - RouteUploadsPresign
+      - RouteRegisterUploadedFiles
+      - PermApiInvokeUploadsPresign
+      - PermApiInvokeRegisterUploadedFilesFromFileApi
     Properties:
       ApiId: !Ref FileHttpApi
       DomainName: !Ref ApiCustomDomainName
@@ -645,7 +651,7 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
 
-  PermApiInvokeRegisterUploadedFiles:
+  PermApiInvokeRegisterUploadedFilesFromFileApi:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
