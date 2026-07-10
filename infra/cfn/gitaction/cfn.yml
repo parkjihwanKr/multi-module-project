@@ -140,6 +140,7 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-register-uploaded-files-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-stream-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-auth-callback-role-*"
@@ -192,6 +193,7 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-register-uploaded-files-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
@@ -232,6 +234,7 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-register-uploaded-files-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
