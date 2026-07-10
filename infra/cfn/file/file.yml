@@ -692,6 +692,12 @@ Resources:
       ApiId: !Ref RegisterUploadedFilesHttpApi
       RouteKey: "OPTIONS /"
 
+  RouteRegisterUploadedFilesCustomDomainCorsPreflight:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref RegisterUploadedFilesHttpApi
+      RouteKey: "OPTIONS /v1/presign"
+
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
