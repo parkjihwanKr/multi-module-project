@@ -40,12 +40,21 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
         fileEventApplicationService.consumeCleanupOutbox(message);
       } catch (Exception e) {
         failures.add(new BatchItemFailure(record.getMessageId()));
-        context.getLogger().log(
-            "FAILED messageId=" + record.getMessageId() + " err=" + e.getMessage()
-        );
+        logFailure(context, record.getMessageId(), e);
       }
     }
 
     return new SQSBatchResponse(failures);
+  }
+
+  private static void logFailure(Context context, String messageId, Exception e) {
+    String logMessage = "FAILED messageId=" + messageId + " err=" + e.getMessage();
+
+    if (context != null && context.getLogger() != null) {
+      context.getLogger().log(logMessage);
+      return;
+    }
+
+    System.err.println(logMessage);
   }
 }

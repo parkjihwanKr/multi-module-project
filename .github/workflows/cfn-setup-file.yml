@@ -24,13 +24,18 @@ on:
         required: true
         default: "bootstrap/file-event-adapters.jar"
       private_bucket_name:
-        description: "Private asset bucket name override (empty면 자동 생성)"
+        description: "Private asset bucket name override"
         required: false
         default: ""
       public_bucket_name:
-        description: "Public asset bucket name override (empty면 자동 생성)"
+        description: "Public asset bucket name override"
         required: false
         default: ""
+      enable_file_outbox_consumers:
+        description: "Enable DDB Stream/SQS event source mappings"
+        required: false
+        default: "true"
+
   workflow_call:
     inputs:
       deploy_env:
@@ -61,6 +66,10 @@ on:
         required: false
         type: string
         default: ""
+      enable_file_outbox_consumers:
+        required: false
+        type: string
+        default: "true"
 
 permissions:
   contents: read
@@ -76,8 +85,6 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      # 1) file CFN deploy 전용 role
-      #   1-1) CloudFormation stack create/update 는 gitAction-CFN role 기준으로 수행
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/file/file.yml
 
@@ -89,34 +96,30 @@ jobs:
       FILE_EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       PRIVATE_BUCKET_NAME_INPUT: ${{ inputs.private_bucket_name || '' }}
       PUBLIC_BUCKET_NAME_INPUT: ${{ inputs.public_bucket_name || '' }}
+      ENABLE_FILE_OUTBOX_CONSUMERS: ${{ inputs.enable_file_outbox_consumers || 'true' }}
+
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
-      # 2) repository checkout
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # 3) submodule 초기화
-      - name: Init submodules (use PAT)
+      - name: Init submodules
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      # 4) GitHub Actions -> AWS OIDC AssumeRole
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
 
-      # 5) file bucket 이름 계산
-      #   5-1) 입력값이 비어 있으면 account id 기준으로 private/public bucket 이름 자동 생성
-      #   5-2) file domain 안에서 직접 parameter key/value 를 계산
       - name: Derive file bucket names
         shell: bash
         run: |
@@ -133,25 +136,26 @@ jobs:
             PUBLIC_BUCKET_NAME="memeowhub-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
           fi
 
-          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
-          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
-
           CREATE_CUSTOM_DOMAIN_MAPPING="false"
           if [[ "${DEPLOY_ENV}" == "prod" ]]; then
             CREATE_CUSTOM_DOMAIN_MAPPING="true"
           fi
+
+          if [[ "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "true" && "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "false" ]]; then
+            echo "enable_file_outbox_consumers must be true or false"
+            exit 1
+          fi
+
+          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
+          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}" >> "$GITHUB_ENV"
 
-      # 6) CloudFormation template validate
       - name: Validate CloudFormation template
         shell: bash
         run: |
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
-      # 7) CloudFormation stack deploy
-      #   7-1) file domain 전용 parameter key/value 를 여기서 직접 넘김
-      #   7-2) PrivateBucketName / PublicBucketName 누락으로 실패하지 않도록 고정
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -169,9 +173,9 @@ jobs:
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
               PublicBucketName="${PUBLIC_BUCKET_NAME}" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
-              ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
+              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
 
-      # 8) 성공 시 stack outputs 확인
       - name: Print stack outputs
         shell: bash
         run: |
