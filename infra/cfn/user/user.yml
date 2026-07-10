@@ -407,11 +407,6 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
-  # User table
-  # - PK : userSub
-  # - SK : -
-  # - GSI : EmailIndex, RoleIndex, NicknameIndex
-  # - Item attributes : deleted(Boolean)
   UserTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -478,7 +473,6 @@ Resources:
         - Key: Environment
           Value: !Ref DeployEnv
 
-  # HTTP API
   UserHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -512,7 +506,6 @@ Resources:
           - !Ref CognitoClientId
         Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
-  # HTTP API stage
   UserHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -520,7 +513,6 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # API custom domain
   UserApiCustomDomain:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::DomainName
@@ -531,7 +523,6 @@ Resources:
           EndpointType: REGIONAL
           SecurityPolicy: TLS_1_2
 
-  # Custom domain to API stage mapping
   UserApiMapping:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
@@ -539,8 +530,8 @@ Resources:
       ApiId: !Ref UserHttpApi
       DomainName: !Ref UserApiCustomDomain
       Stage: !Ref UserHttpStage
+      ApiMappingKey: v1 # ◀ [수정] 파일서버와 매핑 레벨을 맞춰 강탈 현상을 막음
 
-  # Route53 record for custom domain
   UserApiCustomDomainRecord:
     Condition: UseCustomDomain
     Type: AWS::Route53::RecordSet
@@ -554,7 +545,6 @@ Resources:
         DNSName: !GetAtt UserApiCustomDomain.RegionalDomainName
         HostedZoneId: !GetAtt UserApiCustomDomain.RegionalHostedZoneId
 
-  # Auth callback lambda
   AuthCallbackAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -594,7 +584,6 @@ Resources:
       FunctionName: !Ref AuthCallbackAdaptersFn
       FunctionVersion: !GetAtt AuthCallbackAdaptersVersion.Version
 
-  # Login lambda
   LoginAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -615,7 +604,6 @@ Resources:
           COGNITO_AUTH_SCOPE: "openid email profile"
           COGNITO_KAKAO_IDP: "Kakao"
 
-  # Get my info lambda
   GetMyInfoAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -647,7 +635,6 @@ Resources:
       FunctionName: !Ref GetMyInfoAdaptersFn
       FunctionVersion: !GetAtt GetMyInfoAdaptersVersion.Version
 
-  # Logout lambda
   LogoutAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -685,7 +672,6 @@ Resources:
       FunctionName: !Ref LogoutAdaptersFn
       FunctionVersion: !GetAtt LogoutAdaptersVersion.Version
 
-  # Patch my info lambda
   PatchMyInfoAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -703,7 +689,6 @@ Resources:
           USERS_TABLE: !Ref UserTable
           FILE_TABLE_NAME: !Ref FileTableName
 
-  # Check nickname lambda
   CheckNicknameAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -720,7 +705,6 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
-  # Patch role lambda
   PatchRoleAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -737,7 +721,6 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
-  # Soft delete user lambda
   SoftDeleteUserAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -754,7 +737,6 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
-  # Restore user lambda
   RestoreUserAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -771,7 +753,6 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
-  # Refresh lambda
   RefreshAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -811,7 +792,6 @@ Resources:
       FunctionName: !Ref RefreshAdaptersFn
       FunctionVersion: !GetAtt RefreshAdaptersVersion.Version
 
-  # Health check lambda
   HealthCheckUserAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -828,7 +808,6 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
-  # Auth callback integration
   IntegAuthCallback:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -839,15 +818,14 @@ Resources:
         - AliasArn: !Ref AuthCallbackAdaptersAlias
       PayloadFormatVersion: "2.0"
 
-  # GET /v1/auth/callback
+  # [수정] ApiMappingKey가 v1이 되므로 내부 라우트 식별을 위해 매핑에 중복되는 /v1을 삭제합니다.
   RouteAuthCallback:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/auth/callback"
+      RouteKey: "GET /auth/callback"
       Target: !Sub "integrations/${IntegAuthCallback}"
 
-  # Login integration
   IntegLogin:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -856,15 +834,13 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${LoginAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # GET /v1/auth/login
   RouteLogin:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/auth/login"
+      RouteKey: "GET /auth/login"
       Target: !Sub "integrations/${IntegLogin}"
 
-  # Get my info integration
   IntegGetMyInfo:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -875,17 +851,15 @@ Resources:
         - AliasArn: !Ref GetMyInfoAdaptersAlias
       PayloadFormatVersion: "2.0"
 
-  # GET /v1/users/me
   RouteGetMyInfo:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/users/me"
+      RouteKey: "GET /users/me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyInfo}"
 
-  # Logout integration
   IntegLogout:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -896,15 +870,13 @@ Resources:
         - AliasArn: !Ref LogoutAdaptersAlias
       PayloadFormatVersion: "2.0"
 
-  # POST /v1/auth/logout
   RouteLogout:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /v1/auth/logout"
+      RouteKey: "POST /auth/logout"
       Target: !Sub "integrations/${IntegLogout}"
 
-  # Patch my info integration
   IntegPatchMyInfo:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -913,17 +885,15 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchMyInfoAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH /v1/users/me
   RoutePatch:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/me"
+      RouteKey: "PATCH /users/me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
 
-  # Check nickname integration
   IntegCheckNickname:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -932,17 +902,15 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckNicknameAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH /v1/users/{id}?nickname=<nickname>
   RouteCheckNickname:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/{id}"
+      RouteKey: "PATCH /users/{id}"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegCheckNickname}"
 
-  # Patch role integration
   IntegPatchRole:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -951,17 +919,15 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchRoleAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH /v1/users/role
   RoutePatchRole:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/role"
+      RouteKey: "PATCH /users/role"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchRole}"
 
-  # Soft delete user integration
   IntegSoftDeleteUser:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -970,17 +936,15 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteUserAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH /v1/users/softDelete
   RouteSoftDeleteUser:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/softDelete"
+      RouteKey: "PATCH /users/softDelete"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteUser}"
 
-  # Restore user integration
   IntegRestoreUser:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -989,17 +953,15 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreUserAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH /v1/users/restore
   RouteRestoreUser:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/restore"
+      RouteKey: "PATCH /users/restore"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreUser}"
 
-  # Refresh integration
   IntegRefresh:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -1010,15 +972,13 @@ Resources:
         - AliasArn: !Ref RefreshAdaptersAlias
       PayloadFormatVersion: "2.0"
 
-  # POST /v1/auth/refresh
   RouteRefresh:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /v1/auth/refresh"
+      RouteKey: "POST /auth/refresh"
       Target: !Sub "integrations/${IntegRefresh}"
 
-  # Health check integration
   IntegHealthCheckUser:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -1027,16 +987,14 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckUserAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # GET /v1/users/health
   RouteHealthCheckUser:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/users/health"
+      RouteKey: "GET /users/health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckUser}"
 
-  # API Gateway invoke permission for auth callback
   PermissionAuthCallback:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1045,7 +1003,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for login
   PermissionLogin:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1054,7 +1011,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for get my info
   PermissionGetMyInfo:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1063,7 +1019,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for logout
   PermissionLogout:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1072,7 +1027,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for patch my info
   PermissionPatchMyInfo:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1081,7 +1035,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for check nickname
   PermissionCheckNickname:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1090,7 +1043,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for patch role
   PermissionPatchRole:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1099,7 +1051,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for soft delete user
   PermissionSoftDeleteUser:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1108,7 +1059,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for restore user
   PermissionRestoreUser:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1117,7 +1067,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for refresh
   PermissionRefresh:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1126,7 +1075,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
-  # API Gateway invoke permission for health check
   PermissionHealthCheckUser:
     Type: AWS::Lambda::Permission
     Properties:
@@ -1160,7 +1108,7 @@ Outputs:
     Value: !If
       - UseCustomDomain
       - !Sub
-        - "https://${ApiDomain}"
+        - "https://{ApiDomain}/v1"
         - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
       - ""
 
