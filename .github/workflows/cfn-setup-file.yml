@@ -243,10 +243,9 @@ jobs:
             --output json)"
 
           FILE_API_ID="$(jq -r '.[] | select(.OutputKey=="FileApiId") | .OutputValue // empty' <<< "${STACK_OUTPUTS}")"
-          REGISTER_API_ID="$(jq -r '.[] | select(.OutputKey=="RegisterUploadedFilesApiId") | .OutputValue // empty' <<< "${STACK_OUTPUTS}")"
 
-          if [[ -z "${FILE_API_ID}" || -z "${REGISTER_API_ID}" ]]; then
-            echo "File API outputs are missing from ${STACK_NAME}"
+          if [[ -z "${FILE_API_ID}" ]]; then
+            echo "FileApiId output is missing from ${STACK_NAME}"
             exit 1
           fi
 
@@ -260,23 +259,17 @@ jobs:
             '.Items[] | select(.ApiMappingKey == "v1/uploads" and .ApiId == $api_id and .Stage == $stage)' \
             <<< "${API_MAPPINGS}" > /dev/null
 
-          jq -e \
-            --arg api_id "${REGISTER_API_ID}" \
-            --arg stage "${DEPLOY_ENV}" \
-            '.Items[] | select(.ApiMappingKey == "v1/presign" and .ApiId == $api_id and .Stage == $stage)' \
-            <<< "${API_MAPPINGS}" > /dev/null
-
-          REGISTER_ROUTES="$(aws apigatewayv2 get-routes \
-            --api-id "${REGISTER_API_ID}" \
+          FILE_ROUTES="$(aws apigatewayv2 get-routes \
+            --api-id "${FILE_API_ID}" \
             --output json)"
 
           jq -e \
             '.Items[] | select(.RouteKey == "POST /" and .AuthorizationType == "JWT")' \
-            <<< "${REGISTER_ROUTES}" > /dev/null
+            <<< "${FILE_ROUTES}" > /dev/null
 
           jq -e \
-            '.Items[] | select(.RouteKey == "POST /v1/presign" and .AuthorizationType == "JWT")' \
-            <<< "${REGISTER_ROUTES}" > /dev/null
+            '.Items[] | select(.RouteKey == "POST /presign" and .AuthorizationType == "JWT")' \
+            <<< "${FILE_ROUTES}" > /dev/null
 
       - name: Print stack outputs
         shell: bash
