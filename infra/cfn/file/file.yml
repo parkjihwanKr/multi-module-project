@@ -663,40 +663,10 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref RegisterUploadedFilesHttpApi
-      RouteKey: "$default"
+      RouteKey: "POST /"
       AuthorizationType: JWT
       AuthorizerId: !Ref RegisterUploadedFilesJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
-
-  RouteRegisterUploadedFilesCorsPreflightProxy:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref RegisterUploadedFilesHttpApi
-      RouteKey: "OPTIONS /{proxy+}"
-
-  RouteUploadsPresignCorsPreflight:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref FileHttpApi
-      RouteKey: "OPTIONS /presign"
-
-  RouteUploadsPresignCustomDomainCorsPreflight:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref FileHttpApi
-      RouteKey: "OPTIONS /v1/uploads/presign"
-
-  RouteRegisterUploadedFilesCorsPreflightRoot:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref RegisterUploadedFilesHttpApi
-      RouteKey: "OPTIONS /"
-
-  RouteRegisterUploadedFilesCustomDomainCorsPreflight:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref RegisterUploadedFilesHttpApi
-      RouteKey: "OPTIONS /v1/presign"
 
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
@@ -756,7 +726,7 @@ Outputs:
 
   RegisterUploadedFilesDefaultInvokeUrl:
     Description: "Default API Gateway invoke URL for register uploaded files"
-    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/"
+    Value: !Sub "https://${RegisterUploadedFilesHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/"
 
   RegisterUploadedFilesCustomDomainInvokeUrl:
     Condition: UseCustomDomainMapping
