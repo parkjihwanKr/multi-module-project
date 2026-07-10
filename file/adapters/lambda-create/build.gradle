@@ -1,0 +1,21 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":common:api")
+    implementation project(":file:api:file-api")
+    implementation project(":file:wiring:file-create-wiring")
+    implementation project(":file:port:file-create-port")
+
+    // JsonMapperFactory DI
+    implementation project(":common:error")
+    implementation project(':platform:lambda:http-contract')
+    implementation project(':platform:lambda:http')
+    implementation project(':platform:lambda:http-auth')
+    implementation project(':platform:json')
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}

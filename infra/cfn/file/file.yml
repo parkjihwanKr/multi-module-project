@@ -17,11 +17,15 @@ Parameters:
 
   ArtifactBucket:
     Type: String
-    Description: "S3 bucket containing uploads presign lambda jar"
+    Description: "S3 bucket containing register uploaded files lambda jar"
 
   ArtifactKey:
     Type: String
     Description: "S3 key containing uploads presign lambda jar"
+
+  RegisterUploadedFilesArtifactKey:
+    Type: String
+    Description: "S3 key containing register uploaded files lambda jar"
 
   FileEventArtifactKey:
     Type: String
@@ -268,7 +272,7 @@ Resources:
               Service:
                 - lambda.amazonaws.com
             Action:
-              - "sts:AssumeRole"
+              - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
@@ -283,6 +287,7 @@ Resources:
                   - s3:AbortMultipartUpload
                 Resource:
                   - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+
               - Sid: PublicBucketPresignPut
                 Effect: Allow
                 Action:
@@ -290,40 +295,34 @@ Resources:
                   - s3:AbortMultipartUpload
                 Resource:
                   - !Sub "arn:aws:s3:::${PublicBucketName}/*"
-        - PolicyName: uploads-presign-ddb
+
+  RegisterUploadedFilesRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-register-uploaded-files-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: register-uploaded-files-ddb
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: FileTableReadWrite
+              - Sid: FileTableWrite
                 Effect: Allow
                 Action:
-                  - dynamodb:GetItem
                   - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FilesTable.Arn
-                  - !Sub "${FilesTable.Arn}/index/PubIdCreatedAtIndex"
-              - Sid: FileOutboxWrite
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:Query
-                  - dynamodb:DescribeTable
-                Resource:
-                  - !GetAtt FileOutboxTable.Arn
-              - Sid: FileTxn
-                Effect: Allow
-                Action:
-                  - dynamodb:TransactWriteItems
-                  - dynamodb:TransactGetItems
-                Resource:
-                  - !GetAtt FilesTable.Arn
-                  - !GetAtt FileOutboxTable.Arn
 
   FileOutboxStreamRole:
     Type: AWS::IAM::Role
@@ -337,7 +336,7 @@ Resources:
               Service:
                 - lambda.amazonaws.com
             Action:
-              - "sts:AssumeRole"
+              - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
@@ -354,6 +353,7 @@ Resources:
                   - dynamodb:ListStreams
                 Resource:
                   - !GetAtt FileOutboxTable.StreamArn
+
         - PolicyName: file-outbox-sqs-send
           PolicyDocument:
             Version: "2012-10-17"
@@ -379,7 +379,7 @@ Resources:
               Service:
                 - lambda.amazonaws.com
             Action:
-              - "sts:AssumeRole"
+              - sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
@@ -397,6 +397,7 @@ Resources:
                   - sqs:GetQueueUrl
                 Resource:
                   - !GetAtt FileOutboxQueue.Arn
+
         - PolicyName: file-outbox-cleanup
           PolicyDocument:
             Version: "2012-10-17"
@@ -407,12 +408,14 @@ Resources:
                   - s3:DeleteObject
                 Resource:
                   - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+
               - Sid: PublicBucketCleanup
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
                 Resource:
                   - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+
               - Sid: FileOutboxUpdate
                 Effect: Allow
                 Action:
@@ -461,6 +464,26 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          FILE_TABLE_NAME: !Ref FilesTable
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
+
+  RegisterUploadedFilesFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "register-uploaded-files-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.file.adapters.lambda.create.RegisterUploadedFilesHandler::handleRequest"
+      Role: !GetAtt RegisterUploadedFilesRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref RegisterUploadedFilesArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -536,6 +559,14 @@ Resources:
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
+  IntegRegisterUploadedFiles:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref FileHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RegisterUploadedFilesFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
   IntegUploadsPresign:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -544,12 +575,19 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  RouteUploadsPresignMapped:
+  RouteUploadsPresign:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref FileHttpApi
+      RouteKey: "POST /uploads/presign"
+      Target: !Sub "integrations/${IntegUploadsPresign}"
+
+  RouteRegisterUploadedFiles:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /presign"
-      Target: !Sub "integrations/${IntegUploadsPresign}"
+      Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
@@ -558,7 +596,7 @@ Resources:
       ApiId: !Ref FileHttpApi
       DomainName: !Ref ApiCustomDomainName
       Stage: !Ref FileHttpStage
-      ApiMappingKey: uploads
+      ApiMappingKey: v1
 
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
@@ -566,7 +604,15 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref UploadsPresignFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/*/*"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/uploads/presign"
+
+  PermApiInvokeRegisterUploadedFiles:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RegisterUploadedFilesFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
 
 Outputs:
   FileApiId:
@@ -576,6 +622,24 @@ Outputs:
   FileApiStage:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
+
+  FileApiDefaultInvokeUrl:
+    Description: "Default API Gateway invoke URL for uploads presign"
+    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/uploads/presign"
+
+  FileApiCustomDomainInvokeUrl:
+    Condition: UseCustomDomainMapping
+    Description: "Custom domain invoke URL for uploads presign"
+    Value: !Sub "https://${ApiCustomDomainName}/v1/uploads/presign"
+
+  RegisterUploadedFilesDefaultInvokeUrl:
+    Description: "Default API Gateway invoke URL for register uploaded files"
+    Value: !Sub "https://${FileHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/presign"
+
+  RegisterUploadedFilesCustomDomainInvokeUrl:
+    Condition: UseCustomDomainMapping
+    Description: "Custom domain invoke URL for register uploaded files"
+    Value: !Sub "https://${ApiCustomDomainName}/v1/presign"
 
   FilesTableName:
     Description: "Files DynamoDB table name"
@@ -628,6 +692,10 @@ Outputs:
   UploadsPresignFnName:
     Description: "Uploads presign lambda function name"
     Value: !Ref UploadsPresignFn
+
+  RegisterUploadedFilesFnName:
+    Description: "Register uploaded files lambda function name"
+    Value: !Ref RegisterUploadedFilesFn
 
   FileOutboxStreamFnName:
     Description: "File outbox stream lambda function name"

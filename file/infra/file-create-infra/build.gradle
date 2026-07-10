@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":file:domain:file-domain")
+    implementation project(":file:infra:file-ddb-infra")
+    implementation project(":file:port:file-create-port")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+}

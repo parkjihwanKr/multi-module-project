@@ -139,6 +139,9 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-auth-callback-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-login-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-get-my-info-role-*"
@@ -150,6 +153,8 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-restore-user-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-refresh-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
 
           # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
           - Sid: ReadGitActionPoliciesForAttachment
@@ -186,6 +191,9 @@ Resources:
               - iam:PassRole
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
@@ -197,6 +205,8 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
 
           # 2) Lambda 실행 역할 생성/수정/삭제
           - Sid: ManageLambdaExecutionRoles
@@ -221,6 +231,9 @@ Resources:
               - iam:DetachRolePolicy
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
@@ -232,6 +245,8 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
 
           # 3) AWS managed service-linked roles can be required the first time
           # a region/account uses some managed services through CloudFormation.

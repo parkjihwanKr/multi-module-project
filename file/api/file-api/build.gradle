@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api project(':file:contract:file-contract')
+    api project(':file:port:file-create-port')
     api project(':common:api')
     api project(':common:types')
 }

@@ -10,6 +10,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      create_artifact_key:
+        description: "Uploaded register uploaded files adapters artifact key"
+        value: ${{ jobs.build.outputs.create_artifact_key }}
       event_artifact_key:
         description: "Uploaded file event adapters artifact key"
         value: ${{ jobs.build.outputs.event_artifact_key }}
@@ -25,6 +28,7 @@ jobs:
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
+      create_artifact_key: ${{ steps.s3.outputs.create_key }}
       event_artifact_key: ${{ steps.s3.outputs.event_key }}
 
     env:
@@ -36,6 +40,9 @@ jobs:
       MODULE_DIR: file/adapters/lambda
       GRADLE_PROJECT: :file:adapters:lambda-file-adapters
       ARTIFACT_NAME: lambda-file-adapters
+      CREATE_MODULE_DIR: file/adapters/lambda-create
+      CREATE_GRADLE_PROJECT: :file:adapters:lambda-file-create
+      CREATE_ARTIFACT_NAME: lambda-file-create
       EVENT_MODULE_DIR: file/adapters/lambda-event
       EVENT_GRADLE_PROJECT: :file:adapters:lambda-file-event
       EVENT_ARTIFACT_NAME: lambda-file-event
@@ -92,6 +99,21 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${CREATE_MODULE_DIR}" ]]; then
+            echo "CREATE_MODULE_DIR is empty"
+            exit 1
+          fi
+
+          if [[ -z "${CREATE_GRADLE_PROJECT}" ]]; then
+            echo "CREATE_GRADLE_PROJECT is empty"
+            exit 1
+          fi
+
+          if [[ -z "${CREATE_ARTIFACT_NAME}" ]]; then
+            echo "CREATE_ARTIFACT_NAME is empty"
+            exit 1
+          fi
+
           if [[ -z "${EVENT_GRADLE_PROJECT}" ]]; then
             echo "EVENT_GRADLE_PROJECT is empty"
             exit 1
@@ -126,6 +148,26 @@ jobs:
           echo "Resolved GRADLE_PROJECT=${RESOLVED_PROJECT}"
           echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
 
+          CREATE_DERIVED_PROJECT=":$(echo "${CREATE_MODULE_DIR}" | tr '/' ':')"
+          CREATE_LEAF_NAME="$(basename "${CREATE_MODULE_DIR}")"
+          CREATE_PARENT_PATH="${CREATE_DERIVED_PROJECT%:${CREATE_LEAF_NAME}}"
+          CREATE_RENAMED_LEAF="$(
+            grep -F "project(\"${CREATE_DERIVED_PROJECT}\").name =" settings.gradle |
+            sed -E 's/.*"([^"]+)".*/\1/' |
+            head -n1
+          )"
+          if [[ -n "${CREATE_RENAMED_LEAF}" ]]; then
+            CREATE_RESOLVED_PROJECT="${CREATE_PARENT_PATH}:${CREATE_RENAMED_LEAF}"
+            CREATE_RESOLVED_ARTIFACT_NAME="${CREATE_RENAMED_LEAF}"
+          else
+            CREATE_RESOLVED_PROJECT="${CREATE_DERIVED_PROJECT}"
+            CREATE_RESOLVED_ARTIFACT_NAME="${CREATE_LEAF_NAME}"
+          fi
+          echo "CREATE_GRADLE_PROJECT=${CREATE_RESOLVED_PROJECT}" >> "$GITHUB_ENV"
+          echo "CREATE_ARTIFACT_NAME=${CREATE_RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
+          echo "Resolved CREATE_GRADLE_PROJECT=${CREATE_RESOLVED_PROJECT}"
+          echo "Resolved CREATE_ARTIFACT_NAME=${CREATE_RESOLVED_ARTIFACT_NAME}"
+
           EVENT_DERIVED_PROJECT=":$(echo "${EVENT_MODULE_DIR}" | tr '/' ':')"
           EVENT_LEAF_NAME="$(basename "${EVENT_MODULE_DIR}")"
           EVENT_PARENT_PATH="${EVENT_DERIVED_PROJECT%:${EVENT_LEAF_NAME}}"
@@ -156,6 +198,7 @@ jobs:
             echo "ver=${VER}" >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+            echo "create_lambda_key=lambda/${CREATE_ARTIFACT_NAME}/${VER}/${CREATE_ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
             echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${VER}/${EVENT_ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
@@ -163,6 +206,7 @@ jobs:
             echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+            echo "create_lambda_key=lambda/${CREATE_ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${CREATE_ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
             echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${EVENT_ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           fi
 
@@ -171,7 +215,7 @@ jobs:
 
       - name: Build file adapters fat jar (shadow)
         run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar ${EVENT_GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew ${GRADLE_PROJECT}:shadowJar ${CREATE_GRADLE_PROJECT}:shadowJar ${EVENT_GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Derive S3 bucket & key for deploy
         id: s3
@@ -180,11 +224,13 @@ jobs:
           set -euo pipefail
           LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
           LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          CREATE_LAMBDA_KEY="${{ steps.repo.outputs.create_lambda_key }}"
           EVENT_LAMBDA_KEY="${{ steps.repo.outputs.event_lambda_key }}"
           BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "create_key=${PREFIX}/${CREATE_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
           echo "event_key=${PREFIX}/${EVENT_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload file-adapters.jar to S3
@@ -198,6 +244,18 @@ jobs:
           fi
           echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+      - name: Upload file-create-adapters.jar to S3
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(find "${CREATE_MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${CREATE_MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.create_lambda_key }}"
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.create_lambda_key }}"
 
       - name: Upload file-event-adapters.jar to S3
         shell: bash
