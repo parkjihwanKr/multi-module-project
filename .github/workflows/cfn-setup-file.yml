@@ -197,6 +197,10 @@ jobs:
 
           PARAMETER_OVERRIDES=(
             DeployEnv="${DEPLOY_ENV}"
+            ArtifactBucket="${ARTIFACT_BUCKET}"
+            ArtifactKey="${ARTIFACT_KEY}"
+            RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}"
+            FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}"
             PrivateBucketName="${PRIVATE_BUCKET_NAME}"
             PublicBucketName="${PUBLIC_BUCKET_NAME}"
             UsersTableName="${USERS_TABLE_NAME}"
@@ -206,24 +210,6 @@ jobs:
             CognitoUserPoolId="${COGNITO_USER_POOL_ID}"
             EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
           )
-
-          if [[ "${ARTIFACT_KEY}" != bootstrap/* \
-            || "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* \
-            || "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
-            PARAMETER_OVERRIDES+=(ArtifactBucket="${ARTIFACT_BUCKET}")
-          fi
-
-          if [[ "${ARTIFACT_KEY}" != bootstrap/* ]]; then
-            PARAMETER_OVERRIDES+=(ArtifactKey="${ARTIFACT_KEY}")
-          fi
-
-          if [[ "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* ]]; then
-            PARAMETER_OVERRIDES+=(RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}")
-          fi
-
-          if [[ "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
-            PARAMETER_OVERRIDES+=(FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}")
-          fi
 
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
@@ -243,9 +229,10 @@ jobs:
             --output json)"
 
           FILE_API_ID="$(jq -r '.[] | select(.OutputKey=="FileApiId") | .OutputValue // empty' <<< "${STACK_OUTPUTS}")"
+          REGISTER_UPLOADED_FILES_FN_NAME="$(jq -r '.[] | select(.OutputKey=="RegisterUploadedFilesFnName") | .OutputValue // empty' <<< "${STACK_OUTPUTS}")"
 
-          if [[ -z "${FILE_API_ID}" ]]; then
-            echo "FileApiId output is missing from ${STACK_NAME}"
+          if [[ -z "${FILE_API_ID}" || -z "${REGISTER_UPLOADED_FILES_FN_NAME}" ]]; then
+            echo "File API outputs are missing from ${STACK_NAME}"
             exit 1
           fi
 
@@ -263,13 +250,74 @@ jobs:
             --api-id "${FILE_API_ID}" \
             --output json)"
 
+          REGISTER_ROUTE_TARGET="$(jq -er \
+            '.Items[] | select(.RouteKey == "POST /" and .AuthorizationType == "JWT") | .Target' \
+            <<< "${FILE_ROUTES}")"
+
+          REGISTER_INTEGRATION_ID="${REGISTER_ROUTE_TARGET#integrations/}"
+          if [[ "${REGISTER_INTEGRATION_ID}" == "${REGISTER_ROUTE_TARGET}" ]]; then
+            echo "POST / route has an invalid integration target: ${REGISTER_ROUTE_TARGET}"
+            exit 1
+          fi
+
+          REGISTER_INTEGRATION="$(aws apigatewayv2 get-integration \
+            --api-id "${FILE_API_ID}" \
+            --integration-id "${REGISTER_INTEGRATION_ID}" \
+            --output json)"
+
+          REGISTER_FN_ARN="$(aws lambda get-function \
+            --function-name "${REGISTER_UPLOADED_FILES_FN_NAME}" \
+            --query 'Configuration.FunctionArn' \
+            --output text)"
+
+          REGISTER_FN_POLICY="$(aws lambda get-policy \
+            --function-name "${REGISTER_UPLOADED_FILES_FN_NAME}" \
+            --query 'Policy' \
+            --output text)"
+
+          REGISTER_SOURCE_ARN="arn:aws:execute-api:${AWS_REGION}:$(aws sts get-caller-identity --query 'Account' --output text):${FILE_API_ID}/*/POST/"
+
           jq -e \
-            '.Items[] | select(.RouteKey == "POST /" and .AuthorizationType == "JWT")' \
-            <<< "${FILE_ROUTES}" > /dev/null
+            --arg fn_arn "${REGISTER_FN_ARN}" \
+            '(.IntegrationType == "AWS_PROXY") and (.IntegrationUri | contains($fn_arn))' \
+            <<< "${REGISTER_INTEGRATION}" > /dev/null
+
+          jq -e \
+            --arg source_arn "${REGISTER_SOURCE_ARN}" \
+            '.Statement[] | select(
+              .Effect == "Allow"
+              and .Principal.Service == "apigateway.amazonaws.com"
+              and .Condition.ArnLike."AWS:SourceArn" == $source_arn
+            )' \
+            <<< "${REGISTER_FN_POLICY}" > /dev/null
 
           jq -e \
             '.Items[] | select(.RouteKey == "POST /presign" and .AuthorizationType == "JWT")' \
             <<< "${FILE_ROUTES}" > /dev/null
+
+          # JWT 검증 전까지 도달하면 custom domain mapping과 POST / route가 모두 적용된 것이다.
+          REGISTER_ENDPOINT_STATUS=""
+          for attempt in {1..12}; do
+            REGISTER_ENDPOINT_STATUS="$(curl --silent --show-error \
+              --output /tmp/register-uploaded-files-response.json \
+              --write-out '%{http_code}' \
+              --request POST \
+              --connect-timeout 10 \
+              --max-time 20 \
+              "https://${API_CUSTOM_DOMAIN}/v1/uploads" || true)"
+
+            if [[ "${REGISTER_ENDPOINT_STATUS}" == "401" ]]; then
+              break
+            fi
+
+            sleep 5
+          done
+
+          if [[ "${REGISTER_ENDPOINT_STATUS}" != "401" ]]; then
+            echo "Expected 401 from POST https://${API_CUSTOM_DOMAIN}/v1/uploads without a JWT, got ${REGISTER_ENDPOINT_STATUS:-no response}"
+            cat /tmp/register-uploaded-files-response.json 2>/dev/null || true
+            exit 1
+          fi
 
       - name: Print stack outputs
         shell: bash
