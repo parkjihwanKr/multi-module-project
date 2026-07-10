@@ -628,6 +628,18 @@ Resources:
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
+  RouteCorsPreflightProxy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref FileHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+
+  RouteCorsPreflightRoot:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref FileHttpApi
+      RouteKey: "OPTIONS /"
+
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
