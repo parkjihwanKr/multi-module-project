@@ -33,6 +33,9 @@ jobs:
           - id: file-export
             gradlePath: ':file:port:file-export'
             dir: 'file/port/file-export'
+          - id: file-create
+            gradlePath: ':file:port:file-create'
+            dir: 'file/port/file-create'
           - id: file-app
             gradlePath: ':file:app:file-app'
             dir: 'file/app/file-app'
@@ -48,6 +51,9 @@ jobs:
           - id: file-export-wiring
             gradlePath: ':file:wiring:file-export-wiring'
             dir: 'file/wiring/file-export-wiring'
+          - id: file-create-wiring
+            gradlePath: ':file:wiring:file-create-wiring'
+            dir: 'file/wiring/file-create-wiring'
           - id: file-infra
             gradlePath: ':file:infra:file-infra'
             dir: 'file/infra/file-infra'
@@ -63,6 +69,9 @@ jobs:
           - id: file-outbox-infra
             gradlePath: ':file:infra:file-outbox-infra'
             dir: 'file/infra/file-outbox-infra'
+          - id: file-create-infra
+            gradlePath: ':file:infra:file-create-infra'
+            dir: 'file/infra/file-create-infra'
           - id: file-s3-infra
             gradlePath: ':file:infra:file-s3-infra'
             dir: 'file/infra/file-s3-infra'
