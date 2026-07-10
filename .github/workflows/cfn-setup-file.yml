@@ -197,10 +197,6 @@ jobs:
 
           PARAMETER_OVERRIDES=(
             DeployEnv="${DEPLOY_ENV}"
-            ArtifactBucket="${ARTIFACT_BUCKET}"
-            ArtifactKey="${ARTIFACT_KEY}"
-            RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}"
-            FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}"
             PrivateBucketName="${PRIVATE_BUCKET_NAME}"
             PublicBucketName="${PUBLIC_BUCKET_NAME}"
             UsersTableName="${USERS_TABLE_NAME}"
@@ -210,6 +206,26 @@ jobs:
             CognitoUserPoolId="${COGNITO_USER_POOL_ID}"
             EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
           )
+
+          # bootstrap 경로는 기존 스택의 Lambda code parameter를 유지한다.
+          # 실제 배포 artifact가 전달된 경우에만 새 S3 object로 교체한다.
+          if [[ "${ARTIFACT_KEY}" != bootstrap/* \
+            || "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* \
+            || "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(ArtifactBucket="${ARTIFACT_BUCKET}")
+          fi
+
+          if [[ "${ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(ArtifactKey="${ARTIFACT_KEY}")
+          fi
+
+          if [[ "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}")
+          fi
+
+          if [[ "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}")
+          fi
 
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
