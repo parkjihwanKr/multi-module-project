@@ -25,6 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
+// Route Path : "POST /v1/uploads/presign"
+// Lambda Func name : uploads-presign-handler
 @Slf4j
 public class UploadsPresignHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

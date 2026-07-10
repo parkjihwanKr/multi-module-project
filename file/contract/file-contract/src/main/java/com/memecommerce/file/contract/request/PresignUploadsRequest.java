@@ -8,7 +8,7 @@ import lombok.Getter;
 
 @Getter
 public class PresignUploadsRequest {
-  public static final int MAX_FILES = 20;
+  public static final int MAX_FILES = 10;
   public static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
   private final String sub;
@@ -43,7 +43,7 @@ public class PresignUploadsRequest {
       // 여기서는 "있으면 공란 금지" 정도만 선택적으로
       if (f.mimeType != null && f.mimeType.isBlank())
         throw new IllegalArgumentException("files[" + i + "].mimeType blank");
-      if (f.type != null)
+      if (f.type != null && f.type.isBlank())
         throw new IllegalArgumentException("files[" + i + "].type blank");
       if (f.productName != null && f.productName.isBlank())
         throw new IllegalArgumentException("files[" + i + "].productName blank");

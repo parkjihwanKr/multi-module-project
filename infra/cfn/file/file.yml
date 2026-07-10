@@ -11,14 +11,17 @@ Parameters:
     Type: String
     Description: "Environment name used for stage and naming (dev|prod)"
     Default: "dev"
+    AllowedValues:
+      - dev
+      - prod
 
   ArtifactBucket:
     Type: String
-    Description: "S3 bucket containing lambda jar"
+    Description: "S3 bucket containing uploads presign lambda jar"
 
   ArtifactKey:
     Type: String
-    Description: "S3 key containing lambda jar"
+    Description: "S3 key containing uploads presign lambda jar"
 
   FileEventArtifactKey:
     Type: String
@@ -47,7 +50,9 @@ Parameters:
   CreateCustomDomainMapping:
     Type: String
     Default: "false"
-    AllowedValues: ["true", "false"]
+    AllowedValues:
+      - "true"
+      - "false"
     Description: "Whether to map /uploads on the shared API custom domain to this file API"
 
   ApiCustomDomainName:
@@ -55,11 +60,19 @@ Parameters:
     Default: "api.prod.memeowhub.com"
     Description: "Existing API Gateway custom domain name used by clients"
 
+  EnableFileOutboxConsumers:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Whether to enable DynamoDB Stream and SQS consumer event source mappings"
+
 Conditions:
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+  EnableOutboxConsumers: !Equals [!Ref EnableFileOutboxConsumers, "true"]
 
 Resources:
-  # 1) Private asset bucket
   PrivateBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -85,13 +98,11 @@ Resources:
               - GET
               - HEAD
             AllowedOrigins:
-              - "*"
+              - "https://memeowhub.com"
             ExposedHeaders:
               - ETag
             MaxAge: 3000
 
-  # 2) Public asset bucket
-  # 조회는 CloudFront만 허용하고, S3 직접 공개는 차단
   PublicBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -117,12 +128,11 @@ Resources:
               - GET
               - HEAD
             AllowedOrigins:
-              - "*"
+              - "https://memeowhub.com"
             ExposedHeaders:
               - ETag
             MaxAge: 3000
 
-  # 3) CloudFront OAC
   PublicBucketOac:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
@@ -133,7 +143,6 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
-  # 4) CloudFront distribution = 실제 CloudFront 배포 자체를 생성하는 리소스
   PublicAssetDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -162,7 +171,6 @@ Resources:
         ViewerCertificate:
           CloudFrontDefaultCertificate: true
 
-  # 5) CloudFront만 public bucket 조회 허용
   PublicBucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
@@ -181,13 +189,10 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${PublicAssetDistribution}"
 
-  # 6) UploadFile entity 기준
-  # PK : userSub
-  # SK : fileId
   FilesTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memeowhub-files-dev
+      TableName: !Sub "memeowhub-files-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -219,11 +224,10 @@ Resources:
             ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
-  # 7) File outbox table
   FileOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memeowhub-file-outbox-dev
+      TableName: !Sub "memeowhub-file-outbox-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -237,14 +241,12 @@ Resources:
       StreamSpecification:
         StreamViewType: NEW_AND_OLD_IMAGES
 
-  # 8) File outbox dead-letter queue
   FileOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
       QueueName: !Sub "memeowhub-file-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
-  # 9) File outbox queue
   FileOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
@@ -254,11 +256,10 @@ Resources:
         deadLetterTargetArn: !GetAtt FileOutboxDlq.Arn
         maxReceiveCount: 5
 
-  # 10) File lambda role
-  FileLambdaRole:
+  UploadsPresignRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memeowhub-file-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-uploads-presign-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -271,26 +272,40 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        # 8-1) DynamoDB permissions
-        - PolicyName: file-dynamodb
+        - PolicyName: uploads-presign-s3
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: FilesTableCrud
+              - Sid: PrivateBucketPresignPut
                 Effect: Allow
                 Action:
-                  - dynamodb:BatchWriteItem
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource:
+                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+              - Sid: PublicBucketPresignPut
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource:
+                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+        - PolicyName: uploads-presign-ddb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FileTableReadWrite
+                Effect: Allow
+                Action:
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                   - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
                   - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FilesTable.Arn
                   - !Sub "${FilesTable.Arn}/index/PubIdCreatedAtIndex"
-
-              - Sid: FileOutboxCrud
+              - Sid: FileOutboxWrite
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
@@ -301,7 +316,6 @@ Resources:
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FileOutboxTable.Arn
-
               - Sid: FileTxn
                 Effect: Allow
                 Action:
@@ -311,6 +325,26 @@ Resources:
                   - !GetAtt FilesTable.Arn
                   - !GetAtt FileOutboxTable.Arn
 
+  FileOutboxStreamRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-file-outbox-stream-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: file-outbox-stream-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
               - Sid: FileOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -320,15 +354,42 @@ Resources:
                   - dynamodb:ListStreams
                 Resource:
                   - !GetAtt FileOutboxTable.StreamArn
-
-        - PolicyName: file-sqs
+        - PolicyName: file-outbox-sqs-send
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: FileOutboxQueuePublishConsume
+              - Sid: FileOutboxQueueSend
                 Effect: Allow
                 Action:
                   - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt FileOutboxQueue.Arn
+
+  FileOutboxConsumeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-file-outbox-consume-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: file-outbox-sqs-consume
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FileOutboxQueueConsume
+                Effect: Allow
+                Action:
                   - sqs:ReceiveMessage
                   - sqs:DeleteMessage
                   - sqs:ChangeMessageVisibility
@@ -336,37 +397,33 @@ Resources:
                   - sqs:GetQueueUrl
                 Resource:
                   - !GetAtt FileOutboxQueue.Arn
-                  - !GetAtt FileOutboxDlq.Arn
-
-        # 10-2) S3/file cleanup permissions
-        - PolicyName: file-s3-presign
+        - PolicyName: file-outbox-cleanup
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: PrivateBucketAccess
+              - Sid: PrivateBucketCleanup
                 Effect: Allow
                 Action:
-                  - s3:GetObject
-                  - s3:PutObject
                   - s3:DeleteObject
-                  - s3:AbortMultipartUpload
-                  - s3:ListBucket
                 Resource:
-                  - !Sub "arn:aws:s3:::${PrivateBucketName}"
                   - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
-
-              - Sid: PublicBucketAccess
+              - Sid: PublicBucketCleanup
                 Effect: Allow
                 Action:
-                  - s3:PutObject
                   - s3:DeleteObject
-                  - s3:AbortMultipartUpload
-                  - s3:ListBucket
                 Resource:
-                  - !Sub "arn:aws:s3:::${PublicBucketName}"
                   - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+              - Sid: FileOutboxUpdate
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FileOutboxTable.Arn
 
-  # 11) File HTTP API
   FileHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -387,7 +444,6 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  # 12) File HTTP stage
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -395,14 +451,13 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # 13) Uploads presign lambda
   UploadsPresignFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "uploads-presign-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest"
-      Role: !GetAtt FileLambdaRole.Arn
+      Role: !GetAtt UploadsPresignRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -416,14 +471,13 @@ Resources:
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
-  # 14) File outbox stream lambda
   FileOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.file.adapters.event.FileOutboxStreamHandler::handleRequest"
-      Role: !GetAtt FileLambdaRole.Arn
+      Role: !GetAtt FileOutboxStreamRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
@@ -438,8 +492,8 @@ Resources:
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
 
-  # 15) DDB stream mapping
   FileOutboxStreamEventSourceMapping:
+    Condition: EnableOutboxConsumers
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       BatchSize: 10
@@ -449,14 +503,13 @@ Resources:
       Enabled: true
       MaximumRetryAttempts: 3
 
-  # 16) File outbox consume lambda
   FileOutboxConsumeFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-consume-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.file.adapters.event.FileOutboxConsumeHandler::handleRequest"
-      Role: !GetAtt FileLambdaRole.Arn
+      Role: !GetAtt FileOutboxConsumeRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
@@ -472,8 +525,8 @@ Resources:
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
-  # 17) SQS consume mapping
   FileOutboxConsumeEventSourceMapping:
+    Condition: EnableOutboxConsumers
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       EventSourceArn: !GetAtt FileOutboxQueue.Arn
@@ -483,7 +536,6 @@ Resources:
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
-  # 18) Uploads presign integration
   IntegUploadsPresign:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -491,14 +543,6 @@ Resources:
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
-
-  # 19) Uploads presign route
-  RouteUploadsPresign:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref FileHttpApi
-      RouteKey: "POST /v1/uploads/presign"
-      Target: !Sub "integrations/${IntegUploadsPresign}"
 
   RouteUploadsPresignMapped:
     Type: AWS::ApiGatewayV2::Route
@@ -516,7 +560,6 @@ Resources:
       Stage: !Ref FileHttpStage
       ApiMappingKey: uploads
 
-  # 20) API Gateway invoke permission
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
     Properties:

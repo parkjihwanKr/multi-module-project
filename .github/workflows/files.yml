@@ -2,7 +2,8 @@ name: Files
 
 on:
   push:
-    branches: [ master ]
+    branches:
+      - master
     paths:
       - 'file/**'
       - 'infra/cfn/file/file.yml'
@@ -42,6 +43,10 @@ on:
         description: "Public asset bucket name"
         required: false
         default: ""
+      enable_file_outbox_consumers:
+        description: "Enable DDB Stream/SQS event source mappings"
+        required: false
+        default: "true"
 
 permissions:
   contents: read
@@ -76,3 +81,4 @@ jobs:
       event_artifact_key: ${{ needs.file-adapters.outputs.event_artifact_key || inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       private_bucket_name: ${{ inputs.private_bucket_name || '' }}
       public_bucket_name: ${{ inputs.public_bucket_name || '' }}
+      enable_file_outbox_consumers: ${{ inputs.enable_file_outbox_consumers || 'true' }}

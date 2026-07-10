@@ -23,6 +23,10 @@ public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Vo
 
   @Override
   public Void handleRequest(DynamodbEvent event, Context context) {
+    if (event == null || event.getRecords() == null || event.getRecords().isEmpty()) {
+      return null;
+    }
+
     PublishFileOutboxToQueueRequest cmd = FileOutboxStreamCommandConverter.toCommand(event);
     fileEventApplicationService.publishCleanupOutbox(cmd);
     return null;
