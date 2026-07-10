@@ -468,6 +468,26 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
+  RegisterUploadedFilesHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-register-uploaded-files-${DeployEnv}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - "https://memeowhub.com"
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
   FileJwtAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
@@ -481,10 +501,30 @@ Resources:
           - !Ref CognitoClientId
         Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
+  RegisterUploadedFilesJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref RegisterUploadedFilesHttpApi
+      Name: !Sub "register-uploaded-files-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
       ApiId: !Ref FileHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  RegisterUploadedFilesHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
@@ -597,7 +637,7 @@ Resources:
   IntegRegisterUploadedFiles:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
-      ApiId: !Ref FileHttpApi
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RegisterUploadedFilesFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
@@ -622,28 +662,28 @@ Resources:
   RouteRegisterUploadedFiles:
     Type: AWS::ApiGatewayV2::Route
     Properties:
-      ApiId: !Ref FileHttpApi
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       RouteKey: "$default"
       AuthorizationType: JWT
-      AuthorizerId: !Ref FileJwtAuthorizer
+      AuthorizerId: !Ref RegisterUploadedFilesJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
-  RouteCorsPreflightProxy:
+  RouteRegisterUploadedFilesCorsPreflightProxy:
     Type: AWS::ApiGatewayV2::Route
     Properties:
-      ApiId: !Ref FileHttpApi
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       RouteKey: "OPTIONS /{proxy+}"
 
-  RouteCorsPreflightUploadsPresign:
+  RouteUploadsPresignCorsPreflight:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "OPTIONS /presign"
 
-  RouteCorsPreflightRoot:
+  RouteRegisterUploadedFilesCorsPreflightRoot:
     Type: AWS::ApiGatewayV2::Route
     Properties:
-      ApiId: !Ref FileHttpApi
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       RouteKey: "OPTIONS /"
 
   UploadsApiMapping:
@@ -659,9 +699,9 @@ Resources:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
-      ApiId: !Ref FileHttpApi
+      ApiId: !Ref RegisterUploadedFilesHttpApi
       DomainName: !Ref ApiCustomDomainName
-      Stage: !Ref FileHttpStage
+      Stage: !Ref RegisterUploadedFilesHttpStage
       ApiMappingKey: v1/presign
 
   PermApiInvokeUploadsPresign:
@@ -678,12 +718,16 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/*"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${RegisterUploadedFilesHttpApi}/*/*"
 
 Outputs:
   FileApiId:
-    Description: "HTTP API id for file"
+    Description: "HTTP API id for uploads presign"
     Value: !Ref FileHttpApi
+
+  RegisterUploadedFilesApiId:
+    Description: "HTTP API id for register uploaded files"
+    Value: !Ref RegisterUploadedFilesHttpApi
 
   FileApiStage:
     Description: "HTTP API stage name"
