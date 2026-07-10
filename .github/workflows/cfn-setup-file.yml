@@ -183,6 +183,45 @@ jobs:
           echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}" >> "$GITHUB_ENV"
 
+      - name: Resolve Lambda artifact keys
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          STACK_PARAMETERS="$(aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].Parameters' \
+            --output json 2>/dev/null || echo '[]')"
+
+          resolve_artifact_key() {
+            local env_name="$1"
+            local parameter_key="$2"
+            local current_key="$3"
+
+            if aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${current_key}" >/dev/null 2>&1; then
+              echo "${env_name}=${current_key}" >> "$GITHUB_ENV"
+              echo "${env_name}=${current_key}"
+              return
+            fi
+
+            local previous_key
+            previous_key="$(jq -r --arg key "${parameter_key}" '.[] | select(.ParameterKey==$key) | .ParameterValue // empty' <<< "${STACK_PARAMETERS}")"
+
+            if [[ -n "${previous_key}" && "${previous_key}" != "None" ]] \
+              && aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${previous_key}" >/dev/null 2>&1; then
+              echo "${env_name}=${previous_key}" >> "$GITHUB_ENV"
+              echo "${env_name}=${previous_key}"
+              return
+            fi
+
+            echo "S3 artifact key does not exist and no reusable stack parameter was found. env=${env_name}, key=${current_key}, stack=${STACK_NAME}"
+            exit 1
+          }
+
+          resolve_artifact_key "ARTIFACT_KEY" "ArtifactKey" "${ARTIFACT_KEY}"
+          resolve_artifact_key "REGISTER_UPLOADED_FILES_ARTIFACT_KEY" "RegisterUploadedFilesArtifactKey" "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}"
+          resolve_artifact_key "FILE_EVENT_ARTIFACT_KEY" "FileEventArtifactKey" "${FILE_EVENT_ARTIFACT_KEY}"
+
       - name: Validate CloudFormation template
         shell: bash
         run: |
