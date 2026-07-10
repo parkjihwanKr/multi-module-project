@@ -668,6 +668,15 @@ Resources:
       AuthorizerId: !Ref RegisterUploadedFilesJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
+  RouteRegisterUploadedFilesCustomDomain:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref RegisterUploadedFilesHttpApi
+      RouteKey: "POST /v1/presign"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref RegisterUploadedFilesJwtAuthorizer
+      Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
+
   UploadsApiMapping:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
