@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
  * Lambda name : register-uploaded-files-handler-${DeployEnv}
- * Route Path  : POST /v1/presign
+ * Route Path  : "POST /v1/uploads"
  */
 @Slf4j
 public final class RegisterUploadedFilesHandler
