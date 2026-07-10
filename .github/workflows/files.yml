@@ -101,7 +101,7 @@ jobs:
                 LIBS=true
                 ADAPTERS=true
                 ;;
-              file/adapters/*|.github/workflows/file-adapters.yml)
+              file/adapters/*|infra/cfn/file/file.yml|.github/workflows/files.yml|.github/workflows/file-adapters.yml|.github/workflows/cfn-setup-file.yml)
                 ADAPTERS=true
                 ;;
             esac
