@@ -109,6 +109,7 @@ jobs:
 
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       AUTH_STACK_NAME: memeowhub-auth-dev
+      USERS_TABLE_NAME: memeowhub-users-${{ inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -245,6 +246,7 @@ jobs:
               FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}" \
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
               PublicBucketName="${PUBLIC_BUCKET_NAME}" \
+              UsersTableName="${USERS_TABLE_NAME}" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
               ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
               CognitoClientId="${COGNITO_CLIENT_ID}" \

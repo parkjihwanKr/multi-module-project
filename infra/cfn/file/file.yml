@@ -51,6 +51,11 @@ Parameters:
     Type: String
     Description: "S3 public asset bucket used for presigned uploads and CloudFront origin"
 
+  UsersTableName:
+    Type: String
+    Default: "memeowhub-users-dev"
+    Description: "Users DynamoDB table used to resolve owner profile data for presigned uploads"
+
   CreateCustomDomainMapping:
     Type: String
     Default: "false"
@@ -304,6 +309,14 @@ Resources:
                 Resource:
                   - !Sub "arn:aws:s3:::${PublicBucketName}/*"
 
+              - Sid: UsersTableRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+
   RegisterUploadedFilesRole:
     Type: AWS::IAM::Role
     Properties:
@@ -494,6 +507,7 @@ Resources:
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
+          USERS_TABLE: !Ref UsersTableName
 
   RegisterUploadedFilesFn:
     Type: AWS::Lambda::Function
