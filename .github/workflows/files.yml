@@ -28,9 +28,13 @@ on:
         required: false
         default: "maven-meme-commerce-apne2"
       artifact_key:
-        description: "S3 key for bootstrap jar"
+        description: "S3 key for uploads presign bootstrap jar"
         required: false
         default: "bootstrap/file-adapters.jar"
+      register_artifact_key:
+        description: "S3 key for register uploaded files bootstrap jar"
+        required: false
+        default: "bootstrap/file-create-adapters.jar"
       event_artifact_key:
         description: "S3 key for file event bootstrap jar"
         required: false
@@ -78,6 +82,7 @@ jobs:
       stack_name: ${{ inputs.stack_name || 'memeowhub-file-dev' }}
       artifact_bucket: ${{ needs.file-adapters.outputs.artifact_bucket || inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       artifact_key: ${{ needs.file-adapters.outputs.artifact_key || inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
+      register_artifact_key: ${{ needs.file-adapters.outputs.create_artifact_key || inputs.register_artifact_key || 'bootstrap/file-create-adapters.jar' }}
       event_artifact_key: ${{ needs.file-adapters.outputs.event_artifact_key || inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       private_bucket_name: ${{ inputs.private_bucket_name || '' }}
       public_bucket_name: ${{ inputs.public_bucket_name || '' }}

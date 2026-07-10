@@ -16,9 +16,13 @@ on:
         required: true
         default: "maven-meme-commerce-apne2"
       artifact_key:
-        description: "S3 key for bootstrap jar (must already exist)"
+        description: "S3 key for uploads presign jar (must already exist)"
         required: true
         default: "bootstrap/file-adapters.jar"
+      register_artifact_key:
+        description: "S3 key for register uploaded files jar (must already exist)"
+        required: true
+        default: "bootstrap/file-create-adapters.jar"
       event_artifact_key:
         description: "S3 key for file event jar (must already exist)"
         required: true
@@ -54,6 +58,10 @@ on:
         required: false
         type: string
         default: "bootstrap/file-adapters.jar"
+      register_artifact_key:
+        required: false
+        type: string
+        default: "bootstrap/file-create-adapters.jar"
       event_artifact_key:
         required: false
         type: string
@@ -93,6 +101,7 @@ jobs:
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
+      REGISTER_UPLOADED_FILES_ARTIFACT_KEY: ${{ inputs.register_artifact_key || 'bootstrap/file-create-adapters.jar' }}
       FILE_EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       PRIVATE_BUCKET_NAME_INPUT: ${{ inputs.private_bucket_name || '' }}
       PUBLIC_BUCKET_NAME_INPUT: ${{ inputs.public_bucket_name || '' }}
@@ -169,6 +178,7 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
+              RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" \
               FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}" \
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
               PublicBucketName="${PUBLIC_BUCKET_NAME}" \
