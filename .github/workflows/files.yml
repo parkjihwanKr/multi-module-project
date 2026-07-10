@@ -57,21 +57,71 @@ permissions:
   id-token: write
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      libs: ${{ steps.filter.outputs.libs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect file lib changes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo "libs=true" >> "$GITHUB_OUTPUT"
+            echo "libs=true"
+            exit 0
+          fi
+
+          BASE_SHA="${{ github.event.before }}"
+          HEAD_SHA="${GITHUB_SHA}"
+
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse "${HEAD_SHA}^" 2>/dev/null || git rev-list --max-parents=0 "${HEAD_SHA}")"
+          fi
+
+          CHANGED_FILES="$(git diff --name-only "${BASE_SHA}" "${HEAD_SHA}")"
+          echo "${CHANGED_FILES}"
+
+          LIBS=false
+
+          while IFS= read -r file; do
+            case "${file}" in
+              file/api/*|file/contract/*|file/domain/*|file/port/*|file/app/*|file/infra/*|file/wiring/*|.github/workflows/file-libs.yml)
+                LIBS=true
+                ;;
+            esac
+          done <<< "${CHANGED_FILES}"
+
+          echo "libs=${LIBS}" >> "$GITHUB_OUTPUT"
+          echo "libs=${LIBS}"
+
   gitaction-iam:
     uses: ./.github/workflows/gitaction-iam.yml
     secrets: inherit
 
   file-libs:
+    if: needs.detect-changes.outputs.libs == 'true'
+    needs: detect-changes
     uses: ./.github/workflows/file-libs.yml
     secrets: inherit
 
   file-adapters:
-    needs: file-libs
+    if: always() && !cancelled() && !contains(needs.*.result, 'failure')
+    needs:
+      - detect-changes
+      - file-libs
     uses: ./.github/workflows/file-adapters.yml
     secrets: inherit
 
   cfn-setup-file:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !cancelled() && !contains(needs.*.result, 'failure')
     needs:
       - gitaction-iam
       - file-adapters
