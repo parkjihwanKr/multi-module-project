@@ -184,44 +184,6 @@ jobs:
           echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}" >> "$GITHUB_ENV"
 
-      - name: Resolve Lambda artifact keys
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          STACK_PARAMETERS="$(aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --query 'Stacks[0].Parameters' \
-            --output json 2>/dev/null || echo '[]')"
-
-          resolve_artifact_key() {
-            local env_name="$1"
-            local parameter_key="$2"
-            local current_key="$3"
-
-            local previous_key
-            previous_key="$(jq -r --arg key "${parameter_key}" '.[] | select(.ParameterKey==$key) | .ParameterValue // empty' <<< "${STACK_PARAMETERS}")"
-
-            if [[ "${current_key}" == bootstrap/* && -n "${previous_key}" && "${previous_key}" != "None" ]]; then
-              echo "${env_name}=${previous_key}" >> "$GITHUB_ENV"
-              echo "${env_name}=${previous_key}"
-              return
-            fi
-
-            if [[ "${current_key}" == bootstrap/* ]]; then
-              echo "Reusable ${parameter_key} was not found in ${STACK_NAME}. Run file-adapters once or pass an existing ${parameter_key} explicitly."
-              exit 1
-            fi
-
-            echo "${env_name}=${current_key}" >> "$GITHUB_ENV"
-            echo "${env_name}=${current_key}"
-            return
-          }
-
-          resolve_artifact_key "ARTIFACT_KEY" "ArtifactKey" "${ARTIFACT_KEY}"
-          resolve_artifact_key "REGISTER_UPLOADED_FILES_ARTIFACT_KEY" "RegisterUploadedFilesArtifactKey" "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}"
-          resolve_artifact_key "FILE_EVENT_ARTIFACT_KEY" "FileEventArtifactKey" "${FILE_EVENT_ARTIFACT_KEY}"
-
       - name: Validate CloudFormation template
         shell: bash
         run: |
@@ -232,25 +194,43 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          PARAMETER_OVERRIDES=(
+            DeployEnv="${DEPLOY_ENV}"
+            PrivateBucketName="${PRIVATE_BUCKET_NAME}"
+            PublicBucketName="${PUBLIC_BUCKET_NAME}"
+            UsersTableName="${USERS_TABLE_NAME}"
+            CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
+            ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
+            CognitoClientId="${COGNITO_CLIENT_ID}"
+            CognitoUserPoolId="${COGNITO_USER_POOL_ID}"
+            EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
+          )
+
+          if [[ "${ARTIFACT_KEY}" != bootstrap/* \
+            || "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* \
+            || "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(ArtifactBucket="${ARTIFACT_BUCKET}")
+          fi
+
+          if [[ "${ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(ArtifactKey="${ARTIFACT_KEY}")
+          fi
+
+          if [[ "${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}")
+          fi
+
+          if [[ "${FILE_EVENT_ARTIFACT_KEY}" != bootstrap/* ]]; then
+            PARAMETER_OVERRIDES+=(FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}")
+          fi
+
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              DeployEnv="${DEPLOY_ENV}" \
-              ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}" \
-              RegisterUploadedFilesArtifactKey="${REGISTER_UPLOADED_FILES_ARTIFACT_KEY}" \
-              FileEventArtifactKey="${FILE_EVENT_ARTIFACT_KEY}" \
-              PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
-              PublicBucketName="${PUBLIC_BUCKET_NAME}" \
-              UsersTableName="${USERS_TABLE_NAME}" \
-              CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
-              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
-              CognitoClientId="${COGNITO_CLIENT_ID}" \
-              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
-              EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
+            --parameter-overrides "${PARAMETER_OVERRIDES[@]}"
 
       - name: Print stack outputs
         shell: bash
