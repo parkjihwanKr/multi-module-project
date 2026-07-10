@@ -61,6 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       libs: ${{ steps.filter.outputs.libs }}
+      adapters: ${{ steps.filter.outputs.adapters }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -75,7 +76,9 @@ jobs:
 
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "libs=true" >> "$GITHUB_OUTPUT"
+            echo "adapters=true" >> "$GITHUB_OUTPUT"
             echo "libs=true"
+            echo "adapters=true"
             exit 0
           fi
 
@@ -90,17 +93,24 @@ jobs:
           echo "${CHANGED_FILES}"
 
           LIBS=false
+          ADAPTERS=false
 
           while IFS= read -r file; do
             case "${file}" in
               file/api/*|file/contract/*|file/domain/*|file/port/*|file/app/*|file/infra/*|file/wiring/*|.github/workflows/file-libs.yml)
                 LIBS=true
+                ADAPTERS=true
+                ;;
+              file/adapters/*|.github/workflows/file-adapters.yml)
+                ADAPTERS=true
                 ;;
             esac
           done <<< "${CHANGED_FILES}"
 
           echo "libs=${LIBS}" >> "$GITHUB_OUTPUT"
+          echo "adapters=${ADAPTERS}" >> "$GITHUB_OUTPUT"
           echo "libs=${LIBS}"
+          echo "adapters=${ADAPTERS}"
 
   gitaction-iam:
     uses: ./.github/workflows/gitaction-iam.yml
@@ -113,7 +123,7 @@ jobs:
     secrets: inherit
 
   file-adapters:
-    if: always() && !cancelled() && !contains(needs.*.result, 'failure')
+    if: always() && needs.detect-changes.outputs.adapters == 'true' && !cancelled() && !contains(needs.*.result, 'failure')
     needs:
       - detect-changes
       - file-libs

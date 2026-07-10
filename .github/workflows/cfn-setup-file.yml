@@ -108,6 +108,7 @@ jobs:
       ENABLE_FILE_OUTBOX_CONSUMERS: ${{ inputs.enable_file_outbox_consumers || 'true' }}
 
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
+      AUTH_STACK_NAME: memeowhub-auth-dev
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -128,6 +129,32 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
+
+      - name: Resolve Cognito authorizer environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AUTH_OUTPUTS="$(aws cloudformation describe-stacks \
+            --stack-name "${AUTH_STACK_NAME}" \
+            --query 'Stacks[0].Outputs' \
+            --output json)"
+
+          COGNITO_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          COGNITO_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+
+          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" ]]; then
+            echo "UserPoolClientId output is missing from ${AUTH_STACK_NAME}"
+            exit 1
+          fi
+
+          if [[ -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
+            echo "UserPoolId output is missing from ${AUTH_STACK_NAME}"
+            exit 1
+          fi
+
+          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
+          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
 
       - name: Derive file bucket names
         shell: bash
@@ -181,6 +208,8 @@ jobs:
               PublicBucketName="${PUBLIC_BUCKET_NAME}" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
               ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
               EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
 
       - name: Print stack outputs
