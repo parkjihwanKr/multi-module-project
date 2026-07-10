@@ -41,6 +41,10 @@ on:
         type: string
         default: "memeowhub-auth-dev"
 
+permissions:
+  contents: read
+  id-token: write
+
 concurrency:
   group: cfn-user-cognito-${{ github.ref }}
   cancel-in-progress: true
@@ -49,6 +53,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       DEPLOY_ENV: ${{ inputs.deploy_env }}
       STACK_NAME: ${{ inputs.stack_name }}
       ARTIFACT_BUCKET: "memeowhub-artifacts-${{ inputs.deploy_env }}"
@@ -71,9 +77,9 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ap-northeast-2
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupUserCognito
 
       - name: Set environment variables based on deployment environment
         shell: bash
