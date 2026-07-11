@@ -9,6 +9,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent.Reques
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
@@ -52,6 +53,10 @@ public class GetMyInfoHandler
           elapsedMillis(startedAtNanos));
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, startedAtNanos, context.getAwsRequestId());
+    } catch (BusinessException be){
+      return ApiErrorResponses.customError(
+          be.getStatus(),
+          be.getErrorCode(), be.getMessage(), startedAtNanos);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), startedAtNanos);
     } catch (Exception e) {

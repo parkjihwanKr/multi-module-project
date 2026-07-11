@@ -189,6 +189,26 @@ Resources:
               - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
               - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
 
+  PatchRoleFileAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memeowhub-patch-role-file-access-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:BatchWriteItem
+              - dynamodb:DescribeTable
+              - dynamodb:Query
+            Resource:
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
+          - Effect: Allow
+            Action:
+              - s3:DeleteObject
+            Resource: !Sub "arn:${AWS::Partition}:s3:::${PrivateBucketName}/private/roles/users/*"
+
   SessionCreatePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -346,6 +366,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref UserTableWritePolicy
+        - !Ref PatchRoleFileAccessPolicy
 
   SoftDeleteUserLambdaRole:
     Type: AWS::IAM::Role

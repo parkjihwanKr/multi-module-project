@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -45,6 +46,10 @@ public class RestoreUserHandler
       return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+    } catch (BusinessException be){
+      return ApiErrorResponses.customError(
+          be.getStatus(),
+          be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
