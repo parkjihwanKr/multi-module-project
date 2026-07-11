@@ -20,7 +20,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memeowhub-auth-dev"
+        default: ""
   workflow_call:
     inputs:
       artifact_key:
@@ -39,7 +39,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memeowhub-auth-dev"
+        default: ""
 
 permissions:
   contents: read
@@ -47,16 +47,41 @@ permissions:
 
 concurrency:
   group: cfn-user-cognito-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
-      DEPLOY_ENV: ${{ inputs.deploy_env }}
-      STACK_NAME: ${{ inputs.stack_name }}
+      TEMPLATE_FILE: "infra/cfn/user/auth.yml"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupUserCognitoValidate
+
+      - name: Validate CloudFormation template
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-auth-dev' }}
       ARTIFACT_BUCKET: "maven-meme-commerce-apne2"
       ARTIFACT_KEY: ${{ inputs.artifact_key }}
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key }}
@@ -84,21 +109,16 @@ jobs:
       - name: Set environment variables based on deployment environment
         shell: bash
         run: |
-          if [ "${DEPLOY_ENV}" = "prod" ]; then
-            echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
-            echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
-            echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
-            echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
-          else
-            echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
-            echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
-            echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
-            echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
-          fi
+          echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
+          echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
+          echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
+          echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
 
       - name: Deploy Cognito Stack
         shell: bash
         run: |
+          set -euo pipefail
+
           if [[ -z "${KAKAO_CLIENT_ID}" || -z "${KAKAO_CLIENT_SECRET}" ]]; then
             echo "Kakao OAuth secrets are missing for ${DEPLOY_ENV}: configure KAKAO_CLIENT_ID and KAKAO_CLIENT_SECRET (or PROD_KAKAO_CLIENT_ID and PROD_KAKAO_CLIENT_SECRET)."
             exit 1
@@ -115,13 +135,25 @@ jobs:
             "TriggerTimeout=${TRIGGER_TIMEOUT}"
             "CognitoUserPoolName=${COGNITO_USER_POOL_NAME}"
             "CognitoUserPoolClientName=${COGNITO_USER_POOL_CLIENT_NAME}"
-            "CognitoDomainPrefix=${COGNITO_DOMAIN_PREFIX}"
             "CallbackUrl=${CALLBACK_URL}"
             "LogoutUrl=${LOGOUT_URL}"
             "UsersTableName=${USERS_TABLE_NAME}"
             "KakaoClientId=${KAKAO_CLIENT_ID}"
             "KakaoClientSecret=${KAKAO_CLIENT_SECRET}"
           )
+
+          STACK_LOOKUP_ERROR="${RUNNER_TEMP}/auth-stack-lookup.err"
+          if aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" >/dev/null 2>"${STACK_LOOKUP_ERROR}"; then
+            echo "Existing stack detected: preserving the current CognitoDomainPrefix."
+          elif grep -q "does not exist" "${STACK_LOOKUP_ERROR}"; then
+            echo "New stack detected: applying CognitoDomainPrefix=${COGNITO_DOMAIN_PREFIX}."
+            PARAMETER_OVERRIDES+=("CognitoDomainPrefix=${COGNITO_DOMAIN_PREFIX}")
+          else
+            cat "${STACK_LOOKUP_ERROR}" >&2
+            exit 1
+          fi
+
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
