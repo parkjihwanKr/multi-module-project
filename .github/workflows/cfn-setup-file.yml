@@ -272,7 +272,7 @@ jobs:
           jq -e \
             --arg api_id "${FILE_API_ID}" \
             --arg stage "${DEPLOY_ENV}" \
-            '.Items[] | select(.ApiMappingKey == "v1" and .ApiId == $api_id and .Stage == $stage)' \
+            '.Items[] | select(.ApiMappingKey == "v1/uploads" and .ApiId == $api_id and .Stage == $stage)' \
             <<< "${API_MAPPINGS}" > /dev/null
 
           FILE_ROUTES="$(aws apigatewayv2 get-routes \
@@ -280,12 +280,12 @@ jobs:
             --output json)"
 
           REGISTER_ROUTE_TARGET="$(jq -er \
-            '.Items[] | select(.RouteKey == "POST /uploads" and .AuthorizationType == "JWT") | .Target' \
+            '.Items[] | select(.RouteKey == "POST /" and .AuthorizationType == "JWT") | .Target' \
             <<< "${FILE_ROUTES}")"
 
           REGISTER_INTEGRATION_ID="${REGISTER_ROUTE_TARGET#integrations/}"
           if [[ "${REGISTER_INTEGRATION_ID}" == "${REGISTER_ROUTE_TARGET}" ]]; then
-            echo "POST /uploads route has an invalid integration target: ${REGISTER_ROUTE_TARGET}"
+            echo "POST / route has an invalid integration target: ${REGISTER_ROUTE_TARGET}"
             exit 1
           fi
 
@@ -304,7 +304,7 @@ jobs:
             --query 'Policy' \
             --output text)"
 
-          REGISTER_SOURCE_ARN="arn:aws:execute-api:${AWS_REGION}:$(aws sts get-caller-identity --query 'Account' --output text):${FILE_API_ID}/*/POST/uploads"
+          REGISTER_SOURCE_ARN="arn:aws:execute-api:${AWS_REGION}:$(aws sts get-caller-identity --query 'Account' --output text):${FILE_API_ID}/*/POST/"
 
           jq -e \
             --arg fn_arn "${REGISTER_FN_ARN}" \
@@ -321,7 +321,7 @@ jobs:
             <<< "${REGISTER_FN_POLICY}" > /dev/null
 
           jq -e \
-            '.Items[] | select(.RouteKey == "POST /uploads/presign" and .AuthorizationType == "JWT")' \
+            '.Items[] | select(.RouteKey == "POST /presign" and .AuthorizationType == "JWT")' \
             <<< "${FILE_ROUTES}" > /dev/null
 
           # JWT 검증 전까지 도달하면 custom domain mapping과 POST / route가 모두 적용된 것이다.

@@ -426,9 +426,33 @@ jobs:
             --stack-name "${STACK_NAME}" \
             --query "Stacks[0].Outputs[?OutputKey=='UserApiId'].OutputValue | [0]" \
             --output text)"
+
+          API_MAPPINGS="$(aws apigatewayv2 get-api-mappings \
+            --domain-name "${API_CUSTOM_DOMAIN}" \
+            --output json)"
+          jq -e \
+            --arg api_id "${API_ID}" \
+            --arg stage "${DEPLOY_ENV}" \
+            '.Items[] | select(.ApiMappingKey == "v1/auth" and .ApiId == $api_id and .Stage == $stage)' \
+            <<< "${API_MAPPINGS}" > /dev/null
+          jq -e \
+            --arg api_id "${API_ID}" \
+            --arg stage "${DEPLOY_ENV}" \
+            '.Items[] | select(.ApiMappingKey == "v1/users" and .ApiId == $api_id and .Stage == $stage)' \
+            <<< "${API_MAPPINGS}" > /dev/null
+
+          LOGIN_ROUTE_COUNT="$(aws apigatewayv2 get-routes \
+            --api-id "${API_ID}" \
+            --query "length(Items[?RouteKey=='GET /login'])" \
+            --output text)"
+          if [[ "${LOGIN_ROUTE_COUNT}" != "1" ]]; then
+            echo "Login route was not deployed"
+            exit 1
+          fi
+
           ROUTE_COUNT="$(aws apigatewayv2 get-routes \
             --api-id "${API_ID}" \
-            --query "length(Items[?RouteKey=='PATCH /v1/users/{id}'])" \
+            --query "length(Items[?RouteKey=='PATCH /{id}'])" \
             --output text)"
           if [[ "${ROUTE_COUNT}" != "1" ]]; then
             echo "CheckNickname route was not deployed"
