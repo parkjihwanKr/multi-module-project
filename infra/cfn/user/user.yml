@@ -49,6 +49,10 @@ Parameters:
     Default: "memeowhub-files-dev"
     Description: "File DynamoDB table name used by user profile file metadata sync"
 
+  PrivateBucketName:
+    Type: String
+    Description: "Private file bucket used to delete replaced role proof files"
+
   CorsAllowedOrigin:
     Type: String
     Default: "https://memeowhub.com"
