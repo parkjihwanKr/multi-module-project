@@ -63,7 +63,7 @@ Parameters:
     AllowedValues:
       - "true"
       - "false"
-    Description: "Whether to map /uploads on the shared API custom domain to this file API"
+    Description: "Whether to map /v1/uploads on the shared API custom domain to this file API"
 
   ApiCustomDomainName:
     Type: String
@@ -615,7 +615,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
-      RouteKey: "POST /uploads/presign"
+      RouteKey: "POST /presign"
       AuthorizationType: JWT
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegUploadsPresign}"
@@ -624,7 +624,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
-      RouteKey: "POST /uploads"
+      RouteKey: "POST /"
       AuthorizationType: JWT
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
@@ -642,7 +642,7 @@ Resources:
       ApiId: !Ref FileHttpApi
       DomainName: !Ref ApiCustomDomainName
       Stage: !Ref FileHttpStage
-      ApiMappingKey: v1
+      ApiMappingKey: v1/uploads
 
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
@@ -650,7 +650,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref UploadsPresignFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/uploads/presign"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
 
   PermApiInvokeRegisterUploadedFilesFromFileApi:
     Type: AWS::Lambda::Permission
@@ -658,7 +658,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/uploads"
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/"
 
 Outputs:
   FileApiId:

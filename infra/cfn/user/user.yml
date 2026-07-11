@@ -530,7 +530,16 @@ Resources:
       ApiId: !Ref UserHttpApi
       DomainName: !Ref UserApiCustomDomain
       Stage: !Ref UserHttpStage
-      # ApiMappingKey를 명시하지 않고 공백((none))으로 되돌려 검증 파이프라인과 내부 파싱 규칙을 완벽히 만족시킵니다.
+      ApiMappingKey: v1/auth
+
+  UserUsersApiMapping:
+    Condition: UseCustomDomain
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Properties:
+      ApiId: !Ref UserHttpApi
+      DomainName: !Ref UserApiCustomDomain
+      Stage: !Ref UserHttpStage
+      ApiMappingKey: v1/users
 
   UserApiCustomDomainRecord:
     Condition: UseCustomDomain
@@ -822,7 +831,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/auth/callback"
+      RouteKey: "GET /callback"
       Target: !Sub "integrations/${IntegAuthCallback}"
 
   IntegLogin:
@@ -837,7 +846,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/auth/login"
+      RouteKey: "GET /login"
       Target: !Sub "integrations/${IntegLogin}"
 
   IntegGetMyInfo:
@@ -854,7 +863,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/users/me"
+      RouteKey: "GET /me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyInfo}"
@@ -873,7 +882,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /v1/auth/logout"
+      RouteKey: "POST /logout"
       Target: !Sub "integrations/${IntegLogout}"
 
   IntegPatchMyInfo:
@@ -888,7 +897,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/me"
+      RouteKey: "PATCH /me"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
@@ -905,7 +914,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/{id}"
+      RouteKey: "PATCH /{id}"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegCheckNickname}"
@@ -922,7 +931,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/role"
+      RouteKey: "PATCH /role"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchRole}"
@@ -939,7 +948,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/softDelete"
+      RouteKey: "PATCH /softDelete"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteUser}"
@@ -956,7 +965,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /v1/users/restore"
+      RouteKey: "PATCH /restore"
       AuthorizationType: JWT
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreUser}"
@@ -975,7 +984,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "POST /v1/auth/refresh"
+      RouteKey: "POST /refresh"
       Target: !Sub "integrations/${IntegRefresh}"
 
   IntegHealthCheckUser:
@@ -990,7 +999,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "GET /v1/users/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckUser}"
 
