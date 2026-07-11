@@ -57,7 +57,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       DEPLOY_ENV: ${{ inputs.deploy_env }}
       STACK_NAME: ${{ inputs.stack_name }}
-      ARTIFACT_BUCKET: "memeowhub-artifacts-${{ inputs.deploy_env }}"
+      ARTIFACT_BUCKET: "maven-meme-commerce-apne2"
       ARTIFACT_KEY: ${{ inputs.artifact_key }}
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key }}
       POST_AUTHENTICATION_ARTIFACT_KEY: ${{ inputs.post_authentication_artifact_key }}
