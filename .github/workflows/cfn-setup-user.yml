@@ -373,6 +373,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "CloudFormation deployment mode: ${STACK_DEPLOY_MODE}"
+          ACCOUNT_ID="$(aws sts get-caller-identity --query 'Account' --output text)"
+          PRIVATE_BUCKET_NAME="memeowhub-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
@@ -390,6 +392,7 @@ jobs:
               SessionTableName="${SESSION_TABLE_NAME}" \
               SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
               FileTableName="${FILE_TABLE_NAME}" \
+              PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
               CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
