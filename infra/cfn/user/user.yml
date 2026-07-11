@@ -754,6 +754,8 @@ Resources:
       Environment:
         Variables:
           USERS_TABLE: !Ref UserTable
+          FILE_TABLE_NAME: !Ref FileTableName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
 
   SoftDeleteUserAdaptersFn:
     Type: AWS::Lambda::Function
