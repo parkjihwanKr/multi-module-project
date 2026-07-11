@@ -118,6 +118,7 @@ public final class UserDdbExpressions {
 
   public static Map<String, String> updateRoleExpressionAttributeNames() {
     return Map.of(
+        UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB,
         UserDdbTokens.NAME_ROLE, UserDdbSchema.FIELD_ROLE,
         UserDdbTokens.NAME_UPDATED_AT, UserDdbSchema.FIELD_UPDATED_AT
     );
