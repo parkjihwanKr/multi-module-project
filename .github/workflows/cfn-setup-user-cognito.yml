@@ -109,8 +109,8 @@ jobs:
       - name: Set environment variables based on deployment environment
         shell: bash
         run: |
-          echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}" >> $GITHUB_ENV
-          echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}" >> $GITHUB_ENV
+          echo "KAKAO_CLIENT_ID_DEV=${{ secrets.KAKAO_CLIENT_ID_DEV }}" >> $GITHUB_ENV
+          echo "KAKAO_CLIENT_SECRET_DEV=${{ secrets.KAKAO_CLIENT_SECRET_DEV }}" >> $GITHUB_ENV
           echo "CALLBACK_URL=https://api.prod.memeowhub.com/v1/auth/callback" >> $GITHUB_ENV
           echo "LOGOUT_URL=https://api.prod.memeowhub.com/v1/auth/logout" >> $GITHUB_ENV
 
@@ -119,8 +119,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -z "${KAKAO_CLIENT_ID}" || -z "${KAKAO_CLIENT_SECRET}" ]]; then
-            echo "Kakao OAuth secrets are missing for ${DEPLOY_ENV}: configure KAKAO_CLIENT_ID and KAKAO_CLIENT_SECRET (or PROD_KAKAO_CLIENT_ID and PROD_KAKAO_CLIENT_SECRET)."
+          if [[ -z "${KAKAO_CLIENT_ID_DEV}" || -z "${KAKAO_CLIENT_SECRET_DEV}" ]]; then
+            echo "Kakao OAuth secrets are missing for ${DEPLOY_ENV}: configure KAKAO_CLIENT_ID_DEV and KAKAO_CLIENT_SECRET_DEV (or PROD_KAKAO_CLIENT_ID_DEV and PROD_KAKAO_CLIENT_SECRET_DEV)."
             exit 1
           fi
 
@@ -138,8 +138,8 @@ jobs:
             "CallbackUrl=${CALLBACK_URL}"
             "LogoutUrl=${LOGOUT_URL}"
             "UsersTableName=${USERS_TABLE_NAME}"
-            "KakaoClientId=${KAKAO_CLIENT_ID}"
-            "KakaoClientSecret=${KAKAO_CLIENT_SECRET}"
+            "KakaoClientId=${KAKAO_CLIENT_ID_DEV}"
+            "KakaoClientSecret=${KAKAO_CLIENT_SECRET_DEV}"
           )
 
           STACK_LOOKUP_ERROR="${RUNNER_TEMP}/auth-stack-lookup.err"
