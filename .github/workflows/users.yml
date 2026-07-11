@@ -151,7 +151,6 @@ jobs:
               user/api/*|user/domain/*|user/contract/*|user/port/*|user/app/*|user/infra/*|user/wiring/*|.github/workflows/user-libs.yml)
                 LIBS=true
                 HANDLER_A=true
-                HANDLER_B=true
                 ;;
               session/*)
                 LIBS=true

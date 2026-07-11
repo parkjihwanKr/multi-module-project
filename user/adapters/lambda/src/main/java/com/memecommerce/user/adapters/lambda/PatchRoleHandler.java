@@ -73,13 +73,12 @@ public class PatchRoleHandler implements
       return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
     }  catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
-    }catch (BusinessException be){
-      return ApiErrorResponses.customError(
-          be.getStatus(),
-          be.getErrorCode(), be.getMessage(), t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
+    } catch (BusinessException be) {
+      return ApiErrorResponses.customError(
+          be.getStatus(), be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }

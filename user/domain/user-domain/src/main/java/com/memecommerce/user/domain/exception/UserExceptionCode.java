@@ -36,6 +36,10 @@ public enum UserExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(), "USER-007",
       "존재하지 않는 역할입니다."),
 
+  ROLE_REQUEST_NOT_ALLOWED(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-015",
+      "판매자 또는 일러스트레이터 권한만 신청할 수 있습니다."),
+
   NOT_FIND_CERT_OR_IMAGE(
       DomainHttpStatus.BAD_REQUEST.getValue(), "USER-008",
       "인증서 또는 이미지 파일을 찾을 수 없습니다."),

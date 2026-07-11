@@ -16,11 +16,11 @@ import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import com.memecommerce.user.contract.usecase.response.PatchRoleResponse;
 import com.memecommerce.user.contract.usecase.response.PatchUserResponse;
 import com.memecommerce.user.contract.usecase.result.UserFileSnapshotResult;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.usecase.command.PatchUserRoleCommand;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -70,29 +70,31 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
   @Override
   public PatchRoleResponse patchRole(PatchRoleRequest request) {
     User before = userService.get(request.getSub());
+    Role requestedRole = Role.fromAuthority(request.getRole());
 
-    // 1) 사용자 role 변경 요청
-    User user = userService.patchRole(
-        PatchUserRoleCommand.of(before.getSub(), request.getRole()));
+    // 1) 판매자/일러스트레이터 신청만 허용
+    if (requestedRole != Role.SELLER && requestedRole != Role.ILLUSTRATOR) {
+      throw new UserCustomException(UserExceptionCode.ROLE_REQUEST_NOT_ALLOWED);
+    }
 
-    // 2) role 변경 증빙 파일 교체
+    // 2) 관리자 검토용 증빙 파일 교체
     List<FileSnapshot> fileSnapShotList =
         fileOutboundPort.replaceRoleProofFiles(
             ReplaceRoleProofFilesCommand.of(
                 request.getSub(),
                 request.getS3ObjectMetas(),
-                user.getPubId(),
-                user.getNickname()));
+                before.getPubId(),
+                before.getNickname()));
 
     // 3) 파일 스냅샷 변환
     List<UserFileSnapshotResult> userFileSnapshotResultList =
         getUserFileSnapshotResultList(fileSnapShotList);
 
-    // 4) 응답 반환
+    // 4) 신청 접수 응답 반환 (실제 권한 변경은 관리자 승인 시 수행)
     return PatchRoleResponse.of(
-        user.getRole().getAuthority(),
-        user.getStatus(),
-        user.getNickname(),
+        before.getRole().getAuthority(),
+        before.getStatus(),
+        before.getNickname(),
         userFileSnapshotResultList);
   }
 
