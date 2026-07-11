@@ -620,7 +620,7 @@ Resources:
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegUploadsPresign}"
 
-  RouteRegisterUploadedFiles:
+  RouteRegisterUploadedFilesRoot:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref FileHttpApi
@@ -635,7 +635,7 @@ Resources:
     DependsOn:
       - FileHttpStage
       - RouteUploadsPresign
-      - RouteRegisterUploadedFiles
+      - RouteRegisterUploadedFilesRoot
       - PermApiInvokeUploadsPresign
       - PermApiInvokeRegisterUploadedFilesFromFileApi
     Properties:
