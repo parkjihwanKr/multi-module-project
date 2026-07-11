@@ -76,10 +76,10 @@ public class CheckNicknameHandler implements RequestHandler<APIGatewayV2HTTPEven
       log.warn("PatchMyInfoHandler invalid request : {}", e.getMessage());
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
-    } catch (BusinessException e) {
+    }catch (BusinessException be){
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(e.getErrorCode()),
-          e.getErrorCode(), e.getMessage(), t0);
+          be.getStatus(),
+          be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       log.error("PatchMyInfoHandler error : {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
