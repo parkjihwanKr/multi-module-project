@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
+// 테스트 1
 /*
  * Lambda name : register-uploaded-files-handler-${DeployEnv}
  * Route Path  : "POST /v1/uploads"
