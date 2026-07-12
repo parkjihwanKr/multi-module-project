@@ -10,6 +10,7 @@ on:
       - 'infra/cfn/order/order.yml'
       - '.github/workflows/inventories.yml'
       - '.github/workflows/inventory-libs.yml'
+      - '.github/workflows/inventory-adapters.yml'
       - '.github/workflows/cfn-setup-inventory.yml'
       - '.github/workflows/orders.yml'
       - '.github/workflows/order-libs.yml'
@@ -25,8 +26,17 @@ jobs:
     uses: ./.github/workflows/inventory-libs.yml
     secrets: inherit
 
+  inventory-adapters:
+    uses: ./.github/workflows/inventory-adapters.yml
+    secrets: inherit
+
   cfn-setup-inventory:
     if: github.event_name == 'push'
-    needs: inventory-libs
+    needs:
+      - inventory-libs
+      - inventory-adapters
     uses: ./.github/workflows/cfn-setup-inventory.yml
+    with:
+      artifact_bucket: ${{ needs.inventory-adapters.outputs.artifact_bucket }}
+      artifact_key: ${{ needs.inventory-adapters.outputs.artifact_key }}
     secrets: inherit
