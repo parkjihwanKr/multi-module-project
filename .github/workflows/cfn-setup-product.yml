@@ -3,6 +3,9 @@ name: cfn - Deploy product infra
 on:
   workflow_dispatch:
     inputs:
+      artifact_bucket:
+        description: "S3 bucket containing product deployment jars"
+        required: true
       artifact_key:
         description: "S3 key containing legacy product deployment jar"
         required: true
@@ -30,8 +33,31 @@ on:
         description: "Notification CloudFormation stack name"
         required: false
         default: ""
+      inventory_table_name:
+        description: "Inventory DynamoDB table name"
+        required: false
+        default: "memeowhub-inventories-dev"
+      products_table_name:
+        description: "Products DynamoDB table name"
+        required: false
+        default: "memeowhub-products-dev"
+      product_outbox_table_name:
+        description: "Product outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-products-outbox"
+      commerce_catalog_outbox_table_name:
+        description: "Commerce catalog outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-catalog-outbox-dev"
+      notification_outbox_table_name:
+        description: "Notification outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-notifications-outbox"
   workflow_call:
     inputs:
+      artifact_bucket:
+        required: true
+        type: string
       artifact_key:
         required: true
         type: string
@@ -59,6 +85,26 @@ on:
         required: false
         type: string
         default: ""
+      inventory_table_name:
+        required: false
+        type: string
+        default: "memeowhub-inventories-dev"
+      products_table_name:
+        required: false
+        type: string
+        default: "memeowhub-products-dev"
+      product_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-products-outbox"
+      commerce_catalog_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-catalog-outbox-dev"
+      notification_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-notifications-outbox"
 
 permissions:
   contents: read
@@ -116,12 +162,16 @@ jobs:
       QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
       STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
-      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || github.event.inputs.artifact_bucket }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-product
-      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
+      PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
+      COMMERCE_CATALOG_OUTBOX_TABLE_NAME: ${{ inputs.commerce_catalog_outbox_table_name || github.event.inputs.commerce_catalog_outbox_table_name || 'memeowhub-catalog-outbox-dev' }}
+      NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notifications-outbox' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -141,6 +191,7 @@ jobs:
           set -euo pipefail
           test -n "${DEPLOY_ENV}"
           test -n "${STACK_NAME}"
+          test -n "${ARTIFACT_BUCKET}"
           if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
             NOTIFICATION_STACK_NAME="memeowhub-notification-${DEPLOY_ENV}"
           fi
@@ -150,6 +201,11 @@ jobs:
           test -n "${QUERY_ARTIFACT_KEY}"
           test -n "${STREAM_EVENT_ARTIFACT_KEY}"
           test -n "${CONSUMER_EVENT_ARTIFACT_KEY}"
+          test -n "${PRODUCTS_TABLE_NAME}"
+          test -n "${PRODUCT_OUTBOX_TABLE_NAME}"
+          test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
+          test -n "${NOTIFICATION_OUTBOX_TABLE_NAME}"
+          test -n "${INVENTORY_TABLE_NAME}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -202,8 +258,12 @@ jobs:
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \
+              ProductsTableName="${PRODUCTS_TABLE_NAME}" \
+              ProductOutboxTableName="${PRODUCT_OUTBOX_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
+              NotificationOutboxTableName="${NOTIFICATION_OUTBOX_TABLE_NAME}" \
               NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"
       - name: Print stack status on failure
         if: failure()
