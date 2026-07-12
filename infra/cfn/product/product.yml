@@ -37,12 +37,24 @@ Parameters:
   Timeout:
     Type: Number
     Default: 30
+  ProductsTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+  ProductOutboxTableName:
+    Type: String
+    Default: "memeowhub-products-outbox"
   InventoryTableName:
     Type: String
     Default: "memeowhub-inventories-dev"
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memeowhub-catalog-outbox-dev"
   NotificationTableName:
     Type: String
     Description: "Notification table name required by product lambdas"
+  NotificationOutboxTableName:
+    Type: String
+    Default: "memeowhub-notifications-outbox"
   NotificationOutboxQueueUrl:
     Type: String
     Description: "Notification outbox queue url required by product lambdas"
@@ -56,7 +68,7 @@ Resources:
   ProductsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memeowhub-products-dev
+      TableName: !Ref ProductsTableName
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 5
@@ -166,7 +178,7 @@ Resources:
   ProductOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memeowhub-products-outbox
+      TableName: !Ref ProductOutboxTableName
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 5
@@ -274,6 +286,14 @@ Resources:
                 Resource:
                   - !GetAtt ProductOutboxTable.StreamArn
 
+              - Sid: ProductCrossDomainOutboxWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
+
         - PolicyName: product-sqs
           PolicyDocument:
             Version: "2012-10-17"
@@ -332,6 +352,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   CreateProductFn:
@@ -352,6 +373,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ProductDraftCreatedStreamFn:
@@ -370,6 +392,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           PRODUCT_STREAM_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
@@ -389,6 +412,8 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   PatchProductFn:
@@ -409,6 +434,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   PatchProductTagsFn:
@@ -429,6 +455,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ApproveProductFn:
@@ -449,6 +476,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   RejectProductFn:
@@ -469,6 +497,7 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   SoftDeleteProductFn:
@@ -486,8 +515,11 @@ Resources:
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   RestoreProductFn:
@@ -505,8 +537,11 @@ Resources:
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   GetProductDetailsFn:
