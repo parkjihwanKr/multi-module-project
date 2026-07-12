@@ -754,7 +754,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteCreateProduct:
@@ -769,7 +769,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RoutePatchProduct:
@@ -784,7 +784,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductTagsAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductTagsAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RoutePatchProductTags:
@@ -799,7 +799,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteApproveProduct:
@@ -814,7 +814,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteRejectProduct:
@@ -829,7 +829,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteSoftDeleteProduct:
@@ -844,7 +844,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreProductAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreProductAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteRestoreProduct:
@@ -859,7 +859,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetProductDetailsAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetProductDetailsAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteGetProductDetails:
@@ -874,7 +874,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedProductsAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedProductsAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteGetSummarizedProducts:
@@ -889,7 +889,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckProductNameAvailabilityAlias.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckProductNameAvailabilityAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteCheckProductNameAvailability:
