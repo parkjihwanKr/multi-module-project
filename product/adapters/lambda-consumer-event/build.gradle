@@ -9,7 +9,10 @@ dependencies {
 
     api project(':common:error')
     implementation project(":platform:json")
-    implementation project(":platform:lambda:ddb")
+    implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+
+    runtimeOnly project(":platform:aws:ddb")
 }
 
 configurations.configureEach {
