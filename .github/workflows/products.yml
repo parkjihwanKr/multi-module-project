@@ -16,24 +16,71 @@ permissions:
   id-token: write
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      libs: ${{ steps.filter.outputs.libs }}
+      adapters: ${{ steps.filter.outputs.adapters }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect product build changes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA="${{ github.event.before }}"
+          HEAD_SHA="${GITHUB_SHA}"
+
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse "${HEAD_SHA}^" 2>/dev/null || git rev-list --max-parents=0 "${HEAD_SHA}")"
+          fi
+
+          LIBS=false
+          ADAPTERS=false
+          while IFS= read -r file; do
+            case "${file}" in
+              product/api/*|product/contract/*|product/domain/*|product/port/*|product/app/*|product/infra/*|product/wiring/*|.github/workflows/product-libs.yml)
+                LIBS=true
+                ADAPTERS=true
+                ;;
+              product/adapters/*|.github/workflows/product-adapters.yml)
+                ADAPTERS=true
+                ;;
+            esac
+          done < <(git diff --name-only "${BASE_SHA}" "${HEAD_SHA}")
+
+          echo "libs=${LIBS}" >> "$GITHUB_OUTPUT"
+          echo "adapters=${ADAPTERS}" >> "$GITHUB_OUTPUT"
+
   product-libs:
+    if: needs.detect-changes.outputs.libs == 'true'
+    needs: detect-changes
     uses: ./.github/workflows/product-libs.yml
     secrets: inherit
 
   product-adapters:
-    needs: product-libs
+    if: always() && needs.detect-changes.outputs.adapters == 'true' && !cancelled() && !contains(needs.*.result, 'failure')
+    needs:
+      - detect-changes
+      - product-libs
     uses: ./.github/workflows/product-adapters.yml
     secrets: inherit
 
   cfn-setup-product:
-    if: github.event_name == 'push'
-    needs: product-adapters
+    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure')
+    needs:
+      - detect-changes
+      - product-libs
+      - product-adapters
     uses: ./.github/workflows/cfn-setup-product.yml
     secrets: inherit
     with:
-      artifact_bucket: ${{ needs.product-adapters.outputs.artifact_bucket }}
-      artifact_key: ${{ needs.product-adapters.outputs.artifact_key }}
-      crud_artifact_key: ${{ needs.product-adapters.outputs.crud_artifact_key }}
-      query_artifact_key: ${{ needs.product-adapters.outputs.query_artifact_key }}
-      stream_event_artifact_key: ${{ needs.product-adapters.outputs.stream_event_artifact_key }}
-      consumer_event_artifact_key: ${{ needs.product-adapters.outputs.consumer_event_artifact_key }}
+      artifact_bucket: ${{ needs.product-adapters.outputs.artifact_bucket || '' }}
+      artifact_key: ${{ needs.product-adapters.outputs.artifact_key || '' }}
+      crud_artifact_key: ${{ needs.product-adapters.outputs.crud_artifact_key || '' }}
+      query_artifact_key: ${{ needs.product-adapters.outputs.query_artifact_key || '' }}
+      stream_event_artifact_key: ${{ needs.product-adapters.outputs.stream_event_artifact_key || '' }}
+      consumer_event_artifact_key: ${{ needs.product-adapters.outputs.consumer_event_artifact_key || '' }}

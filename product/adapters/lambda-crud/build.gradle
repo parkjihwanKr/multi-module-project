@@ -12,7 +12,12 @@ dependencies {
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
+
+    implementation "org.hibernate.validator:hibernate-validator:8.0.1.Final"
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    runtimeOnly project(":platform:aws:ddb")
+    runtimeOnly project(":platform:aws:s3")
+    runtimeOnly "org.glassfish:jakarta.el:4.0.2"
 }
 
 configurations.configureEach {
