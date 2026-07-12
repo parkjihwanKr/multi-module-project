@@ -22,10 +22,18 @@ jobs:
     outputs:
       libs: ${{ steps.filter.outputs.libs }}
       adapters: ${{ steps.filter.outputs.adapters }}
+      stack_exists: ${{ steps.filter.outputs.stack_exists }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_CFN_ROLE_ARN }}
+          role-session-name: detectProductStack
 
       - name: Detect product build changes
         id: filter
@@ -53,8 +61,19 @@ jobs:
             esac
           done < <(git diff --name-only "${BASE_SHA}" "${HEAD_SHA}")
 
+          STACK_EXISTS=false
+          if aws cloudformation describe-stacks \
+            --stack-name "memeowhub-product-dev" \
+            --query 'Stacks[0].StackStatus' \
+            --output text >/dev/null 2>&1; then
+            STACK_EXISTS=true
+          else
+            ADAPTERS=true
+          fi
+
           echo "libs=${LIBS}" >> "$GITHUB_OUTPUT"
           echo "adapters=${ADAPTERS}" >> "$GITHUB_OUTPUT"
+          echo "stack_exists=${STACK_EXISTS}" >> "$GITHUB_OUTPUT"
 
   product-libs:
     if: needs.detect-changes.outputs.libs == 'true'
