@@ -39,7 +39,7 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     // 2) 응답 반환
     return GetUserResponse.of(
         user.getName(), user.getGender().getCode(), user.getNickname(),
-        user.getPhoneNumber(), user.getAddress(), user.getEmail());
+        user.getPhoneNumber(), user.getAddress(), user.getEmail(), user.getRole().getAuthority());
   }
 
   @Override

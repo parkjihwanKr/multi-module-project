@@ -18,6 +18,6 @@ public class GetMyInfoApplicationServiceImplV1 implements GetMyInfoApplicationSe
         .orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return GetUserResponse.of(
         user.getName(), user.getGender().getCode(), user.getNickname(),
-        user.getPhoneNumber(), user.getAddress(), user.getEmail());
+        user.getPhoneNumber(), user.getAddress(), user.getEmail(), user.getRole().getAuthority());
   }
 }
