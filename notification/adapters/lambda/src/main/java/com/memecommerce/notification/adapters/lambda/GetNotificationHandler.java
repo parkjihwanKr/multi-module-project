@@ -21,6 +21,7 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import lombok.extern.slf4j.Slf4j;
 
+// 테스트 1
 // Lambda Func name : "get-notifications-adapters"
 // Route Path : GET /v1/notifications/{id}
 @Slf4j

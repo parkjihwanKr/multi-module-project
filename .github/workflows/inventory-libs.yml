@@ -21,12 +21,33 @@ jobs:
           - id: inventory-port
             gradlePath: ':inventory:port:inventory-port'
             dir: 'inventory/port/inventory-port'
+          - id: inventory-export
+            gradlePath: ':inventory:port:inventory-export'
+            dir: 'inventory/port/inventory-export'
+          - id: inventory-event-export
+            gradlePath: ':inventory:port:inventory-event-export'
+            dir: 'inventory/port/inventory-event-export'
           - id: inventory-infra
             gradlePath: ':inventory:infra:inventory-infra'
             dir: 'inventory/infra/inventory-infra'
+          - id: inventory-event-export-infra
+            gradlePath: ':inventory:infra:inventory-event-export-infra'
+            dir: 'inventory/infra/inventory-event-export-infra'
+          - id: inventory-export-infra
+            gradlePath: ':inventory:infra:inventory-export-infra'
+            dir: 'inventory/infra/inventory-export-infra'
           - id: inventory-wiring
             gradlePath: ':inventory:wiring:inventory-wiring'
             dir: 'inventory/wiring/inventory-wiring'
+          - id: inventory-event-export-wiring
+            gradlePath: ':inventory:wiring:inventory-event-export-wiring'
+            dir: 'inventory/wiring/inventory-event-export-wiring'
+          - id: inventory-event-wiring
+            gradlePath: ':inventory:wiring:inventory-event-wiring'
+            dir: 'inventory/wiring/inventory-event-wiring'
+          - id: inventory-export-wiring
+            gradlePath: ':inventory:wiring:inventory-export-wiring'
+            dir: 'inventory/wiring/inventory-export-wiring'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

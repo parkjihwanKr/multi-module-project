@@ -2,15 +2,33 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "memecommerce inventory infrastructure"
 
 Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+
   InventoryTableName:
     Type: String
     Default: memeowhub-inventories-dev
     Description: "DynamoDB table name for inventory"
 
+  InventoryOutboxTableName:
+    Type: String
+    Default: memeowhub-inventory-outbox-dev
+    Description: "DynamoDB table name for inventory outbox"
+
+  ArtifactBucket:
+    Type: String
+    Description: "Inventory event Lambda artifact bucket name"
+
+  ArtifactKey:
+    Type: String
+    Description: "Inventory event Lambda artifact key"
+
+  Runtime:
+    Type: String
+    Default: java17
+
 Resources:
-  # Inventory DynamoDB Table
-  # - PK: productId
-  # - optimistic lock: ver
   InventoryTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -35,52 +53,224 @@ Resources:
         - Key: Domain
           Value: inventory
 
-  # IAM Managed Policy
-  # - inventory domain/application/infra 에서 사용 가능한 DDB 권한
+  InventoryOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref InventoryOutboxTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: inventory
+
+  InventoryOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-inventory-outbox-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  InventoryOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-inventory-outbox-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt InventoryOutboxDlq.Arn
+        maxReceiveCount: 5
+
+  InventoryLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-inventory-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "memeowhub-inventory-dynamodb-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InventoryOutboxCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt InventoryTable.Arn
+                  - !GetAtt InventoryOutboxTable.Arn
+              - Sid: InventoryOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource: !GetAtt InventoryOutboxTable.StreamArn
+              - Sid: InventoryOutboxTransactions
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt InventoryTable.Arn
+                  - !GetAtt InventoryOutboxTable.Arn
+        - PolicyName: !Sub "memeowhub-inventory-sqs-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt InventoryOutboxQueue.Arn
+                  - !GetAtt InventoryOutboxDlq.Arn
+
+  InventoryOutboxStreamFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "inventory-outbox-stream-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxStreamHandler::handleRequest
+      Role: !GetAtt InventoryLambdaRole.Arn
+      MemorySize: 1024
+      Timeout: 30
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          INVENTORY_TABLE: !Ref InventoryTable
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
+          INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+
+  InventoryOutboxConsumerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "inventory-outbox-consumer-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxConsumerHandler::handleRequest
+      Role: !GetAtt InventoryLambdaRole.Arn
+      MemorySize: 1024
+      Timeout: 60
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          INVENTORY_TABLE: !Ref InventoryTable
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
+          INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+
+  InventoryOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt InventoryOutboxTable.StreamArn
+      FunctionName: !Ref InventoryOutboxStreamFunction
+      StartingPosition: LATEST
+      BatchSize: 10
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  InventoryOutboxConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt InventoryOutboxQueue.Arn
+      FunctionName: !Ref InventoryOutboxConsumerFunction
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
   InventoryDynamoDbPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       ManagedPolicyName: !Sub "${AWS::StackName}-inventory-dynamodb-policy"
-      Description: "Policy for accessing memecommerce inventory dynamodb table"
+      Description: "Policy for accessing memecommerce inventory DynamoDB tables"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Sid: InventoryTableCrud
-            Effect: Allow
+          - Effect: Allow
             Action:
               - dynamodb:GetItem
               - dynamodb:PutItem
               - dynamodb:UpdateItem
               - dynamodb:DeleteItem
               - dynamodb:Query
+              - dynamodb:Scan
               - dynamodb:BatchGetItem
               - dynamodb:BatchWriteItem
               - dynamodb:ConditionCheckItem
+              - dynamodb:TransactWriteItems
+              - dynamodb:TransactGetItems
             Resource:
               - !GetAtt InventoryTable.Arn
-
-          - Sid: InventoryTableScan
-            Effect: Allow
-            Action:
-              - dynamodb:Scan
-            Resource:
-              - !GetAtt InventoryTable.Arn
+              - !GetAtt InventoryOutboxTable.Arn
 
 Outputs:
   InventoryTableName:
-    Description: "Inventory DynamoDB table name"
     Value: !Ref InventoryTable
     Export:
       Name: !Sub "${AWS::StackName}-InventoryTableName"
 
   InventoryTableArn:
-    Description: "Inventory DynamoDB table arn"
     Value: !GetAtt InventoryTable.Arn
     Export:
       Name: !Sub "${AWS::StackName}-InventoryTableArn"
 
+  InventoryOutboxTableName:
+    Value: !Ref InventoryOutboxTable
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryOutboxTableName"
+
+  InventoryOutboxTableArn:
+    Value: !GetAtt InventoryOutboxTable.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryOutboxTableArn"
+
+  InventoryOutboxQueueUrl:
+    Value: !Ref InventoryOutboxQueue
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryOutboxQueueUrl"
+
   InventoryDynamoDbPolicyArn:
-    Description: "Managed policy arn for inventory dynamodb access"
     Value: !Ref InventoryDynamoDbPolicy
     Export:
       Name: !Sub "${AWS::StackName}-InventoryDynamoDbPolicyArn"

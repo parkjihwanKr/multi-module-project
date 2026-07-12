@@ -15,6 +15,16 @@ on:
         description: "Inventory DynamoDB table name"
         required: false
         default: "memeowhub-inventories-dev"
+      inventory_outbox_table_name:
+        description: "Inventory outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-inventory-outbox-dev"
+      artifact_bucket:
+        description: "Inventory event Lambda artifact bucket name"
+        required: true
+      artifact_key:
+        description: "Inventory event Lambda artifact key"
+        required: true
   workflow_call:
     inputs:
       deploy_env:
@@ -29,6 +39,16 @@ on:
         required: false
         type: string
         default: "memeowhub-inventories-dev"
+      inventory_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-inventory-outbox-dev"
+      artifact_bucket:
+        required: true
+        type: string
+      artifact_key:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -87,6 +107,9 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-inventory-dev' }}
       INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -110,6 +133,9 @@ jobs:
           test -n "${DEPLOY_ENV}"
           test -n "${STACK_NAME}"
           test -n "${INVENTORY_TABLE_NAME}"
+          test -n "${INVENTORY_OUTBOX_TABLE_NAME}"
+          test -n "${ARTIFACT_BUCKET}"
+          test -n "${ARTIFACT_KEY}"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -128,7 +154,11 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
-              InventoryTableName="${INVENTORY_TABLE_NAME}"
+              DeployEnv="${DEPLOY_ENV}" \
+              InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              InventoryOutboxTableName="${INVENTORY_OUTBOX_TABLE_NAME}" \
+              ArtifactBucket="${ARTIFACT_BUCKET}" \
+              ArtifactKey="${ARTIFACT_KEY}"
 
       - name: Print stack status on failure
         if: failure()
