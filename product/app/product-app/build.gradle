@@ -6,7 +6,7 @@ dependencies {
 
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-export")
-    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:port:inventory-export")
     implementation project(":notification:port:notification-export")
     implementation project(
             ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")

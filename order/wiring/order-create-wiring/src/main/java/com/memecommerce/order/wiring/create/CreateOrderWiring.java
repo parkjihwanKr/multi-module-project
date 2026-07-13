@@ -1,9 +1,7 @@
 package com.memecommerce.order.wiring.create;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecommerce.cart.wiring.export.CartExportWiring;
-import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
+import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
 import com.memecommerce.order.app.create.CheckoutOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.create.compensate.OrderCompensateApplicationServiceImplV1;
 import com.memecommerce.order.app.create.policy.CheckoutOrderPolicyImplV1;
@@ -13,17 +11,13 @@ import com.memecommerce.order.infra.create.repository.CreateOrderOutboxCompensat
 import com.memecommerce.order.infra.create.service.OrderOutboxCompensateServiceImplV1;
 import com.memecommerce.order.port.create.compensate.service.CreateOrderOutboxCompensateServiceV1;
 import com.memecommerce.order.wiring.prepare.PrepareOrderWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class CreateOrderWiring {
@@ -47,21 +41,22 @@ public class CreateOrderWiring {
 
     synchronized (CreateOrderWiring.class) {
       if (cachedApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedApplicationService =
             new CheckoutOrderApplicationServiceImplV1(
-                PrepareOrderWiring.prepareOrderService(),
-                compensateApplicationService(),
+                PrepareOrderWiring.prepareOrderService(dynamoDbClient),
+                compensateApplicationService(dynamoDbClient),
                 policy(),
-                UserExportWiring.useOutboundPort(),
-                CartExportWiring.queryOutboundPort(),
-                InventoryEventExportWiring.eventOutboundPort(),
-                InventoryReservationEventExportWiring.eventOutboundPort());
+                UserExportWiring.useOutboundPort(dynamoDbClient),
+                CartExportWiring.queryOutboundPort(dynamoDbClient),
+                InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
+                InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient));
       }
       return cachedApplicationService;
     }
   }
 
-  private static OrderCompensateApplicationServiceV1 compensateApplicationService() {
+  private static OrderCompensateApplicationServiceV1 compensateApplicationService(DynamoDbClient dynamoDbClient) {
     OrderCompensateApplicationServiceV1 local = cachedCompensateApplicationService;
     if (local != null) return local;
 
@@ -69,15 +64,15 @@ public class CreateOrderWiring {
       if (cachedCompensateApplicationService == null) {
         cachedCompensateApplicationService =
             new OrderCompensateApplicationServiceImplV1(
-                InventoryReservationEventExportWiring.eventOutboundPort(),
-                InventoryEventExportWiring.eventOutboundPort(),
-                orderOutboxCompensateService());
+                InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient),
+                InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
+                orderOutboxCompensateService(dynamoDbClient));
       }
       return cachedCompensateApplicationService;
     }
   }
 
-  private static CreateOrderOutboxCompensateServiceV1 orderOutboxCompensateService() {
+  private static CreateOrderOutboxCompensateServiceV1 orderOutboxCompensateService(DynamoDbClient dynamoDbClient) {
     CreateOrderOutboxCompensateServiceV1 local = cachedOrderOutboxCompensateService;
     if (local != null) return local;
 
@@ -86,7 +81,7 @@ public class CreateOrderWiring {
         cachedOrderOutboxCompensateService =
             new OrderOutboxCompensateServiceImplV1(
                 UTC_CLOCK,
-                adapter());
+                adapter(dynamoDbClient));
       }
       return cachedOrderOutboxCompensateService;
     }
@@ -108,31 +103,7 @@ public class CreateOrderWiring {
     return AwsDdbClients.ddbClient();
   }
 
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) return local;
-
-    synchronized (CreateOrderWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-        .build();
-  }
-
-  private static CreateOrderOutboxCompensateDdbAdapterV1 adapter(){
+  private static CreateOrderOutboxCompensateDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient){
     CreateOrderOutboxCompensateDdbAdapterV1 local = cachedAdapter;
     if (local != null) return local;
 
@@ -140,7 +111,7 @@ public class CreateOrderWiring {
       if (cachedAdapter == null) {
         cachedAdapter = new CreateOrderOutboxCompensateDdbAdapterV1(
             JsonMapperFactory.defaultMapper(),
-            ddbClient(),
+            dynamoDbClient,
             ORDER_OUTBOX_TABLE);
       }
       return cachedAdapter;

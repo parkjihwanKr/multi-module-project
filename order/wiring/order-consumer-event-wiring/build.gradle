@@ -4,8 +4,8 @@ dependencies {
     implementation project(":order:infra:order-consumer-event-infra")
     implementation project(":order:app:order-consumer-event-app")
 
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":inventory:wiring:inventory-event-export-wiring")
+    implementation project(":inventory:port:inventory-outbox-export")
+    implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
     implementation project(":payment:port:payment-event-export")
@@ -17,7 +17,6 @@ dependencies {
 
     implementation project(":platform:json")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

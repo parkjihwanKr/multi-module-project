@@ -3,7 +3,7 @@ package com.memecommerce.payment.app;
 import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
 import com.memecommerce.emoji.entitlement.export.usecase.command.CreateEmojiEntitlementOutboxCommand;
 import com.memecommerce.inventory.port.event.export.command.ConfirmPaymentInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.order.port.export.usecase.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
@@ -37,7 +37,7 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
   // Lambda Handler 초기화 시, 참조만 가지고 있기 때문에, cold start를 늦출 수 있음.
   private final Supplier<OrderOutboundPortV1> orderEventOutboundPortProvider;
   private final Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundProvider;
-  private final Supplier<InventoryEventOutboundPortV1> inventoryEventOutboundPortProvider;
+  private final Supplier<InventoryOutboxOutboundPortV1> inventoryEventOutboundPortProvider;
   private final Supplier<InventoryReservationEventOutboundPortV1> reservationEventOutboundPortProvider;
   private final Supplier<EmojiEntitlementCommandOutboundPortV1> emojiEntitlementEventOutboundPortProvider;
   private final Supplier<MemeEmojiEntitlementOutboundPortV1> memeEmojiEntitlementEventOutboundPortProvider;

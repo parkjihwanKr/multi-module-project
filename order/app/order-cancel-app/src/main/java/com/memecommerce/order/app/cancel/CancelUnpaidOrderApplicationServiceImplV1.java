@@ -1,7 +1,7 @@
 package com.memecommerce.order.app.cancel;
 
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.cancel.plan.CancelOrderPlan;
 import com.memecommerce.order.app.cancel.policy.CancelOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.CancelUnpaidOrderApplicationServiceV1;
@@ -27,7 +27,7 @@ public class CancelUnpaidOrderApplicationServiceImplV1
   private final OrderQueryServiceV1 orderQueryService;
   private final CancelOrderPolicyImplV1 policy;
   private final CancelOrderServiceV1 cancelOrderService;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
 
   @Override

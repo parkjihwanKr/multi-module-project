@@ -4,7 +4,7 @@ import com.memecommerce.cart.port.export.service.CartQueryOutboundPortV1;
 import com.memecommerce.cart.port.export.snapshot.CartSnapshot;
 import com.memecommerce.cart.port.export.usecase.query.GetCartQuery;
 import com.memecommerce.inventory.port.event.export.command.PrepareInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.create.policy.CheckoutOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.CheckoutOrderApplicationServiceV1;
 import com.memecommerce.order.contract.app.OrderCompensateApplicationServiceV1;
@@ -41,7 +41,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
   private final CheckoutOrderPolicyImplV1 policy;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final CartQueryOutboundPortV1 cartQueryOutboundPort;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 reservationEventOutboundPort;
 
   @Override

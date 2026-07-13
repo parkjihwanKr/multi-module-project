@@ -1,28 +1,19 @@
 package com.memecommerce.order.wiring.cancel;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
-import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
+import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
 import com.memecommerce.order.app.cancel.CancelUnpaidOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.cancel.policy.CancelOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.CancelUnpaidOrderApplicationServiceV1;
-import com.memecommerce.order.contract.usecase.request.CancelOrderRequest;
-import com.memecommerce.order.contract.usecase.response.CancelOrderResponse;
 import com.memecommerce.order.infra.cancel.repository.CancelOrderRepositoryV1;
 import com.memecommerce.order.infra.cancel.service.CancelOrderServiceImplV1;
 import com.memecommerce.order.infra.cancel.validator.CancelOrderValidator;
 import com.memecommerce.order.port.cancel.service.CancelOrderServiceV1;
 import com.memecommerce.order.wiring.query.QueryOrderWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class CancelOrderWiring {
@@ -40,8 +31,6 @@ public class CancelOrderWiring {
   private static volatile CancelOrderServiceV1 cachedService;
   private static volatile CancelOrderRepositoryV1 cachedRepository;
   private static volatile CancelOrderValidator cachedValidator;
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static Clock clock() {
     return UTC_CLOCK;
   }
@@ -51,41 +40,42 @@ public class CancelOrderWiring {
 
     synchronized (CancelOrderWiring.class) {
       if (cachedApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedApplicationService = new CancelUnpaidOrderApplicationServiceImplV1(
-            UserExportWiring.useOutboundPort(),
-            QueryOrderWiring.service(),
+            UserExportWiring.useOutboundPort(dynamoDbClient),
+            QueryOrderWiring.service(dynamoDbClient),
             new CancelOrderPolicyImplV1(),
-            service(),
-            InventoryEventExportWiring.eventOutboundPort(),
-            InventoryReservationEventExportWiring.eventOutboundPort()
+            service(dynamoDbClient),
+            InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
+            InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient)
         );
       }
       return cachedApplicationService;
     }
   }
 
-  public static CancelOrderServiceV1 service() {
+  public static CancelOrderServiceV1 service(DynamoDbClient dynamoDbClient) {
     CancelOrderServiceV1 local = cachedService;
     if (local != null) return local;
 
     synchronized (CancelOrderWiring.class) {
       if (cachedService == null) {
         cachedService = new CancelOrderServiceImplV1(
-            clock(), repository()
+            clock(), repository(dynamoDbClient)
         );
       }
       return cachedService;
     }
   }
 
-  public static CancelOrderRepositoryV1 repository() {
+  public static CancelOrderRepositoryV1 repository(DynamoDbClient dynamoDbClient) {
     CancelOrderRepositoryV1 local = cachedRepository;
     if (local != null) return local;
 
     synchronized (CancelOrderWiring.class) {
       if (cachedRepository == null) {
         cachedRepository = new CancelOrderRepositoryV1(
-            ddbClient(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator()
+            dynamoDbClient, ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator()
         );
       }
       return cachedRepository;
@@ -106,34 +96,5 @@ public class CancelOrderWiring {
 
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
-  }
-
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CancelOrderWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryStrategy(
-            StandardRetryStrategy.builder()
-                .maxAttempts(2)
-                .build())
-        .build();
   }
 }

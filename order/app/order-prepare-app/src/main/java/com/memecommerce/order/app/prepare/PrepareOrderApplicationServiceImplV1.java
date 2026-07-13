@@ -1,7 +1,7 @@
 package com.memecommerce.order.app.prepare;
 
 import com.memecommerce.inventory.port.event.export.command.PrepareInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.prepare.command.HoldInventoryReservationCommand;
 import com.memecommerce.order.app.prepare.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.prepare.plan.PrepareOrderPlan.InventoryAction;
@@ -25,7 +25,7 @@ public class PrepareOrderApplicationServiceImplV1 implements PrepareOrderApplica
   private final PrepareOrderPolicyImplV1 policy;
   private final PrepareOrderServiceV1 service;
   private final UserQueryOutboundPortV1 userOutboundPort;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
 
   @Override

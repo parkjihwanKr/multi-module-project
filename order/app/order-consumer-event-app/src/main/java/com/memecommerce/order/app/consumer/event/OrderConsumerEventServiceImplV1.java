@@ -4,7 +4,7 @@ import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommand
 import com.memecommerce.emoji.entitlement.export.usecase.command.CreateRefundingEmojiEntitlementOutboxCommand;
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.command.RefundInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateRefundingMemeEmojiEntitlementOutboxCommand;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerEventServiceV1;
@@ -36,7 +36,7 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
   private static final String LEGACY_TYPE_REFUND_REQUESTED = "TYPE_REFUND_REQUESTED";
 
   private final OrderConsumerOutboxProcessorServiceV1 outboxProcessorService;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
   private final PaymentEventOutboundPortV1 paymentEventOutboundPort;
   private final EmojiEntitlementCommandOutboundPortV1 emojiEntitlementCommandOutboundPort;

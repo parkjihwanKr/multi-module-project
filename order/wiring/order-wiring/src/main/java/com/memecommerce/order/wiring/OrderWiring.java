@@ -1,7 +1,5 @@
 package com.memecommerce.order.wiring;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecommerce.order.app.DeleteOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.DeleteOrderApplicationServiceV1;
@@ -14,6 +12,7 @@ import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.wiring.query.QueryOrderWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
@@ -22,7 +21,6 @@ import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderWiring {
@@ -79,7 +77,7 @@ public class OrderWiring {
         .build();
   }
 
-  private static OrderTxnRepositoryV2 orderTxnRepository() {
+  private static OrderTxnRepositoryV2 orderTxnRepository(DynamoDbClient dynamoDbClient) {
     OrderTxnRepositoryV2 local = cachedTxnRepo;
     if (local != null) {
       return local;
@@ -88,7 +86,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedTxnRepo == null) {
         cachedTxnRepo =
-            new OrderTxnRepositoryImplV2(ddbClient(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
+            new OrderTxnRepositoryImplV2(dynamoDbClient, ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
       }
       return cachedTxnRepo;
     }
@@ -122,7 +120,7 @@ public class OrderWiring {
     }
   }
 
-  private static OrderAtomicRepositoryImplV1 orderAtomicRepository() {
+  private static OrderAtomicRepositoryImplV1 orderAtomicRepository(DynamoDbClient dynamoDbClient) {
     OrderAtomicRepositoryImplV1 local = cachedAtomicRepo;
     if (local != null) {
       return local;
@@ -130,13 +128,13 @@ public class OrderWiring {
 
     synchronized (OrderWiring.class) {
       if (cachedAtomicRepo == null) {
-        cachedAtomicRepo = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddbClient(), validator());
+        cachedAtomicRepo = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, dynamoDbClient, validator());
       }
       return cachedAtomicRepo;
     }
   }
 
-  private static OrderCommandServiceV1 commandService() {
+  private static OrderCommandServiceV1 commandService(DynamoDbClient dynamoDbClient) {
     OrderCommandServiceV1 local = cachedCommandService;
     if (local != null) {
       return local;
@@ -146,7 +144,7 @@ public class OrderWiring {
       if (cachedCommandService == null) {
         cachedCommandService =
             new OrderCommandServiceImplV1(
-                clock(), orderAtomicRepository(), orderTxnRepository());
+                clock(), orderAtomicRepository(dynamoDbClient), orderTxnRepository(dynamoDbClient));
       }
       return cachedCommandService;
     }
@@ -160,12 +158,13 @@ public class OrderWiring {
 
     synchronized (OrderWiring.class) {
       if (cachedDeleteRestoreApplicationService == null) {
+        DynamoDbClient dynamoDbClient = ddbClient();
         cachedDeleteRestoreApplicationService =
             new DeleteOrderApplicationServiceImplV1(
-                UserExportWiring.useOutboundPort(),
-                QueryOrderWiring.service(),
+                UserExportWiring.useOutboundPort(dynamoDbClient),
+                QueryOrderWiring.service(dynamoDbClient),
                 new DeleteRestoreOrderPolicyImplV1(),
-                commandService());
+                commandService(dynamoDbClient));
       }
       return cachedDeleteRestoreApplicationService;
     }

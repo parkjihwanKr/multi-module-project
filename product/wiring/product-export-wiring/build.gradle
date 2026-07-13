@@ -10,7 +10,7 @@ dependencies {
 
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
-    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:port:inventory-export")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 
     implementation project(":common:utils")

@@ -1,10 +1,8 @@
 package com.memecommerce.order.wiring.event;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.emoji.entitlement.wiring.export.EmojiEntitlementExportWiring;
-import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
+import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
 import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.order.app.consumer.event.OrderConsumerEventServiceImplV1;
 import com.memecommerce.order.infra.consumer.event.repository.OrderConsumerEventDdbAdapterV1;
@@ -12,6 +10,7 @@ import com.memecommerce.order.infra.consumer.event.service.OrderConsumerOutboxPr
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerEventServiceV1;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerOutboxProcessorServiceV1;
 import com.memecommerce.payment.wiring.event.export.PaymentEventExportWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
 import java.time.Clock;
@@ -21,7 +20,6 @@ import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderConsumerEventWiring {
@@ -49,19 +47,20 @@ public class OrderConsumerEventWiring {
 
     synchronized (OrderConsumerEventWiring.class) {
       if (cachedConsumerEventService != null) return cachedConsumerEventService;
+      DynamoDbClient dynamoDbClient = ddbClient();
       cachedConsumerEventService =
           new OrderConsumerEventServiceImplV1(
-              outboxProcessorService(),
-              InventoryEventExportWiring.eventOutboundPort(),
-              InventoryReservationEventExportWiring.eventOutboundPort(),
-              PaymentEventExportWiring.eventOutboundPort(),
-              EmojiEntitlementExportWiring.commandOutboundPort(),
-              MemeEmojiEntitlementExportWiring.outboundPort());
+              outboxProcessorService(dynamoDbClient),
+              InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
+              InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient),
+              PaymentEventExportWiring.eventOutboundPort(dynamoDbClient),
+              EmojiEntitlementExportWiring.commandOutboundPort(dynamoDbClient),
+              MemeEmojiEntitlementExportWiring.outboundPort(dynamoDbClient));
       return cachedConsumerEventService;
     }
   }
 
-  private static OrderConsumerOutboxProcessorServiceV1 outboxProcessorService() {
+  private static OrderConsumerOutboxProcessorServiceV1 outboxProcessorService(DynamoDbClient dynamoDbClient) {
     OrderConsumerOutboxProcessorServiceV1 local = cachedOutboxProcessorService;
     if (local != null) return local;
 
@@ -71,12 +70,12 @@ public class OrderConsumerEventWiring {
           new OrderConsumerOutboxProcessorServiceImplV1(
               UTC_CLOCK,
               objectMapper(),
-              ddbAdapter());
+              ddbAdapter(dynamoDbClient));
       return cachedOutboxProcessorService;
     }
   }
 
-  private static OrderConsumerEventDdbAdapterV1 ddbAdapter() {
+  private static OrderConsumerEventDdbAdapterV1 ddbAdapter(DynamoDbClient dynamoDbClient) {
     OrderConsumerEventDdbAdapterV1 local = cachedOrderEventDdbAdapter;
     if (local != null) return local;
 
@@ -84,7 +83,7 @@ public class OrderConsumerEventWiring {
       if (cachedOrderEventDdbAdapter != null) return cachedOrderEventDdbAdapter;
 
       cachedOrderEventDdbAdapter =
-          new OrderConsumerEventDdbAdapterV1(ddbClient(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE);
+          new OrderConsumerEventDdbAdapterV1(dynamoDbClient, ORDERS_TABLE, OUTBOX_ORDERS_TABLE);
       return cachedOrderEventDdbAdapter;
     }
   }

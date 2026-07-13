@@ -10,13 +10,8 @@ import com.memecommerce.order.port.refund.service.RefundOrderServiceV1;
 import com.memecommerce.order.wiring.query.QueryOrderWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class RefundOrderWiring {
@@ -46,42 +41,25 @@ public class RefundOrderWiring {
 
     synchronized (RefundOrderApplicationServiceV1.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
+
+      DynamoDbClient dynamoDbClient = ddb();
       cachedApplicationService = new RefundOrderApplicationServiceImplV1(
           new RefundOrderPolicyImplV1(),
-          QueryOrderWiring.service(),
-          service()
+          QueryOrderWiring.service(dynamoDbClient),
+          service(dynamoDbClient)
       );
       return cachedApplicationService;
     }
   }
 
-  private static RefundOrderServiceV1 service(){
+  private static RefundOrderServiceV1 service(DynamoDbClient dynamoDbClient){
     RefundOrderServiceV1 local = cachedService;
     if (local != null) return local;
 
     synchronized (RefundOrderApplicationServiceV1.class) {
       if (cachedService != null) return cachedService;
-      cachedService = new RefundOrderServiceImplV1(clock(), repository());
+      cachedService = new RefundOrderServiceImplV1(clock(), repository(dynamoDbClient));
       return cachedService;
-    }
-  }
-
-  private static Region region() {
-    return Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
-  }
-
-  private static SdkHttpClient httpClient() {
-    SdkHttpClient local = cachedHttp;
-    if (local != null) return local;
-    synchronized (RefundOrderWiring.class) {
-      if (cachedHttp == null) {
-        cachedHttp =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(300))
-                .socketTimeout(Duration.ofSeconds(3))
-                .build();
-      }
-      return cachedHttp;
     }
   }
 
@@ -89,14 +67,14 @@ public class RefundOrderWiring {
     return AwsDdbClients.ddbClient();
   }
 
-  private static RefundOrderRepositoryV1 repository(){
+  private static RefundOrderRepositoryV1 repository(DynamoDbClient dynamoDbClient){
     RefundOrderRepositoryV1 local = cachedRepository;
     if (local != null) return local;
 
     synchronized (RefundOrderApplicationServiceV1.class) {
       if (cachedRepository != null) return cachedRepository;
       cachedRepository = new RefundOrderRepositoryV1(
-          ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
+          dynamoDbClient, ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
       return cachedRepository;
     }
   }

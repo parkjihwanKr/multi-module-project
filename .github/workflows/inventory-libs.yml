@@ -18,9 +18,9 @@ jobs:
           - id: inventory-domain
             gradlePath: ':inventory:domain:inventory-domain'
             dir: 'inventory/domain/inventory-domain'
-          - id: inventory-port
-            gradlePath: ':inventory:port:inventory-port'
-            dir: 'inventory/port/inventory-port'
+          - id: inventory-export
+            gradlePath: ':inventory:port:inventory-export'
+            dir: 'inventory/port/inventory-export'
           - id: inventory-export
             gradlePath: ':inventory:port:inventory-export'
             dir: 'inventory/port/inventory-export'
@@ -39,9 +39,9 @@ jobs:
           - id: inventory-wiring
             gradlePath: ':inventory:wiring:inventory-wiring'
             dir: 'inventory/wiring/inventory-wiring'
-          - id: inventory-event-export-wiring
-            gradlePath: ':inventory:wiring:inventory-event-export-wiring'
-            dir: 'inventory/wiring/inventory-event-export-wiring'
+          - id: inventory-outbox-export-wiring
+            gradlePath: ':inventory:wiring:inventory-outbox-export-wiring'
+            dir: 'inventory/wiring/inventory-outbox-export-wiring'
           - id: inventory-event-wiring
             gradlePath: ':inventory:wiring:inventory-event-wiring'
             dir: 'inventory/wiring/inventory-event-wiring'

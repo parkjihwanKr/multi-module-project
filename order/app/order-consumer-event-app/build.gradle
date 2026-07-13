@@ -1,7 +1,7 @@
 dependencies {
     implementation project(":order:port:order-consumer-event-port")
 
-    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":inventory:port:inventory-outbox-export")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":payment:port:payment-event-export")
     implementation project(":emoji-entitlement:port:emoji-entitlement-export")

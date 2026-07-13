@@ -1,7 +1,7 @@
 package com.memecommerce.order.app.create.compensate;
 
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.create.CompensateCartCheckoutFailureCommand;
 import com.memecommerce.order.contract.app.OrderCompensateApplicationServiceV1;
 import com.memecommerce.order.port.create.compensate.command.CreateOrderOutboxPrepareCompensateCommand;
@@ -19,7 +19,7 @@ public class OrderCompensateApplicationServiceImplV1
   private static final String INVENTORY_ACTION_INCREASE_RESERVED = "INCREASE_RESERVED";
 
   private final InventoryReservationEventOutboundPortV1 reservationEventOutboundPort;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final CreateOrderOutboxCompensateServiceV1 orderOutboxCompensateService;
 
   @Override

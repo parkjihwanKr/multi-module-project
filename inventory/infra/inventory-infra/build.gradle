@@ -1,9 +1,0 @@
-dependencies {
-    implementation project(':inventory:domain:inventory-domain')
-    implementation project(':inventory:port:inventory-port')
-
-    implementation project(":platform:aws:ddb-codec")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
-    implementation "software.amazon.awssdk:sqs"
-    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
-}

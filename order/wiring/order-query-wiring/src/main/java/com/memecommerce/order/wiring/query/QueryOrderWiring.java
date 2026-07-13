@@ -1,7 +1,5 @@
 package com.memecommerce.order.wiring.query;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecommerce.order.app.query.GetOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.query.policy.GetOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.GetOrderApplicationServiceV1;
@@ -9,13 +7,13 @@ import com.memecommerce.order.infra.query.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.infra.query.service.OrderQueryServiceImplV1;
 import com.memecommerce.order.infra.query.validator.OrderQueryValidator;
 import com.memecommerce.order.port.query.service.OrderQueryServiceV1;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class QueryOrderWiring {
@@ -67,31 +65,31 @@ public class QueryOrderWiring {
     synchronized (QueryOrderWiring.class) {
       if (cachedApplicationService == null)
         cachedApplicationService = new GetOrderApplicationServiceImplV1(
-            service(), new GetOrderPolicyImplV1()
+            service(ddbClient()), new GetOrderPolicyImplV1()
         );
       return cachedApplicationService;
     }
   }
   
-  public static OrderQueryServiceV1 service(){
+  public static OrderQueryServiceV1 service(DynamoDbClient dynamoDbClient){
     OrderQueryServiceV1 local = cachedService;
     if (local != null) return local;
     synchronized (QueryOrderWiring.class) {
       if (cachedService == null)
         cachedService = new OrderQueryServiceImplV1(
-            repository()
+            repository(dynamoDbClient)
         );
       return cachedService;
     }
   }
 
-  private static OrderQueryRepositoryV1 repository() {
+  private static OrderQueryRepositoryV1 repository(DynamoDbClient dynamoDbClient) {
     OrderQueryRepositoryV1 local = cachedRepository;
     if (local != null) return local;
     synchronized (QueryOrderWiring.class) {
       if (cachedRepository == null)
         cachedRepository = new OrderQueryRepositoryV1(
-          ddbClient(), ORDERS_TABLE, validator()
+          dynamoDbClient, ORDERS_TABLE, validator()
         );
       return cachedRepository;
     }

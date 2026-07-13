@@ -20,9 +20,13 @@ Parameters:
     Type: String
     Description: "Inventory event Lambda artifact bucket name"
 
-  ArtifactKey:
+  StreamEventArtifactKey:
     Type: String
-    Description: "Inventory event Lambda artifact key"
+    Description: "Inventory stream event Lambda artifact key"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "Inventory consumer event Lambda artifact key"
 
   Runtime:
     Type: String
@@ -90,6 +94,7 @@ Resources:
     Properties:
       QueueName: !Sub "memeowhub-inventory-outbox-${DeployEnv}"
       VisibilityTimeout: 180
+      ReceiveMessageWaitTimeSeconds: 20
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt InventoryOutboxDlq.Arn
         maxReceiveCount: 5
@@ -164,13 +169,13 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxStreamHandler::handleRequest
+      Handler: com.memecommerce.inventory.adapters.lambda.stream.event.InventoryOutboxStreamEventHandler::handleRequest
       Role: !GetAtt InventoryLambdaRole.Arn
       MemorySize: 1024
       Timeout: 30
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref StreamEventArtifactKey
       Environment:
         Variables:
           INVENTORY_TABLE: !Ref InventoryTable
@@ -185,13 +190,13 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxConsumerHandler::handleRequest
+      Handler: com.memecommerce.inventory.adapters.lambda.consumer.event.InventoryOutboxConsumerEventHandler::handleRequest
       Role: !GetAtt InventoryLambdaRole.Arn
       MemorySize: 1024
       Timeout: 60
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ConsumerEventArtifactKey
       Environment:
         Variables:
           INVENTORY_TABLE: !Ref InventoryTable
@@ -214,8 +219,10 @@ Resources:
     Properties:
       EventSourceArn: !GetAtt InventoryOutboxQueue.Arn
       FunctionName: !Ref InventoryOutboxConsumerFunction
-      BatchSize: 10
+      BatchSize: 1
       Enabled: true
+      ScalingConfig:
+        MaximumConcurrency: 2
       FunctionResponseTypes:
         - ReportBatchItemFailures
 

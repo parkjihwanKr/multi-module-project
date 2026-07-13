@@ -69,22 +69,25 @@ include(
 include(
         ":inventory",
         ":inventory:adapters",
-        ":inventory:adapters:lambda-event",
+        ":inventory:adapters:lambda-stream-event",
+        ":inventory:adapters:lambda-consumer-event",
         ":inventory:domain",
         ":inventory:domain:inventory-domain",
         ":inventory:infra",
-        ":inventory:infra:inventory-infra",
+        ":inventory:infra:inventory-stream-event-infra",
+        ":inventory:infra:inventory-consumer-event-infra",
         ":inventory:infra:inventory-export-infra",
-        ":inventory:infra:inventory-event-export-infra",
+        ":inventory:infra:inventory-outbox-export-infra",
         ":inventory:port",
-        ":inventory:port:inventory-port",
+        ":inventory:port:inventory-stream-event-port",
+        ":inventory:port:inventory-consumer-event-port",
         ":inventory:port:inventory-export",
-        ":inventory:port:inventory-event-export",
+        ":inventory:port:inventory-outbox-export",
         ":inventory:wiring",
-        ":inventory:wiring:inventory-wiring",
-        ":inventory:wiring:inventory-event-wiring",
+        ":inventory:wiring:inventory-stream-event-wiring",
+        ":inventory:wiring:inventory-consumer-event-wiring",
         ":inventory:wiring:inventory-export-wiring",
-        ":inventory:wiring:inventory-event-export-wiring"
+        ":inventory:wiring:inventory-outbox-export-wiring",
 )
 
 include(

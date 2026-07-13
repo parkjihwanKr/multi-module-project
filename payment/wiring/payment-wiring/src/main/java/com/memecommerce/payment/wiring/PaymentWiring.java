@@ -2,7 +2,7 @@ package com.memecommerce.payment.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.emoji.entitlement.wiring.export.EmojiEntitlementExportWiring;
-import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
+import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
 import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
@@ -414,18 +414,19 @@ public class PaymentWiring {
 
     synchronized (PaymentWiring.class) {
       if (cachedConfirmPaymentApplicationService == null) {
+        DynamoDbClient dynamoDbClient = dynamoDbClient();
         cachedConfirmPaymentApplicationService =
             new ConfirmPaymentApplicationServiceImplV1(
                 confirmPaymentPolicy(),
                 paymentCommandService(),
                 paymentProviderGatewayService(),
                 paymentCompensateApplicationService(),
-                OrderExportWiring::outboundPort,
-                PromotionExportWiring::outboxOutboundPort,
-                InventoryEventExportWiring::eventOutboundPort,
-                InventoryReservationEventExportWiring::eventOutboundPort,
-                EmojiEntitlementExportWiring::commandOutboundPort,
-                MemeEmojiEntitlementExportWiring::outboundPort);
+                () -> OrderExportWiring.outboundPort(dynamoDbClient),
+                () -> PromotionExportWiring.outboxOutboundPort(dynamoDbClient),
+                () -> InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
+                () -> InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient),
+                () -> EmojiEntitlementExportWiring.commandOutboundPort(dynamoDbClient),
+                () -> MemeEmojiEntitlementExportWiring.outboundPort(dynamoDbClient));
       }
       return cachedConfirmPaymentApplicationService;
     }

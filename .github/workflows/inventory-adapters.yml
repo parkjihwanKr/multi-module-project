@@ -1,4 +1,4 @@
-name: Inventory - Build inventory event adapter lambda
+name: Inventory - Build adapter Lambdas
 
 on:
   workflow_dispatch:
@@ -7,9 +7,12 @@ on:
       artifact_bucket:
         description: "Uploaded artifact bucket"
         value: ${{ jobs.build.outputs.artifact_bucket }}
-      artifact_key:
-        description: "Uploaded inventory event adapter artifact key"
-        value: ${{ jobs.build.outputs.artifact_key }}
+      stream_event_artifact_key:
+        description: "Uploaded inventory stream event adapter artifact key"
+        value: ${{ jobs.build.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key:
+        description: "Uploaded inventory consumer event adapter artifact key"
+        value: ${{ jobs.build.outputs.consumer_event_artifact_key }}
 
 permissions:
   contents: read
@@ -18,11 +21,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
-      artifact_key: ${{ steps.s3.outputs.artifact_key }}
-
+      stream_event_artifact_key: ${{ steps.s3.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ steps.s3.outputs.consumer_event_artifact_key }}
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
@@ -62,54 +64,27 @@ jobs:
         shell: bash
         run: chmod +x ./gradlew
 
-      - name: Check inventory event adapter Gradle project
-        shell: bash
-        run: ./gradlew :inventory:adapters:lambda-event:help
-
-      - name: Build inventory event adapter fat jar
+      - name: Build inventory adapter fat JARs
         shell: bash
         run: |
           set -euo pipefail
-          cat > /tmp/inventory-fat-jar.init.gradle <<'EOF'
-          import org.gradle.api.file.DuplicatesStrategy
-          import org.gradle.api.tasks.bundling.Jar
-
-          allprojects {
-            afterEvaluate {
-              if (project.path == ':inventory:adapters:lambda-event') {
-                tasks.register('buildInventoryEventFatJar', Jar) {
-                  archiveBaseName.set('lambda-inventory-event')
-                  archiveClassifier.set('all')
-                  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-                  from sourceSets.main.output
-                  dependsOn configurations.runtimeClasspath
-                  from {
-                    configurations.runtimeClasspath.collect { dependency ->
-                      dependency.isDirectory() ? dependency : zipTree(dependency)
-                    }
-                  }
-                }
-              }
-            }
-          }
-          EOF
-          ./gradlew :inventory:adapters:lambda-event:buildInventoryEventFatJar \
-            -I /tmp/inventory-fat-jar.init.gradle \
+          ./gradlew \
+            :inventory:adapters:lambda-stream-event:shadowJar \
+            :inventory:adapters:lambda-consumer-event:shadowJar \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      - name: Verify inventory event handler classes
+      - name: Verify inventory adapter handler classes
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="$(find inventory/adapters/lambda-event/build/libs -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "Inventory event fat jar (*-all.jar) not found"
-            exit 1
-          fi
-          jar tf "${JAR_PATH}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/event/InventoryOutboxStreamHandler.class'
-          jar tf "${JAR_PATH}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/event/InventoryOutboxConsumerHandler.class'
+          STREAM_JAR=$(find inventory/adapters/lambda-stream-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
+          CONSUMER_JAR=$(find inventory/adapters/lambda-consumer-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
+          test -n "${STREAM_JAR}"
+          test -n "${CONSUMER_JAR}"
+          jar tf "${STREAM_JAR}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/stream/event/InventoryOutboxStreamEventHandler.class'
+          jar tf "${CONSUMER_JAR}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/consumer/event/InventoryOutboxConsumerEventHandler.class'
 
-      - name: Upload inventory event adapter fat jar
+      - name: Upload inventory adapter fat JARs
         id: s3
         shell: bash
         run: |
@@ -119,15 +94,16 @@ jobs:
             KEY_SCOPE="${GITHUB_REF_NAME#v}"
           else
             BASE="${BUCKET_BASE}/snapshots"
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            KEY_SCOPE="${BRANCH}/${SHORT_SHA}"
+            KEY_SCOPE="${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)"
           fi
-          JAR_PATH="$(find inventory/adapters/lambda-event/build/libs -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
-          BUCKET="${BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
+          STREAM_JAR=$(find inventory/adapters/lambda-stream-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
+          CONSUMER_JAR=$(find inventory/adapters/lambda-consumer-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
+          BUCKET="${BASE#s3://}"; BUCKET="${BUCKET%%/*}"
           PREFIX="${BASE#s3://${BUCKET}/}"
-          KEY="lambda/lambda-inventory-event/${KEY_SCOPE}/lambda-inventory-event.jar"
-          aws s3 cp "${JAR_PATH}" "${BASE}/${KEY}"
+          STREAM_KEY="lambda/lambda-inventory-stream-event/${KEY_SCOPE}/lambda-inventory-stream-event.jar"
+          CONSUMER_KEY="lambda/lambda-inventory-consumer-event/${KEY_SCOPE}/lambda-inventory-consumer-event.jar"
+          aws s3 cp "${STREAM_JAR}" "${BASE}/${STREAM_KEY}"
+          aws s3 cp "${CONSUMER_JAR}" "${BASE}/${CONSUMER_KEY}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "artifact_key=${PREFIX}/${KEY}" >> "$GITHUB_OUTPUT"
+          echo "stream_event_artifact_key=${PREFIX}/${STREAM_KEY}" >> "$GITHUB_OUTPUT"
+          echo "consumer_event_artifact_key=${PREFIX}/${CONSUMER_KEY}" >> "$GITHUB_OUTPUT"

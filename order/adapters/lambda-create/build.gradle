@@ -10,7 +10,7 @@ dependencies {
 
     implementation project(":cart:port:cart-export")
     implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":inventory:port:inventory-outbox-export")
     implementation project(":reservation:port:reservation-event-export")
 
     implementation project(":platform:json")
