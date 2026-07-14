@@ -37,6 +37,12 @@ Parameters:
   Timeout:
     Type: Number
     Default: 30
+  CognitoClientId:
+    Type: String
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
   ProductsTableName:
     Type: String
     Default: "memeowhub-products-dev"
@@ -58,10 +64,24 @@ Parameters:
   NotificationOutboxQueueUrl:
     Type: String
     Description: "Notification outbox queue url required by product lambdas"
+  CorsAllowedOrigin:
+    Type: String
+    Default: "https://memeowhub.com"
+    Description: "Allowed browser origin for product API requests"
+  ApiCustomDomainName:
+    Type: String
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/products on the shared API custom domain"
 Conditions:
   IsProd: !Or
     - !Equals [!Ref DeployEnv, "prod"]
     - !Equals [!Ref DeployEnv, "production"]
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
   # 0) DynamoDB: memeowhub-products (Entity의 indexNames 그대로 반영)
@@ -71,7 +91,7 @@ Resources:
       TableName: !Ref ProductsTableName
       BillingMode: PROVISIONED
       ProvisionedThroughput:
-        ReadCapacityUnits: 5
+        ReadCapacityUnits: 1
         WriteCapacityUnits: 1
       StreamSpecification:
         StreamViewType: NEW_IMAGE
@@ -109,7 +129,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
         # 2) UserSubCreatedAtIndex: PK=userSub, SK=createdAt
@@ -122,7 +142,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
         # 3) StatusCreatedAtIndex: PK=status, SK=createdAt
@@ -135,7 +155,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
         # 4) StatusPriceIndex: PK=status, SK=price
@@ -148,7 +168,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
         # 5) UpdatedAtIndex: PK=status, SK=updatedAt
@@ -161,7 +181,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
         # 6) NameIndex: PK=name
@@ -172,7 +192,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
   ProductOutboxTable:
@@ -181,7 +201,7 @@ Resources:
       TableName: !Ref ProductOutboxTableName
       BillingMode: PROVISIONED
       ProvisionedThroughput:
-        ReadCapacityUnits: 5
+        ReadCapacityUnits: 1
         WriteCapacityUnits: 1
       StreamSpecification:
         StreamViewType: NEW_IMAGE
@@ -327,6 +347,33 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
+  ProductJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      Name: !Sub "product-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   ProductHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -745,7 +792,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "GET /v1/products/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckProduct}"
 
@@ -761,7 +808,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "POST /v1/products/drafts"
+      RouteKey: "POST /drafts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateProduct}"
 
   IntegPatchProduct:
@@ -776,7 +825,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}"
+      RouteKey: "PATCH /{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchProduct}"
 
   IntegPatchProductTags:
@@ -791,7 +842,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}/tags"
+      RouteKey: "PATCH /{id}/tags"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchProductTags}"
 
   IntegApproveProduct:
@@ -806,7 +859,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}/approve"
+      RouteKey: "PATCH /{id}/approve"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegApproveProduct}"
 
   IntegRejectProduct:
@@ -821,7 +876,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}/reject"
+      RouteKey: "PATCH /{id}/reject"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegRejectProduct}"
 
   IntegSoftDeleteProduct:
@@ -836,7 +893,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}/soft-delete"
+      RouteKey: "PATCH /{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteProduct}"
 
   IntegRestoreProduct:
@@ -851,7 +910,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "PATCH /v1/products/{id}/restore"
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreProduct}"
 
   IntegGetProductDetails:
@@ -866,7 +927,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "GET /v1/products/{id}"
+      RouteKey: "GET /{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegGetProductDetails}"
 
   IntegGetSummarizedProducts:
@@ -881,7 +944,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "GET /v1/products/summarized"
+      RouteKey: "GET /summarized"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegGetSummarizedProducts}"
 
   IntegCheckProductNameAvailability:
@@ -896,8 +961,22 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "GET /v1/products/name/duplicate"
+      RouteKey: "GET /name/duplicate"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ProductJwtAuthorizer
       Target: !Sub "integrations/${IntegCheckProductNameAvailability}"
+
+  ProductApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - ProductHttpStage
+      - RouteCheckProductNameAvailability
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      DomainName: !Ref ApiCustomDomainName
+      Stage: !Ref ProductHttpStage
+      ApiMappingKey: v1/products
 
   # 5) Lambda invoke permissions (API Gateway -> Lambda)
   PermInvokeHealthCheckProduct:
@@ -1016,6 +1095,11 @@ Outputs:
   ProductApiStage:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
+
+  ProductApiCustomDomainInvokeUrl:
+    Condition: UseCustomDomainMapping
+    Description: "Custom domain URL for product API"
+    Value: !Sub "https://${ApiCustomDomainName}/v1/products"
 
   ProductsTableName:
     Description: "DynamoDB products table name"

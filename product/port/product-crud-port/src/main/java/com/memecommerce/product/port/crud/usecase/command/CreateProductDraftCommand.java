@@ -102,7 +102,7 @@ public class CreateProductDraftCommand {
         .certificateKeyList(request.getCertificateKeyList())
         .certificates(request.getCertificates())
         .images(request.getImages())
-        .isCertificateVisible(false)
+        .isCertificateVisible(request.isCertificateVisible())
         .name(request.getName())
         .description(request.getDescription())
         .build();

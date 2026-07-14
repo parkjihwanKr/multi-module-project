@@ -33,6 +33,10 @@ on:
         description: "Notification CloudFormation stack name"
         required: false
         default: ""
+      auth_stack_name:
+        description: "Cognito auth CloudFormation stack name"
+        required: false
+        default: ""
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
@@ -88,6 +92,10 @@ on:
         type: string
         default: "memeowhub-product-dev"
       notification_stack_name:
+        required: false
+        type: string
+        default: ""
+      auth_stack_name:
         required: false
         type: string
         default: ""
@@ -163,6 +171,7 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
+      AUTH_STACK_NAME: ${{ inputs.auth_stack_name || github.event.inputs.auth_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       CRUD_ARTIFACT_KEY: ${{ inputs.crud_artifact_key || github.event.inputs.crud_artifact_key }}
       QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
@@ -173,6 +182,9 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-product
+      CORS_ALLOWED_ORIGIN: https://memeowhub.com
+      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
+      CREATE_CUSTOM_DOMAIN_MAPPING: "true"
       INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
       PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
       PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
@@ -200,13 +212,18 @@ jobs:
           if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
             NOTIFICATION_STACK_NAME="memeowhub-notification-${DEPLOY_ENV}"
           fi
+          if [[ -z "${AUTH_STACK_NAME}" ]]; then
+            AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
+          fi
           test -n "${NOTIFICATION_STACK_NAME}"
+          test -n "${AUTH_STACK_NAME}"
           test -n "${PRODUCTS_TABLE_NAME}"
           test -n "${PRODUCT_OUTBOX_TABLE_NAME}"
           test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
           test -n "${NOTIFICATION_OUTBOX_TABLE_NAME}"
           test -n "${INVENTORY_TABLE_NAME}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
+          echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -264,6 +281,17 @@ jobs:
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
           echo "NOTIFICATION_TABLE_NAME=${NOTIFICATION_TABLE_NAME}" >> "$GITHUB_ENV"
           echo "NOTIFICATION_OUTBOX_QUEUE_URL=${NOTIFICATION_OUTBOX_QUEUE_URL}" >> "$GITHUB_ENV"
+      - name: Resolve Cognito authorizer environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          AUTH_OUTPUTS="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query 'Stacks[0].Outputs' --output json)"
+          COGNITO_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          COGNITO_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          test -n "${COGNITO_CLIENT_ID}"
+          test -n "${COGNITO_USER_POOL_ID}"
+          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
+          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -284,7 +312,12 @@ jobs:
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
+              CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
               ApiName="${API_NAME}" \
+              CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
+              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
               ProductsTableName="${PRODUCTS_TABLE_NAME}" \
               ProductOutboxTableName="${PRODUCT_OUTBOX_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \

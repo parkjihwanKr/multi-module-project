@@ -24,6 +24,7 @@ public class CreateProductDraftRequest {
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
+  private final boolean isCertificateVisible;
   private final boolean searchable;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
@@ -33,7 +34,7 @@ public class CreateProductDraftRequest {
       String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean searchable,
+      List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
@@ -48,6 +49,7 @@ public class CreateProductDraftRequest {
     this.images = ValidationAssert.normalizeList(images);
     this.certificates = ValidationAssert.normalizeList(certificates);
     this.tags = ValidationAssert.normalizeList(tags);
+    this.isCertificateVisible = isCertificateVisible;
     this.searchable = searchable;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
@@ -66,15 +68,15 @@ public class CreateProductDraftRequest {
 
     this.color = color;
     this.size = size;
-    this.saleStartAt = Instant.parse(saleStartAt);
-    this.saleEndAt = Instant.parse(saleEndAt);
+    this.saleStartAt = Instant.parse(ValidationAssert.requireNonBlank("saleStartAt", saleStartAt));
+    this.saleEndAt = Instant.parse(ValidationAssert.requireNonBlank("saleEndAt", saleEndAt));
   }
 
   public static CreateProductDraftRequest of(
       String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean searchable,
+      List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
     return CreateProductDraftRequest.builder()
@@ -90,6 +92,7 @@ public class CreateProductDraftRequest {
         .certificates(certificates)
         .images(images)
         .tags(tags)
+        .isCertificateVisible(isCertificateVisible)
         .searchable(searchable)
         .color(color)
         .size(size)

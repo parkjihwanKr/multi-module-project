@@ -4,7 +4,7 @@ import com.memecommerce.file.app.FileApplicationServiceImplV1;
 import com.memecommerce.file.contract.app.FileApplicationServiceV1;
 import com.memecommerce.file.infra.s3.service.PresignServiceImplV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
-import com.memecommerce.platform.aws.s3.S3Clients;
+import com.memecommerce.platform.aws.s3.S3Presigners;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.util.Optional;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -22,7 +22,7 @@ public final class FileWiring {
       Optional.ofNullable(System.getenv("PUBLIC_BUCKET_NAME"))
           .orElse("memeowhub-public-bucket");
 
-  private static S3Presigner presigner() { return S3Clients.presigner(); }
+  private static S3Presigner presigner() { return S3Presigners.presigner(); }
   private static volatile PresignServiceV1 cachedPresignService;
   private static volatile FileApplicationServiceV1 cachedApplicationService;
 

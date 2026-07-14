@@ -63,7 +63,7 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   request.getCoverImageKey(),
                   request.getImageKeyList(),
                   request.getCertificateKeyList(),
-                  false,
+                  request.isCertificateVisible(),
                   request.isSearchable(),
                   searchBoostScore,
                   now,

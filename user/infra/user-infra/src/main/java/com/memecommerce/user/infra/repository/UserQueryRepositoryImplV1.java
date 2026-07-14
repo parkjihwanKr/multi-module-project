@@ -33,7 +33,8 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
           UserDdbTokens.NAME_NICKNAME,
           UserDdbTokens.NAME_PHONE_NUMBER,
           UserDdbTokens.NAME_ADDRESS,
-          UserDdbTokens.NAME_EMAIL);
+          UserDdbTokens.NAME_EMAIL,
+          UserDdbTokens.NAME_ROLE);
   private static final Map<String, String> PROFILE_PROJECTION_NAMES =
       Map.of(
           UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB,
@@ -42,7 +43,8 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
           UserDdbTokens.NAME_NICKNAME, UserDdbSchema.FIELD_NICKNAME,
           UserDdbTokens.NAME_PHONE_NUMBER, UserDdbSchema.FIELD_PHONE_NUMBER,
           UserDdbTokens.NAME_ADDRESS, UserDdbSchema.FIELD_ADDRESS,
-          UserDdbTokens.NAME_EMAIL, UserDdbSchema.FIELD_EMAIL);
+          UserDdbTokens.NAME_EMAIL, UserDdbSchema.FIELD_EMAIL,
+          UserDdbTokens.NAME_ROLE, UserDdbSchema.FIELD_ROLE);
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;

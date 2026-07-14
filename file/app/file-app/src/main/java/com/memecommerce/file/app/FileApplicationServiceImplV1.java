@@ -5,6 +5,7 @@ import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
+import com.memecommerce.file.domain.policy.FileUploadPolicy;
 import com.memecommerce.file.contract.request.PresignUploadsRequest;
 import com.memecommerce.file.contract.response.PresignResponse;
 import com.memecommerce.file.port.service.PresignServiceV1;
@@ -30,10 +31,9 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
     for (PresignUploadsRequest.FileItem f : request.getFiles()) {
       String filename = safe(f.getFilename()); // filename은 이미 non-blank 보장
 
-      String mimeType = safe(f.getMimeType());
-      if (mimeType.isBlank()) mimeType = FileConstant.DEFAULT_MIME_TYPE;
-
       String productName = safe(f.getProductName());
+      String mimeType = FileUploadPolicy.validateAndNormalize(
+          f.getType(), filename, f.getMimeType(), f.getSize());
 
       // 3) type별 key를 구성도 해야하고, 여기서 private/public bucket으로의 이동 전략도 정해야할 듯?
       String key;
@@ -49,10 +49,12 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
       // 4) 각각의 파일을 업로드
       PresignResponse response = null;
       if (strategy.isPublic()) {
-        PresignResult result = presignService.putPublicObject(key, mimeType, FileConstant.PRESIGN_TTL);
+        PresignResult result = presignService.putPublicObject(
+            key, mimeType, f.getSize(), FileConstant.PRESIGN_TTL);
         response = PresignResponse.of(result.getUrl(), result.getKey(), result.getHeaders());
       } else {
-        PresignResult result = presignService.putPrivateObject(key, mimeType, FileConstant.PRESIGN_TTL);
+        PresignResult result = presignService.putPrivateObject(
+            key, mimeType, f.getSize(), FileConstant.PRESIGN_TTL);
         response = PresignResponse.of(result.getUrl(), result.getKey(), result.getHeaders());
       }
 

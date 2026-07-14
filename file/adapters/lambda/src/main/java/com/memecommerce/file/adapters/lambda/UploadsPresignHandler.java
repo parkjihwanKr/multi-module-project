@@ -86,12 +86,12 @@ public class UploadsPresignHandler
           e.getMessage(),
           t0);
 
-    } catch (Throwable e) {
+    } catch (Exception e) {
       log.error("presign fatal error", e);
 
       return ApiErrorResponses.serverError(
           "SERVER-ERROR",
-          safeMessage(e),
+          "파일 업로드 URL 생성 중 오류가 발생했습니다.",
           t0);
     }
   }
@@ -161,14 +161,6 @@ public class UploadsPresignHandler
 
   private static boolean isBlank(String value) {
     return value == null || value.isBlank();
-  }
-
-  private static String safeMessage(Throwable e) {
-    String message = e.getMessage();
-
-    return message == null || message.isBlank()
-        ? e.getClass().getSimpleName()
-        : message;
   }
 
   private static final class LazyHolder {

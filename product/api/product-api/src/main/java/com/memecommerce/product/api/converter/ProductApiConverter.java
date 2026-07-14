@@ -30,6 +30,7 @@ public final class ProductApiConverter {
         dto.getCertificates(),
         dto.getImages(),
         dto.getProductTags(),
+        dto.isCertificateVisible(),
         dto.isSearchable(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());

@@ -1,6 +1,7 @@
 package com.memecommerce.product.api.dto;
 
 import com.memecommerce.common.types.S3ObjectMeta;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
@@ -53,6 +54,7 @@ public class ProductRequestDto {
     @Size(max = 20, message = "인증서는 20개 이하여야 합니다.")
     private List<S3ObjectMeta> certificates;
 
+    @JsonProperty("isCertificateVisible")
     private boolean isCertificateVisible;
 
     @Valid
@@ -66,9 +68,11 @@ public class ProductRequestDto {
 
     private String size;
 
+    @NotBlank(message = "판매 시작일은 필수입니다.")
     @Size(max = 35, message = "판매 시작 일시는 35자 이하여야 합니다.")
     private String saleStartAt;
 
+    @NotBlank(message = "판매 종료일은 필수입니다.")
     @Size(max = 35, message = "판매 종료 일시는 35자 이하여야 합니다.")
     private String saleEndAt;
 

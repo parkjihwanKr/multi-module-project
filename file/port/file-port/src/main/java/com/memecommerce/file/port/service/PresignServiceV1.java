@@ -17,11 +17,11 @@ public interface PresignServiceV1 {
    * @param ttl : time to live
    * @return @{@link PresignResult}
    */
-  PresignResult putPublicObject(String key, String contentType, Duration ttl);
+  PresignResult putPublicObject(String key, String contentType, long contentLength, Duration ttl);
 
   PresignResult deletePublicObject(String key, Duration ttl);
 
-  PresignResult putPrivateObject(String key, String contentType, Duration ttl);
+  PresignResult putPrivateObject(String key, String contentType, long contentLength, Duration ttl);
 
   PresignResult deletePrivateObject(String key, Duration ttl);
 }

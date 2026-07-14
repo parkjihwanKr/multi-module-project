@@ -30,12 +30,14 @@ public class PresignServiceImplV1 implements PresignServiceV1 {
   // private final String KEY_ARN;
 
   @Override
-  public PresignResult putPublicObject(String key, String contentType, Duration ttl) {
+  public PresignResult putPublicObject(
+      String key, String contentType, long contentLength, Duration ttl) {
     PutObjectRequest.Builder put = PutObjectRequest.builder()
         .key(key)
         .bucket(PUBLIC_BUCKET)
         .serverSideEncryption(SSE)
-        .contentType(contentType);
+        .contentType(contentType)
+        .contentLength(contentLength);
 
     PutObjectPresignRequest preReq = PutObjectPresignRequest.builder()
         .signatureDuration(ttl)
@@ -80,12 +82,13 @@ public class PresignServiceImplV1 implements PresignServiceV1 {
 
   @Override
   public PresignResult putPrivateObject(
-      String key, String contentType, Duration ttl){
+      String key, String contentType, long contentLength, Duration ttl){
     PutObjectRequest.Builder put = PutObjectRequest.builder()
         .key(key)
         .bucket(PRIVATE_BUCKET)
         .serverSideEncryption(SSE)
-        .contentType(contentType);
+        .contentType(contentType)
+        .contentLength(contentLength);
 
     PutObjectPresignRequest preReq = PutObjectPresignRequest.builder()
         .signatureDuration(ttl)
