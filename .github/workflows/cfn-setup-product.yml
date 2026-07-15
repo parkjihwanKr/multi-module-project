@@ -57,6 +57,10 @@ on:
         description: "Commerce catalog outbox DynamoDB table name"
         required: false
         default: "memeowhub-catalog-outbox-dev"
+      commerce_metric_table_name:
+        description: "Commerce metric DynamoDB table name"
+        required: false
+        default: "memeowhub-commerce-metric-dev"
       notification_outbox_table_name:
         description: "Notification outbox DynamoDB table name"
         required: false
@@ -123,6 +127,10 @@ on:
         required: false
         type: string
         default: "memeowhub-catalog-outbox-dev"
+      commerce_metric_table_name:
+        required: false
+        type: string
+        default: "memeowhub-commerce-metric-dev"
       notification_outbox_table_name:
         required: false
         type: string
@@ -198,6 +206,7 @@ jobs:
       PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
       PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: ${{ inputs.commerce_catalog_outbox_table_name || github.event.inputs.commerce_catalog_outbox_table_name || 'memeowhub-catalog-outbox-dev' }}
+      COMMERCE_METRIC_TABLE_NAME: ${{ inputs.commerce_metric_table_name || github.event.inputs.commerce_metric_table_name || 'memeowhub-commerce-metric-dev' }}
       NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notifications-outbox' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
@@ -229,6 +238,7 @@ jobs:
           test -n "${PRODUCTS_TABLE_NAME}"
           test -n "${PRODUCT_OUTBOX_TABLE_NAME}"
           test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
+          test -n "${COMMERCE_METRIC_TABLE_NAME}"
           test -n "${NOTIFICATION_OUTBOX_TABLE_NAME}"
           test -n "${INVENTORY_TABLE_NAME}"
           test -n "${USERS_TABLE_NAME}"
@@ -333,6 +343,7 @@ jobs:
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               UsersTableName="${USERS_TABLE_NAME}" \
               CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
+              CommerceMetricTableName="${COMMERCE_METRIC_TABLE_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
               NotificationOutboxTableName="${NOTIFICATION_OUTBOX_TABLE_NAME}" \
               NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"

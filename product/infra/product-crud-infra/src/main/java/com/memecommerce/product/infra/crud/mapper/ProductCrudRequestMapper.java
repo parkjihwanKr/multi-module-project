@@ -131,7 +131,6 @@ public class ProductCrudRequestMapper {
     values.put(
         ProductDdbTokens.VALUE_UPDATED_AT,
         AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    values.put(ProductDdbTokens.VALUE_ZERO, AttributeValue.fromN("0"));
     values.put(ProductDdbTokens.VALUE_ONE, AttributeValue.fromN("1"));
 
     return Update.builder()

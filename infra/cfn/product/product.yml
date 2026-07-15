@@ -61,6 +61,9 @@ Parameters:
   CommerceCatalogOutboxTableName:
     Type: String
     Default: "memeowhub-catalog-outbox-dev"
+  CommerceMetricTableName:
+    Type: String
+    Description: "Commerce metric DynamoDB table name used for product view counts"
   NotificationTableName:
     Type: String
     Description: "Notification table name required by product lambdas"
@@ -308,6 +311,14 @@ Resources:
                   - dynamodb:GetItem
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+
+              - Sid: CommerceMetricTableReadWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
 
               - Sid: ProductOutboxStreamRead
                 Effect: Allow
@@ -632,6 +643,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -652,6 +664,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -956,8 +969,7 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "GET /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: NONE
       Target: !Sub "integrations/${IntegGetProductDetails}"
 
   IntegGetSummarizedProducts:

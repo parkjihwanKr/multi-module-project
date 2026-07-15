@@ -12,7 +12,7 @@ public class CommerceMetricCommandOutboundPortImplV1 implements CommerceMetricCo
   private final CommerceMetricOutboundDdbAdapterV1 adapter;
 
   @Override
-  public void incrementViewCount(String targetType, String targetId) {
-    adapter.incrementViewCount(targetType, targetId, Instant.now(clock));
+  public long incrementViewCount(String targetType, String targetId) {
+    return adapter.incrementViewCount(targetType, targetId, Instant.now(clock));
   }
 }

@@ -112,6 +112,10 @@ public class GetProductSummaryPageHandler
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), bad.getMessage(), t0);
     } catch (Exception e) {
+      log.error(
+          "Product summary page query failed. requestId={}",
+          context == null ? null : context.getAwsRequestId(),
+          e);
       // 10) Product 요약 목록 조회 처리 중 발생한 예외를 ServerError 응답으로 변환한다.
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), "Product 요약 목록 조회 중 오류가 발생했습니다.", t0);

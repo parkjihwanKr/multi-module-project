@@ -36,10 +36,10 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   public GetProductResponse getDetails(GetProductDetailsRequest request) {
     Product product = queryService.getById(request.getId());
 
-    boolean canAccessDeletedProduct =
-        product.getStatus() == ProductStatus.DELETED
-            && canAccessDeletedProducts(request.getSub());
-
+    if (product.getStatus() == ProductStatus.DELETED
+        && !canAccessDeletedProducts(request.getSub())) {
+      throw new SecurityException("soft deleted product is not accessible");
+    }
 
     policy.validate(product.getName(), product.getDescription());
 
@@ -64,8 +64,8 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
           viewCount);
     }
 
-    commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, product.getId());
-    long viewCount = commerceMetricQueryOutboundPort.getViewCount(METRIC_TARGET_TYPE, product.getId());
+    long viewCount =
+        commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, product.getId());
     return GetProductResponse.ofPublic(
         product.getId(),
         product.getName(),
@@ -160,12 +160,11 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   }
 
   public List<GetProductSummaryResult> filterDeletedProducts(
-      List<GetProductSummaryResult> products,
-      String sub
-  ) {
-    if (products == null || products.isEmpty() || canAccessDeletedProducts(sub)) {
-      return products;
-    }
+      List<GetProductSummaryResult> products, String sub) {
+    if (products == null || products.isEmpty()) return products;
+    boolean containsDeletedProduct =
+        products.stream().anyMatch(product -> product.getStatus() == ProductStatus.DELETED);
+    if (!containsDeletedProduct || canAccessDeletedProducts(sub)) return products;
 
     return products.stream()
         .filter(product -> product.getStatus() != ProductStatus.DELETED)
@@ -173,9 +172,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   }
 
   private UserIdentitySnapshot getIdentitySnapshot(String sub) {
-    if (sub == null || sub.isBlank()) {
-      return null;
-    }
+    if (sub == null || sub.isBlank()) return null;
     return userQueryOutboundPort.getIdentitySnapshot(sub);
   }
 }

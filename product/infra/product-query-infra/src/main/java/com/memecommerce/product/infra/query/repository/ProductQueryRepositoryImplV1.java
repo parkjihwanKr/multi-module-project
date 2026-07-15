@@ -3,6 +3,7 @@ package com.memecommerce.product.infra.query.repository;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.ddb.constants.ProductDdbExpressions;
@@ -32,6 +33,7 @@ public class ProductQueryRepositoryImplV1 {
   private static final String VALUE_TO = ":to";
   private static final String VALUE_NAME = ":summaryName";
   private static final String VALUE_NAME_PREFIX = ":summaryNamePrefix";
+  private static final String VALUE_PRODUCT_SUMMARY_ID_PREFIX = ":productSummaryIdPrefix";
 
   private final String table;
   private final DynamoDbClient dynamoDbClient;
@@ -156,8 +158,6 @@ public class ProductQueryRepositoryImplV1 {
   ) {
     if (ProductDdbSchema.INDEX_USER_SUB_CREATED_AT.equals(indexName)) {
       validator.requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, query.getOwnerSub());
-      addName(names, ProductDdbSchema.FIELD_USER_SUB);
-      addName(names, ProductDdbSchema.FIELD_CREATED_AT);
       values.put(VALUE_OWNER_SUB, ProductItemMapper.stringAttr(query.getOwnerSub()));
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_USER_SUB,
@@ -169,11 +169,9 @@ public class ProductQueryRepositoryImplV1 {
           values);
     }
 
-    addName(names, ProductDdbSchema.FIELD_STATUS);
     values.put(VALUE_STATUS, ProductItemMapper.stringAttr(query.getStatus().getCode()));
 
     if (ProductDdbSchema.INDEX_STATUS_PRICE.equals(indexName)) {
-      addName(names, ProductDdbSchema.FIELD_PRICE);
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_STATUS,
           VALUE_STATUS,
@@ -185,7 +183,6 @@ public class ProductQueryRepositoryImplV1 {
     }
 
     if (ProductDdbSchema.INDEX_UPDATED_AT.equals(indexName)) {
-      addName(names, ProductDdbSchema.FIELD_UPDATED_AT);
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_STATUS,
           VALUE_STATUS,
@@ -196,7 +193,6 @@ public class ProductQueryRepositoryImplV1 {
           values);
     }
 
-    addName(names, ProductDdbSchema.FIELD_CREATED_AT);
     return equalityWithOptionalRange(
         ProductDdbSchema.FIELD_STATUS,
         VALUE_STATUS,
@@ -242,6 +238,22 @@ public class ProductQueryRepositoryImplV1 {
       Map<String, AttributeValue> values
   ) {
     List<String> filters = new ArrayList<>();
+    if (query.isMine()) {
+      filters.add(
+          addName(names, ProductDdbSchema.FIELD_STATUS) + " = " + VALUE_STATUS);
+      values.put(
+          VALUE_STATUS,
+          ProductItemMapper.stringAttr(query.getStatus().getCode()));
+      filters.add(
+          "NOT begins_with("
+              + addName(names, ProductDdbSchema.FIELD_ID)
+              + ", "
+              + VALUE_PRODUCT_SUMMARY_ID_PREFIX
+              + ")");
+      values.put(
+          VALUE_PRODUCT_SUMMARY_ID_PREFIX,
+          ProductItemMapper.stringAttr(ProductSummary.ID_PREFIX));
+    }
     if (query.getName() != null) {
       filters.add(addName(names, ProductDdbSchema.FIELD_NAME) + " = " + VALUE_NAME);
       values.put(VALUE_NAME, ProductItemMapper.stringAttr(query.getName()));
