@@ -9,8 +9,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CreateProductPolicyImplV1 {
   private final ProductContentPolicy contentPolicy;
-  private static final String SELLER = "SELLER";
-  private static final String ADMIN = "ADMIN";
+  private static final String SELLER = "ROLE_SELLER";
+  private static final String ADMIN = "ROLE_ADMIN";
   public void validate(
       CreateProductDraftRequest request,
       UserIdentitySnapshot userIdentitySnapshot) {

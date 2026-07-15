@@ -41,6 +41,10 @@ on:
         description: "Inventory DynamoDB table name"
         required: false
         default: "memeowhub-inventories-dev"
+      users_table_name:
+        description: "Users DynamoDB table name"
+        required: false
+        default: "memeowhub-users-dev"
       products_table_name:
         description: "Products DynamoDB table name"
         required: false
@@ -103,6 +107,10 @@ on:
         required: false
         type: string
         default: "memeowhub-inventories-dev"
+      users_table_name:
+        required: false
+        type: string
+        default: "memeowhub-users-dev"
       products_table_name:
         required: false
         type: string
@@ -186,6 +194,7 @@ jobs:
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       CREATE_CUSTOM_DOMAIN_MAPPING: "true"
       INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      USERS_TABLE_NAME: ${{ inputs.users_table_name || github.event.inputs.users_table_name || 'memeowhub-users-dev' }}
       PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
       PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: ${{ inputs.commerce_catalog_outbox_table_name || github.event.inputs.commerce_catalog_outbox_table_name || 'memeowhub-catalog-outbox-dev' }}
@@ -222,6 +231,7 @@ jobs:
           test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
           test -n "${NOTIFICATION_OUTBOX_TABLE_NAME}"
           test -n "${INVENTORY_TABLE_NAME}"
+          test -n "${USERS_TABLE_NAME}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
           echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
@@ -321,6 +331,7 @@ jobs:
               ProductsTableName="${PRODUCTS_TABLE_NAME}" \
               ProductOutboxTableName="${PRODUCT_OUTBOX_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              UsersTableName="${USERS_TABLE_NAME}" \
               CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
               NotificationOutboxTableName="${NOTIFICATION_OUTBOX_TABLE_NAME}" \

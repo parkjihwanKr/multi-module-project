@@ -54,11 +54,19 @@ public enum Role {
   }
 
   public static boolean isRole(String requestRole){
-    Role[] roleList = Role.values();
-    for(Role role : roleList) {
-      if (role.getAuthority().equals(requestRole))
-        return true;
+    try {
+      fromAuthority(requestRole);
+      return true;
+    } catch (IllegalArgumentException exception) {
+      return false;
     }
-    return false;
+  }
+
+  public boolean matchesAuthority(String authority) {
+    try {
+      return this == fromAuthority(authority);
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
   }
 }

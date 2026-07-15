@@ -52,6 +52,12 @@ Parameters:
   InventoryTableName:
     Type: String
     Default: "memeowhub-inventories-dev"
+  UsersTableName:
+    Type: String
+    Default: "memeowhub-users-dev"
+  CreateProductVersionNonce:
+    Type: String
+    Default: "users-table-env-v1"
   CommerceCatalogOutboxTableName:
     Type: String
     Default: "memeowhub-catalog-outbox-dev"
@@ -74,7 +80,7 @@ Parameters:
     Description: "Existing API Gateway custom domain name used by clients"
   CreateCustomDomainMapping:
     Type: String
-    Default: "false"
+    Default: "true"
     AllowedValues: ["true", "false"]
     Description: "Whether to map /v1/products on the shared API custom domain"
 Conditions:
@@ -296,6 +302,13 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
 
+              - Sid: UsersTableRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+
               - Sid: ProductOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -398,6 +411,8 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCT_DEPLOYMENT_NONCE: !Ref CreateProductVersionNonce
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -419,6 +434,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -438,6 +454,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -458,6 +475,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
@@ -480,6 +498,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -501,6 +520,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -522,6 +542,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -543,6 +564,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
@@ -564,6 +586,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
@@ -586,6 +609,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
@@ -607,6 +631,7 @@ Resources:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -626,6 +651,7 @@ Resources:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -645,14 +671,16 @@ Resources:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
           INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   CreateProductVersion:
     Type: AWS::Lambda::Version
+    DependsOn: CreateProductFn
     Properties:
       FunctionName: !Ref CreateProductFn
-      Description: !Sub "create product artifact ${CrudArtifactKey}"
+      Description: !Sub "create product artifact ${CrudArtifactKey}, users ${UsersTableName}, nonce ${CreateProductVersionNonce}"
 
   CreateProductAlias:
     Type: AWS::Lambda::Alias
