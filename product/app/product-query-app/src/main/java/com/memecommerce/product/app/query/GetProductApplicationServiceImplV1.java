@@ -2,6 +2,7 @@ package com.memecommerce.product.app.query;
 
 import com.memecommerce.commerce.metric.port.export.service.CommerceMetricCommandOutboundPortV1;
 import com.memecommerce.commerce.metric.port.export.service.CommerceMetricQueryOutboundPortV1;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.app.query.policy.GetProductPolicyV1;
 import com.memecommerce.product.contract.app.GetProductApplicationServiceV1;
@@ -57,6 +58,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
           product.getSize() == null ? null : product.getSize().getCode(),
           product.getOwnerNickname(),
           product.getCreatedAt(),
+          product.getTags().stream().map(CatalogTag::getCode).toList(),
           product.getCertificateKeyList(),
           product.getImageKeyList(),
           product.getCoverImageKey(),
@@ -77,6 +79,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
         product.getSize() == null ? null : product.getSize().getCode(),
         product.getOwnerNickname(),
         product.getCreatedAt(),
+        product.getTags().stream().map(CatalogTag::getCode).toList(),
         product.getImageKeyList(),
         product.getCoverImageKey(),
         product.isCertVisibility(),

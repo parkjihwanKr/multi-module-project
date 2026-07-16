@@ -36,11 +36,15 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
     policy.validate(request, user);
 
     ProductFileWork fileWork = null;
+    String productId = generate();
 
     try {
-      fileWork = fileCleanupCoordinator.createFiles(request, user);
+      fileWork = fileCleanupCoordinator.createFiles(
+          request,
+          user,
+          productId,
+          userQueryOutboundPort.getPubId(request.getUserSub()));
 
-      String productId = generate();
       long searchBoostScore = 0L;
       ProductStatus status = ProductStatus.REVIEW_PENDING;
       Instant now = Instant.now(clock);
@@ -60,9 +64,9 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   request.getColor(),
                   request.getSize(),
                   request.getTags(),
-                  request.getCoverImageKey(),
-                  request.getImageKeyList(),
-                  request.getCertificateKeyList(),
+                  fileWork.coverImageKey(),
+                  fileWork.imageKeys(),
+                  fileWork.certificateKeys(),
                   request.isCertificateVisible(),
                   request.isSearchable(),
                   searchBoostScore,

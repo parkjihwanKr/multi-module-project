@@ -29,6 +29,7 @@ public class ProductFileCommandValidator {
     support.requireNotNull("CreateProductFilesCommand", command);
     support.requireNonBlank("userSub", command.getUserSub());
     support.requireNonBlank("nickname", command.getNickname());
+    support.requireNonBlank("ownerPubId", command.getOwnerPubId());
   }
 
   public void validateReplaceProductFiles(ReplaceProductFilesCommand command) {
@@ -65,14 +66,14 @@ public class ProductFileCommandValidator {
 
   public List<S3ObjectMeta> validateCreateProductImageFiles(
       CreateProductImageFilesCommand command,
-      String privateBucket
+      String publicBucket
   ) {
     support.requireNotNull("CreateProductImageFilesCommand", command);
 
     support.requireNonBlank("userSub", command.getUserSub());
     support.requireNonBlank("pubId", command.getPubId());
 
-    validatePrivateBucket(command.getBucketName(), privateBucket);
+    validatePrivateBucket(command.getBucketName(), publicBucket);
 
     return normalizeAndValidateFileMetaList(
         command.getFileMetaList(),

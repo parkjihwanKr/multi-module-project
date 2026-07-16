@@ -18,6 +18,7 @@ public class GetProductResponse {
   private final String size;
   private final String ownerNickname;
   private final String createdAt;
+  private final List<String> tags;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final String coverImageKey;
@@ -29,7 +30,8 @@ public class GetProductResponse {
   private GetProductResponse(
       String id, String name, String description, String price, String status,
       String categories, String color, String size, String ownerNickname, String createdAt,
-      List<String> certificatesToString, List<String> imageListToString, String coverImageKey,
+      List<String> tags, List<String> certificatesToString,
+      List<String> imageListToString, String coverImageKey,
       List<String> imageKeyList, boolean certVisibility, long viewCount) {
     this.id = id;
     this.name = name;
@@ -41,6 +43,7 @@ public class GetProductResponse {
     this.size = size;
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;
+    this.tags = tags;
     this.certificatesToString = certificatesToString;
     this.imageListToString = imageListToString;
     this.coverImageKey = coverImageKey;
@@ -52,7 +55,8 @@ public class GetProductResponse {
   public static GetProductResponse ofOwner(
       String id, String name, String description, String price, String status,
       String categories, String color, String size, String ownerNickname, Instant createdAt,
-      List<String> certificateKeyList, List<String> imageKeyList, String coverImageKey,
+      List<String> tags, List<String> certificateKeyList,
+      List<String> imageKeyList, String coverImageKey,
       boolean certVisibility, long viewCount) {
     return GetProductResponse.builder()
         .id(id)
@@ -65,6 +69,7 @@ public class GetProductResponse {
         .size(size)
         .ownerNickname(ownerNickname)
         .createdAt(toIsoInstantString(createdAt))
+        .tags(tags)
         .imageKeyList(imageKeyList)
         .certificatesToString(certificateKeyList)
         .imageListToString(imageKeyList)
@@ -77,7 +82,7 @@ public class GetProductResponse {
   public static GetProductResponse ofPublic(
       String id, String name, String description, String price, String status,
       String categories, String color, String size, String ownerNickname, Instant createdAt,
-      List<String> imageKeyList, String coverImageKey, boolean certVisibility, long viewCount) {
+      List<String> tags, List<String> imageKeyList, String coverImageKey, boolean certVisibility, long viewCount) {
     return GetProductResponse.builder()
         .id(id)
         .name(name)
@@ -89,6 +94,7 @@ public class GetProductResponse {
         .size(size)
         .ownerNickname(ownerNickname)
         .createdAt(toIsoInstantString(createdAt))
+        .tags(tags)
         .imageKeyList(imageKeyList)
         .imageListToString(imageKeyList)
         .coverImageKey(coverImageKey)

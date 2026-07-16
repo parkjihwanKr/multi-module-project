@@ -37,6 +37,10 @@ on:
         description: "Cognito auth CloudFormation stack name"
         required: false
         default: ""
+      file_stack_name:
+        description: "File CloudFormation stack name"
+        required: false
+        default: ""
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
@@ -104,6 +108,10 @@ on:
         type: string
         default: ""
       auth_stack_name:
+        required: false
+        type: string
+        default: ""
+      file_stack_name:
         required: false
         type: string
         default: ""
@@ -188,6 +196,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
       AUTH_STACK_NAME: ${{ inputs.auth_stack_name || github.event.inputs.auth_stack_name || '' }}
+      FILE_STACK_NAME: ${{ inputs.file_stack_name || github.event.inputs.file_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       CRUD_ARTIFACT_KEY: ${{ inputs.crud_artifact_key || github.event.inputs.crud_artifact_key }}
       QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
@@ -233,8 +242,12 @@ jobs:
           if [[ -z "${AUTH_STACK_NAME}" ]]; then
             AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
           fi
+          if [[ -z "${FILE_STACK_NAME}" ]]; then
+            FILE_STACK_NAME="memeowhub-file-${DEPLOY_ENV}"
+          fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${AUTH_STACK_NAME}"
+          test -n "${FILE_STACK_NAME}"
           test -n "${PRODUCTS_TABLE_NAME}"
           test -n "${PRODUCT_OUTBOX_TABLE_NAME}"
           test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
@@ -244,6 +257,7 @@ jobs:
           test -n "${USERS_TABLE_NAME}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
           echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}" >> "$GITHUB_ENV"
+          echo "FILE_STACK_NAME=${FILE_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -312,6 +326,23 @@ jobs:
           test -n "${COGNITO_USER_POOL_ID}"
           echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
           echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
+      - name: Resolve file stack outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE_OUTPUTS="$(aws cloudformation describe-stacks --stack-name "${FILE_STACK_NAME}" --query 'Stacks[0].Outputs' --output json)"
+          FILE_TABLE_NAME="$(jq -r '.[] | select(.OutputKey=="FilesTableName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          FILE_OUTBOX_TABLE_NAME="$(jq -r '.[] | select(.OutputKey=="FileOutboxTableName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          PRIVATE_BUCKET_NAME="$(jq -r '.[] | select(.OutputKey=="PrivateBucketOutputName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          PUBLIC_BUCKET_NAME="$(jq -r '.[] | select(.OutputKey=="PublicBucketOutputName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          test -n "${FILE_TABLE_NAME}"
+          test -n "${FILE_OUTBOX_TABLE_NAME}"
+          test -n "${PRIVATE_BUCKET_NAME}"
+          test -n "${PUBLIC_BUCKET_NAME}"
+          echo "FILE_TABLE_NAME=${FILE_TABLE_NAME}" >> "$GITHUB_ENV"
+          echo "FILE_OUTBOX_TABLE_NAME=${FILE_OUTBOX_TABLE_NAME}" >> "$GITHUB_ENV"
+          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
+          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -344,6 +375,10 @@ jobs:
               UsersTableName="${USERS_TABLE_NAME}" \
               CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
               CommerceMetricTableName="${COMMERCE_METRIC_TABLE_NAME}" \
+              FileTableName="${FILE_TABLE_NAME}" \
+              FileOutboxTableName="${FILE_OUTBOX_TABLE_NAME}" \
+              PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
+              PublicBucketName="${PUBLIC_BUCKET_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
               NotificationOutboxTableName="${NOTIFICATION_OUTBOX_TABLE_NAME}" \
               NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"

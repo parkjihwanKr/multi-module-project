@@ -16,4 +16,18 @@ public record ProductFileWork(
   public boolean hasCleanupTarget() {
     return cleanupHandle != null && !cleanupHandle.isEmpty();
   }
+
+  public java.util.List<String> imageKeys() {
+    return cleanupHandle == null || cleanupHandle.getImageKeys() == null
+        ? java.util.List.of() : cleanupHandle.getImageKeys();
+  }
+
+  public java.util.List<String> certificateKeys() {
+    return cleanupHandle == null || cleanupHandle.getCertificateKeys() == null
+        ? java.util.List.of() : cleanupHandle.getCertificateKeys();
+  }
+
+  public String coverImageKey() {
+    return cleanupHandle == null ? null : cleanupHandle.getCoverImageKey();
+  }
 }

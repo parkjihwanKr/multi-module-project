@@ -10,4 +10,6 @@ public interface ObjectStoragePort {
   void deleteAll(String bucket, List<String> keys);
   void deleteAllBatch(String bucket, List<String> keys);
   boolean exists(String bucket, String key);
+  S3ObjectMeta head(String bucket, String key);
+  void move(String bucket, String sourceKey, String targetKey);
 }

@@ -64,6 +64,18 @@ Parameters:
   CommerceMetricTableName:
     Type: String
     Description: "Commerce metric DynamoDB table name used for product view counts"
+  FileTableName:
+    Type: String
+    Description: "File DynamoDB table name used to register product uploads"
+  FileOutboxTableName:
+    Type: String
+    Description: "File cleanup outbox DynamoDB table name"
+  PrivateBucketName:
+    Type: String
+    Description: "Private S3 bucket containing product certificates"
+  PublicBucketName:
+    Type: String
+    Description: "Public S3 bucket containing product images"
   NotificationTableName:
     Type: String
     Description: "Notification table name required by product lambdas"
@@ -320,6 +332,18 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
 
+              - Sid: ProductFileRegistryWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileOutboxTableName}"
+
               - Sid: ProductOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -337,6 +361,20 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
+
+        - PolicyName: product-file-assets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadProductUploadMetadata
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:::${PrivateBucketName}/*"
+                  - !Sub "arn:${AWS::Partition}:s3:::${PublicBucketName}/*"
 
         - PolicyName: product-sqs
           PolicyDocument:
@@ -446,6 +484,10 @@ Resources:
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl

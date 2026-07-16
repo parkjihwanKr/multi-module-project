@@ -8,6 +8,7 @@ import java.util.List;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
+import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
@@ -171,6 +172,50 @@ public final class S3ObjectStorage implements ObjectStoragePort {
       }
       throw e;
     }
+  }
+
+  @Override
+  public S3ObjectMeta head(String bucket, String key) {
+    requireBucket(bucket);
+    if (key == null || key.isBlank()) {
+      throw new IllegalArgumentException("key is required");
+    }
+
+    try {
+      var response = s3.headObject(
+          HeadObjectRequest.builder().bucket(bucket).key(key.trim()).build());
+      return S3ObjectMeta.builder()
+          .key(key.trim())
+          .contentType(response.contentType())
+          .size(response.contentLength())
+          .build();
+    } catch (NoSuchKeyException e) {
+      throw new IllegalArgumentException("S3 object does not exist: " + key, e);
+    } catch (S3Exception e) {
+      if (e.statusCode() == 404) {
+        throw new IllegalArgumentException("S3 object does not exist: " + key, e);
+      }
+      throw e;
+    }
+  }
+
+  @Override
+  public void move(String bucket, String sourceKey, String targetKey) {
+    requireBucket(bucket);
+    if (sourceKey == null || sourceKey.isBlank() || targetKey == null || targetKey.isBlank()) {
+      throw new IllegalArgumentException("sourceKey and targetKey are required");
+    }
+    String source = sourceKey.trim();
+    String target = targetKey.trim();
+    if (source.equals(target)) {
+      return;
+    }
+    s3.copyObject(CopyObjectRequest.builder()
+        .copySource(bucket + "/" + source)
+        .destinationBucket(bucket)
+        .destinationKey(target)
+        .build());
+    s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(source).build());
   }
 
   private static void requireBucket(String bucket) {

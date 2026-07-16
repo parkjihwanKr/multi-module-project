@@ -325,6 +325,7 @@ public class FileExportWiring {
           fileDdbOutboundAdapter(dynamoDbClient),
           objectStorage(),
           PRIVATE_BUCKET_NAME,
+          PUBLIC_BUCKET_NAME,
           cleanupOutboxRepository(dynamoDbClient)
       );
 
