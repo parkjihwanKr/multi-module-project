@@ -83,6 +83,8 @@ public final class ProductTxnRequestMapper {
         AttributeValue.fromS(ProductStatus.REVIEW_PENDING.getCode()),
         ProductDdbExpressions.valueUpdatedAt(),
         AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+        ProductDdbExpressions.valueStatusCreatedAt(),
+        AttributeValue.fromS(status.getCode() + "#" + now.toEpochMilli()),
         ProductDdbExpressions.valueExpectedVer(),
         AttributeValue.fromN(Long.toString(command.getExpectedVer())),
         ProductDdbExpressions.valueOne(),

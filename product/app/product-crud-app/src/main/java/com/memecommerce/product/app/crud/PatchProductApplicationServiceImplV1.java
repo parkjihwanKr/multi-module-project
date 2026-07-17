@@ -39,6 +39,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
 
     Product before = crudService.existAndValidById(request.getId(), user.getSub());
     policy.validate(request, user, before);
+    String name = request.getName() == null ? before.getName() : request.getName();
 
     ProductFileWork fileWork = null;
 
@@ -50,7 +51,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
               PatchTxnCommand.of(
                   request.getId(),
                   request.getUserSub(),
-                  request.getName(),
+                  name,
                   before.getOwnerNickname(),
                   request.getDescription(),
                   before.getStatus(),

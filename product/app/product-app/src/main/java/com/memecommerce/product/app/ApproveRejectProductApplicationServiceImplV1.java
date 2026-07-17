@@ -49,6 +49,7 @@ public class ApproveRejectProductApplicationServiceImplV1
               before.getOwnerNickname(),
               UUID.randomUUID().toString(),
               ProductEventTypes.PRODUCT_APPROVED,
+              before.getVer(),
               generateId(),
               null));
     }else{
@@ -61,6 +62,7 @@ public class ApproveRejectProductApplicationServiceImplV1
               before.getOwnerNickname(),
               UUID.randomUUID().toString(),
               ProductEventTypes.PRODUCT_REJECTED,
+              before.getVer(),
               generateId(),
               null));
     }

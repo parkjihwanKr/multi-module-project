@@ -360,7 +360,7 @@ Resources:
                   - dynamodb:PutItem
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}"
 
         - PolicyName: product-file-assets
           PolicyDocument:
@@ -463,7 +463,7 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           PRODUCT_DEPLOYMENT_NONCE: !Ref CreateProductVersionNonce
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   CreateProductFn:
@@ -489,7 +489,7 @@ Resources:
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ProductDraftCreatedStreamFn:
@@ -509,7 +509,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           PRODUCT_STREAM_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
@@ -530,7 +530,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -553,7 +553,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   PatchProductTagsFn:
@@ -575,7 +575,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ApproveProductFn:
@@ -597,7 +597,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   RejectProductFn:
@@ -619,7 +619,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   SoftDeleteProductFn:
@@ -641,7 +641,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -664,7 +664,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 

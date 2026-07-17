@@ -30,7 +30,8 @@ public class UpdateProductPolicyImplV1 {
     if (before.getStatus() != ProductStatus.REVIEW_PENDING)
       throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
 
-    contentPolicy.validate(request.getName(), request.getDescription());
+    String name = request.getName() == null ? before.getName() : request.getName();
+    contentPolicy.validate(name, request.getDescription());
   }
 
   public void validateTags(

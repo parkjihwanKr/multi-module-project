@@ -22,6 +22,8 @@ public final class GetProductSummaryPageRequest {
   private final Long createdTo;
   private final Long updatedFrom;
   private final Long updatedTo;
+  private final String categories;
+  private final String tags;
 
   @Builder
   private GetProductSummaryPageRequest(
@@ -39,7 +41,9 @@ public final class GetProductSummaryPageRequest {
       Long createdFrom,
       Long createdTo,
       Long updatedFrom,
-      Long updatedTo) {
+      Long updatedTo,
+      String categories,
+      String tags) {
     this.pageRequest = pageRequest;
     this.ownerSub = ownerSub;
     this.mine = mine;
@@ -55,6 +59,8 @@ public final class GetProductSummaryPageRequest {
     this.createdTo = createdTo;
     this.updatedFrom = updatedFrom;
     this.updatedTo = updatedTo;
+    this.categories = categories;
+    this.tags = tags;
   }
 
   public static GetProductSummaryPageRequest of(
@@ -73,7 +79,9 @@ public final class GetProductSummaryPageRequest {
       String createdFromRaw,
       String createdToRaw,
       String updatedFromRaw,
-      String updatedToRaw) {
+      String updatedToRaw,
+      String categoriesRaw,
+      String tagsRaw) {
 
     int size = PageRequestDefaults.DEFAULT_SIZE;
     if (sizeRaw != null && !sizeRaw.isBlank()) {
@@ -96,6 +104,8 @@ public final class GetProductSummaryPageRequest {
         .createdTo(parseLong(createdToRaw))
         .updatedFrom(parseLong(updatedFromRaw))
         .updatedTo(parseLong(updatedToRaw))
+        .categories(categoriesRaw)
+        .tags(tagsRaw)
         .build();
   }
 

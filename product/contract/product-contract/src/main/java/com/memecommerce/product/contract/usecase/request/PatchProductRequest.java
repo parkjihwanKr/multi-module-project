@@ -12,7 +12,6 @@ import lombok.Getter;
 public class PatchProductRequest {
   private final String id;
   private final String userSub;
-  private final String role;
   private final String name;
   private final String description;
   private final Long quantity;
@@ -35,7 +34,6 @@ public class PatchProductRequest {
   private PatchProductRequest(
       String id,
       String userSub,
-      String role,
       String name,
       String description,
       Long quantity,
@@ -56,8 +54,6 @@ public class PatchProductRequest {
 
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
-    this.role = ValidationAssert.requireNonBlank("role", role);
-
     this.name = ValidationAssert.trimToNull(name);
     this.description = ValidationAssert.trimToNull(description);
     this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
@@ -98,7 +94,6 @@ public class PatchProductRequest {
   public static PatchProductRequest of(
       String id,
       String userSub,
-      String role,
       String name,
       String description,
       Long quantity,
@@ -120,7 +115,6 @@ public class PatchProductRequest {
     return PatchProductRequest.builder()
         .id(id)
         .userSub(userSub)
-        .role(role)
         .name(name)
         .description(description)
         .quantity(quantity)

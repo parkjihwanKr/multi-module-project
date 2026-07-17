@@ -49,11 +49,10 @@ public final class ProductApiConverter {
   }
 
   public static PatchProductRequest toPatchRequest(
-      PatchOneDto dto, String productId, String userSub, String role) {
+      PatchOneDto dto, String productId, String userSub) {
     return PatchProductRequest.of(
         productId,
         userSub,
-        role,
         dto.getName(),
         dto.getDescription(),
         dto.getQuantity(),

@@ -34,6 +34,8 @@ public class ProductQueryRepositoryImplV1 {
   private static final String VALUE_NAME = ":summaryName";
   private static final String VALUE_NAME_PREFIX = ":summaryNamePrefix";
   private static final String VALUE_PRODUCT_SUMMARY_ID_PREFIX = ":productSummaryIdPrefix";
+  private static final String VALUE_CATEGORY = ":category";
+  private static final String VALUE_TAG_PREFIX = ":tag";
 
   private final String table;
   private final DynamoDbClient dynamoDbClient;
@@ -96,13 +98,22 @@ public class ProductQueryRepositoryImplV1 {
     validator.requireNonNull("query", query);
 
     QueryRequest request = buildSummaryQueryRequest(query);
-    QueryResponse response = dynamoDbClient.query(request);
     List<GetProductSummaryResult> items = new ArrayList<>();
-    for (Map<String, AttributeValue> item : response.items()) {
-      items.add(GetProductSummaryResult.from(ProductItemMapper.toDomain(item)));
-    }
+    Map<String, AttributeValue> lastEvaluatedKey;
+    do {
+      QueryResponse response = dynamoDbClient.query(request);
+      for (Map<String, AttributeValue> item : response.items()) {
+        items.add(GetProductSummaryResult.from(ProductItemMapper.toDomain(item)));
+      }
+      lastEvaluatedKey = response.lastEvaluatedKey();
+      if (items.size() < query.pageSize() && lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
+        request = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
+      }
+    } while (items.size() < query.pageSize()
+        && lastEvaluatedKey != null
+        && !lastEvaluatedKey.isEmpty());
 
-    String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
+    String nextCursor = CursorCodec.encode(lastEvaluatedKey);
     return PageResult.of(items, nextCursor, nextCursor != null);
   }
 
@@ -261,6 +272,20 @@ public class ProductQueryRepositoryImplV1 {
     if (query.getNamePrefix() != null) {
       filters.add("begins_with(" + addName(names, ProductDdbSchema.FIELD_NAME) + ", " + VALUE_NAME_PREFIX + ")");
       values.put(VALUE_NAME_PREFIX, ProductItemMapper.stringAttr(query.getNamePrefix()));
+    }
+    if (!query.getCategories().isEmpty()) {
+      List<String> categoryFilters = new ArrayList<>();
+      for (int i = 0; i < query.getCategories().size(); i++) {
+        String token = VALUE_CATEGORY + i;
+        categoryFilters.add(addName(names, ProductDdbSchema.FIELD_CATEGORIES) + " = " + token);
+        values.put(token, ProductItemMapper.stringAttr(query.getCategories().get(i).getCode()));
+      }
+      filters.add("(" + String.join(" OR ", categoryFilters) + ")");
+    }
+    for (int i = 0; i < query.getTags().size(); i++) {
+      String token = VALUE_TAG_PREFIX + i;
+      filters.add("contains(" + addName(names, ProductDdbSchema.FIELD_TAGS) + ", " + token + ")");
+      values.put(token, ProductItemMapper.stringAttr(query.getTags().get(i).getCode()));
     }
     return filters.isEmpty() ? null : String.join(" AND ", filters);
   }

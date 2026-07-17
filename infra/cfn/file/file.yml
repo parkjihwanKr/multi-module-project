@@ -44,14 +44,6 @@ Parameters:
     Type: Number
     Default: 30
 
-  PrivateBucketName:
-    Type: String
-    Description: "S3 private bucket used for private asset uploads"
-
-  PublicBucketName:
-    Type: String
-    Description: "S3 public asset bucket used for presigned uploads and CloudFront origin"
-
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
@@ -94,7 +86,7 @@ Resources:
   PrivateBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref PrivateBucketName
+      BucketName: !Sub "memeowhub-file-private-${DeployEnv}"
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
@@ -124,7 +116,7 @@ Resources:
   PublicBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref PublicBucketName
+      BucketName: !Sub "memeowhub-file-public-${DeployEnv}"
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
@@ -300,7 +292,7 @@ Resources:
                   - s3:PutObject
                   - s3:AbortMultipartUpload
                 Resource:
-                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PrivateBucket}/*"
 
               - Sid: PublicBucketPresignPut
                 Effect: Allow
@@ -308,7 +300,7 @@ Resources:
                   - s3:PutObject
                   - s3:AbortMultipartUpload
                 Resource:
-                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PublicBucket}/*"
 
               - Sid: UsersTableRead
                 Effect: Allow
@@ -429,14 +421,14 @@ Resources:
                 Action:
                   - s3:DeleteObject
                 Resource:
-                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PrivateBucket}/*"
 
               - Sid: PublicBucketCleanup
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
                 Resource:
-                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PublicBucket}/*"
 
               - Sid: FileOutboxUpdate
                 Effect: Allow
@@ -505,8 +497,8 @@ Resources:
         Variables:
           FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
           USERS_TABLE: !Ref UsersTableName
 
@@ -526,8 +518,8 @@ Resources:
         Variables:
           FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
   FileOutboxStreamFn:
@@ -548,8 +540,8 @@ Resources:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
           FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
           FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
 
   FileOutboxStreamEventSourceMapping:
     Condition: EnableOutboxConsumers
@@ -580,8 +572,8 @@ Resources:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
           FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
           FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
   FileOutboxConsumeEventSourceMapping:
@@ -721,11 +713,11 @@ Outputs:
 
   PrivateBucketOutputName:
     Description: "Private asset bucket name"
-    Value: !Ref PrivateBucketName
+    Value: !Ref PrivateBucket
 
   PublicBucketOutputName:
     Description: "Public asset bucket name"
-    Value: !Ref PublicBucketName
+    Value: !Ref PublicBucket
 
   PublicAssetDistributionId:
     Description: "CloudFront distribution id for public assets"
@@ -734,6 +726,10 @@ Outputs:
   PublicAssetDistributionDomainName:
     Description: "CloudFront domain name for public assets"
     Value: !GetAtt PublicAssetDistribution.DomainName
+
+  PublicAssetBaseUrl:
+    Description: "HTTPS base URL for public assets served through CloudFront"
+    Value: !Sub "https://${PublicAssetDistribution.DomainName}"
 
   UploadsPresignFnName:
     Description: "Uploads presign lambda function name"

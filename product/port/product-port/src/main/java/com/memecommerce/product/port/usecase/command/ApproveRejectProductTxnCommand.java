@@ -41,6 +41,7 @@ public class ApproveRejectProductTxnCommand {
       String ownerNickname,
       String productOutboxId,
       String productEventType,
+      long expectedVer,
       String catalogOutboxId,
       String catalogPayloadToJson) {
     return ApproveRejectProductTxnCommand.builder()
@@ -51,7 +52,7 @@ public class ApproveRejectProductTxnCommand {
         .ownerNickname(ownerNickname)
         .productOutboxId(productOutboxId)
         .productEventType(productEventType)
-        .expectedVer(builder().expectedVer)
+        .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
         .build();

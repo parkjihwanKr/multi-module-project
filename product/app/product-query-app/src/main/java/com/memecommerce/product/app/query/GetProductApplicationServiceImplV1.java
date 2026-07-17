@@ -108,7 +108,9 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
             request.getCreatedFrom(),
             request.getCreatedTo(),
             request.getUpdatedFrom(),
-            request.getUpdatedTo());
+            request.getUpdatedTo(),
+            request.getCategories(),
+            request.getTags());
 
     PageResult<GetProductSummaryResult> productPageResult =
         queryService.getSummaryPage(query);

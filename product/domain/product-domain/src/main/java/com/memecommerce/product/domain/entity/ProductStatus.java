@@ -91,8 +91,8 @@ public enum ProductStatus {
     if (requestStatus.equals(DELETED))
       throw new ProductCustomException(ProductExceptionCode.PRODUCT_IS_DELETED);
 
-    // 2) 삭제 할 수 있는지 확인
-    Set<ProductStatus> availableSet = Set.of(ACTIVE, ON_SALE);
+    // 2) 삭제 할 수 있는지 확인 - REVIEW_PENDING 추가
+    Set<ProductStatus> availableSet = Set.of(REVIEW_PENDING, ACTIVE, ON_SALE);
     for (ProductStatus status : availableSet) {
       if (requestStatus.equals(status))
         return true;

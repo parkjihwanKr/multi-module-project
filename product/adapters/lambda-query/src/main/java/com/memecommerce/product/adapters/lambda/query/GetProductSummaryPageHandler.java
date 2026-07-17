@@ -60,6 +60,8 @@ public class GetProductSummaryPageHandler
       String sizeRaw = httpRequest.queryParam(PageQueryParamNames.SIZE);
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
       String statusRaw = httpRequest.queryParam(PageQueryParamNames.STATUS);
+      String categoriesRaw = httpRequest.queryParam("categories");
+      String tagsRaw = httpRequest.queryParam("tags");
 
       String indexRaw = httpRequest.queryParam("index");
       String ascRaw = httpRequest.queryParam("asc");
@@ -88,7 +90,7 @@ public class GetProductSummaryPageHandler
               sub, pageRequest.getCursor(), String.valueOf(pageRequest.getSize()),
               mineRaw, statusRaw, indexRaw, ascRaw, statusPrefixRaw, nameRaw,
               namePrefixRaw, priceFromRaw, priceToRaw, createdFromRaw,
-              createdToRaw, updatedFromRaw, updatedToRaw);
+              createdToRaw, updatedFromRaw, updatedToRaw, categoriesRaw, tagsRaw);
 
       // 8) Product 요약 목록 페이지 조회를 ApplicationService에 위임한다.
       PageResult<GetProductSummaryResponse> response =

@@ -280,6 +280,10 @@ public final class ProductDdbExpressions {
         + " = "
         + ProductDdbTokens.VALUE_UPDATED_AT
         + ", "
+        + ProductDdbTokens.NAME_STATUS_CREATED_AT
+        + " = "
+        + ProductDdbTokens.VALUE_STATUS_CREATED_AT
+        + ", "
         + ProductDdbTokens.NAME_VER
         + " = "
         + ProductDdbTokens.NAME_VER
@@ -308,6 +312,8 @@ public final class ProductDdbExpressions {
         ProductDdbSchema.FIELD_STATUS,
         ProductDdbTokens.NAME_UPDATED_AT,
         ProductDdbSchema.FIELD_UPDATED_AT,
+        ProductDdbTokens.NAME_STATUS_CREATED_AT,
+        ProductDdbSchema.FIELD_STATUS_CREATED_AT,
         ProductDdbTokens.NAME_VER,
         ProductDdbSchema.FIELD_VER
     );
