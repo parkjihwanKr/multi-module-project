@@ -6,11 +6,13 @@ import com.memecommerce.product.app.crud.cleanup.ProductFileCleanupCoordinator;
 import com.memecommerce.product.app.crud.cleanup.ProductFileWork;
 import com.memecommerce.product.app.crud.policy.UpdateProductPolicyImplV1;
 import com.memecommerce.product.contract.app.PatchProductApplicationServiceV1;
+import com.memecommerce.product.contract.event.ProductEventTypes;
 import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.contract.usecase.response.PatchProductResponse;
 import com.memecommerce.product.contract.usecase.response.PatchProductTagsResponse;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.crud.service.ProductCrudServiceV1;
 import com.memecommerce.product.port.crud.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.crud.usecase.command.PatchTxnCommand;
@@ -18,6 +20,10 @@ import com.memecommerce.product.port.crud.usecase.result.PatchTagTxnResult;
 import com.memecommerce.product.port.crud.usecase.result.PatchTxnResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -38,7 +44,9 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
         userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
 
     Product before = crudService.existAndValidById(request.getId(), user.getSub());
-    policy.validate(request, user, before);
+    InventorySnapshot beforeInventory = inventoryQueryOutboundPort.getById(before.getId());
+    boolean saleWindowOnlyUpdate = isSaleWindowOnlyUpdate(request, before, beforeInventory);
+    policy.validate(request, user, before, saleWindowOnlyUpdate);
     String name = request.getName() == null ? before.getName() : request.getName();
 
     ProductFileWork fileWork = null;
@@ -70,7 +78,12 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                   before.getCreatedAt(),
                   before.getVer(),
                   request.getSaleStartAt(),
-                  request.getSaleEndAt()));
+                  request.getSaleEndAt(),
+                  saleWindowOnlyUpdate ? UUID.randomUUID().toString() : null,
+                  saleWindowOnlyUpdate ? ProductEventTypes.PRODUCT_SALE_WINDOW_UPDATED : null,
+                  saleWindowOnlyUpdate
+                      ? statusForSaleWindow(request.getSaleStartAt(), request.getSaleEndAt(), Instant.now())
+                      : ProductStatus.REVIEW_PENDING));
 
       InventorySnapshot inventorySnapshot =
           inventoryQueryOutboundPort.getById(updated.getId());
@@ -100,6 +113,35 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
       fileCleanupCoordinator.enqueueCleanupQuietly(fileWork);
       throw e;
     }
+  }
+
+  private static boolean isSaleWindowOnlyUpdate(
+      PatchProductRequest request, Product before, InventorySnapshot inventory) {
+    return !Objects.equals(request.getSaleStartAt(), before.getSaleStartAt())
+        || !Objects.equals(request.getSaleEndAt(), before.getSaleEndAt())
+        ? Objects.equals(request.getName(), before.getName())
+            && Objects.equals(request.getDescription(), before.getDescription())
+            && Objects.equals(request.getPrice(), before.getPrice())
+            && Objects.equals(request.getCategory(), before.getCategory().getCode())
+            && Objects.equals(request.getColor(), before.getColor().getCode())
+            && Objects.equals(request.getSize(), before.getSize().getCode())
+            && Objects.equals(request.getCoverImageKey(), before.getCoverImageKey())
+            && Objects.equals(request.getImageKeyList(), before.getImageKeyList())
+            && Objects.equals(request.getCertificateKeyList(), before.getCertificateKeyList())
+            && Objects.equals(request.getTags(), tagCodes(before))
+            && request.isSearchable() == before.isSearchable()
+            && Objects.equals(request.getCertVisibility(), before.isCertVisibility())
+            && Objects.equals(request.getQuantity(), inventory.getTotalQty())
+        : false;
+  }
+
+  private static List<String> tagCodes(Product product) {
+    return product.getTags().stream().map(tag -> tag.getCode()).toList();
+  }
+
+  private static ProductStatus statusForSaleWindow(Instant saleStartAt, Instant saleEndAt, Instant now) {
+    if (!now.isBefore(saleEndAt)) return ProductStatus.SALE_ENDED;
+    return now.isBefore(saleStartAt) ? ProductStatus.ACTIVE : ProductStatus.ON_SALE;
   }
 
   @Override

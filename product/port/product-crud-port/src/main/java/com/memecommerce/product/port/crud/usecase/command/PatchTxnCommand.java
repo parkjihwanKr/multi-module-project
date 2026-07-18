@@ -38,6 +38,8 @@ public class PatchTxnCommand {
   private final long expectedVer;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
+  private final String productOutboxId;
+  private final String productEventType;
 
   @Builder
   private PatchTxnCommand(
@@ -63,7 +65,9 @@ public class PatchTxnCommand {
       Instant createdAt,
       long expectedVer,
       Instant saleStartAt,
-      Instant saleEndAt) {
+      Instant saleEndAt,
+      String productOutboxId,
+      String productEventType) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -87,6 +91,8 @@ public class PatchTxnCommand {
     this.expectedVer = expectedVer;
     this.saleStartAt = saleStartAt;
     this.saleEndAt = saleEndAt;
+    this.productOutboxId = productOutboxId;
+    this.productEventType = productEventType;
   }
 
   public static PatchTxnCommand of(
@@ -111,14 +117,17 @@ public class PatchTxnCommand {
       Instant createdAt,
       long expectedVer,
       Instant saleStartAt,
-      Instant saleEndAt) {
+      Instant saleEndAt,
+      String productOutboxId,
+      String productEventType,
+      ProductStatus targetStatus) {
     return PatchTxnCommand.builder()
         .id(id)
         .userSub(userSub)
         .name(name)
         .ownerNickname(ownerNickname)
         .description(description)
-        .status(ProductStatus.REVIEW_PENDING)
+        .status(targetStatus)
         .previousStatus(previousStatus)
         .quantity(quantity)
         .price(price)
@@ -136,6 +145,8 @@ public class PatchTxnCommand {
         .expectedVer(expectedVer)
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
+        .productOutboxId(productOutboxId)
+        .productEventType(productEventType)
         .build();
   }
 

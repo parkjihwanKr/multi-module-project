@@ -11,6 +11,7 @@ public enum ProductStatus {
   // 판매 중
   ACTIVE("ACTIVE"),
   ON_SALE("ON_SALE"),
+  SALE_ENDED("SALE_ENDED"),
   SOLD_OUT("SOLD_OUT"),
   // 심사/검수 대기, 노출 불가, 판매자 자신한테만 보이는 페이지에서만 노출
   REVIEW_PENDING("REVIEW_PENDING"),
@@ -54,7 +55,8 @@ public enum ProductStatus {
       // 판매 예정 → 판매중 / 반려
       case COMING_SOON -> target == ON_SALE || target == REJECTED;
       // 판매 중 → 검수 대기(수정/재검), 반려(운영 중단)
-      case ON_SALE -> target == REVIEW_PENDING || target == REJECTED || target == DELETED;
+      case ON_SALE -> target == SALE_ENDED || target == REVIEW_PENDING || target == REJECTED || target == DELETED;
+      case SALE_ENDED -> target == REVIEW_PENDING || target == DELETED;
       case SOLD_OUT -> target == SOLD_OUT;
       // 반려는 종단 상태
       case REJECTED -> target == DELETED;

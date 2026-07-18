@@ -20,6 +20,7 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 
 public class ProductTxnRepositoryImplV1 {
 
@@ -38,7 +39,16 @@ public class ProductTxnRepositoryImplV1 {
   }
 
   public ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command, Instant now) {
-    return changeStatus(command, ProductStatus.ACTIVE, now);
+    Map<String, AttributeValue> product = readProductItem(command.getId());
+    Instant saleStartAt = ProductItemMapper.instantValue(product, ProductDdbSchema.FIELD_SALE_START_AT);
+    Instant saleEndAt = ProductItemMapper.instantValue(product, ProductDdbSchema.FIELD_SALE_END_AT);
+    ProductStatus status = ProductStatus.ACTIVE;
+    if (saleEndAt != null && !now.isBefore(saleEndAt)) {
+      status = ProductStatus.SALE_ENDED;
+    } else if (saleStartAt != null && !now.isBefore(saleStartAt)) {
+      status = ProductStatus.ON_SALE;
+    }
+    return changeStatus(command, status, now);
   }
 
   public ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command, Instant now) {
@@ -65,42 +75,47 @@ public class ProductTxnRepositoryImplV1 {
 
     // 2) Commerce Catalog Outbox 식별자 생성
     // 3) Product 상태 변경과 Outbox 저장을 원자적으로 처리
-    dynamoDb.transactWriteItems(
-        TransactWriteItemsRequest.builder()
-            .transactItems(
-                TransactWriteItem.builder()
-                    .update(
-                        ProductTxnRequestMapper
-                            .buildUpdateProductStatus(
-                                productTable,
-                                command,
-                                status,
-                                now))
-                    .build(),
-                TransactWriteItem.builder()
-                    .update(
-                        ProductTxnRequestMapper
-                            .buildProductSummaryStatusTransitionUpdate(
-                                productTable,
-                                command.getOwnerSub(),
-                                ProductStatus.REVIEW_PENDING,
-                                status,
-                                now))
-                    .build(),
-                TransactWriteItem.builder()
-                    .put(
-                        ProductOutboxPutMapper.buildPut(
-                            productOutboxTable,
-                            ProductOutbox.pending(
-                                command.getProductOutboxId(),
-                                command.getProductEventType(),
-                                command.getId(),
-                                command.getOwnerSub(),
-                                command.getProductName(),
-                                command.getOwnerNickname(),
-                                now)))
-                    .build())
-            .build());
+    try {
+      dynamoDb.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder()
+                      .update(
+                          ProductTxnRequestMapper
+                              .buildUpdateProductStatus(
+                                  productTable,
+                                  command,
+                                  status,
+                                  now))
+                      .build(),
+                  TransactWriteItem.builder()
+                      .update(
+                          ProductTxnRequestMapper
+                              .buildProductSummaryStatusTransitionUpdate(
+                                  productTable,
+                                  command.getOwnerSub(),
+                                  ProductStatus.REVIEW_PENDING,
+                                  status,
+                                  now))
+                      .build(),
+                  TransactWriteItem.builder()
+                      .put(
+                          ProductOutboxPutMapper.buildPut(
+                              productOutboxTable,
+                              ProductOutbox.pending(
+                                  command.getProductOutboxId(),
+                                  command.getProductEventType(),
+                                  command.getId(),
+                                  command.getOwnerSub(),
+                                  command.getProductName(),
+                                  command.getOwnerNickname(),
+                                  now)))
+                      .build())
+              .build());
+    } catch (TransactionCanceledException e) {
+      throw new com.memecommerce.product.domain.exception.ProductCustomException(
+          com.memecommerce.product.domain.exception.ProductExceptionCode.PRODUCT_CONDITION_CHECK_FAILED);
+    }
 
     // 4) Product 상태 변경 결과 반환
     return approveRejectResultFromStoredItem(command.getId(), readProductItem(command.getId()));

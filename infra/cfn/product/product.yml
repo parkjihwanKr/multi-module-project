@@ -250,6 +250,42 @@ Resources:
         deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
         maxReceiveCount: 5
 
+  ProductSaleScheduleDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-product-sale-schedule-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  ProductSaleScheduleQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-product-sale-schedule-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ProductSaleScheduleDlq.Arn
+        maxReceiveCount: 5
+
+  ProductSaleSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-product-sale-scheduler-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: ["sts:AssumeRole"]
+      Policies:
+        - PolicyName: product-sale-scheduler-send-message
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["sqs:SendMessage"]
+                Resource:
+                  - !GetAtt ProductSaleScheduleQueue.Arn
+                  - !GetAtt ProductSaleScheduleDlq.Arn
+
   # 1) Lambda execution role
   ProductLambdaRole:
     Type: AWS::IAM::Role
@@ -354,6 +390,17 @@ Resources:
                 Resource:
                   - !GetAtt ProductOutboxTable.StreamArn
 
+              - Sid: ProductSaleScheduleRegistration
+                Effect: Allow
+                Action:
+                  - scheduler:CreateSchedule
+                  - scheduler:DeleteSchedule
+                Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/*"
+              - Sid: ProductSaleSchedulerPassRole
+                Effect: Allow
+                Action: ["iam:PassRole"]
+                Resource: !GetAtt ProductSaleSchedulerRole.Arn
+
               - Sid: ProductCrossDomainOutboxWrite
                 Effect: Allow
                 Action:
@@ -392,6 +439,8 @@ Resources:
                 Resource:
                   - !GetAtt ProductDraftCreatedQueue.Arn
                   - !GetAtt ProductDraftCreatedDlq.Arn
+                  - !GetAtt ProductSaleScheduleQueue.Arn
+                  - !GetAtt ProductSaleScheduleDlq.Arn
 
                 # 추가 여지가 존재함.
               - Sid: ProductTableTxnOptional
@@ -533,6 +582,37 @@ Resources:
           NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+
+  ProductSaleScheduleRegistrationFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "product-sale-schedule-registration-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.lambda.stream.event.ProductSaleScheduleRegistrationHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref StreamEventArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          PRODUCT_SALE_SCHEDULE_QUEUE_ARN: !GetAtt ProductSaleScheduleQueue.Arn
+          PRODUCT_SALE_SCHEDULER_ROLE_ARN: !GetAtt ProductSaleSchedulerRole.Arn
+          PRODUCT_SALE_SCHEDULE_GROUP: default
+
+  ProductSaleScheduleConsumeFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "product-sale-schedule-consumer-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.consumer.event.ProductSaleScheduleConsumerHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ConsumerEventArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
 
   PatchProductFn:
     Type: AWS::Lambda::Function
@@ -1164,6 +1244,26 @@ Resources:
     Properties:
       EventSourceArn: !GetAtt ProductDraftCreatedQueue.Arn
       FunctionName: !Ref ProductDraftCreatedConsumeFn
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  ProductSaleScheduleRegistrationEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt ProductOutboxTable.StreamArn
+      FunctionName: !Ref ProductSaleScheduleRegistrationFn
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  ProductSaleScheduleConsumeEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt ProductSaleScheduleQueue.Arn
+      FunctionName: !Ref ProductSaleScheduleConsumeFn
       BatchSize: 10
       Enabled: true
       FunctionResponseTypes:

@@ -61,6 +61,7 @@ public class ProductQueryRepositoryImplV1 {
                 GetItemRequest.builder()
                     .tableName(table)
                     .key(ProductRepositorySupport.pk(productId))
+                    .consistentRead(true)
                     .build())
             .item();
 

@@ -304,6 +304,11 @@ public final class ProductDdbExpressions {
         + ProductDdbTokens.VALUE_EXPECTED_VER;
   }
 
+  public static String conditionReviewPending() {
+    return "attribute_exists(" + ProductDdbTokens.NAME_ID + ") AND "
+        + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_EXPECTED_STATUS;
+  }
+
   public static Map<String, String> namesForProductStatusUpdate() {
     return Map.of(
         ProductDdbTokens.NAME_ID,

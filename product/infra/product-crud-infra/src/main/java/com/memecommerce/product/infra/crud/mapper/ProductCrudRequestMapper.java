@@ -458,6 +458,7 @@ public class ProductCrudRequestMapper {
       case REJECTED -> ProductDdbSchema.FIELD_REJECTED_COUNT;
       case DELETED -> ProductDdbSchema.FIELD_DELETED_COUNT;
       case ACTIVE -> ProductDdbSchema.FIELD_ACTIVE_COUNT;
+      case SALE_ENDED -> null;
     };
   }
 

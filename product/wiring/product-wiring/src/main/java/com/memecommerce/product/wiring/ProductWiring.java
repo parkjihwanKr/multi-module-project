@@ -159,7 +159,7 @@ public final class ProductWiring {
               commandService(dynamoDbClient),
               productPolicies(),
               userQueryOutboundPort,
-              CommerceCatalogOutboxExportWiring.outboundPort(dynamoDbClient),
+              () -> CommerceCatalogOutboxExportWiring.outboundPort(dynamoDbClient),
               clock());
       return cachedDeleteApplicationService;
     }

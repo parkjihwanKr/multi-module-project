@@ -1,6 +1,7 @@
 package com.memecommerce.product.api.dto;
 
 import com.memecommerce.common.types.S3ObjectMeta;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -122,6 +123,7 @@ public class ProductRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
+  @JsonIgnoreProperties("type")
   public static class PatchOneDto {
     @Size(min = 1, max = 80, message = "상품명은 1자 이상 80자 이하여야 합니다.")
     private String name;

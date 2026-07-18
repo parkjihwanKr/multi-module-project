@@ -202,6 +202,23 @@ public class ProductCrudRepositoryV1 {
     }
 
     // 6) Product 수정을 원자적으로 처리
+    if (cmd.getProductOutboxId() != null) {
+      txItems.add(
+          TransactWriteItem.builder()
+              .put(
+                  ProductOutboxPutMapper.buildPut(
+                      productOutboxTable,
+                      ProductOutbox.pending(
+                          cmd.getProductOutboxId(),
+                          cmd.getProductEventType(),
+                          cmd.getId(),
+                          cmd.getUserSub(),
+                          cmd.getName(),
+                          cmd.getOwnerNickname(),
+                          now)))
+              .build());
+    }
+
     dynamoDbClient.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(txItems)

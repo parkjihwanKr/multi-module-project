@@ -4,8 +4,11 @@ import com.memecommerce.commerce.catalog.wiring.outbox.export.CommerceCatalogOut
 import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.product.app.consumer.event.ProductConsumerEventApplicationServiceImplV1;
+import com.memecommerce.product.app.consumer.event.ProductSaleScheduleApplicationServiceImplV1;
 import com.memecommerce.product.contract.app.ProductConsumerEventApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductSaleScheduleApplicationServiceV1;
 import com.memecommerce.product.infra.consumer.event.repository.ProductConsumerEventDdbAdapterV1;
+import com.memecommerce.product.infra.consumer.event.repository.ProductSaleScheduleDdbAdapterV1;
 import com.memecommerce.product.infra.consumer.event.service.ProductConsumerEventServiceImplV1;
 import com.memecommerce.product.port.consumer.event.service.ProductConsumerEventServiceV1;
 import java.time.Clock;
@@ -17,9 +20,13 @@ public class ProductConsumerEventWiring {
   private static final String PRODUCT_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
       .orElse("memeowhub-products-outbox");
+  private static final String PRODUCTS_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
+      .orElse("memeowhub-products-dev");
   private static volatile ProductConsumerEventApplicationServiceV1 cachedApplicationService;
+  private static volatile ProductSaleScheduleApplicationServiceV1 cachedSaleScheduleApplicationService;
   private static volatile ProductConsumerEventServiceV1 cachedService;
   private static volatile ProductConsumerEventDdbAdapterV1 cachedDdbAdapter;
+  private static volatile ProductSaleScheduleDdbAdapterV1 cachedSaleScheduleDdbAdapter;
 
   private ProductConsumerEventWiring() {
   }
@@ -40,6 +47,19 @@ public class ProductConsumerEventWiring {
     }
   }
 
+  public static ProductSaleScheduleApplicationServiceV1 saleScheduleApplicationService() {
+    ProductSaleScheduleApplicationServiceV1 local = cachedSaleScheduleApplicationService;
+    if (local != null) return local;
+
+    synchronized (ProductConsumerEventWiring.class) {
+      if (cachedSaleScheduleApplicationService == null) {
+        cachedSaleScheduleApplicationService =
+            new ProductSaleScheduleApplicationServiceImplV1(service(ddbClient()));
+      }
+      return cachedSaleScheduleApplicationService;
+    }
+  }
+
   private static ProductConsumerEventServiceV1 service(DynamoDbClient dynamoDbClient) {
     ProductConsumerEventServiceV1 local = cachedService;
     if (local != null) return local;
@@ -49,8 +69,22 @@ public class ProductConsumerEventWiring {
       cachedService =
           new ProductConsumerEventServiceImplV1(
               ddbAdapter(dynamoDbClient),
+              saleScheduleDdbAdapter(dynamoDbClient),
               UTC_CLOCK);
       return cachedService;
+    }
+  }
+
+  private static ProductSaleScheduleDdbAdapterV1 saleScheduleDdbAdapter(DynamoDbClient dynamoDbClient) {
+    ProductSaleScheduleDdbAdapterV1 local = cachedSaleScheduleDdbAdapter;
+    if (local != null) return local;
+
+    synchronized (ProductConsumerEventWiring.class) {
+      if (cachedSaleScheduleDdbAdapter == null) {
+        cachedSaleScheduleDdbAdapter =
+            new ProductSaleScheduleDdbAdapterV1(dynamoDbClient, PRODUCTS_TABLE);
+      }
+      return cachedSaleScheduleDdbAdapter;
     }
   }
 

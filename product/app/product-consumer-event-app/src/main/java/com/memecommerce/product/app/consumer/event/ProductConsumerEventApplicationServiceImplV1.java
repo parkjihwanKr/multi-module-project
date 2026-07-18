@@ -37,6 +37,7 @@ public class ProductConsumerEventApplicationServiceImplV1
     }
   }
 
+
   private void consumeProcessingMessage(ProductConsumerEventQueueMessage message) {
     switch (message.eventType()) {
       case ProductEventTypes.PRODUCT_DRAFT_CREATED ->

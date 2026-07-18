@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -28,7 +29,7 @@ public class DeleteProductApplicationServiceImplV1
   private final ProductPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final CommerceCatalogOutboxCommandOutboundPortV1 commerceCatalogOutboxCommandOutboundPort;
+  private final Supplier<CommerceCatalogOutboxCommandOutboundPortV1> commerceCatalogOutboxCommandOutboundPort;
   private final Clock clock;
 
   @Override
@@ -53,15 +54,17 @@ public class DeleteProductApplicationServiceImplV1
           now,
           catalogOutboxId,
           catalogPayloadJson);
-      commerceCatalogOutboxCommandOutboundPort.createOutbox(
-          CreateCommerceCatalogOutboxCommand.of(
-              catalogOutboxId,
-              "PRODUCT",
-              product.getId(),
-              "DELETED",
-              catalogPayloadJson
-          )
-      );
+      if (!product.getStatus().equals(ProductStatus.REVIEW_PENDING)) {
+        commerceCatalogOutboxCommandOutboundPort.get().createOutbox(
+            CreateCommerceCatalogOutboxCommand.of(
+                catalogOutboxId,
+                "PRODUCT",
+                product.getId(),
+                "DELETED",
+                catalogPayloadJson
+            )
+        );
+      }
       commandService.softDelete(command);
     }else{
       String catalogOutboxId = generateId();
@@ -75,15 +78,17 @@ public class DeleteProductApplicationServiceImplV1
           now,
           catalogOutboxId,
           catalogPayloadJson);
-      commerceCatalogOutboxCommandOutboundPort.createOutbox(
-          CreateCommerceCatalogOutboxCommand.of(
-              catalogOutboxId,
-              "PRODUCT",
-              product.getId(),
-              "RESTORED",
-              catalogPayloadJson
-          )
-      );
+      if (!product.getStatus().equals(ProductStatus.REVIEW_PENDING)) {
+        commerceCatalogOutboxCommandOutboundPort.get().createOutbox(
+            CreateCommerceCatalogOutboxCommand.of(
+                catalogOutboxId,
+                "PRODUCT",
+                product.getId(),
+                "RESTORED",
+                catalogPayloadJson
+            )
+        );
+      }
       commandService.restore(command);
     }
   }

@@ -148,7 +148,9 @@ jobs:
           require_class "product/adapters/lambda-query" "com/memecommerce/product/adapters/lambda/query/GetProductDetailsHandler.class"
           require_class "product/adapters/lambda-query" "com/memecommerce/product/adapters/lambda/query/GetProductSummaryPageHandler.class"
           require_class "product/adapters/lambda-stream-event" "com/memecommerce/product/lambda/stream/event/ProductStreamEventHandler.class"
+          require_class "product/adapters/lambda-stream-event" "com/memecommerce/product/lambda/stream/event/ProductSaleScheduleRegistrationHandler.class"
           require_class "product/adapters/lambda-consumer-event" "com/memecommerce/product/adapters/lambda/consumer/event/ProductConsumerEventHandler.class"
+          require_class "product/adapters/lambda-consumer-event" "com/memecommerce/product/adapters/lambda/consumer/event/ProductSaleScheduleConsumerHandler.class"
 
       - name: Derive S3 bucket and keys
         id: s3

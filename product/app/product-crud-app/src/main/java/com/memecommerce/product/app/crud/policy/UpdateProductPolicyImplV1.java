@@ -16,7 +16,8 @@ public class UpdateProductPolicyImplV1 {
   public void validate(
       PatchProductRequest request,
       UserIdentitySnapshot userIdentitySnapshot,
-      Product before) {
+      Product before,
+      boolean saleWindowOnlyUpdate) {
     if (request == null || userIdentitySnapshot == null || before == null)
       throw new ProductCustomException(ProductExceptionCode.REQUIRED_OBJECTS);
 
@@ -27,7 +28,10 @@ public class UpdateProductPolicyImplV1 {
     if (userIdentitySnapshot.getRole().equals("SELLER"))
       throw new ProductCustomException(ProductExceptionCode.PATCH_PRODUCT_FORBIDDEN);
 
-    if (before.getStatus() != ProductStatus.REVIEW_PENDING)
+    boolean updatableStatus = before.getStatus() == ProductStatus.REVIEW_PENDING
+        || (saleWindowOnlyUpdate
+            && (before.getStatus() == ProductStatus.ACTIVE || before.getStatus() == ProductStatus.ON_SALE));
+    if (!updatableStatus)
       throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
 
     String name = request.getName() == null ? before.getName() : request.getName();

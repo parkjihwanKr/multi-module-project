@@ -10,7 +10,12 @@ dependencies {
     api project(':common:error')
     implementation project(":platform:json")
     implementation project(":platform:aws:sqs")
+    implementation project(":platform:aws:scheduler")
+    implementation project(":platform:aws:ddb")
     implementation project(":platform:lambda:ddb")
+    implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+    implementation "software.amazon.awssdk:dynamodb"
 }
 
 configurations.configureEach {

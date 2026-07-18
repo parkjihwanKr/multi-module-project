@@ -25,7 +25,7 @@ import java.util.Objects;
 
 // Lambda Func name : get-my-emoji-item-summary-page-adapters
 // Route Path : GET /v1/commerce-catalogs/emoji-items?cursor=xxx&size=20
-// type : EMOJI_ITEM만 가능
+// type : EMOJI_ITEM만 가능 -  Emoji/MemeEmoji 통합으로 가능함.
 public class GetMyEmojiItemSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final CommerceCatalogApplicationServiceV1 catalogApplicationService;

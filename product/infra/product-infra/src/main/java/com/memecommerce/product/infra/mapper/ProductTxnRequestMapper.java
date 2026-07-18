@@ -81,12 +81,12 @@ public final class ProductTxnRequestMapper {
         AttributeValue.fromS(status.getCode()),
         ProductDdbExpressions.valueExpectedStatus(),
         AttributeValue.fromS(ProductStatus.REVIEW_PENDING.getCode()),
+        ProductDdbExpressions.valueExpectedVer(),
+        AttributeValue.fromN(Long.toString(command.getExpectedVer())),
         ProductDdbExpressions.valueUpdatedAt(),
         AttributeValue.fromN(Long.toString(now.toEpochMilli())),
         ProductDdbExpressions.valueStatusCreatedAt(),
         AttributeValue.fromS(status.getCode() + "#" + now.toEpochMilli()),
-        ProductDdbExpressions.valueExpectedVer(),
-        AttributeValue.fromN(Long.toString(command.getExpectedVer())),
         ProductDdbExpressions.valueOne(),
         AttributeValue.fromN("1"));
 
@@ -230,6 +230,7 @@ public final class ProductTxnRequestMapper {
       case REJECTED -> ProductDdbSchema.FIELD_REJECTED_COUNT;
       case DELETED -> ProductDdbSchema.FIELD_DELETED_COUNT;
       case ACTIVE -> ProductDdbSchema.FIELD_ACTIVE_COUNT;
+      case SALE_ENDED -> null;
     };
   }
 }
