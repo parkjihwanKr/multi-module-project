@@ -141,7 +141,7 @@ jobs:
           require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/RejectProductHandler.class"
           require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/SoftDeleteProductHandler.class"
           require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/RestoreProductHandler.class"
-          require_class "product/adapters/lambda" "com/memecommerce/product/adapters/lambda/CheckProductNameAvailabilityHandler.class"
+          require_class "product/adapters/lambda-query" "com/memecommerce/product/adapters/lambda/CheckProductNameAvailabilityHandler.class"
           require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/CreateProductDraftHandler.class"
           require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/PatchProductHandler.class"
           require_class "product/adapters/lambda-crud" "com/memecommerce/product/adapter/lambda/crud/PatchProductTagsHandler.class"

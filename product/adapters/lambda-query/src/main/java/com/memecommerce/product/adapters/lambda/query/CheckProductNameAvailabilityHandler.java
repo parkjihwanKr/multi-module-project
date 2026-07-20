@@ -1,9 +1,10 @@
-package com.memecommerce.product.adapters.lambda;
+package com.memecommerce.product.adapters.lambda.query;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memcommerce.product.wiring.query.ProductQueryWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -12,22 +13,21 @@ import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
-import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.product.contract.app.GetProductApplicationServiceV1;
 import java.util.Map;
 
 // Lambda Func name : "check-product-name-availability-adapters"
 // Route Path : GET /v1/products/name/duplicate?productName=productName
 public class CheckProductNameAvailabilityHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final CheckProductApplicationServiceV1 checkProductApplicationService;
+  private final GetProductApplicationServiceV1 applicationService;
 
   public CheckProductNameAvailabilityHandler(){
-    this(ProductWiring.checkProductApplicationService());
+    this(ProductQueryWiring.applicationService());
   }
 
-  public CheckProductNameAvailabilityHandler(CheckProductApplicationServiceV1 checkProductApplicationService){
-    this.checkProductApplicationService = checkProductApplicationService;
+  public CheckProductNameAvailabilityHandler(GetProductApplicationServiceV1 applicationService){
+    this.applicationService = applicationService;
   }
 
   @Override
@@ -48,7 +48,7 @@ public class CheckProductNameAvailabilityHandler
       String name = qs.get("productName");
 
       // 3) 상품 명 체크
-      checkProductApplicationService.checkDuplicateName(name);
+      applicationService.checkDuplicateName(name);
       return ApiSuccessResponses.ok(
           "해당 상품명을 사용할 수 있습니다.", t0, context.getAwsRequestId());
     } catch (BusinessException de) {

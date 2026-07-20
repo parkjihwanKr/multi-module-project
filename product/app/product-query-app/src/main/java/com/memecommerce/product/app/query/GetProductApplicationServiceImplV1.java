@@ -137,6 +137,11 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
         productPageResult.isHasMore());
   }
 
+  @Override
+  public void checkDuplicateName(String name) {
+    queryService.assertNameNotDuplicated(name);
+  }
+
   private static String decimal(BigDecimal value) {
     return value == null ? null : value.toPlainString();
   }

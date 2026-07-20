@@ -166,7 +166,7 @@ public final class ProductTxnRequestMapper {
     expressionAttributeValues.put(
         ProductDdbExpressions.valueUpdatedAt(),
         AttributeValue.builder()
-            .s(now.toString())
+            .n(Long.toString(now.toEpochMilli()))
             .build());
     expressionAttributeValues.put(
         ProductDdbExpressions.valueStatusCreatedAt(),

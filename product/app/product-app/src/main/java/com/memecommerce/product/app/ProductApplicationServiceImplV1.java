@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 public class ProductApplicationServiceImplV1 implements ProductApplicationServiceV1 {
 
   private final ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService;
-  private final CheckProductApplicationServiceV1 checkProductApplicationService;
   private final DeleteProductApplicationServiceV1 deleteProductApplicationService;
 
   @Override
@@ -24,10 +23,5 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   public ApproveRejectProductResponse approveOrReject(
       ApproveRejectProductRequest request) {
     return approveRejectProductApplicationService.approveOrReject(request);
-  }
-
-  @Override
-  public void checkDuplicateName(String name) {
-    checkProductApplicationService.checkDuplicateName(name);
   }
 }

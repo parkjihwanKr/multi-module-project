@@ -795,9 +795,9 @@ Resources:
     Properties:
       FunctionName: "check-product-name-availability-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.CheckProductNameAvailabilityHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.query.CheckProductNameAvailabilityHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       SnapStart:
@@ -932,7 +932,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref CheckProductNameAvailabilityFn
-      Description: !Sub "check product name availability artifact ${ArtifactKey}"
+      Description: !Sub "check product name availability artifact ${QueryArtifactKey}"
 
   CheckProductNameAvailabilityAlias:
     Type: AWS::Lambda::Alias

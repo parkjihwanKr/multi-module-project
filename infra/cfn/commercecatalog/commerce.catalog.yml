@@ -57,7 +57,8 @@ Parameters:
     NoEcho: true
 
 Conditions:
-  IsProd: !Or
+  UseOpenSearch: !Or
+    - !Equals [!Ref DeployEnv, "dev"]
     - !Equals [!Ref DeployEnv, "prod"]
     - !Equals [!Ref DeployEnv, "production"]
 
@@ -182,7 +183,7 @@ Resources:
 
   CommerceCatalogSearchEncryptionPolicy:
     Type: AWS::OpenSearchServerless::SecurityPolicy
-    Condition: IsProd
+    Condition: UseOpenSearch
     Properties:
       Name: !Sub "catalog-search-enc-${DeployEnv}"
       Type: encryption
@@ -191,7 +192,7 @@ Resources:
 
   CommerceCatalogSearchNetworkPolicy:
     Type: AWS::OpenSearchServerless::SecurityPolicy
-    Condition: IsProd
+    Condition: UseOpenSearch
     Properties:
       Name: !Sub "catalog-search-net-${DeployEnv}"
       Type: network
@@ -200,13 +201,14 @@ Resources:
 
   CommerceCatalogSearchCollection:
     Type: AWS::OpenSearchServerless::Collection
-    Condition: IsProd
+    Condition: UseOpenSearch
     DependsOn:
       - CommerceCatalogSearchEncryptionPolicy
       - CommerceCatalogSearchNetworkPolicy
     Properties:
       Name: !Sub "commerce-catalog-search-${DeployEnv}"
       Type: SEARCH
+      StandbyReplicas: DISABLED
       Description: !Sub "Commerce catalog search collection for ${DeployEnv}"
 
   CommerceCatalogLambdaRole:
@@ -266,7 +268,7 @@ Resources:
 
   CommerceCatalogSearchAccessPolicy:
     Type: AWS::OpenSearchServerless::AccessPolicy
-    Condition: IsProd
+    Condition: UseOpenSearch
     Properties:
       Name: !Sub "catalog-search-access-${DeployEnv}"
       Type: data
@@ -277,7 +279,7 @@ Resources:
 
   CommerceCatalogOpenSearchServerlessPolicy:
     Type: AWS::IAM::Policy
-    Condition: IsProd
+    Condition: UseOpenSearch
     Properties:
       PolicyName: commerce-catalog-opensearch-serverless
       Roles:
@@ -359,9 +361,9 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           CATALOG_TABLE: !Ref CommerceCatalogTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
-          COMMERCE_CATALOG_SEARCH_PROVIDER: !If [IsProd, "opensearch", "algolia"]
+          COMMERCE_CATALOG_SEARCH_PROVIDER: !If [UseOpenSearch, "opensearch", "algolia"]
           COMMERCE_CATALOG_SEARCH_INDEX_NAME: !Ref CommerceCatalogSearchIndexName
-          OPENSEARCH_ENDPOINT: !If [IsProd, !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint, ""]
+          OPENSEARCH_ENDPOINT: !If [UseOpenSearch, !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint, ""]
           ALGOLIA_APPLICATION_ID: !Ref AlgoliaApplicationId
           ALGOLIA_SEARCH_API_KEY: !Ref AlgoliaSearchApiKey
 
@@ -477,6 +479,6 @@ Outputs:
     Description: "Commerce catalog outbox stream Lambda function name"
     Value: !Ref CommerceCatalogOutboxStreamFn
   CommerceCatalogSearchCollectionEndpoint:
-    Condition: IsProd
+    Condition: UseOpenSearch
     Description: "OpenSearch Serverless collection endpoint for commerce catalog search"
     Value: !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint

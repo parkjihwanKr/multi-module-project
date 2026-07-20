@@ -115,7 +115,7 @@ public class MemeEmojiRequestDto {
       @NotNull(message = "파일 크기는 필수입니다.")
       @Min(value = 1, message = "파일 크기는 1바이트 이상이어야 합니다.")
       @Max(
-          value = 10 *  * ,
+          value = 10,
           message = "파일 크기는 10MB 이하여야 합니다."
       )
       private Long size;
