@@ -88,7 +88,7 @@ jobs:
       ORDERS_TABLE_NAME: memeowhub-orders-dev
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-catalog-outbox-dev
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:

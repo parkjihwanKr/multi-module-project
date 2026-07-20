@@ -209,6 +209,17 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
+
+          # EventBridge Scheduler가 promotion 정리/처리 Lambda를 호출할 때만 전달한다.
+          - Sid: PassPromotionSchedulerInvokeRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
 
           # 2) Lambda 실행 역할 생성/수정/삭제
           - Sid: ManageLambdaExecutionRoles
@@ -250,6 +261,7 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
 
           # 3) AWS managed service-linked roles can be required the first time
           # a region/account uses some managed services through CloudFormation.
@@ -475,6 +487,19 @@ Resources:
               - scheduler:TagResource
               - scheduler:UntagResource
             Resource: !Sub "arn:${AWS::Partition}:scheduler:*:*:schedule-group/promotion"
+
+          # CloudFormation이 promotion 고정 스케줄의 존재 여부를 확인하고 생성/변경/삭제한다.
+          - Sid: ManagePromotionSchedules
+            Effect: Allow
+            Action:
+              - scheduler:CreateSchedule
+              - scheduler:GetSchedule
+              - scheduler:UpdateSchedule
+              - scheduler:DeleteSchedule
+              - scheduler:ListTagsForResource
+              - scheduler:TagResource
+              - scheduler:UntagResource
+            Resource: !Sub "arn:${AWS::Partition}:scheduler:*:*:schedule/*/promotion-*"
 
           - Sid: ManageCognitoUserPoolAuth
             Effect: Allow

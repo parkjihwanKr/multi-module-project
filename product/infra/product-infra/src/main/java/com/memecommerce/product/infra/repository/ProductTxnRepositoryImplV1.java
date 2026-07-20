@@ -39,16 +39,7 @@ public class ProductTxnRepositoryImplV1 {
   }
 
   public ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command, Instant now) {
-    Map<String, AttributeValue> product = readProductItem(command.getId());
-    Instant saleStartAt = ProductItemMapper.instantValue(product, ProductDdbSchema.FIELD_SALE_START_AT);
-    Instant saleEndAt = ProductItemMapper.instantValue(product, ProductDdbSchema.FIELD_SALE_END_AT);
-    ProductStatus status = ProductStatus.ACTIVE;
-    if (saleEndAt != null && !now.isBefore(saleEndAt)) {
-      status = ProductStatus.SALE_ENDED;
-    } else if (saleStartAt != null && !now.isBefore(saleStartAt)) {
-      status = ProductStatus.ON_SALE;
-    }
-    return changeStatus(command, status, now);
+    return changeStatus(command, ProductStatus.COMING_SOON, now);
   }
 
   public ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command, Instant now) {

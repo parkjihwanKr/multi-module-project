@@ -47,6 +47,8 @@ public class PresignUploadsRequest {
         throw new IllegalArgumentException("files[" + i + "].type blank");
       if (f.productName != null && f.productName.isBlank())
         throw new IllegalArgumentException("files[" + i + "].productName blank");
+      if (isProductUploadType(f.type) && (f.productName == null || f.productName.isBlank()))
+        throw new IllegalArgumentException("files[" + i + "].productName is required for product uploads");
     }
 
     this.files = normalized;
@@ -54,6 +56,11 @@ public class PresignUploadsRequest {
 
   private static <T> List<T> normalizeList(List<T> v) {
     return v == null ? Collections.emptyList() : v;
+  }
+
+  private static boolean isProductUploadType(String type) {
+    return "product-image".equalsIgnoreCase(type)
+        || "product-cert".equalsIgnoreCase(type);
   }
 
   @Getter

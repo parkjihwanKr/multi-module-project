@@ -85,7 +85,7 @@ jobs:
       EMOJIS_TABLE_NAME: memeowhub-emojis-dev
       MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:

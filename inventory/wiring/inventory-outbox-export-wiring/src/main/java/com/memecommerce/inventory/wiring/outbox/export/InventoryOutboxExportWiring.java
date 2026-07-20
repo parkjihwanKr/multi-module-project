@@ -13,7 +13,7 @@ public class InventoryOutboxExportWiring {
   private static final String INVENTORY_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE_NAME"))
           .or(() -> Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE")))
-          .orElse("memeowhub-inventory-outbox");
+          .orElse("memeowhub-inventory-outbox-dev");
   private static volatile InventoryOutboxOutboundPortV1 cachedOutboundPort;
   private static volatile InventoryOutboxOutboundAdapterV1 cachedAdapter;
   private static volatile InventoryValidator cachedValidator;

@@ -9,3 +9,8 @@ dependencies {
     
     implementation project(":platform:aws:s3")
 }
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

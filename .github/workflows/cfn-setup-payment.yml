@@ -82,7 +82,7 @@ jobs:
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "2048"
       TIMEOUT: "30"
       API_NAME: api-payment
       PAYMENT_TABLE_NAME: memeowhub-payments-dev

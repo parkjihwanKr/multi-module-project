@@ -144,7 +144,7 @@ jobs:
       NOTIFICATION_TABLE_NAME: memeowhub-notifications-dev
       NOTIFICATION_OUTBOX_QUEUE_URL: ${{ secrets.NOTIFICATION_OUTBOX_QUEUE_URL_DEV }}
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       CLEANUP_MEMORY_SIZE: "512"
       CLEANUP_TIMEOUT: "60"

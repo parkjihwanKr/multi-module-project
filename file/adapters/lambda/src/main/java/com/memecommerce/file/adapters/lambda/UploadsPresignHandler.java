@@ -32,14 +32,25 @@ import lombok.extern.slf4j.Slf4j;
 public class UploadsPresignHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final FileApplicationServiceV1 injectedFileApplicationService;
+  private final FileApplicationServiceV1 fileApplicationService;
+  private final ObjectMapper objectMapper;
 
   public UploadsPresignHandler() {
-    this.injectedFileApplicationService = null;
+    this(
+        FileWiring.fileApplicationService(UserExportWiring.useOutboundPort()),
+        JsonMapperFactory.defaultMapper());
   }
 
   public UploadsPresignHandler(FileApplicationServiceV1 fileApplicationService) {
-    this.injectedFileApplicationService = fileApplicationService;
+    this(fileApplicationService, JsonMapperFactory.defaultMapper());
+  }
+
+  UploadsPresignHandler(
+      FileApplicationServiceV1 fileApplicationService,
+      ObjectMapper objectMapper
+  ) {
+    this.fileApplicationService = fileApplicationService;
+    this.objectMapper = objectMapper;
   }
 
   @Override
@@ -58,7 +69,7 @@ public class UploadsPresignHandler
       }
 
       FileRequestDto.PresignDto dto =
-          objectMapper().readValue(req.body(), FileRequestDto.PresignDto.class);
+          objectMapper.readValue(req.body(), FileRequestDto.PresignDto.class);
 
       List<String> validationMessages = validatePresignDto(dto);
       if (!validationMessages.isEmpty()) {
@@ -69,8 +80,7 @@ public class UploadsPresignHandler
       }
 
       PresignResponse presignResponse =
-          fileApplicationService()
-              .presign(FileApiConverter.toPresignUploadsRequest(dto, sub));
+          fileApplicationService.presign(FileApiConverter.toPresignUploadsRequest(dto, sub));
 
       StandardResponse<PresignResponse> payload = StandardResponse.ok(presignResponse);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
@@ -94,18 +104,6 @@ public class UploadsPresignHandler
           "파일 업로드 URL 생성 중 오류가 발생했습니다.",
           t0);
     }
-  }
-
-  private FileApplicationServiceV1 fileApplicationService() {
-    if (injectedFileApplicationService != null) {
-      return injectedFileApplicationService;
-    }
-
-    return LazyHolder.FILE_APPLICATION_SERVICE;
-  }
-
-  private ObjectMapper objectMapper() {
-    return LazyHolder.OBJECT_MAPPER;
   }
 
   private static List<String> validatePresignDto(FileRequestDto.PresignDto dto) {
@@ -154,6 +152,10 @@ public class UploadsPresignHandler
       if (isBlank(file.getType())) {
         messages.add("files[" + index + "].type은 필수입니다.");
       }
+
+      if (isProductUploadType(file.getType()) && isBlank(file.getProductName())) {
+        messages.add("files[" + index + "].productName is required for product uploads");
+      }
     }
 
     return messages;
@@ -163,11 +165,9 @@ public class UploadsPresignHandler
     return value == null || value.isBlank();
   }
 
-  private static final class LazyHolder {
-    private static final ObjectMapper OBJECT_MAPPER =
-        JsonMapperFactory.defaultMapper();
-
-    private static final FileApplicationServiceV1 FILE_APPLICATION_SERVICE =
-        FileWiring.fileApplicationService(UserExportWiring.useOutboundPort());
+  private static boolean isProductUploadType(String type) {
+    return "product-image".equalsIgnoreCase(type)
+        || "product-cert".equalsIgnoreCase(type);
   }
+
 }

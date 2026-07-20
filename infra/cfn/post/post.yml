@@ -34,7 +34,7 @@ Parameters:
     Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30

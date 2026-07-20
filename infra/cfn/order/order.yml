@@ -54,7 +54,7 @@ Parameters:
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 2048
 
   Timeout:
     Type: Number

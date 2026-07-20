@@ -2,9 +2,13 @@ dependencies {
     implementation project(':product:domain:product-domain')
     implementation project(':product:port:product-stream-event-port')
 
+    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:scheduler')
+    implementation project(':platform:json')
     implementation project(':platform:aws:sqs')
     implementation project(':common:utils')
 
+    implementation 'software.amazon.awssdk:dynamodb'
     implementation 'software.amazon.awssdk:sqs'
 
     // Jackson

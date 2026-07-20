@@ -92,7 +92,7 @@ jobs:
       USERS_TABLE_NAME: memeowhub-users-dev
       COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memeowhub-comment-reaction-cleanup' }}
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:

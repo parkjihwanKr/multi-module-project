@@ -33,7 +33,7 @@ public class ProductCrudWiring {
 
   private static final String INVENTORY_TABLE
       = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
-      .orElse("memeowhub-inventory");
+      .orElse("memeowhub-inventories-dev");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static volatile ProfanityFilter cachedProfanityFilter;
   private static volatile ProductContentPolicy cachedProductContentPolicy;

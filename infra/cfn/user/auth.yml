@@ -29,7 +29,7 @@ Parameters:
 
   TriggerMemorySize:
     Type: Number
-    Default: 512
+    Default: 1536
 
   TriggerTimeout:
     Type: Number

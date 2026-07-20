@@ -11,8 +11,8 @@ public class InventoryExportWiring {
   private InventoryExportWiring(){}
 
   private static final String INVENTORY_TABLE
-      = Optional.ofNullable(System.getenv("InventoryS_TABLE"))
-      .orElse("memeowhub-Inventorys");
+      = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
+      .orElse("memeowhub-inventories-dev");
   private static volatile InventoryQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile InventoryQueryRepositoryImplV1 cachedRepository;
   private static volatile InventoryOutboundValidator cachedValidator;

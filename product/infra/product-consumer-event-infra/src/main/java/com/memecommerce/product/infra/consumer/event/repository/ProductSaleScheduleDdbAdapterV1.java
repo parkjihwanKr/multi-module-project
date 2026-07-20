@@ -35,7 +35,8 @@ public class ProductSaleScheduleDdbAdapterV1 {
     long messageStart = command.getSaleStartAt().toEpochMilli();
     long messageEnd = command.getSaleEndAt().toEpochMilli();
     String currentStatus = stringValue(product, "status");
-    if (!isApplicable(command.getAction(), currentStatus, storedStart, storedEnd, messageStart, messageEnd)) return false;
+    if (!isApplicable(
+        command.getAction(), currentStatus, storedStart, storedEnd, messageStart, messageEnd, now)) return false;
 
     boolean startAction = "START".equals(command.getAction());
     String targetStatus = startAction ? "ON_SALE" : "SALE_ENDED";
@@ -44,7 +45,8 @@ public class ProductSaleScheduleDdbAdapterV1 {
       dynamoDbClient.transactWriteItems(TransactWriteItemsRequest.builder().transactItems(
           TransactWriteItem.builder().update(productStatusUpdate(
               command.getProductId(), startAction, targetStatus, messageStart, messageEnd, nowMillis)).build(),
-          TransactWriteItem.builder().update(productSummaryUpdate(userSub, startAction, nowMillis)).build()).build());
+          TransactWriteItem.builder().update(
+              productSummaryUpdate(userSub, startAction, currentStatus, nowMillis)).build()).build());
       return true;
     } catch (TransactionCanceledException ignored) {
       return false;
@@ -53,7 +55,9 @@ public class ProductSaleScheduleDdbAdapterV1 {
 
   private Update productStatusUpdate(String productId, boolean startAction, String targetStatus,
       long start, long end, long now) {
-    String statusCondition = startAction ? "#status = :active" : "#status IN (:active, :onSale)";
+    String statusCondition = startAction
+        ? "#status = :comingSoon"
+        : "#status IN (:comingSoon, :onSale)";
     return Update.builder()
         .tableName(productsTable)
         .key(Map.of("id", AttributeValue.fromS(productId)))
@@ -63,35 +67,52 @@ public class ProductSaleScheduleDdbAdapterV1 {
             "#status", "status", "#start", "saleStartAt", "#end", "saleEndAt",
             "#updatedAt", "updatedAt", "#statusCreatedAt", "statusCreatedAt", "#ver", "ver"))
         .expressionAttributeValues(Map.of(
-            ":active", AttributeValue.fromS("ACTIVE"), ":onSale", AttributeValue.fromS("ON_SALE"),
+            ":comingSoon", AttributeValue.fromS("COMING_SOON"),
+            ":onSale", AttributeValue.fromS("ON_SALE"),
             ":target", AttributeValue.fromS(targetStatus), ":start", AttributeValue.fromN(Long.toString(start)),
             ":end", AttributeValue.fromN(Long.toString(end)), ":now", AttributeValue.fromN(Long.toString(now)),
             ":statusCreatedAt", AttributeValue.fromS(targetStatus + "#" + now), ":one", AttributeValue.fromN("1")))
         .build();
   }
 
-  private Update productSummaryUpdate(String userSub, boolean startAction, long now) {
-    String expression = startAction
-        ? "SET #updatedAt = :now ADD #activeCount :minusOne, #onSaleCount :one"
-        : "SET #updatedAt = :now ADD #onSaleCount :minusOne";
+  private Update productSummaryUpdate(
+      String userSub, boolean startAction, String currentStatus, long now) {
+    String expression;
+    Map<String, String> names;
+    if (startAction) {
+      expression = "SET #updatedAt = :now ADD #comingSoonCount :minusOne, #onSaleCount :one";
+      names = Map.of(
+          "#updatedAt", "updatedAt",
+          "#comingSoonCount", "comingSoonCount",
+          "#onSaleCount", "onSaleCount");
+    } else if ("COMING_SOON".equals(currentStatus)) {
+      expression = "SET #updatedAt = :now ADD #comingSoonCount :minusOne";
+      names = Map.of("#updatedAt", "updatedAt", "#comingSoonCount", "comingSoonCount");
+    } else {
+      expression = "SET #updatedAt = :now ADD #onSaleCount :minusOne";
+      names = Map.of("#updatedAt", "updatedAt", "#onSaleCount", "onSaleCount");
+    }
     return Update.builder()
         .tableName(productsTable)
         .key(Map.of("id", AttributeValue.fromS("PRODUCT_SUMMARY#" + userSub)))
         .updateExpression(expression)
-        .expressionAttributeNames(Map.of(
-            "#updatedAt", "updatedAt", "#activeCount", "activeCount", "#onSaleCount", "onSaleCount"))
+        .expressionAttributeNames(names)
         .expressionAttributeValues(Map.of(
-            ":now", AttributeValue.fromN(Long.toString(now)), ":minusOne", AttributeValue.fromN("-1"),
+            ":now", AttributeValue.fromN(Long.toString(now)),
+            ":minusOne", AttributeValue.fromN("-1"),
             ":one", AttributeValue.fromN("1")))
         .build();
   }
 
   private static boolean isApplicable(String action, String currentStatus,
-      long storedStart, long storedEnd, long messageStart, long messageEnd) {
+      long storedStart, long storedEnd, long messageStart, long messageEnd, Instant now) {
     if (storedStart != messageStart || storedEnd != messageEnd) return false;
     return switch (action) {
-      case "START" -> "ACTIVE".equals(currentStatus);
-      case "END" -> "ACTIVE".equals(currentStatus) || "ON_SALE".equals(currentStatus);
+      case "START" -> "COMING_SOON".equals(currentStatus)
+          && !now.isBefore(Instant.ofEpochMilli(messageStart))
+          && now.isBefore(Instant.ofEpochMilli(messageEnd));
+      case "END" -> ("COMING_SOON".equals(currentStatus) || "ON_SALE".equals(currentStatus))
+          && !now.isBefore(Instant.ofEpochMilli(messageEnd));
       default -> false;
     };
   }

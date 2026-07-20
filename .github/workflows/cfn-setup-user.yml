@@ -126,7 +126,7 @@ jobs:
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       FILE_TABLE_NAME: memeowhub-files-dev
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       CORS_ALLOWED_ORIGIN: https://memeowhub.com
       API_NAME: api-user

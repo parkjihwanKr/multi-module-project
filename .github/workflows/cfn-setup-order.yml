@@ -188,7 +188,7 @@ jobs:
       INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
       RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservation-outbox-dev' }}
       RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-order
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}

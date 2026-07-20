@@ -26,7 +26,7 @@ Parameters:
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 2048
 
   Timeout:
     Type: Number
@@ -373,7 +373,7 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
-      MemorySize: 1024
+      MemorySize: 2048
       Timeout: 30
       Environment:
         Variables:
@@ -408,7 +408,7 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
-      MemorySize: 1024
+      MemorySize:
       Timeout: 60
       Environment:
         Variables:

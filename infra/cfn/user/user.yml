@@ -65,7 +65,7 @@ Parameters:
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
 
   Timeout:
     Type: Number
@@ -548,7 +548,7 @@ Resources:
           EndpointType: REGIONAL
           SecurityPolicy: TLS_1_2
 
-  UserApiMapping:
+  AuthApiMapping:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
@@ -557,7 +557,7 @@ Resources:
       Stage: !Ref UserHttpStage
       ApiMappingKey: v1/auth
 
-  UserUsersApiMapping:
+  UserApiMapping:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:

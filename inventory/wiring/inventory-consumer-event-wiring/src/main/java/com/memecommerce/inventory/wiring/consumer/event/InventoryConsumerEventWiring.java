@@ -13,11 +13,11 @@ public class InventoryConsumerEventWiring {
   private InventoryConsumerEventWiring(){}
   private static final String INVENTORY_TABLE
       = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
-      .orElse("memeowhub-inventories");
+      .orElse("memeowhub-inventories-dev");
   private static final String INVENTORY_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE_NAME"))
           .or(() -> Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE")))
-          .orElse("memeowhub-inventory-outbox");
+          .orElse("memeowhub-inventory-outbox-dev");
   private static volatile InventoryOutboxConsumeProcessorServiceV1 cachedService;
 
   public static InventoryOutboxConsumeProcessorServiceV1 consumeProcessorService() {

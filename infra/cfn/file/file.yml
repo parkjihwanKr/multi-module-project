@@ -38,7 +38,13 @@ Parameters:
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
+
+  UploadsPresignProvisionedConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: "Provisioned concurrency for uploads presign. Use 0 to disable it."
 
   Timeout:
     Type: Number
@@ -81,6 +87,8 @@ Parameters:
 Conditions:
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
   EnableOutboxConsumers: !Equals [!Ref EnableFileOutboxConsumers, "true"]
+  UseUploadsPresignProvisionedConcurrency: !Not
+    - !Equals [!Ref UploadsPresignProvisionedConcurrency, 0]
 
 Resources:
   PrivateBucket:
@@ -502,6 +510,23 @@ Resources:
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
           USERS_TABLE: !Ref UsersTableName
 
+  UploadsPresignVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref UploadsPresignFn
+      Description: !Sub "ArtifactKey=${ArtifactKey};MemorySize=${MemorySize}"
+
+  UploadsPresignAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref UploadsPresignFn
+      FunctionVersion: !GetAtt UploadsPresignVersion.Version
+      Name: live
+      ProvisionedConcurrencyConfig: !If
+        - UseUploadsPresignProvisionedConcurrency
+        - ProvisionedConcurrentExecutions: !Ref UploadsPresignProvisionedConcurrency
+        - !Ref AWS::NoValue
+
   RegisterUploadedFilesFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -532,7 +557,7 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 30
       Environment:
         Variables:
@@ -564,7 +589,7 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 60
       Environment:
         Variables:
@@ -600,7 +625,7 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteUploadsPresign:
@@ -640,7 +665,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref UploadsPresignFn
+      FunctionName: !Ref UploadsPresignAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
 

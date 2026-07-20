@@ -15,7 +15,15 @@ Parameters:
 
   ArtifactKey:
     Type: String
-    Description: "Lambda artifact key"
+    Description: "HTTP Lambda artifact key"
+
+  StreamEventArtifactKey:
+    Type: String
+    Description: "Notification stream event Lambda artifact key"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "Notification consumer event Lambda artifact key"
 
   Runtime:
     Type: String
@@ -23,7 +31,7 @@ Parameters:
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
 
   Timeout:
     Type: Number
@@ -373,13 +381,13 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notification.adapters.lambda.NotificationOutboxStreamHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.stream.NotificationOutboxStreamHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 30
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref StreamEventArtifactKey
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
@@ -393,13 +401,13 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notification.adapters.lambda.NotificationOutboxConsumeHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.consumer.NotificationOutboxConsumeHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 60
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ConsumerEventArtifactKey
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
