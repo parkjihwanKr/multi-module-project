@@ -7,5 +7,4 @@ import com.memecommerce.product.contract.usecase.response.ApproveRejectProductRe
 public interface ProductApplicationServiceV1 {
   void softDeleteOfRestore(DeleteProductRequest request);
   ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request);
-  void checkDuplicateName(String name);
 }

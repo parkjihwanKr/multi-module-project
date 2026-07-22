@@ -11,7 +11,7 @@ public interface UserServiceV1 {
   String getNickname(String sub);
   User patchRole(PatchUserRoleCommand command);
   void validateUserOrThrow(String sub);
-  void postConfirm(PostConfirmUserCommand command);
+  User postConfirm(PostConfirmUserCommand command);
   User findBySub(String sub);
   boolean isNicknameAvailable(String nickname);
   User patch(PatchUserCommand command);

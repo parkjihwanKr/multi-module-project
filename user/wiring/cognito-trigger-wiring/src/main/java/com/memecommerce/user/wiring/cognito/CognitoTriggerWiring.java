@@ -9,12 +9,15 @@ import com.memecommerce.user.app.cognito.PostConfirmationTriggerApplicationServi
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.infra.ddb.factory.UserFactory;
+import com.memecommerce.user.infra.cognito.client.CognitoIdentityProviderClients;
+import com.memecommerce.user.infra.cognito.service.CognitoUserAttributeCommandPortImplV1;
 import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.port.auth.identity.IdentityParser;
+import com.memecommerce.user.port.cognito.identity.CognitoIdentityProviderNameParser;
+import com.memecommerce.user.port.cognito.service.CognitoUserAttributeCommandPort;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
@@ -35,26 +38,20 @@ public final class CognitoTriggerWiring {
   private static volatile UserQueryRepositoryV1 cachedUserQueryRepository;
   private static volatile UserAtomicRepositoryV1 cachedUserAtomicRepository;
   private static volatile UserServiceV1 cachedUserService;
-  private static volatile IdentityParser cachedIdentityParser;
-  private static volatile PostConfirmationApplicationServiceV1 cachedPostConfirmationApplicationService;
+  private static volatile CognitoIdentityProviderNameParser cachedIdentityProviderNameParser;
   private static volatile PostAuthenticationApplicationServiceV1 cachedPostAuthenticationApplicationService;
 
   private CognitoTriggerWiring() {}
 
-  public static PostConfirmationApplicationServiceV1 postConfirmationApplicationService() {
-    PostConfirmationApplicationServiceV1 local = cachedPostConfirmationApplicationService;
-    if (local != null) {
-      return local;
-    }
+  public static PostConfirmationApplicationServiceV1 postConfirmationApplicationService(
+      String userPoolId) {
+    return new PostConfirmationTriggerApplicationServiceImplV1(
+        userService(ddbClient()), identityProviderNameParser(), cognitoUserAttributeCommandPort(userPoolId));
+  }
 
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedPostConfirmationApplicationService == null) {
-        cachedPostConfirmationApplicationService =
-            new PostConfirmationTriggerApplicationServiceImplV1(
-                userService(ddbClient()), identityParser());
-      }
-      return cachedPostConfirmationApplicationService;
-    }
+  private static CognitoUserAttributeCommandPort cognitoUserAttributeCommandPort(String userPoolId) {
+    return new CognitoUserAttributeCommandPortImplV1(
+        CognitoIdentityProviderClients.create(), userPoolId);
   }
 
   public static PostAuthenticationApplicationServiceV1 postAuthenticationApplicationService() {
@@ -163,17 +160,17 @@ public final class CognitoTriggerWiring {
     }
   }
 
-  private static IdentityParser identityParser() {
-    IdentityParser local = cachedIdentityParser;
+  private static CognitoIdentityProviderNameParser identityProviderNameParser() {
+    CognitoIdentityProviderNameParser local = cachedIdentityProviderNameParser;
     if (local != null) {
       return local;
     }
 
     synchronized (CognitoTriggerWiring.class) {
-      if (cachedIdentityParser == null) {
-        cachedIdentityParser = new CognitoTriggerIdentityParser(objectMapper());
+      if (cachedIdentityProviderNameParser == null) {
+        cachedIdentityProviderNameParser = new CognitoTriggerIdentityParser(objectMapper());
       }
-      return cachedIdentityParser;
+      return cachedIdentityProviderNameParser;
     }
   }
 
@@ -195,7 +192,8 @@ public final class CognitoTriggerWiring {
     return AwsDdbClients.ddbClient();
   }
 
-  private static final class CognitoTriggerIdentityParser implements IdentityParser {
+  private static final class CognitoTriggerIdentityParser
+      implements CognitoIdentityProviderNameParser {
 
     private final ObjectMapper objectMapper;
 
@@ -222,17 +220,6 @@ public final class CognitoTriggerWiring {
       return textOrNull(root.get(0).get("providerName"));
     }
 
-    @Override
-    public String extractSub(String idToken) {
-      throw new UnsupportedOperationException(
-          "CognitoTriggerIdentityParser only supports Cognito trigger identities.");
-    }
-
-    @Override
-    public String extractSubFromAccessToken(String accessToken) {
-      throw new UnsupportedOperationException(
-          "CognitoTriggerIdentityParser only supports Cognito trigger identities.");
-    }
 
     private JsonNode readTreeOrNull(String json) {
       if (json == null || json.isBlank()) {

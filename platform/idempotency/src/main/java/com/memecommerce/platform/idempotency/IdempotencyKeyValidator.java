@@ -31,7 +31,7 @@ public final class IdempotencyKeyValidator {
     }
     if (!PATTERN.matcher(v).matches()) {
       throw new IllegalArgumentException(
-          HEADER + " only allows A-Za-z0-9 . _ : - #");
+          HEADER + " only allows A-Za-z0-9 . _ : -");
     }
     return v;
   }

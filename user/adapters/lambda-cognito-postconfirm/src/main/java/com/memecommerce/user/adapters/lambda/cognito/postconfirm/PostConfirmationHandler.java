@@ -7,7 +7,6 @@ import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServic
 import com.memecommerce.user.auth.contract.usecase.request.PostConfirmRequest;
 import com.memecommerce.user.wiring.cognito.CognitoTriggerWiring;
 import java.util.Map;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 // 테스트 4
@@ -17,12 +16,11 @@ public class PostConfirmationHandler
   private final PostConfirmationApplicationServiceV1 applicationService;
 
   public PostConfirmationHandler() {
-    this(CognitoTriggerWiring.postConfirmationApplicationService());
+    this(null);
   }
 
   public PostConfirmationHandler(PostConfirmationApplicationServiceV1 applicationService) {
-    this.applicationService =
-        Objects.requireNonNull(applicationService, "applicationService must not be null");
+    this.applicationService = applicationService;
   }
 
   @Override
@@ -50,16 +48,30 @@ public class PostConfirmationHandler
       return event;
     }
 
-    applicationService.postConfirm(
+    postConfirmationApplicationService(event).postConfirm(
         toPostConfirmRequest(
-        sub, email,
-            CognitoUserPoolConstants.DEFAULT_NICKNAME,
+            sub,
+            email,
+            firstText(
+                attrs.get(CognitoUserPoolConstants.NICKNAME),
+                attrs.get(CognitoUserPoolConstants.NAME),
+                CognitoUserPoolConstants.DEFAULT_NICKNAME),
             firstText(attrs.get(CognitoUserPoolConstants.NAME), attrs.get(CognitoUserPoolConstants.NICKNAME)),
-        attrs.get(CognitoUserPoolConstants.GENDER), attrs.get(CognitoUserPoolConstants.PHONE_NUMBER),
-        attrs.get(CognitoUserPoolConstants.ADDRESS), attrs.get(CognitoUserPoolConstants.IDENTITIES)));
+            attrs.get(CognitoUserPoolConstants.GENDER),
+            attrs.get(CognitoUserPoolConstants.PHONE_NUMBER),
+            attrs.get(CognitoUserPoolConstants.ADDRESS),
+            attrs.get(CognitoUserPoolConstants.IDENTITIES)));
 
     log.info("[PostConfirm] done. sub={}", sub);
     return event;
+  }
+
+  private PostConfirmationApplicationServiceV1 postConfirmationApplicationService(
+      CognitoUserPoolPostConfirmationEvent event) {
+    if (applicationService != null) {
+      return applicationService;
+    }
+    return CognitoTriggerWiring.postConfirmationApplicationService(event.getUserPoolId());
   }
 
   private static PostConfirmRequest toPostConfirmRequest(

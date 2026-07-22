@@ -14,6 +14,7 @@ dependencies {
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:idempotency")
     implementation project(":platform:lambda:ddb")
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }
 
 configurations.configureEach {

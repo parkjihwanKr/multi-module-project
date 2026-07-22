@@ -3,13 +3,15 @@ dependencies {
     implementation project(":user:app:cognito-trigger-app")
     implementation project(":user:infra:user-infra")
     implementation project(":user:infra:user-ddb")
+    implementation project(":user:infra:cognito-infra")
     implementation project(":user:contract:auth-contract")
     implementation project(":user:port:user-port")
-    implementation project(":user:port:auth-port")
+    implementation project(":user:port:cognito-port")
 
     implementation project(":platform:json")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:cognitoidentityprovider"
     implementation "software.amazon.awssdk:url-connection-client"
 }

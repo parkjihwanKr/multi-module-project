@@ -21,6 +21,8 @@ import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.cognito.service.CognitoUserAttributeCommandPort;
+import com.memecommerce.user.port.cognito.usecase.command.UpdateCognitoUserAttributesCommand;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
   private final UserServiceV1 userService;
   private final FileOutboundPortV1 fileOutboundPort;
   private final PatchUserPolicyV1 patchUserPolicy;
+  private final CognitoUserAttributeCommandPort cognitoUserAttributeCommandPort;
 
   @Override
   public GetUserResponse get(String sub) {
@@ -54,6 +57,11 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
 
     // 3) 사용자 정보 수정
     User after = userService.patch(plan.getCommand());
+
+    cognitoUserAttributeCommandPort.updateCustomAttributes(
+        UpdateCognitoUserAttributesCommand.of(
+            after.getSub(), after.getId(), after.getSub(), after.getRole().getAuthority(),
+            after.getNickname(), after.getPubId()));
 
     // 4) 프로필 파일 메타 동기화
     if (plan.isNicknameChanged()) {

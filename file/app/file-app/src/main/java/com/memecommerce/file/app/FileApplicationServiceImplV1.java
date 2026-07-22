@@ -11,8 +11,11 @@ import com.memecommerce.file.contract.response.PresignResponse;
 import com.memecommerce.file.port.service.PresignServiceV1;
 import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
       String filename = safe(f.getFilename()); // filename은 이미 non-blank 보장
 
       String productName = safe(f.getProductName());
+      String productId = safe(f.getProductId());
       String mimeType = FileUploadPolicy.validateAndNormalize(
           f.getType(), filename, f.getMimeType(), f.getSize());
 
@@ -40,7 +44,9 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
       KeyStrategy strategy = null;
       try {
         strategy = KeyStrategy.defaultFor(f.getType(), productName);
-        key = strategy.keyFor(pubId, filename);
+        key = isProductUpload(f.getType()) && !productId.isEmpty()
+            ? productFinalKey(pubId, productId, filename, f.getType())
+            : strategy.keyFor(pubId, filename);
       } catch (IllegalArgumentException e) {
         // productName required 등 "입력 값 문제"는 INVALID_FILE_META로 통일
         throw new FileCustomException(FileExceptionCode.INVALID_FILE_META, e.getMessage());
@@ -67,5 +73,32 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
 
   private static String safe(String s) {
     return s == null ? "" : s.trim();
+  }
+
+  private static boolean isProductUpload(String type) {
+    return "product-image".equalsIgnoreCase(type)
+        || "product-cert".equalsIgnoreCase(type);
+  }
+
+  private static String productFinalKey(String pubId, String productId, String filename, String type) {
+    try {
+      UUID.fromString(productId);
+    } catch (IllegalArgumentException exception) {
+      throw new IllegalArgumentException("productId must be a UUID", exception);
+    }
+
+    String ymPath = YearMonth.now(ZoneOffset.UTC).toString().replace('-', '/');
+    String objectName = UUID.randomUUID() + extension(filename);
+    if ("product-image".equalsIgnoreCase(type)) {
+      return "public/users/%s/products/%s/images/%s/%s"
+          .formatted(pubId, productId, ymPath, objectName);
+    }
+    return "private/certs/users/%s/products/%s/%s/%s"
+        .formatted(pubId, productId, ymPath, objectName);
+  }
+
+  private static String extension(String filename) {
+    int dot = filename.lastIndexOf('.');
+    return dot < 0 ? "" : filename.substring(dot).toLowerCase();
   }
 }

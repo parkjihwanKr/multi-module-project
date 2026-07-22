@@ -4,7 +4,6 @@ import com.memecommerce.commerce.catalog.wiring.outbox.export.CommerceCatalogOut
 import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
-import com.memecommerce.product.app.CheckProductApplicationServiceImplV1;
 import com.memecommerce.product.app.DeleteProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
 import com.memecommerce.product.app.policy.ProductPolicies;
@@ -13,7 +12,6 @@ import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicyImp
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicyImplV1;
 import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
-import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
 import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
 import com.memecommerce.product.infra.repository.ProductTxnRepositoryImplV1;
@@ -50,7 +48,6 @@ public final class ProductWiring {
   private static volatile ProductCommandServiceV1 cachedCommandService;
   private static volatile DeleteProductApplicationServiceV1 cachedDeleteApplicationService;
   private static volatile ApproveRejectProductApplicationServiceV1 cachedApproveRejectApplicationService;
-  private static volatile CheckProductApplicationServiceV1 cachedCheckApplicationService;
   private static volatile ProductApplicationServiceV1 cachedApplicationService;
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
@@ -139,7 +136,6 @@ public final class ProductWiring {
       cachedApplicationService =
           new ProductApplicationServiceImplV1(
               approveRejectProductApplicationService(userQueryOutboundPort),
-              checkProductApplicationService(),
               deleteProductApplicationService(userQueryOutboundPort));
       return cachedApplicationService;
     }
@@ -192,19 +188,5 @@ public final class ProductWiring {
   public static ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService() {
     DynamoDbClient dynamoDbClient = ddbClient();
     return approveRejectProductApplicationService(UserExportWiring.useOutboundPort(dynamoDbClient));
-  }
-
-  public static CheckProductApplicationServiceV1 checkProductApplicationService() {
-    CheckProductApplicationServiceV1 local = cachedCheckApplicationService;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedCheckApplicationService != null) return cachedCheckApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedCheckApplicationService =
-          new CheckProductApplicationServiceImplV1(
-              ProductQueryInfraWiring.service(dynamoDbClient));
-      return cachedCheckApplicationService;
-    }
   }
 }

@@ -200,7 +200,7 @@ public final class S3ObjectStorage implements ObjectStoragePort {
   }
 
   @Override
-  public void move(String bucket, String sourceKey, String targetKey) {
+  public void copy(String bucket, String sourceKey, String targetKey) {
     requireBucket(bucket);
     if (sourceKey == null || sourceKey.isBlank() || targetKey == null || targetKey.isBlank()) {
       throw new IllegalArgumentException("sourceKey and targetKey are required");
@@ -215,6 +215,16 @@ public final class S3ObjectStorage implements ObjectStoragePort {
         .destinationBucket(bucket)
         .destinationKey(target)
         .build());
+  }
+
+  @Override
+  public void move(String bucket, String sourceKey, String targetKey) {
+    copy(bucket, sourceKey, targetKey);
+    String source = sourceKey.trim();
+    String target = targetKey.trim();
+    if (source.equals(target)) {
+      return;
+    }
     s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(source).build());
   }
 

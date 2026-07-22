@@ -340,6 +340,14 @@ Resources:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref UserTableWritePolicy
         - !Ref PatchMyInfoFileTablePolicy
+      Policies:
+        - PolicyName: update-cognito-user-attributes
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cognito-idp:AdminUpdateUserAttributes
+                Resource: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}"
 
   CheckNicknameLambdaRole:
     Type: AWS::IAM::Role
@@ -722,6 +730,7 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
           FILE_TABLE_NAME: !Ref FileTableName
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
 
   CheckNicknameAdaptersFn:
     Type: AWS::Lambda::Function

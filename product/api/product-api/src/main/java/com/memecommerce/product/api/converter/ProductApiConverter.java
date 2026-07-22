@@ -16,6 +16,7 @@ public final class ProductApiConverter {
 
   public static CreateProductDraftRequest toCreateRequest(CreateDraftDto dto, String userSub) {
     return CreateProductDraftRequest.of(
+        dto.getProductId(),
         userSub,
         dto.getName(),
         dto.getDescription(),

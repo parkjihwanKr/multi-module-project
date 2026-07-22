@@ -16,10 +16,12 @@ import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.logging.Logger;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateProductApplicationServiceImplV1 implements CreateProductApplicationServiceV1 {
+  private static final Logger LOG = Logger.getLogger(CreateProductApplicationServiceImplV1.class.getName());
 
   private final Clock clock;
   private final ProductCrudServiceV1 productCrudService;
@@ -30,20 +32,23 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
+    long startedAt = System.nanoTime();
     UserIdentitySnapshot user =
         userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+    logPhase("user-identity", startedAt, request.getProductId());
 
     policy.validate(request, user);
 
     ProductFileWork fileWork = null;
-    String productId = generate();
+    String productId = request.getProductId() == null ? generate() : request.getProductId();
 
     try {
       fileWork = fileCleanupCoordinator.createFiles(
           request,
           user,
           productId,
-          userQueryOutboundPort.getPubId(request.getUserSub()));
+          user.getPubId());
+      logPhase("files", startedAt, productId);
 
       long searchBoostScore = 0L;
       ProductStatus status = ProductStatus.REVIEW_PENDING;
@@ -76,6 +81,7 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   request.getSaleEndAt(),
                   generate(),
                   ProductEventTypes.PRODUCT_DRAFT_CREATED));
+      logPhase("transaction", startedAt, productId);
 
       return CreateProductDraftResponse.of(
           created.getId(),
@@ -106,5 +112,11 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
 
   public String generate() {
     return UUID.randomUUID().toString();
+  }
+
+  private static void logPhase(String phase, long startedAt, String productId) {
+    long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000;
+    LOG.info(() -> "product_draft phase=" + phase
+        + " elapsedMs=" + elapsedMillis + " productId=" + productId);
   }
 }

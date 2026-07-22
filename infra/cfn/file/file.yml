@@ -646,7 +646,8 @@ Resources:
       AuthorizerId: !Ref FileJwtAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
-  UploadsApiMapping:
+  # CloudFormation 밖에서 삭제된 /v1/uploads 매핑을 다음 배포에서 다시 생성한다.
+  UploadsApiMappingV2:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
     DependsOn:

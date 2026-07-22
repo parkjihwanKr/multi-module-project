@@ -17,6 +17,8 @@ dependencies {
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "org.slf4j:slf4j-api:2.0.13"
+
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }
 
 configurations.configureEach {

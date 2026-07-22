@@ -8,6 +8,8 @@ import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
+import com.memecommerce.user.infra.cognito.client.CognitoIdentityProviderClients;
+import com.memecommerce.user.infra.cognito.service.CognitoUserAttributeCommandPortImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
@@ -31,6 +33,7 @@ public final class UserWiring {
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
       .orElse("memeowhub-users");
+  private static final String COGNITO_USER_POOL_ID = System.getenv("COGNITO_USER_POOL_ID");
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
@@ -110,7 +113,9 @@ public final class UserWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService
             = new UserApplicationServiceImplV1(
-                userService(dynamoDbClient), fileOutboundPort, patchUserPolicy());
+                userService(dynamoDbClient), fileOutboundPort, patchUserPolicy(),
+                new CognitoUserAttributeCommandPortImplV1(
+                    CognitoIdentityProviderClients.create(), COGNITO_USER_POOL_ID));
       }
       return cachedApplicationService;
     }

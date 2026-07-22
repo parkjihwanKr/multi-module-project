@@ -145,8 +145,15 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: dynamodb:PutItem
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
                 Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+              - Effect: Allow
+                Action: cognito-idp:AdminUpdateUserAttributes
+                # UserPool triggers this Lambda. Referencing the pool resource here would create
+                # UserPool -> Lambda -> Role -> UserPool during stack creation.
+                Resource: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   PreSignupFn:
     Type: AWS::Lambda::Function
@@ -297,8 +304,23 @@ Resources:
         PreSignUp: !Ref PreSignupAlias
         PostConfirmation: !Ref PostConfirmationAlias
         PostAuthentication: !Ref PostAuthenticationAlias
-        PreTokenGeneration: !Ref PreTokenGenerationAlias
+        PreTokenGenerationConfig:
+          LambdaArn: !Ref PreTokenGenerationAlias
+          LambdaVersion: V2_0
+      UserPoolTier: ESSENTIALS
       Schema:
+        - Name: id
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: role
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: pubId
+          AttributeDataType: String
+          Mutable: true
+          Required: false
         - Name: email
           AttributeDataType: String
           Mutable: true
@@ -436,7 +458,7 @@ Resources:
       FunctionName: !Ref PreSignupAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePostConfirmation:
     Type: AWS::Lambda::Permission
@@ -444,7 +466,7 @@ Resources:
       FunctionName: !Ref PostConfirmationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePostAuthentication:
     Type: AWS::Lambda::Permission
@@ -452,7 +474,7 @@ Resources:
       FunctionName: !Ref PostAuthenticationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePreTokenGeneration:
     Type: AWS::Lambda::Permission
@@ -460,7 +482,7 @@ Resources:
       FunctionName: !Ref PreTokenGenerationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
 Conditions:
   HasExplicitUserPoolName: !Not [!Equals [!Ref CognitoUserPoolName, ""]]

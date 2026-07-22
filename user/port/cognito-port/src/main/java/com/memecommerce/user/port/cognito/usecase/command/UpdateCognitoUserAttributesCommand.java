@@ -8,6 +8,7 @@ import lombok.Getter;
 public final class UpdateCognitoUserAttributesCommand {
 
   private final String username;
+  private final String id;
   private final String sub;
   private final String role;
   private final String nickname;
@@ -15,8 +16,9 @@ public final class UpdateCognitoUserAttributesCommand {
 
   @Builder
   private UpdateCognitoUserAttributesCommand(
-      String username, String sub, String role, String nickname, String pubId) {
+      String username, String id, String sub, String role, String nickname, String pubId) {
     this.username = requireText(username, "username must not be blank");
+    this.id = requireText(id, "id must not be blank");
     this.sub = requireText(sub, "sub must not be blank");
     this.role = requireText(role, "role must not be blank");
     this.nickname = requireText(nickname, "nickname must not be blank");
@@ -25,6 +27,7 @@ public final class UpdateCognitoUserAttributesCommand {
 
   public static UpdateCognitoUserAttributesCommand of(
       String username,
+      String id,
       String sub,
       String role,
       String nickname,
@@ -32,6 +35,7 @@ public final class UpdateCognitoUserAttributesCommand {
   ) {
     return UpdateCognitoUserAttributesCommand.builder()
         .username(username)
+        .id(id)
         .sub(sub)
         .role(role)
         .nickname(nickname)

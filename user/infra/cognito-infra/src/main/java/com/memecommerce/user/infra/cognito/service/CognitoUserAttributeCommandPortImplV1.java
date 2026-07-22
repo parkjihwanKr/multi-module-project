@@ -15,7 +15,8 @@ public class CognitoUserAttributeCommandPortImplV1
     implements CognitoUserAttributeCommandPort {
 
   private static final String CUSTOM_ROLE = "custom:role";
-  private static final String CUSTOM_NICKNAME = "custom:nickname";
+  private static final String CUSTOM_ID = "custom:id";
+  private static final String CUSTOM_NICKNAME = "nickname";
   private static final String CUSTOM_PUB_ID = "custom:pubId";
 
   private final CognitoIdentityProviderClient cognitoClient;
@@ -32,6 +33,7 @@ public class CognitoUserAttributeCommandPortImplV1
 
     List<AttributeType> attributes = new ArrayList<>();
 
+    addIfPresent(attributes, CUSTOM_ID, command.getId());
     addIfPresent(attributes, CUSTOM_ROLE, command.getRole());
     addIfPresent(attributes, CUSTOM_NICKNAME, command.getNickname());
     addIfPresent(attributes, CUSTOM_PUB_ID, command.getPubId());

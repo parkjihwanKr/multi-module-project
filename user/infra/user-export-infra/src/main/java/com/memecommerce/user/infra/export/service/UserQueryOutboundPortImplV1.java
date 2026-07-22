@@ -90,7 +90,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return UserIdentitySnapshot.of(
         user.getId(), user.getSub(),
-        user.getRole().getAuthority(), user.getNickname());
+        user.getName(), user.getRole().getAuthority(), user.getNickname(), user.getPubId());
   }
 
   @Override
@@ -117,7 +117,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
     // 3) admin Snapshot
     return UserIdentitySnapshot.of(
         admin.getId(), admin.getSub(),
-        admin.getRole().getAuthority(), admin.getNickname());
+        admin.getName(), admin.getRole().getAuthority(), admin.getNickname(), admin.getPubId());
   }
 
   @Override
@@ -128,7 +128,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
     return UserIdentitySnapshot.of(
         user.getId(), user.getSub(),
-        user.getRole().getAuthority(), user.getNickname());
+        user.getName(), user.getRole().getAuthority(), user.getNickname(), user.getPubId());
   }
 
   @Override

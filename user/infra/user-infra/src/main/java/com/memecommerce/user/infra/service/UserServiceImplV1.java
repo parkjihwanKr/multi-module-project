@@ -52,7 +52,12 @@ public class UserServiceImplV1 implements UserServiceV1 {
   }
 
   @Override
-  public void postConfirm(PostConfirmUserCommand command) {
+  public User postConfirm(PostConfirmUserCommand command) {
+    var existingUser = queryRepository.findBySub(command.getSub());
+    if (existingUser.isPresent()) {
+      return existingUser.get();
+    }
+
     Instant now = Instant.now(clock);
 
     User user = userFactory.draft(
@@ -66,6 +71,7 @@ public class UserServiceImplV1 implements UserServiceV1 {
         command.getAddress(),
         now);
     atomicRepository.create(user);
+    return user;
   }
 
   @Override

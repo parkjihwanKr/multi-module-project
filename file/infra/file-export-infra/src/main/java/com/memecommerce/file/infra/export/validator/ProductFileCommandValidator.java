@@ -28,7 +28,7 @@ public class ProductFileCommandValidator {
   public void validateCreateProductFiles(CreateProductFilesCommand command) {
     support.requireNotNull("CreateProductFilesCommand", command);
     support.requireNonBlank("userSub", command.getUserSub());
-    support.requireNonBlank("nickname", command.getNickname());
+    support.requireNonBlank("productId", command.getProductId());
     support.requireNonBlank("ownerPubId", command.getOwnerPubId());
   }
 

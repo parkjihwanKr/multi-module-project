@@ -47,6 +47,8 @@ public class PresignUploadsRequest {
         throw new IllegalArgumentException("files[" + i + "].type blank");
       if (f.productName != null && f.productName.isBlank())
         throw new IllegalArgumentException("files[" + i + "].productName blank");
+      if (f.productId != null && f.productId.isBlank())
+        throw new IllegalArgumentException("files[" + i + "].productId blank");
       if (isProductUploadType(f.type) && (f.productName == null || f.productName.isBlank()))
         throw new IllegalArgumentException("files[" + i + "].productName is required for product uploads");
     }
@@ -71,15 +73,17 @@ public class PresignUploadsRequest {
     private final Long size;
     private final String type;
     private final String productName;
+    private final String productId;
 
     public static FileItem of(
-        String fileName, String mimeType, Long size, String type, String productName){
+        String fileName, String mimeType, Long size, String type, String productName, String productId){
       return PresignUploadsRequest.FileItem.builder()
           .filename(fileName)
           .mimeType(mimeType)                 // null이면 app에서 기본값 처리
           .size(size)
           .type(type)          // null이면 app에서 기본값/검증 처리
           .productName(productName)
+          .productId(productId)
           .build();
     }
   }

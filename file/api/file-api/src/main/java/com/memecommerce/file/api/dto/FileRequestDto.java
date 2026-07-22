@@ -46,5 +46,8 @@ public class FileRequestDto {
     private String type;
 
     private String productName;
+
+    @Size(min = 36, max = 36, message = "productId는 UUID 형식이어야 합니다.")
+    private String productId;
   }
 }

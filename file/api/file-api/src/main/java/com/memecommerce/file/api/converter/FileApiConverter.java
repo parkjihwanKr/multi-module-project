@@ -30,8 +30,9 @@ public class FileApiConverter {
     String mimeType = normalizeBlankToNull(f.getMimeType());
     String type = normalizeBlankToNull(f.getType());
     String productName = normalizeBlankToNull(f.getProductName());
+    String productId = normalizeBlankToNull(f.getProductId());
 
-    return FileItem.of(f.getFilename(), mimeType, f.getSize(), type, productName);
+    return FileItem.of(f.getFilename(), mimeType, f.getSize(), type, productName, productId);
   }
 
   public static List<CreateFileCommand> toCreateFileCommands(

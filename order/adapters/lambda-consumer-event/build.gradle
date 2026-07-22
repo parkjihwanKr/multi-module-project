@@ -9,6 +9,7 @@ dependencies {
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:ddb")
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }
 
 configurations.configureEach {

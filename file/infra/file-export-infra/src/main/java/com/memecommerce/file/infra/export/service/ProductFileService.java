@@ -29,10 +29,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
+@Slf4j
 @RequiredArgsConstructor
 public class ProductFileService {
+  private static final int MAX_S3_CONCURRENCY = 4;
 
   private final ProductFileCommandValidator validator;
   private final Clock clock;
@@ -46,12 +51,13 @@ public class ProductFileService {
   public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
       CreateProductFilesCommand command
   ) {
+    long startedAt = System.nanoTime();
     validator.validateCreateProductFiles(command);
 
     final List<S3ObjectMeta> certificates = command.getCertificates();
     final List<S3ObjectMeta> images = command.getImages();
     final String userSub = command.getUserSub().trim();
-    final String nickname = command.getNickname().trim();
+    final String productId = command.getProductId().trim();
     final String ownerPubId = command.getOwnerPubId().trim();
 
     List<String> createdSkList = new ArrayList<>();
@@ -60,8 +66,8 @@ public class ProductFileService {
 
     if (certificates != null && !certificates.isEmpty()) {
       registeredCertificates = moveProductObjects(
-          loadObjectMetas(certificates, privateBucket, ownerPubId),
-          privateBucket, ownerPubId, nickname, command.getProductName(), false);
+          loadObjectMetas(certificates, privateBucket, ownerPubId, productId, false),
+          privateBucket, ownerPubId, productId, command.getProductName(), false);
       List<StoredFileRef> certRefs =
           createProductCertificateFiles(
               CreateProductCertificateFilesCommand.of(
@@ -69,31 +75,35 @@ public class ProductFileService {
                   privateBucket,
                   userSub,
                   FileConstant.PRODUCT_CERT,
-                  nickname));
+                  ownerPubId));
 
       collectFileIds(certRefs, createdSkList);
     }
 
     if (images != null && !images.isEmpty()) {
       registeredImages = moveProductObjects(
-          loadObjectMetas(images, publicBucket, ownerPubId),
-          publicBucket, ownerPubId, nickname, command.getProductName(), true);
+          loadObjectMetas(images, publicBucket, ownerPubId, productId, true),
+          publicBucket, ownerPubId, productId, command.getProductName(), true);
       List<StoredFileRef> imageRefs =
           createProductImageFiles(
               CreateProductImageFilesCommand.of(
                   registeredImages,
                   publicBucket,
                   userSub,
-                  nickname));
+                  ownerPubId));
 
       collectFileIds(imageRefs, createdSkList);
     }
 
     if (createdSkList.isEmpty()) {
+      log.info("product_file_registration elapsedMs={} productId={} files=0",
+          elapsedMillis(startedAt), productId);
       return EnqueueProductFileCleanupCommand.of(userSub);
     }
 
     List<String> createdPkList = Collections.nCopies(createdSkList.size(), userSub);
+    log.info("product_file_registration elapsedMs={} productId={} files={}",
+        elapsedMillis(startedAt), productId, createdSkList.size());
     return EnqueueProductFileCleanupCommand.of(
         userSub,
         createdPkList,
@@ -332,23 +342,49 @@ public class ProductFileService {
   }
 
   private List<S3ObjectMeta> loadObjectMetas(
-      List<S3ObjectMeta> metas, String bucket, String userSub
+      List<S3ObjectMeta> metas, String bucket, String ownerPubId, String productId, boolean image
   ) {
-    List<S3ObjectMeta> resolved = new ArrayList<>();
-    String keyPrefix = bucket.equals(publicBucket)
-        ? "public/users/" + userSub + "/products/"
-        : "private/certs/users/" + userSub + "/products/";
-    for (S3ObjectMeta meta : metas) {
-      if (meta == null || meta.getKey() == null || meta.getKey().isBlank()) {
-        continue;
+    String temporaryPrefix = bucket.equals(publicBucket)
+        ? "public/users/" + ownerPubId + "/products/"
+        : "private/certs/users/" + ownerPubId + "/products/";
+    String finalPrefix = finalKeyPrefix(ownerPubId, productId, image);
+    List<String> keys = metas.stream()
+        .filter(Objects::nonNull)
+        .map(S3ObjectMeta::getKey)
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(key -> !key.isBlank())
+        .toList();
+
+    for (String key : keys) {
+      if (!key.startsWith(temporaryPrefix) || key.startsWith(finalPrefix)) {
+        if (!key.startsWith(finalPrefix)) {
+          throw new IllegalArgumentException("product upload key does not belong to the requester");
+        }
       }
-      String key = meta.getKey().trim();
+    }
+    return parallelMap(keys, key -> objectStorage.head(bucket, key));
+  }
+
+  private List<S3ObjectMeta> loadObjectMetas(
+      List<S3ObjectMeta> metas, String bucket, String ownerPubId
+  ) {
+    String keyPrefix = bucket.equals(publicBucket)
+        ? "public/users/" + ownerPubId + "/products/"
+        : "private/certs/users/" + ownerPubId + "/products/";
+    List<String> keys = metas.stream()
+        .filter(Objects::nonNull)
+        .map(S3ObjectMeta::getKey)
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(key -> !key.isBlank())
+        .toList();
+    for (String key : keys) {
       if (!key.startsWith(keyPrefix)) {
         throw new IllegalArgumentException("product upload key does not belong to the requester");
       }
-      resolved.add(objectStorage.head(bucket, key));
     }
-    return resolved;
+    return parallelMap(keys, key -> objectStorage.head(bucket, key));
   }
 
   private List<S3ObjectMeta> moveProductObjects(
@@ -360,23 +396,66 @@ public class ProductFileService {
       boolean image
   ) {
     List<S3ObjectMeta> moved = new ArrayList<>();
+    List<MoveTarget> pendingMoves = new ArrayList<>();
     String ymPath = YearMonth.now(ZoneOffset.UTC).toString().replace('-', '/');
     String baseName = safeObjectBaseName(productName);
     for (int index = 0; index < metas.size(); index++) {
       S3ObjectMeta meta = metas.get(index);
+      if (meta.getKey().startsWith(finalKeyPrefix(ownerPubId, productId, image))) {
+        moved.add(meta);
+        continue;
+      }
       String filename = baseName + "_" + (index + 1) + extension(meta.getKey());
       String target = image
           ? "public/users/%s/products/%s/images/%s/%s".formatted(ownerPubId, productId, ymPath, filename)
           : "private/certs/users/%s/products/%s/%s/%s".formatted(ownerPubId, productId, ymPath, filename);
-      objectStorage.move(bucket, meta.getKey(), target);
+      pendingMoves.add(new MoveTarget(meta.getKey(), target));
       moved.add(S3ObjectMeta.builder()
           .key(target)
           .contentType(meta.getContentType())
           .size(meta.getSize())
           .build());
     }
+    parallelMap(pendingMoves, move -> {
+      objectStorage.copy(bucket, move.sourceKey(), move.targetKey());
+      return move;
+    });
+    if (!pendingMoves.isEmpty()) {
+      objectStorage.deleteAllBatch(
+          bucket, pendingMoves.stream().map(MoveTarget::sourceKey).toList());
+    }
     return moved;
   }
+
+  private static String finalKeyPrefix(String ownerPubId, String productId, boolean image) {
+    return image
+        ? "public/users/%s/products/%s/images/".formatted(ownerPubId, productId)
+        : "private/certs/users/%s/products/%s/".formatted(ownerPubId, productId);
+  }
+
+  private static <T, R> List<R> parallelMap(List<T> values, java.util.function.Function<T, R> action) {
+    List<R> result = new ArrayList<>(values.size());
+    for (int start = 0; start < values.size(); start += MAX_S3_CONCURRENCY) {
+      int end = Math.min(start + MAX_S3_CONCURRENCY, values.size());
+      List<CompletableFuture<R>> futures = values.subList(start, end).stream()
+          .map(value -> CompletableFuture.supplyAsync(() -> action.apply(value)))
+          .toList();
+      for (CompletableFuture<R> future : futures) {
+        try {
+          result.add(future.join());
+        } catch (CompletionException exception) {
+          throw new IllegalArgumentException("S3 product file operation failed", exception.getCause());
+        }
+      }
+    }
+    return result;
+  }
+
+  private static long elapsedMillis(long startedAt) {
+    return (System.nanoTime() - startedAt) / 1_000_000;
+  }
+
+  private record MoveTarget(String sourceKey, String targetKey) {}
 
   private static List<String> keysOf(List<S3ObjectMeta> metas) {
     return metas.stream().map(S3ObjectMeta::getKey).toList();

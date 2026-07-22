@@ -23,6 +23,9 @@ public class ProductRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class CreateDraftDto {
+    @Size(min = 36, max = 36, message = "상품 ID는 UUID 형식이어야 합니다.")
+    private String productId;
+
     @Size(min = 1, max = 30, message = "상품명은 1자 이상 30자 이하여야 합니다.")
     private String name;
 

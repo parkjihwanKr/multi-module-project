@@ -1,7 +1,6 @@
 package com.memecommerce.product.app;
 
 import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
-import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
 import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.request.ApproveRejectProductRequest;

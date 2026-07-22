@@ -22,6 +22,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -51,6 +52,7 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
     Instant now = Instant.now(clock);
     User user = User.builder()
+        .id(UUID.randomUUID().toString())
         .sub(sub)
         .email(trimToNull(result.getEmail()))
         .provider(DEFAULT_PROVIDER_NAME)

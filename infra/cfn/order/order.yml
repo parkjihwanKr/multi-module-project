@@ -12,6 +12,14 @@ Parameters:
     Default: "dev"
     Description: "Environment name"
 
+  CognitoClientId:
+    Type: String
+    Description: "Cognito User Pool app client ID for JWT validation"
+
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito User Pool ID for JWT validation"
+
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing lambda jar"
@@ -112,6 +120,25 @@ Parameters:
     NoEcho: true
     Description: "Toss Payments secret key"
 
+  CorsAllowedOrigin:
+    Type: String
+    Default: "https://memeowhub.com"
+    Description: "Allowed browser origin for order API requests"
+
+  ApiCustomDomainName:
+    Type: String
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
+
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/orders on the shared API custom domain"
+
+Conditions:
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
 Resources:
   OrdersTable:
     Type: AWS::DynamoDB::Table
@@ -120,7 +147,7 @@ Resources:
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
-        WriteCapacityUnits: 5
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -149,7 +176,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
         - IndexName: orderedSubCreatedAtIndex
           KeySchema:
@@ -160,7 +187,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
         - IndexName: itemOwnerSubIndex
           KeySchema:
@@ -169,7 +196,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
         - IndexName: idempotencyKeyIndex
           KeySchema:
@@ -178,7 +205,7 @@ Resources:
           Projection:
             ProjectionType: ALL
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
         - IndexName: targetIdPaidAtIndex
           KeySchema:
@@ -189,7 +216,7 @@ Resources:
           Projection:
             ProjectionType: KEYS_ONLY
           ProvisionedThroughput:
-            ReadCapacityUnits: 5
+            ReadCapacityUnits: 1
             WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
@@ -207,7 +234,7 @@ Resources:
       TableName: !Ref OrderOutboxTableName
       BillingMode: PROVISIONED
       ProvisionedThroughput:
-        ReadCapacityUnits: 5
+        ReadCapacityUnits: 1
         WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
@@ -240,7 +267,7 @@ Resources:
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt OrderOutboxDlq.Arn
-        maxReceiveCount: 5
+        maxReceiveCount: 1
 
   OrderLambdaRole:
     Type: AWS::IAM::Role
@@ -360,6 +387,34 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowHeaders:
+          - authorization
+          - content-type
+          - idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
+  OrderJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      Name: !Sub "order-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   OrderHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -378,7 +433,7 @@ Resources:
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
-      MemorySize: 512
+      MemorySize: 1536
       Timeout: 10
       Environment:
         Variables:
@@ -743,14 +798,14 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${HealthCheckOrderFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteHealthCheckOrder:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "GET /v1/orders/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckOrder}"
 
@@ -760,7 +815,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref PrepareOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -768,7 +823,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "POST /v1/orders/prepare"
+      RouteKey: "POST /prepare"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegPrepareOrder}"
 
   IntegCreateOrderFromCart:
@@ -777,7 +834,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref CreateOrderFromCartAlias
       PayloadFormatVersion: "2.0"
 
@@ -785,7 +842,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "POST /v1/orders/from-cart"
+      RouteKey: "POST /from-cart"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateOrderFromCart}"
 
   IntegGetOrder:
@@ -794,7 +853,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref GetOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -802,7 +861,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "GET /v1/orders/{id}"
+      RouteKey: "GET /{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegGetOrder}"
 
   IntegGetMyOrders:
@@ -811,7 +872,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref GetMyOrdersAlias
       PayloadFormatVersion: "2.0"
 
@@ -819,7 +880,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "GET /v1/orders/me"
+      RouteKey: "GET /me"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyOrders}"
 
   IntegGetMyProductOrders:
@@ -828,7 +891,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref GetMyProductOrdersAlias
       PayloadFormatVersion: "2.0"
 
@@ -836,7 +899,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "GET /v1/orders/summarized"
+      RouteKey: "GET /summarized"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyProductOrders}"
 
   IntegCancelOrder:
@@ -845,7 +910,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref CancelOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -853,7 +918,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "PATCH /v1/orders/{orderId}/cancel"
+      RouteKey: "PATCH /{orderId}/cancel"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegCancelOrder}"
 
   IntegRefundOrder:
@@ -862,7 +929,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref RefundOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -870,7 +937,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "PATCH /v1/orders/{orderId}/refund"
+      RouteKey: "PATCH /{orderId}/refund"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegRefundOrder}"
 
   IntegRestoreOrder:
@@ -879,7 +948,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref RestoreOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -887,7 +956,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "PATCH /v1/orders/{id}/restore"
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreOrder}"
 
   IntegSoftDeleteOrder:
@@ -896,7 +967,7 @@ Resources:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub
-        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
         - AliasArn: !Ref SoftDeleteOrderAlias
       PayloadFormatVersion: "2.0"
 
@@ -904,8 +975,22 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "PATCH /v1/orders/{id}/soft-delete"
+      RouteKey: "PATCH /{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref OrderJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteOrder}"
+
+  OrderApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - OrderHttpStage
+      - RoutePrepareOrder
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      DomainName: !Ref ApiCustomDomainName
+      Stage: !Ref OrderHttpStage
+      ApiMappingKey: v1/orders
 
   PermInvokeHealthCheckOrder:
     Type: AWS::Lambda::Permission

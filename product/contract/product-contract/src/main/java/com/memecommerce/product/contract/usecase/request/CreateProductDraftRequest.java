@@ -5,11 +5,13 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 public class CreateProductDraftRequest {
+  private final String productId;
   private final String userSub;
   private final String name;
   private final String description;
@@ -31,12 +33,13 @@ public class CreateProductDraftRequest {
 
   @Builder
   private CreateProductDraftRequest(
-      String userSub, String name, String description, Long quantity, BigDecimal price,
+      String productId, String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
+    this.productId = validateProductId(productId);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
@@ -73,13 +76,14 @@ public class CreateProductDraftRequest {
   }
 
   public static CreateProductDraftRequest of(
-      String userSub, String name, String description, Long quantity, BigDecimal price,
+      String productId, String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
     return CreateProductDraftRequest.builder()
+        .productId(productId)
         .userSub(userSub)
         .name(name)
         .description(description)
@@ -99,5 +103,17 @@ public class CreateProductDraftRequest {
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
         .build();
+  }
+
+  private static String validateProductId(String productId) {
+    String normalized = ValidationAssert.trimToNull(productId);
+    if (normalized == null) {
+      return null;
+    }
+    try {
+      return UUID.fromString(normalized).toString();
+    } catch (IllegalArgumentException exception) {
+      throw new IllegalArgumentException("productId must be a UUID", exception);
+    }
   }
 }
