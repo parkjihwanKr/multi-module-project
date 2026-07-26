@@ -9,6 +9,7 @@ import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
@@ -25,7 +26,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 /*
-* Lambda Func name : confirm-payment-handler
+* Lambda Func name : confirm-payment-adapters-{deployEnv}
 * Route Path : POST /v1/payments/confirm
 * */
 public class ConfirmPaymentHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -78,7 +79,28 @@ public class ConfirmPaymentHandler implements RequestHandler<APIGatewayV2HTTPEve
       StandardResponse<ConfirmTargetPaymentResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
-      return ApiErrorResponses.badRequest("BAD-REQUEST", "BAD-REQUEST", t0);
+      // 결제 승인 후 DynamoDB/Outbox 기록에서 실패할 수 있으므로 원인을 CloudWatch에 남긴다.
+      context
+          .getLogger()
+          .log(
+              "Confirm payment failed. requestId="
+                  + context.getAwsRequestId()
+                  + ", exception="
+                  + e.getClass().getName()
+                  + ", message="
+                  + e.getMessage()
+                  + System.lineSeparator());
+
+      if (e instanceof BusinessException businessException) {
+        return ApiErrorResponses.customError(
+            businessException.getStatus(),
+            businessException.getErrorCode(),
+            businessException.getMessage(),
+            t0);
+      }
+
+      return ApiErrorResponses.serverError(
+          "PAYMENT-CONFIRM-FAILED", "결제 승인 처리 중 서버 오류가 발생했습니다.", t0);
     }
   }
 }

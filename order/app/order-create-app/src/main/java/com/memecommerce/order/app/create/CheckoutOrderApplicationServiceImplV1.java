@@ -86,6 +86,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
                   request.getOrderedSub(),
                   orderTypeOf(firstItem.getTargetType()),
                   firstItem.getTargetId(),
+                  firstItem.getUnitPrice().longValueExact(),
                   totalAmount.longValueExact(),
                   totalQuantity,
                   firstItem.getItemName(),

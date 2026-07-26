@@ -79,7 +79,7 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-commerce-catalog
-      CATALOG_TABLE_NAME: memeowhub-catalog-dev
+      CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-catalog-outbox-dev
       USERS_TABLE_NAME: memeowhub-users-dev
       PRODUCTS_TABLE_NAME: memeowhub-products-dev

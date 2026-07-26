@@ -1,0 +1,16 @@
+dependencies {
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:app:product-stream-event-app")
+    implementation project(":product:port:product-stream-event-port")
+    implementation project(":product:infra:product-stream-event-infra")
+    implementation project(":product:domain:product-domain")
+
+    implementation project(":platform:json")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:sqs")
+    implementation project(":platform:aws:scheduler")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

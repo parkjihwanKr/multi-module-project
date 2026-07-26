@@ -4,6 +4,7 @@ dependencies {
     implementation project(":order:domain:order-domain")
 
     implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-outbox-export")
-    implementation project(":reservation:port:reservation-event-export")
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":reservation:port:reservation-export")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
 }

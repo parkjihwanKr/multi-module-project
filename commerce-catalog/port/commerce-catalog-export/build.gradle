@@ -1,0 +1,3 @@
+dependencies {
+    implementation project(":commerce-catalog:domain:commerce-catalog-domain")
+}

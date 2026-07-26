@@ -11,6 +11,8 @@ import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -20,6 +22,8 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
 public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
+  private static final Logger LOG = Logger.getLogger(SessionRepositoryImplV1.class.getName());
+
 
   private final DynamoDbClient dynamoDbClient;
   private final String tableName;
@@ -75,14 +79,18 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     validator.requireKeys(session);
 
     // 2) refresh 흐름에서는 기존 key 기준으로 세션 정보를 덮어씀
+    Session storedSession = toStoredSession(session);
+    long ddbStartedAt = System.nanoTime();
     try {
       dynamoDbClient.putItem(
           PutItemRequest.builder()
               .tableName(tableName)
-              .item(SessionRecordMapper.toItem(toStoredSession(session)))
+              .item(SessionRecordMapper.toItem(storedSession))
               .build());
     } catch (RuntimeException e) {
       throw dynamoFailure(e);
+    } finally {
+      logElapsed("session-ddb-put", ddbStartedAt);
     }
   }
 
@@ -179,5 +187,14 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
       return sessionException;
     }
     return new SessionCustomException(SessionExceptionCode.DYNAMODB_OPERATION_FAILED, cause);
+  }
+
+  private static void logElapsed(String step, long startedAt) {
+    LOG.info(
+        () ->
+            "Session elapsed. step="
+                + step
+                + ", elapsedMs="
+                + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
   }
 }

@@ -193,6 +193,7 @@ include(
         ":product:api:product-api",
         ":product:app",
         ":product:app:product-app",
+        ":product:app:product-schedule-app",
         ":product:app:product-stream-event-app",
         ":product:app:product-consumer-event-app",
         ":product:app:product-query-app",
@@ -292,12 +293,15 @@ include(
         ":reservation:domain:reservation-domain",
         ":reservation:infra",
         ":reservation:infra:reservation-infra",
+        ":reservation:infra:reservation-export-infra",
         ":reservation:infra:reservation-event-export-infra",
         ":reservation:port",
         ":reservation:port:reservation-port",
+        ":reservation:port:reservation-export",
         ":reservation:port:reservation-event-export",
         ":reservation:wiring",
         ":reservation:wiring:reservation-wiring",
+        ":reservation:wiring:reservation-export-wiring",
         ":reservation:wiring:reservation-event-export-wiring"
 )
 

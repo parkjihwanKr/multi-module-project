@@ -54,7 +54,7 @@ on:
       reservation_outbox_table_name:
         description: "Reservation outbox DynamoDB table name"
         required: false
-        default: "memeowhub-reservation-outbox-dev"
+        default: "memeowhub-reservations-outbox-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -108,7 +108,7 @@ on:
       reservation_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-reservation-outbox-dev"
+        default: "memeowhub-reservations-outbox-dev"
 
 permissions:
   contents: read
@@ -182,11 +182,12 @@ jobs:
       PAYMENT_TABLE_NAME: memeowhub-payments-dev
       PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
       PRODUCT_TABLE_NAME: memeowhub-products-dev
+      COMMERCE_CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
       INVENTORY_TABLE_NAME: memeowhub-inventories-dev
       RESERVATION_TABLE_NAME: memeowhub-reservations-dev
       CART_TABLE_NAME: ${{ inputs.cart_table_name || github.event.inputs.cart_table_name || 'memeowhub-carts-dev' }}
       INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
-      RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservation-outbox-dev' }}
+      RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservations-outbox-dev' }}
       RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
@@ -234,6 +235,7 @@ jobs:
           : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
           : "${PAYMENT_OUTBOX_TABLE_NAME:?PAYMENT_OUTBOX_TABLE_NAME is required}"
           : "${PRODUCT_TABLE_NAME:?PRODUCT_TABLE_NAME is required}"
+          : "${COMMERCE_CATALOG_TABLE_NAME:?COMMERCE_CATALOG_TABLE_NAME is required}"
           : "${INVENTORY_TABLE_NAME:?INVENTORY_TABLE_NAME is required}"
           : "${RESERVATION_TABLE_NAME:?RESERVATION_TABLE_NAME is required}"
           : "${CART_TABLE_NAME:?CART_TABLE_NAME is required}"
@@ -264,6 +266,7 @@ jobs:
             "PaymentTableName=${PAYMENT_TABLE_NAME}"
             "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
             "ProductTableName=${PRODUCT_TABLE_NAME}"
+            "CommerceCatalogTableName=${COMMERCE_CATALOG_TABLE_NAME}"
             "InventoryTableName=${INVENTORY_TABLE_NAME}"
             "ReservationTableName=${RESERVATION_TABLE_NAME}"
             "CartTableName=${CART_TABLE_NAME}"

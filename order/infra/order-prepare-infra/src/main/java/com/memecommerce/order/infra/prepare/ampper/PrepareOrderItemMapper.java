@@ -25,8 +25,8 @@ public class PrepareOrderItemMapper {
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey());
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_NAME, command.getItemName());
     item.put(OrderDdbSchema.FIELD_QUANTITY, n(command.getQuantity()));
-    item.put(OrderDdbSchema.FIELD_PRICE, n(command.getAmount()));
-    item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getAmount()));
+    item.put(OrderDdbSchema.FIELD_PRICE, n(command.getUnitPrice()));
+    item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getTotalPrice()));
     item.put(OrderDdbSchema.FIELD_RECIPIENT_NAME, s(command.getRecipientName()));
     item.put(OrderDdbSchema.FIELD_RECIPIENT_PHONE_NUMBER, s(command.getRecipientPhoneNumber()));
     item.put(OrderDdbSchema.FIELD_RECIPIENT_ADDRESS, s(command.getRecipientAddress()));
@@ -35,7 +35,7 @@ public class PrepareOrderItemMapper {
         s(command.getShippingMemo() == null ? OrderDdbSchema.EMPTY : command.getShippingMemo()));
     item.put(OrderDdbSchema.FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbSchema.FIELD_UPDATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.FIELD_VER, n(0L));
+    item.put(OrderDdbSchema.FIELD_VER, n(1L));
     item.put(OrderDdbSchema.FIELD_IS_DELETED, AttributeValue.builder().bool(false).build());
     return item;
   }

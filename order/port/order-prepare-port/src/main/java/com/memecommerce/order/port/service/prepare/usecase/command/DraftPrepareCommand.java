@@ -14,7 +14,8 @@ public class DraftPrepareCommand {
 
   private final String targetId;
   private final long quantity;
-  private final long amount;
+  private final long unitPrice;
+  private final long totalPrice;
   private final String itemName;
   private final String itemCoverImageKey;
   private final String itemOwnerSub;
@@ -26,7 +27,8 @@ public class DraftPrepareCommand {
 
   @Builder
   private DraftPrepareCommand(String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long quantity, long amount,
+      String orderedSub, OrderType orderType, String targetId, long quantity, long unitPrice,
+      long totalPrice,
       String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
@@ -37,7 +39,8 @@ public class DraftPrepareCommand {
     this.orderType = orderType;
     this.targetId = targetId;
     this.quantity = quantity;
-    this.amount = amount;
+    this.unitPrice = unitPrice;
+    this.totalPrice = totalPrice;
     this.itemName = itemName;
     this.itemCoverImageKey = itemCoverImageKey;
     this.itemOwnerSub = itemOwnerSub;
@@ -50,7 +53,7 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, String targetId, long amount, long quantity,
+      String orderedSub, String targetId, long unitPrice, long totalPrice, long quantity,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     return of(
@@ -60,7 +63,8 @@ public class DraftPrepareCommand {
         orderedSub,
         OrderType.PRODUCT,
         targetId,
-        amount,
+        unitPrice,
+        totalPrice,
         quantity,
         null,
         null,
@@ -74,7 +78,8 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
+      String orderedSub, OrderType orderType, String targetId, long unitPrice, long totalPrice,
+      long quantity,
       String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
@@ -85,7 +90,8 @@ public class DraftPrepareCommand {
         .orderedSub(orderedSub)
         .orderType(orderType)
         .targetId(targetId)
-        .amount(amount)
+        .unitPrice(unitPrice)
+        .totalPrice(totalPrice)
         .quantity(quantity)
         .itemName(itemName)
         .itemCoverImageKey(itemCoverImageKey)
@@ -100,7 +106,8 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
+      String orderedSub, OrderType orderType, String targetId, long unitPrice, long totalPrice,
+      long quantity,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     return of(
@@ -110,7 +117,8 @@ public class DraftPrepareCommand {
         orderedSub,
         orderType,
         targetId,
-        amount,
+        unitPrice,
+        totalPrice,
         quantity,
         null,
         null,

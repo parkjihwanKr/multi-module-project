@@ -18,7 +18,11 @@ Parameters:
 
   ArtifactKey:
     Type: String
-    Description: "S3 key containing bootstrap jar (for first create)"
+    Description: "S3 key containing the HTTP payment Lambda jar"
+
+  EventArtifactKey:
+    Type: String
+    Description: "S3 key containing the payment outbox event Lambda jar"
 
   Runtime:
     Type: String
@@ -60,6 +64,14 @@ Parameters:
     Type: String
     Default: "memeowhub-reservations-dev"
 
+  InventoryOutboxTableName:
+    Type: String
+    Default: "memeowhub-inventory-outbox-dev"
+
+  ReservationOutboxTableName:
+    Type: String
+    Default: "memeowhub-reservations-outbox-dev"
+
   EmojiTableName:
     Type: String
     Default: "memeowhub-emojis-dev"
@@ -78,9 +90,28 @@ Parameters:
     NoEcho: true
     Description: "Toss Payments secret key"
 
+  CorsAllowedOrigin:
+    Type: String
+    Default: "https://memeowhub.com"
+    Description: "Allowed browser origin for the payment API"
+
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/payments on the shared API custom domain"
+
+  ApiCustomDomainName:
+    Type: String
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
+
+Conditions:
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
 Resources:
 
-  # Payment entity 기준
+  # Payment entity 湲곗?
   # - PK  : id
   # - GSI : paymentKeyIdIndex (paymentKeyId)
   PaymentsTable:
@@ -110,10 +141,10 @@ Resources:
             ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
-  # PaymentOutbox entity 기준
+  # PaymentOutbox entity 湲곗?
   # - PK  : id
   # - GSI : orderIdIndex (orderId)
-  # - DDB Stream 사용
+  # - DDB Stream ?ъ슜
   PaymentsOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -266,8 +297,12 @@ Resources:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
@@ -299,6 +334,17 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - Idempotency-Key
+        AllowMethods:
+          - POST
+          - OPTIONS
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
 
   # Stage for HTTP API
   PaymentHttpStage:
@@ -312,7 +358,7 @@ Resources:
   ConfirmOrderPaymentFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "confirm-order-payment-adapters-${DeployEnv}"
+      FunctionName: !Sub "confirm-payment-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.payment.adapters.lambda.ConfirmPaymentHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
@@ -333,10 +379,17 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductTableName
           INVENTORY_TABLE: !Ref InventoryTableName
           RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTableName
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
           EMOJIS_TABLE: !Ref EmojiTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
+          CORS_ORIGIN: !Ref CorsAllowedOrigin
+          CORS_ALLOW_METHODS: "POST,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization,Idempotency-Key"
 
   ConfirmOrderPaymentIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -353,6 +406,25 @@ Resources:
       RouteKey: "POST /v1/payments/confirm"
       Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
 
+  RouteConfirmOrderPaymentFromCustomDomain:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      RouteKey: "POST /confirm"
+      Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
+
+  PaymentApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - PaymentHttpStage
+      - RouteConfirmOrderPaymentFromCustomDomain
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      DomainName: !Ref ApiCustomDomainName
+      Stage: !Ref PaymentHttpStage
+      ApiMappingKey: v1/payments
+
   ConfirmOrderPaymentPermission:
     Type: AWS::Lambda::Permission
     Properties:
@@ -361,6 +433,14 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/v1/payments/confirm"
 
+  ConfirmOrderPaymentFromCustomDomainPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmOrderPaymentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/confirm"
+
   # Stream handler for payment outbox
   # Reads DynamoDB Stream and publishes to SQS
   PaymentOutboxStreamFn:
@@ -368,11 +448,11 @@ Resources:
     Properties:
       FunctionName: !Sub "payment-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.payment.adapters.lambda.PaymentOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.payment.adapters.lambda.event.PaymentOutboxStreamHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref EventArtifactKey
       MemorySize: 2048
       Timeout: 30
       Environment:
@@ -403,12 +483,12 @@ Resources:
     Properties:
       FunctionName: !Sub "payment-outbox-consumer-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.payment.adapters.lambda.PaymentOutboxConsumerHandler::handleRequest"
+      Handler: "com.memecommerce.payment.adapters.lambda.event.PaymentOutboxConsumerHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize:
+        S3Key: !Ref EventArtifactKey
+      MemorySize: !Ref MemorySize
       Timeout: 60
       Environment:
         Variables:

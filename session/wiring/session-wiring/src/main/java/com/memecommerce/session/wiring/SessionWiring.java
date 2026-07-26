@@ -78,7 +78,21 @@ public final class SessionWiring {
       if (cachedKmsClient == null) {
         try {
           String region = System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2");
-          cachedKmsClient = KmsClient.builder().region(Region.of(region)).build();
+          cachedKmsClient =
+              KmsClient.builder()
+                  .region(Region.of(region))
+                  .httpClient(
+                      UrlConnectionHttpClient.builder()
+                          .connectionTimeout(Duration.ofMillis(300))
+                          .socketTimeout(Duration.ofSeconds(1))
+                          .build())
+                  .overrideConfiguration(
+                      ClientOverrideConfiguration.builder()
+                          .apiCallAttemptTimeout(Duration.ofSeconds(1))
+                          .apiCallTimeout(Duration.ofSeconds(2))
+                          .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+                          .build())
+                  .build();
         } catch (RuntimeException e) {
           throw new SessionCustomException(
               SessionExceptionCode.WIRING_CONFIGURATION_FAILED, e);

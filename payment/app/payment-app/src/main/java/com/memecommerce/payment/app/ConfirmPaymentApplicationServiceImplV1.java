@@ -119,17 +119,19 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
               payment.getPaymentKeyId(),
               payment.getAmount().longValueExact()));
 
+      // 1) HELD 예약을 소비 상태로 전환
+      reservationEventOutboundPortProvider.get().confirm(
+          ConfirmInventoryReservationEventCommand.of(
+              payment.getTargetId(),
+              request.getIdempotencyKey(),
+              payment.getProductQty()));
+
+      // 2) 예약된 수량을 실제 재고에서 차감
       inventoryEventOutboundPortProvider.get().confirmPayment(
           ConfirmPaymentInventoryEventCommand.of(
               payment.getTargetId(),
               payment.getTargetItemId(),
               payment.getSub(),
-              request.getIdempotencyKey(),
-              payment.getProductQty()));
-
-      reservationEventOutboundPortProvider.get().confirm(
-          ConfirmInventoryReservationEventCommand.of(
-              payment.getTargetId(),
               request.getIdempotencyKey(),
               payment.getProductQty()));
       return;

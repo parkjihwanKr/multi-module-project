@@ -48,7 +48,8 @@ public class PrepareOrderServiceImplV1 implements PrepareOrderServiceV1 {
         cmd.getRecipientAddress(),
         cmd.getRecipientPhoneNumber(),
         cmd.getShippingMemo(),
-        cmd.getAmount(),
+        cmd.getUnitPrice(),
+        cmd.getTotalPrice(),
         now);
   }
 

@@ -1,6 +1,7 @@
 package com.memecommerce.order.wiring.prepare;
 
-import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
+import com.memecommerce.commerce.catalog.wiring.export.CommerceCatalogExportWiring;
+import com.memecommerce.inventory.wiring.export.InventoryExportWiring;
 import com.memecommerce.order.app.prepare.PrepareOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.prepare.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.PrepareOrderApplicationServiceV1;
@@ -10,15 +11,10 @@ import com.memecommerce.order.infra.prepare.service.PrepareOrderServiceImplV1;
 import com.memecommerce.order.infra.prepare.validator.PrepareOrderValidator;
 import com.memecommerce.order.port.service.prepare.PrepareOrderServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
+import com.memecommerce.reservation.wiring.export.ReservationExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PrepareOrderWiring {
@@ -28,8 +24,6 @@ public class PrepareOrderWiring {
           .or(() -> Optional.ofNullable(System.getenv("ORDER_TABLE_NAME")))
           .orElse("memeowhub-orders");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile PrepareOrderApplicationServiceV1 cachedApplicationService;
   private static volatile PrepareOrderPolicyImplV1 cachedPolicy;
   private static volatile PrepareOrderServiceV1 cachedService;
@@ -42,33 +36,6 @@ public class PrepareOrderWiring {
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
-
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-        .build();
-  }
-
   public static PrepareOrderApplicationServiceV1 applicationService(){
     PrepareOrderApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -78,8 +45,11 @@ public class PrepareOrderWiring {
         cachedApplicationService = new PrepareOrderApplicationServiceImplV1(
             policy(), prepareOrderService(dynamoDbClient),
             UserExportWiring.useOutboundPort(dynamoDbClient),
-            InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
-            InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient));
+            CommerceCatalogExportWiring.outboundPort(dynamoDbClient),
+            () -> InventoryExportWiring.outboundPort(dynamoDbClient),
+            () -> InventoryExportWiring.commandOutboundPort(dynamoDbClient),
+            () -> ReservationExportWiring.outboundPort(dynamoDbClient),
+            () -> ReservationExportWiring.commandOutboundPort(dynamoDbClient));
       }
       return cachedApplicationService;
     }

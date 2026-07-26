@@ -10,7 +10,9 @@ import com.memecommerce.product.contract.app.ProductSaleScheduleApplicationServi
 import com.memecommerce.product.infra.consumer.event.repository.ProductConsumerEventDdbAdapterV1;
 import com.memecommerce.product.infra.consumer.event.repository.ProductSaleScheduleDdbAdapterV1;
 import com.memecommerce.product.infra.consumer.event.service.ProductConsumerEventServiceImplV1;
+import com.memecommerce.product.infra.consumer.event.service.ProductSaleScheduleCommandServiceImplV1;
 import com.memecommerce.product.port.consumer.event.service.ProductConsumerEventServiceV1;
+import com.memecommerce.product.port.consumer.event.service.ProductSaleScheduleCommandServiceV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -25,6 +27,7 @@ public class ProductConsumerEventWiring {
   private static volatile ProductConsumerEventApplicationServiceV1 cachedApplicationService;
   private static volatile ProductSaleScheduleApplicationServiceV1 cachedSaleScheduleApplicationService;
   private static volatile ProductConsumerEventServiceV1 cachedService;
+  private static volatile ProductSaleScheduleCommandServiceV1 cachedSaleScheduleCommandService;
   private static volatile ProductConsumerEventDdbAdapterV1 cachedDdbAdapter;
   private static volatile ProductSaleScheduleDdbAdapterV1 cachedSaleScheduleDdbAdapter;
 
@@ -54,7 +57,7 @@ public class ProductConsumerEventWiring {
     synchronized (ProductConsumerEventWiring.class) {
       if (cachedSaleScheduleApplicationService == null) {
         cachedSaleScheduleApplicationService =
-            new ProductSaleScheduleApplicationServiceImplV1(service(ddbClient()));
+            new ProductSaleScheduleApplicationServiceImplV1(saleScheduleCommandService(ddbClient()));
       }
       return cachedSaleScheduleApplicationService;
     }
@@ -69,9 +72,22 @@ public class ProductConsumerEventWiring {
       cachedService =
           new ProductConsumerEventServiceImplV1(
               ddbAdapter(dynamoDbClient),
-              saleScheduleDdbAdapter(dynamoDbClient),
               UTC_CLOCK);
       return cachedService;
+    }
+  }
+
+  private static ProductSaleScheduleCommandServiceV1 saleScheduleCommandService(
+      DynamoDbClient dynamoDbClient) {
+    ProductSaleScheduleCommandServiceV1 local = cachedSaleScheduleCommandService;
+    if (local != null) return local;
+
+    synchronized (ProductConsumerEventWiring.class) {
+      if (cachedSaleScheduleCommandService == null) {
+        cachedSaleScheduleCommandService = new ProductSaleScheduleCommandServiceImplV1(
+            saleScheduleDdbAdapter(dynamoDbClient), UTC_CLOCK);
+      }
+      return cachedSaleScheduleCommandService;
     }
   }
 

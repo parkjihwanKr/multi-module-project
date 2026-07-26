@@ -29,7 +29,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
 
     RecipientFields recipient = resolveRecipient(request, snapshot, userSnapshot);
     String prepareIdemKey = OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
-    long serverTotalPrice = request.getTotalPrice().longValueExact();
+    long serverUnitPrice = snapshot.getPrice().longValueExact();
+    long serverTotalPrice = Math.multiplyExact(serverUnitPrice, request.getQuantity());
 
     if (existingOrderOpt.isEmpty()) {
       String newOrderId = newId();
@@ -46,6 +47,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               request.getOrderedSub(),
               snapshot.getTargetType(),
               request.getTargetId(),
+              serverUnitPrice,
               serverTotalPrice,
               request.getQuantity(),
               snapshot.getName(),
@@ -60,7 +62,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
       return PrepareOrderPlan.of(
           orderDraftPrepareCommand,
           reservationHoldCommand,
-          snapshot.requiresInventoryReservation() ? InventoryAction.INCREASE_RESERVED : InventoryAction.NONE,
+          snapshot.requiresInventoryReservation() ? InventoryAction.RESERVE : InventoryAction.NONE,
           snapshot.requiresInventoryReservation() ? request.getQuantity() : 0L,
           PrepareMode.NEW,
           false);
@@ -77,6 +79,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               request.getOrderedSub(),
               snapshot.getTargetType(),
               request.getTargetId(),
+              serverUnitPrice,
               serverTotalPrice,
               request.getQuantity(),
               snapshot.getName(),
@@ -113,6 +116,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
             request.getOrderedSub(),
             snapshot.getTargetType(),
             request.getTargetId(),
+            serverUnitPrice,
             serverTotalPrice,
             request.getQuantity(),
             snapshot.getName(),
@@ -192,10 +196,10 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
 
   private static InventoryAction resolveInventoryAction(long delta) {
     if (delta > 0L) {
-      return InventoryAction.INCREASE_RESERVED;
+      return InventoryAction.RESERVE;
     }
     if (delta < 0L) {
-      return InventoryAction.DECREASE_RESERVED;
+      return InventoryAction.RELEASE;
     }
     return InventoryAction.NONE;
   }

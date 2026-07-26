@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -119,6 +120,7 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     String tokenEndpoint = CognitoHttpClients.tokenUri(domain).toString();
 
     final TokenBundle tokens;
+    long tokenStartedAt = System.nanoTime();
     try {
       tokens =
           cognitoTokenClient.exchangeAuthCode(
@@ -131,6 +133,8 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     } catch (RuntimeException e) {
       log.error("Cognito token exchange failed", e);
       return AuthCallbackExchangeResult.failed("Cognito token exchange failed");
+    } finally {
+      logElapsed("cognito-token-exchange", tokenStartedAt);
     }
 
     String sub = null;
@@ -217,5 +221,12 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     byte[] buf = new byte[10];
     RANDOM.nextBytes(buf);
     return "ns-" + B64.encodeToString(buf);
+  }
+
+  private static void logElapsed(String step, long startedAt) {
+    log.info(
+        "AuthCallback elapsed. step={}, elapsedMs={}",
+        step,
+        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
   }
 }

@@ -13,7 +13,7 @@ public class PrepareOrderRequest {
   private final String targetId;
   private final String targetType;
   private final long quantity;
-  private final BigDecimal totalPrice;
+  private final BigDecimal requestedUnitPrice;
   private final boolean overwriteExisting;
   private final Boolean useProfileShippingInfo;
   private final String recipientName;
@@ -28,7 +28,7 @@ public class PrepareOrderRequest {
       String targetId,
       String targetType,
       long quantity,
-      BigDecimal totalPrice,
+      BigDecimal requestedUnitPrice,
       boolean overwriteExisting,
       Boolean useProfileShippingInfo,
       String recipientName,
@@ -42,9 +42,9 @@ public class PrepareOrderRequest {
     this.targetType = OrderContractAssert.normalizeType("targetType", targetType);
     this.quantity = OrderContractAssert.requirePositiveQuantity(quantity);
 
-    this.totalPrice = ValidationAssert.requireNonNull("totalPrice", totalPrice);
-    if (totalPrice.signum() < 0) {
-      throw new IllegalArgumentException("totalPrice must be non-negative");
+    this.requestedUnitPrice = ValidationAssert.requireNonNull("requestedUnitPrice", requestedUnitPrice);
+    if (requestedUnitPrice.signum() < 0) {
+      throw new IllegalArgumentException("requestedUnitPrice must be non-negative");
     }
 
     this.overwriteExisting = overwriteExisting;
@@ -74,7 +74,7 @@ public class PrepareOrderRequest {
       String targetId,
       String targetType,
       long quantity,
-      BigDecimal totalPrice,
+      BigDecimal requestedUnitPrice,
       boolean overwriteExisting,
       Boolean useProfileShippingInfo,
       String recipientName,
@@ -87,7 +87,7 @@ public class PrepareOrderRequest {
         .targetId(targetId)
         .targetType(targetType)
         .quantity(quantity)
-        .totalPrice(totalPrice)
+        .requestedUnitPrice(requestedUnitPrice)
         .overwriteExisting(overwriteExisting)
         .useProfileShippingInfo(useProfileShippingInfo)
         .recipientName(recipientName)

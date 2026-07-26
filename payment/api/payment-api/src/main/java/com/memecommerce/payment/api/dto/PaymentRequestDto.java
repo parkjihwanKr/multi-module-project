@@ -13,41 +13,43 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 public class PaymentRequestDto {
+
   @Getter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
   public static class ConfirmDto {
-    @NotBlank(message = "寃곗젣 ?????낆? ?꾩닔?낅땲??")
+
+    @NotBlank(message = "결제 대상 유형은 필수입니다.")
     private String targetType;
 
-    @NotBlank(message = "寃곗젣 ???ID???꾩닔?낅땲??")
+    @NotBlank(message = "결제 대상 ID는 필수입니다.")
     private String targetId;
 
-    @NotBlank(message = "寃곗젣 ??ぉ ???ID???꾩닔?낅땲??")
+    @NotBlank(message = "결제 항목 대상 ID는 필수입니다.")
     @JsonAlias("itemTargetId")
     private String targetItemId;
 
-    @NotBlank(message = "寃곗젣 provider???꾩닔?낅땲??")
+    @NotBlank(message = "결제 제공자 코드는 필수입니다.")
     private String providerCode;
 
-    @NotBlank(message = "寃곗젣 ?ㅻ뒗 ?꾩닔?낅땲??")
-    @Size(max = 128, message = "寃곗젣 ?ㅻ뒗 128???댄븯?ъ빞 ?⑸땲??")
+    @NotBlank(message = "결제 키는 필수입니다.")
+    @Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
     private String paymentKey;
 
-    @NotBlank(message = "寃곗젣 湲덉븸? ?꾩닔?낅땲??")
+    @NotBlank(message = "결제 금액은 필수입니다.")
     @Pattern(
         regexp = "^(0|[1-9]\\d*)(\\.\\d{1,2})?$",
-        message = "寃곗젣 湲덉븸? 0 ?댁긽???レ옄?대ŉ ?뚯닔???섏㎏ ?먮━源뚯?留??낅젰?????덉뒿?덈떎.")
+        message = "결제 금액은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다.")
     private String amount;
 
-    @NotNull(message = "寃곗젣 ?섎웾? ?꾩닔?낅땲??")
-    @Positive(message = "寃곗젣 ?섎웾? ?묒닔留?媛?ν빀?덈떎.")
+    @NotNull(message = "결제 수량은 필수입니다.")
+    @Positive(message = "결제 수량은 양수만 입력할 수 있습니다.")
     private Long quantity;
 
     @Pattern(
         regexp = "^[A-Z]{3}$",
-        message = "?듯솕??ISO-4217 ?뺤떇留?媛?ν빀?덈떎. (e.g., KRW)")
+        message = "통화 코드는 ISO 4217 형식의 영문 대문자 3자리여야 합니다. 예: KRW")
     private String currency = "KRW";
   }
 }

@@ -265,6 +265,11 @@ Resources:
         deadLetterTargetArn: !GetAtt ProductSaleScheduleDlq.Arn
         maxReceiveCount: 5
 
+  ProductSaleScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub "memeowhub-product-sale-${DeployEnv}"
+
   ProductSaleSchedulerRole:
     Type: AWS::IAM::Role
     Properties:
@@ -598,7 +603,7 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCT_SALE_SCHEDULE_QUEUE_ARN: !GetAtt ProductSaleScheduleQueue.Arn
           PRODUCT_SALE_SCHEDULER_ROLE_ARN: !GetAtt ProductSaleSchedulerRole.Arn
-          PRODUCT_SALE_SCHEDULE_GROUP: default
+          PRODUCT_SALE_SCHEDULE_GROUP: !Ref ProductSaleScheduleGroup
 
   ProductSaleScheduleConsumeFn:
     Type: AWS::Lambda::Function
@@ -1091,7 +1096,6 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "GET /{id}"
-      AuthorizationType: NONE
       Target: !Sub "integrations/${IntegGetProductDetails}"
 
   IntegGetSummarizedProducts:

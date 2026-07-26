@@ -1,5 +1,6 @@
 package com.memecommerce.order.app.prepare;
 
+import com.memecommerce.commerce.catalog.port.export.usecase.snapshot.CommerceCatalogSnapshot;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
@@ -44,6 +45,19 @@ public class ItemTargetSnapshot {
             OrderType.findByCodeOrName(targetType)
                 .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND)))
         .price(price)
+        .build();
+  }
+
+  public static ItemTargetSnapshot fromCatalogSnapshot(CommerceCatalogSnapshot catalogSnapshot) {
+    return ItemTargetSnapshot.builder()
+        .targetId(catalogSnapshot.getTargetId())
+        .targetType(OrderType.findByCodeOrName(catalogSnapshot.getTargetType())
+            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND)))
+        .price(catalogSnapshot.getPrice())
+        .name(catalogSnapshot.getName())
+        .description(catalogSnapshot.getDescription())
+        .coverImageKey(catalogSnapshot.getThumbnailKey())
+        .ownerSub(catalogSnapshot.getOwnerSub())
         .build();
   }
 

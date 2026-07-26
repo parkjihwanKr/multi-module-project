@@ -351,6 +351,40 @@ Resources:
             Resource: "*"
 
           # 2) API Gateway 관리
+  GitActionCfnOpenSearchServerlessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-opensearch-serverless
+      Description: "Commerce Catalog OpenSearch Serverless deployment policy"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManageCommerceCatalogOpenSearchServerless
+            Effect: Allow
+            Action:
+              - aoss:CreateCollection
+              - aoss:BatchGetCollection
+              - aoss:ListCollections
+              - aoss:UpdateCollection
+              - aoss:DeleteCollection
+              - aoss:CreateSecurityPolicy
+              - aoss:GetSecurityPolicy
+              - aoss:ListSecurityPolicies
+              - aoss:UpdateSecurityPolicy
+              - aoss:DeleteSecurityPolicy
+              - aoss:CreateAccessPolicy
+              - aoss:GetAccessPolicy
+              - aoss:ListAccessPolicies
+              - aoss:UpdateAccessPolicy
+              - aoss:DeleteAccessPolicy
+              - aoss:TagResource
+              - aoss:UntagResource
+              - aoss:ListTagsForResource
+            Resource: "*"
+            Condition:
+              StringLike:
+                aoss:collection: "commerce-catalog-search-*"
+
   GitActionCfnPlatformPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -653,6 +687,7 @@ Resources:
         - !Ref GitActionCfnIamManagedPolicyPolicy
         - !Ref GitActionCfnPassRolePolicy
         - !Ref GitActionCfnAppResourcePolicy
+        - !Ref GitActionCfnOpenSearchServerlessPolicy
         - !Ref GitActionCfnPlatformPolicy
         - !Ref GitActionCfnDnsAcmPolicy
 

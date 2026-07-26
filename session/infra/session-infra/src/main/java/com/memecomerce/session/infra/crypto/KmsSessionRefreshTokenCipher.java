@@ -5,6 +5,8 @@ import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.kms.KmsClient;
 import software.amazon.awssdk.services.kms.model.DecryptRequest;
@@ -13,6 +15,7 @@ import software.amazon.awssdk.services.kms.model.EncryptRequest;
 public final class KmsSessionRefreshTokenCipher implements SessionRefreshTokenCipher {
   private static final String PREFIX = "kms:v1:";
   private static final String CONTEXT_PURPOSE = "session-refresh-token";
+  private static final Logger LOG = Logger.getLogger(KmsSessionRefreshTokenCipher.class.getName());
 
   private final KmsClient kmsClient;
   private final String keyId;
@@ -36,6 +39,7 @@ public final class KmsSessionRefreshTokenCipher implements SessionRefreshTokenCi
     requireContext(userSub, "userSub");
     requireContext(sessionType, "sessionType");
 
+    long encryptStartedAt = System.nanoTime();
     try {
       SdkBytes ciphertext =
           kmsClient
@@ -50,6 +54,8 @@ public final class KmsSessionRefreshTokenCipher implements SessionRefreshTokenCi
     } catch (RuntimeException e) {
       throw new SessionCustomException(
           SessionExceptionCode.REFRESH_TOKEN_ENCRYPTION_FAILED, e);
+    } finally {
+      logElapsed("kms-encrypt", encryptStartedAt);
     }
   }
 
@@ -95,5 +101,14 @@ public final class KmsSessionRefreshTokenCipher implements SessionRefreshTokenCi
     if (value == null || value.isBlank()) {
       throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
     }
+  }
+
+  private static void logElapsed(String step, long startedAt) {
+    LOG.info(
+        () ->
+            "Session elapsed. step="
+                + step
+                + ", elapsedMs="
+                + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
   }
 }

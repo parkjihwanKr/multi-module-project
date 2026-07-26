@@ -10,7 +10,7 @@ Parameters:
     Default: "dev"
   CatalogTableName:
     Type: String
-    Default: "memeowhub-catalog-dev"
+    Default: "memeowhub-commerce-catalog-dev"
   CommerceCatalogOutboxTableName:
     Type: String
     Default: "memeowhub-catalog-outbox-dev"
@@ -47,6 +47,11 @@ Parameters:
   CommerceCatalogSearchIndexName:
     Type: String
     Default: "commerce-catalog"
+  # OpenSearch Serverless는 비용이 발생하므로 명시적으로 활성화한 경우에만 생성한다.
+  EnableOpenSearch:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
   AlgoliaApplicationId:
     Type: String
     Default: ""
@@ -57,10 +62,8 @@ Parameters:
     NoEcho: true
 
 Conditions:
-  UseOpenSearch: !Or
-    - !Equals [!Ref DeployEnv, "dev"]
-    - !Equals [!Ref DeployEnv, "prod"]
-    - !Equals [!Ref DeployEnv, "production"]
+  # AOSS 리소스 정의는 유지하되 기본 배포에서는 생성하지 않는다.
+  UseOpenSearch: !Equals [!Ref EnableOpenSearch, "true"]
 
 Resources:
   CommerceCatalogTable:

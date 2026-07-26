@@ -12,8 +12,8 @@ public class PrepareOrderPlan {
 
   public enum InventoryAction {
     NONE,
-    INCREASE_RESERVED,
-    DECREASE_RESERVED
+    RESERVE,
+    RELEASE
   }
 
   private final DraftPrepareCommand orderCommand;

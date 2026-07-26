@@ -35,9 +35,9 @@ public final class InventoryDdbConstants {
   public static final String CONDITION_NOT_EXISTS =
       "attribute_not_exists(#pk)";
   public static final String CONDITION_EXISTS_AND_AVAILABLE_GTE_QTY =
-      "attribute_exists(#pk) AND if_not_exists(#avail, :zero) >= :q";
+      "attribute_exists(#pk) AND attribute_exists(#avail) AND #avail >= :q";
   public static final String CONDITION_EXISTS_AND_RESERVED_GTE_QTY =
-      "attribute_exists(#pk) AND if_not_exists(#reserved, :zero) >= :q";
+      "attribute_exists(#pk) AND attribute_exists(#reserved) AND #reserved >= :q";
   public static final String CONDITION_EXISTS_AND_AVAILABLE_DIRECT_GTE_QTY =
       "attribute_exists(#pk) AND #avail >= :q";
   public static final String CONDITION_REFUND_RESTOCK_NOT_PROCESSED =

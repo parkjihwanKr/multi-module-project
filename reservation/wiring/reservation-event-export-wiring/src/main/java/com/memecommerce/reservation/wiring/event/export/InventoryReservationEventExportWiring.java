@@ -13,7 +13,7 @@ public final class InventoryReservationEventExportWiring {
   private static final String RESERVATION_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("RESERVATION_OUTBOX_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("RESERVATION_OUTBOX_TABLE_NAME")))
-          .orElse("memeowhub-reservation-outbox");
+          .orElse("memeowhub-reservations-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static volatile InventoryReservationEventOutboxDdbAdapterV1 cachedOutboxAdapter;
   private static volatile InventoryReservationEventOutboundPortV1 cachedEventOutboundPort;

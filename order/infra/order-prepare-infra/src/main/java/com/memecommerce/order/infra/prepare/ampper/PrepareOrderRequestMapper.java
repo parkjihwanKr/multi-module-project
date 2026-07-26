@@ -41,7 +41,7 @@ public class PrepareOrderRequestMapper {
     item.put(OrderDdbSchema.FIELD_ITEM_NAME, nullableString(command.getItemName()));
     item.put(OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, nullableString(command.getItemCoverImageKey()));
     item.put(OrderDdbSchema.FIELD_STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
-    item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getAmount()));
+    item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getTotalPrice()));
     item.put(OrderDdbSchema.FIELD_QUANTITY, n(command.getQuantity()));
     item.put(OrderDdbSchema.FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbSchema.FIELD_UPDATED_AT, n(now.toEpochMilli()));

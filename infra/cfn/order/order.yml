@@ -90,6 +90,14 @@ Parameters:
     Type: String
     Default: "memeowhub-products-dev"
 
+  CommerceCatalogTableName:
+    Type: String
+    Default: "memeowhub-commerce-catalog-dev"
+
+  UsersTableName:
+    Type: String
+    Default: "memeowhub-users-dev"
+
   InventoryTableName:
     Type: String
     Default: "memeowhub-inventories-dev"
@@ -108,7 +116,7 @@ Parameters:
 
   ReservationOutboxTableName:
     Type: String
-    Default: "memeowhub-reservation-outbox-dev"
+    Default: "memeowhub-reservations-outbox-dev"
 
   TossBaseUrl:
     Type: String
@@ -320,6 +328,23 @@ Resources:
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt OrderOutboxTable.Arn
+              - Sid: OrderUserRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+              - Sid: OrderCommerceCatalogRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
               - Sid: OrderTxn
                 Effect: Allow
                 Action:
@@ -457,6 +482,13 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE: !Ref ReservationTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -478,6 +510,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
@@ -505,6 +540,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -526,6 +564,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -547,6 +588,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -568,6 +612,11 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -589,6 +638,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -610,6 +662,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -631,6 +686,9 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
@@ -671,6 +729,10 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDERS_TABLE: !Ref OrdersTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue

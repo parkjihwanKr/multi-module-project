@@ -24,7 +24,6 @@ public final class OrderApiConverter {
   public static PrepareOrderRequest toPrepareRequest(
       PrepareDto dto, String sub, String idempotencyKey) {
     BigDecimal price = OrderApiParser.requirePositivePrice(dto.getPrice());
-    BigDecimal totalPrice = price.multiply(BigDecimal.valueOf(dto.getQuantity()));
 
     return PrepareOrderRequest.of(
         sub,
@@ -32,7 +31,7 @@ public final class OrderApiConverter {
         dto.getTargetId(),
         dto.getTargetType(),
         dto.getQuantity(),
-        totalPrice,
+        price,
         dto.getOverwriteExisting(),
         dto.getUseProfileShippingInfo(),
         dto.getRecipientName(),
