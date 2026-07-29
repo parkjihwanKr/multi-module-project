@@ -106,6 +106,7 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
     ValidationAssert.requireTrue(
         PROVIDER_STATUS_DONE.equalsIgnoreCase(providerStatus),
         "PG 결제 승인이 완료되지 않았습니다.");
+    ValidationAssert.requireNonNull("providerResultAmount", providerResultAmount);
     ValidationAssert.requireTrue(
         requestAmount.compareTo(BigDecimal.valueOf(providerResultAmount)) == 0,
         "PG 승인 금액과 요청 금액이 일치하지 않습니다.");

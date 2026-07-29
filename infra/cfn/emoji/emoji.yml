@@ -28,6 +28,14 @@ Parameters:
     Type: Number
     Default: 30
 
+  CognitoClientId:
+    Type: String
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+
   ApiName:
     Type: String
     Default: "api-emoji"
@@ -139,6 +147,19 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+
+  EmojiJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      Name: !Sub "emoji-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   EmojiHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -433,6 +454,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "POST /v1/emojis"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateEmoji}"
 
   RouteGetEmoji:
@@ -440,6 +463,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "GET /v1/emojis/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegGetEmoji}"
 
   RouteGetSummarizedEmojiList:
@@ -447,6 +472,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "GET /v1/emojis/summarized"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
 
   RoutePatchEmoji:
@@ -454,6 +481,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchEmoji}"
 
   RoutePatchEmojiImage:
@@ -461,6 +490,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}/images/{emojiImageId}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchEmojiImage}"
 
   RouteReplacePrimaryEmojiImage:
@@ -468,6 +499,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}/primary-image"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegReplacePrimaryEmojiImage}"
 
   RouteApproveEmoji:
@@ -475,6 +508,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}/approve"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegApproveEmoji}"
 
   RouteRestoreEmoji:
@@ -482,6 +517,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreEmoji}"
 
   RouteSoftDeleteEmoji:
@@ -489,6 +526,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /v1/emojis/{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref EmojiJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteEmoji}"
 
   RouteHealthCheckEmoji:

@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -78,6 +79,10 @@ public class ConfirmPaymentHandler implements RequestHandler<APIGatewayV2HTTPEve
 
       StandardResponse<ConfirmTargetPaymentResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch(BusinessException be){
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       // 결제 승인 후 DynamoDB/Outbox 기록에서 실패할 수 있으므로 원인을 CloudWatch에 남긴다.
       context
@@ -90,15 +95,6 @@ public class ConfirmPaymentHandler implements RequestHandler<APIGatewayV2HTTPEve
                   + ", message="
                   + e.getMessage()
                   + System.lineSeparator());
-
-      if (e instanceof BusinessException businessException) {
-        return ApiErrorResponses.customError(
-            businessException.getStatus(),
-            businessException.getErrorCode(),
-            businessException.getMessage(),
-            t0);
-      }
-
       return ApiErrorResponses.serverError(
           "PAYMENT-CONFIRM-FAILED", "결제 승인 처리 중 서버 오류가 발생했습니다.", t0);
     }

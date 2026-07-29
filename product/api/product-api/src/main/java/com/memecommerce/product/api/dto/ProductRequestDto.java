@@ -44,7 +44,12 @@ public class ProductRequestDto {
     @Size(min = 1, max = 512, message = "대표 이미지 키는 1자 이상 512자 이하여야 합니다.")
     private String coverImageKey;
 
+    @NotBlank(message = "thumbnailProductImageKey is required")
+    @Size(min = 1, max = 512, message = "thumbnailProductImageKey must be at most 512 characters")
+    private String thumbnailProductImageKey;
+
     @Size(max = 20, message = "이미지 키 목록은 20개 이하여야 합니다.")
+    @Size(max = 10, message = "imageKeyList must contain at most 10 image keys")
     private List<@Size(min = 1, max = 512) String> imageKeyList;
 
     @Size(max = 20, message = "인증서 키 목록은 20개 이하여야 합니다.")
@@ -52,6 +57,7 @@ public class ProductRequestDto {
 
     @Valid
     @Size(max = 20, message = "이미지는 20개 이하여야 합니다.")
+    @Size(max = 10, message = "images must contain at most 10 product images")
     private List<S3ObjectMeta> images;
 
     @Valid
@@ -146,7 +152,11 @@ public class ProductRequestDto {
     @Size(min = 1, max = 512, message = "대표 이미지 키는 1자 이상 512자 이하여야 합니다.")
     private String coverImageKey;
 
+    @Size(min = 1, max = 512, message = "thumbnailProductImageKey must be at most 512 characters")
+    private String thumbnailProductImageKey;
+
     @Size(max = 20, message = "이미지 키 목록은 20개 이하여야 합니다.")
+    @Size(max = 10, message = "imageKeyList must contain at most 10 image keys")
     private List<@Size(min = 1, max = 512) String> imageKeyList;
 
     @Size(max = 20, message = "인증서 키 목록은 20개 이하여야 합니다.")
@@ -154,6 +164,7 @@ public class ProductRequestDto {
 
     @Valid
     @Size(max = 20, message = "이미지는 20개 이하여야 합니다.")
+    @Size(max = 10, message = "images must contain at most 10 product images")
     private List<S3ObjectMeta> images;
 
     @Valid

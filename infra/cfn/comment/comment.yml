@@ -8,6 +8,10 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+  CognitoUserPoolId:
+    Type: String
   CommentTableName:
     Type: String
     Default: "memeowhub-comments-dev"
@@ -189,6 +193,17 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+
+  CommentJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      Name: !Sub "comment-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref CognitoClientId]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   CommentHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -393,6 +408,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "POST /v1/posts/{postId}/comments"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateComment}"
 
   IntegCreateReply:
@@ -408,6 +425,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "POST /v1/comments/{commentId}/replies"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateReply}"
 
   IntegGetCommentPage:
@@ -423,6 +442,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "GET /v1/comments"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegGetCommentPage}"
 
   IntegGetReplyPage:
@@ -438,6 +459,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "GET /v1/comments/{commentId}/replies"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegGetReplyPage}"
 
   IntegPatchComment:
@@ -453,6 +476,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchComment}"
 
   IntegPatchReply:
@@ -468,6 +493,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchReply}"
 
   IntegSoftDeleteComment:
@@ -483,6 +510,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteComment}"
 
   IntegSoftDeleteReply:
@@ -498,6 +527,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteReply}"
 
   IntegHardDeleteComment:
@@ -513,6 +544,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "DELETE /v1/comments/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegHardDeleteComment}"
 
   IntegHardDeleteReply:
@@ -528,6 +561,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "DELETE /v1/comments/{commentId}/replies/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommentJwtAuthorizer
       Target: !Sub "integrations/${IntegHardDeleteReply}"
 
   PermInvokeCreateComment:

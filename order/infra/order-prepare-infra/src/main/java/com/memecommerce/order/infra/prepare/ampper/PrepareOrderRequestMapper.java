@@ -80,24 +80,38 @@ public class PrepareOrderRequestMapper {
         .key(Map.of(OrderDdbSchema.FIELD_ID, s(command.getCurrentOrderId())))
         .updateExpression(OrderDdbExpressions.UPDATE_SET_PREPARE_REUSE)
         .conditionExpression(OrderDdbExpressions.CONDITION_PREPARE_REUSE_ALLOWED)
-        .expressionAttributeNames(withVersionName(Map.of(
-            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
-            OrderDdbTokens.NAME_ST, OrderDdbSchema.FIELD_STATUS,
-            OrderDdbTokens.NAME_IDEMPOTENCY_KEY, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY,
-            OrderDdbTokens.NAME_RECIPIENT_NAME, OrderDdbSchema.FIELD_RECIPIENT_NAME,
-            OrderDdbTokens.NAME_RECIPIENT_PHONE, OrderDdbSchema.FIELD_RECIPIENT_PHONE_NUMBER,
-            OrderDdbTokens.NAME_RECIPIENT_ADDRESS, OrderDdbSchema.FIELD_RECIPIENT_ADDRESS,
-            OrderDdbTokens.NAME_SHIPPING_MEMO, OrderDdbSchema.FIELD_SHIPPING_MEMO,
-            OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT)))
-        .expressionAttributeValues(withVersionValues(Map.of(
-            OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
-            OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()),
-            OrderDdbTokens.VALUE_RECIPIENT_NAME, s(command.getRecipientName()),
-            OrderDdbTokens.VALUE_RECIPIENT_PHONE, s(command.getRecipientPhoneNumber()),
-            OrderDdbTokens.VALUE_RECIPIENT_ADDRESS, s(command.getRecipientAddress()),
-            OrderDdbTokens.VALUE_SHIPPING_MEMO,
-            s(command.getShippingMemo() == null ? OrderDdbSchema.EMPTY : command.getShippingMemo()),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()))))
+        .expressionAttributeNames(withVersionName(Map.ofEntries(
+            Map.entry(OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID),
+            Map.entry(OrderDdbTokens.NAME_ST, OrderDdbSchema.FIELD_STATUS),
+            Map.entry(OrderDdbTokens.NAME_IDEMPOTENCY_KEY, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY),
+            Map.entry(OrderDdbTokens.NAME_RECIPIENT_NAME, OrderDdbSchema.FIELD_RECIPIENT_NAME),
+            Map.entry(OrderDdbTokens.NAME_RECIPIENT_PHONE, OrderDdbSchema.FIELD_RECIPIENT_PHONE_NUMBER),
+            Map.entry(OrderDdbTokens.NAME_RECIPIENT_ADDRESS, OrderDdbSchema.FIELD_RECIPIENT_ADDRESS),
+            Map.entry(OrderDdbTokens.NAME_SHIPPING_MEMO, OrderDdbSchema.FIELD_SHIPPING_MEMO),
+            Map.entry(OrderDdbTokens.NAME_QUANTITY, OrderDdbSchema.FIELD_QUANTITY),
+            Map.entry(OrderDdbTokens.NAME_PRICE, OrderDdbSchema.FIELD_PRICE),
+            Map.entry(OrderDdbTokens.NAME_TOTAL_PRICE, OrderDdbSchema.FIELD_TOTAL_PRICE),
+            Map.entry(OrderDdbTokens.NAME_ITEM_OWNER_SUB, OrderDdbSchema.FIELD_ITEM_OWNER_SUB),
+            Map.entry(OrderDdbTokens.NAME_ITEM_OWNER_NICKNAME, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME),
+            Map.entry(OrderDdbTokens.NAME_ITEM_COVER_IMAGE_KEY, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY),
+            Map.entry(OrderDdbTokens.NAME_ITEM_NAME, OrderDdbSchema.FIELD_ITEM_NAME),
+            Map.entry(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT))))
+        .expressionAttributeValues(withVersionValues(Map.ofEntries(
+            Map.entry(OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode())),
+            Map.entry(OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey())),
+            Map.entry(OrderDdbTokens.VALUE_RECIPIENT_NAME, s(command.getRecipientName())),
+            Map.entry(OrderDdbTokens.VALUE_RECIPIENT_PHONE, s(command.getRecipientPhoneNumber())),
+            Map.entry(OrderDdbTokens.VALUE_RECIPIENT_ADDRESS, s(command.getRecipientAddress())),
+            Map.entry(OrderDdbTokens.VALUE_SHIPPING_MEMO,
+                s(command.getShippingMemo() == null ? OrderDdbSchema.EMPTY : command.getShippingMemo())),
+            Map.entry(OrderDdbTokens.VALUE_QUANTITY, n(command.getQuantity())),
+            Map.entry(OrderDdbTokens.VALUE_PRICE, n(command.getUnitPrice())),
+            Map.entry(OrderDdbTokens.VALUE_TOTAL_PRICE, n(command.getTotalPrice())),
+            Map.entry(OrderDdbTokens.VALUE_ITEM_OWNER_SUB, s(command.getItemOwnerSub())),
+            Map.entry(OrderDdbTokens.VALUE_ITEM_OWNER_NICKNAME, s(command.getItemOwnerNickname())),
+            Map.entry(OrderDdbTokens.VALUE_ITEM_COVER_IMAGE_KEY, s(command.getItemCoverImageKey())),
+            Map.entry(OrderDdbTokens.VALUE_ITEM_NAME, s(command.getItemName())),
+            Map.entry(OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
   }

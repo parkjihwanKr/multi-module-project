@@ -20,6 +20,7 @@ public class ProductConsumerEventDdbAdapterV1 {
   private static final String STATUS_PROCESSING = "PROCESSING";
   private static final String STATUS_DONE = "DONE";
   private static final String STATUS_FAILED = "FAILED";
+  private static final int MAX_RETRY_COUNT = 5;
   private static final int MAX_ERROR_LENGTH = 500;
 
   private final DynamoDbClient dynamoDbClient;
@@ -44,13 +45,16 @@ public class ProductConsumerEventDdbAdapterV1 {
               .updateExpression(
                   "SET #status = :processing, #updatedAt = :updatedAt, #lastError = :empty "
                       + "ADD #retryCount :one")
-              .conditionExpression("attribute_exists(#id) AND #status = :pending")
+              .conditionExpression(
+                  "attribute_exists(#id) AND (#status = :pending OR (#status = :failed AND #retryCount < :maxRetryCount))")
               .expressionAttributeNames(processingAttributeNames())
               .expressionAttributeValues(
                   Map.of(
                       ":processing", AttributeValue.fromS(STATUS_PROCESSING),
                       ":pending", AttributeValue.fromS(STATUS_PENDING),
-                      ":updatedAt", AttributeValue.fromS(now.toString()),
+                      ":failed", AttributeValue.fromS(STATUS_FAILED),
+                      ":maxRetryCount", AttributeValue.fromN(Integer.toString(MAX_RETRY_COUNT)),
+                      ":updatedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli())),
                       ":empty", AttributeValue.fromS(""),
                       ":one", AttributeValue.fromN("1")))
               .build());
@@ -75,7 +79,7 @@ public class ProductConsumerEventDdbAdapterV1 {
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(":nextStatus", AttributeValue.fromS(status));
     values.put(":processing", AttributeValue.fromS(STATUS_PROCESSING));
-    values.put(":updatedAt", AttributeValue.fromS(now.toString()));
+    values.put(":updatedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli())));
 
     String updateExpression = "SET #status = :nextStatus, #updatedAt = :updatedAt";
     if (errorMessage != null) {

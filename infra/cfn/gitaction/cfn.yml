@@ -42,6 +42,7 @@ Resources:
               - cloudformation:UpdateStack
               - cloudformation:DeleteStack
               - cloudformation:ListStacks
+              - cloudformation:ListExports
               - cloudformation:ListStackResources
               - cloudformation:DescribeStacks
               - cloudformation:DescribeStackEvents
@@ -509,7 +510,9 @@ Resources:
               - events:ListTagsForResource
               - events:TagResource
               - events:UntagResource
-            Resource: !Sub "arn:${AWS::Partition}:events:*:*:rule/promotion-*"
+            Resource:
+              - !Sub "arn:${AWS::Partition}:events:*:*:rule/promotion-*"
+              - !Sub "arn:${AWS::Partition}:events:*:*:rule/expire-reservation-*"
 
           - Sid: ManageApplicationSchedules
             Effect: Allow

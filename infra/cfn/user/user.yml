@@ -1128,6 +1128,14 @@ Resources:
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
 Outputs:
+  UserPoolId:
+    Description: "Cognito user pool id used by JWT authorizers"
+    Value: !Ref CognitoUserPoolId
+
+  UserPoolClientId:
+    Description: "Cognito user pool client id used by JWT authorizers"
+    Value: !Ref CognitoClientId
+
   UserApiId:
     Description: "User HTTP API ID"
     Value: !Ref UserHttpApi

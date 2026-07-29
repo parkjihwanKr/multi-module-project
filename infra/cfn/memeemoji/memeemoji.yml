@@ -521,20 +521,24 @@ Resources:
       AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${CreateMemeEmojiDraftIntegration}"
 
-  GetMemeEmojiRouteOpen:
+  GetMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
       RouteKey: "GET /v1/meme-emojis/{id}"
-      AuthorizationType: NONE
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${GetMemeEmojiIntegration}"
 
-  GetSummarizedMemeEmojiPageRouteOpen:
+  GetSummarizedMemeEmojiPageRouteAuth:
     Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
       RouteKey: "GET /v1/meme-emojis/summarized"
-      AuthorizationType: NONE
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${GetSummarizedMemeEmojiPageIntegration}"
 
   PatchMemeEmojiRouteAuth:

@@ -82,6 +82,8 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_SEARCHABLE + " = " + ProductDdbTokens.VALUE_SEARCHABLE
         + ", " + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_STATUS
         + ", " + ProductDdbTokens.NAME_COVER_IMAGE_KEY + " = " + ProductDdbTokens.VALUE_COVER_IMAGE_KEY
+        + ", " + ProductDdbTokens.NAME_THUMBNAIL_PRODUCT_IMAGE_KEY + " = "
+        + ProductDdbTokens.VALUE_THUMBNAIL_PRODUCT_IMAGE_KEY
         + ", " + ProductDdbTokens.NAME_IMAGE_KEY_LIST + " = " + ProductDdbTokens.VALUE_IMAGE_KEY_LIST
         + ", " + ProductDdbTokens.NAME_CERTIFICATE_KEY_LIST + " = " + ProductDdbTokens.VALUE_CERTIFICATE_KEY_LIST
         + ", " + ProductDdbTokens.NAME_CERT_VISIBILITY + " = " + ProductDdbTokens.VALUE_CERT_VISIBILITY
@@ -179,6 +181,8 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_SEARCHABLE + " = " + ProductDdbTokens.VALUE_SEARCHABLE
         + ", " + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_STATUS
         + ", " + ProductDdbTokens.NAME_COVER_IMAGE_KEY + " = " + ProductDdbTokens.VALUE_COVER_IMAGE_KEY
+        + ", " + ProductDdbTokens.NAME_THUMBNAIL_PRODUCT_IMAGE_KEY + " = "
+        + ProductDdbTokens.VALUE_THUMBNAIL_PRODUCT_IMAGE_KEY
         + ", " + ProductDdbTokens.NAME_IMAGE_KEY_LIST + " = " + ProductDdbTokens.VALUE_IMAGE_KEY_LIST
         + ", " + ProductDdbTokens.NAME_CERTIFICATE_KEY_LIST + " = " + ProductDdbTokens.VALUE_CERTIFICATE_KEY_LIST
         + ", " + ProductDdbTokens.NAME_CERT_VISIBILITY + " = " + ProductDdbTokens.VALUE_CERT_VISIBILITY
@@ -218,6 +222,9 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);
     names.put(ProductDdbTokens.NAME_CERT_VISIBILITY, ProductDdbSchema.FIELD_CERT_VISIBILITY);
     names.put(ProductDdbTokens.NAME_COVER_IMAGE_KEY, ProductDdbSchema.FIELD_COVER_IMAGE_KEY);
+    names.put(
+        ProductDdbTokens.NAME_THUMBNAIL_PRODUCT_IMAGE_KEY,
+        ProductDdbSchema.FIELD_THUMBNAIL_PRODUCT_IMAGE_KEY);
     names.put(ProductDdbTokens.NAME_IMAGE_KEY_LIST, ProductDdbSchema.FIELD_IMAGE_KEY_LIST);
     names.put(ProductDdbTokens.NAME_CERTIFICATE_KEY_LIST, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST);
     names.put(ProductDdbTokens.NAME_STATUS_CREATED_AT, ProductDdbSchema.FIELD_STATUS_CREATED_AT);
@@ -400,6 +407,10 @@ public final class ProductDdbExpressions {
 
   public static String valueCoverImageKey() {
     return ProductDdbTokens.VALUE_COVER_IMAGE_KEY;
+  }
+
+  public static String valueThumbnailProductImageKey() {
+    return ProductDdbTokens.VALUE_THUMBNAIL_PRODUCT_IMAGE_KEY;
   }
 
   public static String valueImageKeyList() {

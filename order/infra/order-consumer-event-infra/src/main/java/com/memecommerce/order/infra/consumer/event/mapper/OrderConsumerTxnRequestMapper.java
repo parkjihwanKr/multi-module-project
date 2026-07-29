@@ -31,12 +31,13 @@ public class OrderConsumerTxnRequestMapper {
             OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS,
             OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT,
             OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT)))
-        .expressionAttributeValues(withVersionValues(Map.of(
+        .expressionAttributeValues(Map.of(
             OrderDdbTokens.VALUE_PAID, s(targetStatus.getCode()),
             OrderDdbTokens.VALUE_PREPARE, s(OrderStatus.PREPARE.getCode()),
             OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
             OrderDdbTokens.VALUE_PAID_AT, n(now.toEpochMilli()),
-            OrderDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli()))))
+            OrderDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli()),
+            OrderDdbTokens.VALUE_VER_INCREMENT, n(1L)))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
   }
@@ -168,14 +169,6 @@ public class OrderConsumerTxnRequestMapper {
   private static Map<String, String> withVersionName(Map<String, String> names) {
     Map<String, String> copy = new HashMap<>(names);
     copy.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
-    return copy;
-  }
-
-  private static Map<String, AttributeValue> withVersionValues(
-      Map<String, AttributeValue> values) {
-    Map<String, AttributeValue> copy = new HashMap<>(values);
-    copy.put(OrderDdbTokens.VALUE_INITIAL_VER, n(0L));
-    copy.put(OrderDdbTokens.VALUE_VER_INCREMENT, n(1L));
     return copy;
   }
 

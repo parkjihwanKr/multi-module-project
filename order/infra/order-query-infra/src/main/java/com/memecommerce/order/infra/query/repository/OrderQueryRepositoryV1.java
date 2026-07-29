@@ -3,6 +3,8 @@ package com.memecommerce.order.infra.query.repository;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderHistorySummary;
+import com.memecommerce.order.domain.entity.OrderSummary;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
@@ -179,6 +181,7 @@ public class OrderQueryRepositoryV1 {
   private static Map<String, String> buildPageFilterNames(
       String status, List<OrderType> orderTypes) {
     Map<String, String> names = new HashMap<>();
+    names.put(OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID);
     names.put(OrderDdbTokens.NAME_IS_DELETED, OrderDdbSchema.FIELD_IS_DELETED);
 
     if (status != null && !status.isBlank()) {
@@ -209,6 +212,8 @@ public class OrderQueryRepositoryV1 {
     }
 
     values.put(OrderDdbTokens.VALUE_FALSE, AttributeValue.fromBool(false));
+    values.put(":orderHistorySummaryPrefix", AttributeValue.fromS(OrderHistorySummary.ID_PREFIX));
+    values.put(":orderSummaryPrefix", AttributeValue.fromS(OrderSummary.ID_PREFIX));
     values.put(partitionKeyToken, AttributeValue.fromS(partitionValue));
 
     return values;
@@ -216,6 +221,8 @@ public class OrderQueryRepositoryV1 {
 
   private static String buildPageFilterExpression(String status, List<OrderType> orderTypes) {
     List<String> expressions = new ArrayList<>();
+    expressions.add("NOT begins_with(" + OrderDdbTokens.NAME_ID + ", :orderHistorySummaryPrefix)");
+    expressions.add("NOT begins_with(" + OrderDdbTokens.NAME_ID + ", :orderSummaryPrefix)");
     expressions.add("(" + OrderDdbExpressions.CONDITION_FILTER_NOT_DELETED + ")");
 
     if (status != null && !status.isBlank()) {

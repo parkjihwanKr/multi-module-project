@@ -69,6 +69,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                   request.getColor(),
                   request.getSize(),
                   request.getCoverImageKey(),
+                  request.getThumbnailProductImageKey(),
                   request.getImageKeyList(),
                   request.getCertificateKeyList(),
                   request.getCertVisibility(),
@@ -126,6 +127,8 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
             && Objects.equals(request.getColor(), before.getColor().getCode())
             && Objects.equals(request.getSize(), before.getSize().getCode())
             && Objects.equals(request.getCoverImageKey(), before.getCoverImageKey())
+            && Objects.equals(
+                request.getThumbnailProductImageKey(), before.getThumbnailProductImageKey())
             && Objects.equals(request.getImageKeyList(), before.getImageKeyList())
             && Objects.equals(request.getCertificateKeyList(), before.getCertificateKeyList())
             && Objects.equals(request.getTags(), tagCodes(before))

@@ -8,6 +8,10 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+  CognitoUserPoolId:
+    Type: String
   PostTableName:
     Type: String
     Default: "memeowhub-posts-dev"
@@ -190,6 +194,17 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  PostJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PostHttpApi
+      Name: !Sub "post-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref CognitoClientId]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   PostHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -354,6 +369,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "POST /v1/posts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegCreatePost}"
 
   IntegGetPost:
@@ -369,6 +386,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "GET /v1/posts/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegGetPost}"
 
   IntegGetPostSummaryPage:
@@ -384,6 +403,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "GET /v1/posts/summarized"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegGetPostSummaryPage}"
 
   IntegGetPublicPostSummaryList:
@@ -414,6 +435,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchPost}"
 
   IntegPatchPostImage:
@@ -429,6 +452,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/images"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchPostImage}"
 
   IntegRestorePost:
@@ -444,6 +469,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegRestorePost}"
 
   IntegSoftDeletePost:
@@ -459,6 +486,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/soft-delete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PostJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeletePost}"
 
   PermInvokeCreatePost:

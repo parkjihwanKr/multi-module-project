@@ -30,6 +30,7 @@ public final class Product {
   private final boolean certVisibility;
 
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
 
@@ -57,6 +58,7 @@ public final class Product {
     this.saleEndAt = builder.saleEndAt;
     this.certVisibility = builder.certVisibility;
     this.coverImageKey = builder.coverImageKey;
+    this.thumbnailProductImageKey = builder.thumbnailProductImageKey;
     this.imageKeyList = builder.imageKeyList;
     this.certificateKeyList = builder.certificateKeyList;
     this.statusCreatedAt = builder.statusCreatedAt != null
@@ -154,6 +156,10 @@ public final class Product {
     return coverImageKey;
   }
 
+  public String getThumbnailProductImageKey() {
+    return thumbnailProductImageKey;
+  }
+
   public List<String> getImageKeyList() {
     return imageKeyList;
   }
@@ -198,6 +204,7 @@ public final class Product {
     private boolean certVisibility;
 
     private String coverImageKey;
+    private String thumbnailProductImageKey;
     private List<String> imageKeyList;
     private List<String> certificateKeyList;
 
@@ -304,6 +311,11 @@ public final class Product {
 
     public Builder coverImageKey(String coverImageKey) {
       this.coverImageKey = coverImageKey;
+      return this;
+    }
+
+    public Builder thumbnailProductImageKey(String thumbnailProductImageKey) {
+      this.thumbnailProductImageKey = thumbnailProductImageKey;
       return this;
     }
 

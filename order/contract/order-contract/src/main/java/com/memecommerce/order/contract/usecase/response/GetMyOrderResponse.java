@@ -10,7 +10,9 @@ public class GetMyOrderResponse {
   private final String id;
   private final String targetType;
   private final String targetId;
+  private final String itemName;
   private final Long quantity;
+  private final Long price;
   private final String itemOwnerNickname;
   private final String orderStatus;
   private final BigDecimal totalPrice;
@@ -26,8 +28,10 @@ public class GetMyOrderResponse {
       String id,
       String targetType,
       String targetId,
+      String itemName,
       String orderStatus,
       Long quantity,
+      Long price,
       String createdAt,
       String cancelReason,
       String cancelledAt,
@@ -41,8 +45,10 @@ public class GetMyOrderResponse {
         .id(id)
         .targetType(targetType)
         .targetId(targetId)
+        .itemName(itemName)
         .orderStatus(orderStatus)
         .quantity(quantity)
+        .price(price)
         .createdAt(createdAt)
         .cancelReason(cancelReason)
         .cancelledAt(cancelledAt)

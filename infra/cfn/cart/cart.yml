@@ -8,6 +8,10 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+  CognitoUserPoolId:
+    Type: String
   CartTableName:
     Type: String
     Default: "memeowhub-carts-dev"
@@ -150,6 +154,17 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  CartJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref CartHttpApi
+      Name: !Sub "cart-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref CognitoClientId]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   CartHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -246,6 +261,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "POST /v1/carts/items"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CartJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateCartItem}"
 
   IntegGetCartSummaryPage:
@@ -261,6 +278,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "GET /v1/carts/summary"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CartJwtAuthorizer
       Target: !Sub "integrations/${IntegGetCartSummaryPage}"
 
   IntegPatchCartItemQuantity:
@@ -276,6 +295,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "PATCH /v1/carts/items/{id}/quantity"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CartJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchCartItemQuantity}"
 
   IntegDeleteCartItem:
@@ -291,6 +312,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "DELETE /v1/carts/items"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CartJwtAuthorizer
       Target: !Sub "integrations/${IntegDeleteCartItem}"
 
   PermInvokeCreateCartItem:

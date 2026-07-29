@@ -8,6 +8,10 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+  CognitoUserPoolId:
+    Type: String
   ReactionTableName:
     Type: String
     Default: "memeowhub-reactions-dev"
@@ -189,6 +193,17 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  ReactionJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      Name: !Sub "reaction-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref CognitoClientId]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   ReactionHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -289,6 +304,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "POST /v1/reactions"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ReactionJwtAuthorizer
       Target: !Sub "integrations/${IntegCreateReaction}"
 
   IntegCancelReaction:
@@ -304,6 +321,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "DELETE /v1/reactions/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ReactionJwtAuthorizer
       Target: !Sub "integrations/${IntegCancelReaction}"
 
   IntegGetReactionSummaryPage:

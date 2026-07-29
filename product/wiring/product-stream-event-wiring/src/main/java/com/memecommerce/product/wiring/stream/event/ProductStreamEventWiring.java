@@ -25,6 +25,10 @@ public class ProductStreamEventWiring {
       = Optional.ofNullable(System.getenv("PRODUCT_SALE_SCHEDULE_QUEUE_ARN"))
       .orElseThrow(() -> new IllegalStateException(
           "Missing required env: PRODUCT_SALE_SCHEDULE_QUEUE_ARN"));
+  private static final String PRODUCT_SALE_SCHEDULE_QUEUE_URL
+      = Optional.ofNullable(System.getenv("PRODUCT_SALE_SCHEDULE_QUEUE_URL"))
+      .orElseThrow(() -> new IllegalStateException(
+          "Missing required env: PRODUCT_SALE_SCHEDULE_QUEUE_URL"));
   private static final String PRODUCT_STREAM_EVENT_QUEUE_URL =
       Optional.ofNullable(System.getenv("PRODUCT_STREAM_EVENT_QUEUE_URL"))
           .orElse("product.stream.event.fifo");
@@ -93,7 +97,9 @@ public class ProductStreamEventWiring {
             adapter(dynamoDbClient),
             SchedulerClients.scheduler(),
             objectMapper(),
+            new SqsEventPublisher(objectMapper()),
             PRODUCT_SALE_SCHEDULE_QUEUE_ARN,
+            PRODUCT_SALE_SCHEDULE_QUEUE_URL,
             PRODUCT_SALE_SCHEDULER_ROLE_ARN,
             PRODUCT_SALE_SCHEDULE_GROUP,
             clock());

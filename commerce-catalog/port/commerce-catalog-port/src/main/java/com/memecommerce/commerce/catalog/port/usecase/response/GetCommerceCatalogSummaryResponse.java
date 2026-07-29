@@ -24,7 +24,11 @@ public class GetCommerceCatalogSummaryResponse {
     return pageResult.mapItems(GetCommerceCatalogSummaryResponse::from);
   }
 
-  public static GetCommerceCatalogSummaryResponse from(CommerceCatalog catalog){
-    return GetCommerceCatalogSummaryResponse.builder().build();
+  public static GetCommerceCatalogSummaryResponse from(CommerceCatalog catalog) {
+    return GetCommerceCatalogSummaryResponse.builder()
+        .type(catalog.getSourceType().getCode())
+        .targetId(catalog.getSourceId())
+        .targetName(catalog.getName())
+        .build();
   }
 }

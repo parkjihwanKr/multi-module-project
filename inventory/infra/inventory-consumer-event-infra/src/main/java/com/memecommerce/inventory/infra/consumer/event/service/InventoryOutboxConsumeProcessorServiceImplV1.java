@@ -2,6 +2,7 @@ package com.memecommerce.inventory.infra.consumer.event.service;
 
 import com.memecommerce.inventory.infra.consumer.event.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.infra.consumer.event.repository.InventoryOutboxConsumerRepositoryV1;
+import com.memecommerce.inventory.infra.consumer.event.repository.InventoryReservationReleaseInboxRepositoryV1;
 import com.memecommerce.inventory.port.consumer.event.service.InventoryOutboxConsumeProcessorServiceV1;
 import com.memecommerce.inventory.port.consumer.event.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.inventory.port.consumer.event.usecase.command.RestockInventoryCommand;
@@ -16,28 +17,37 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
   private static final String TYPE_PREPARE = "INVENTORY_PREPARE";
   private static final String TYPE_COMPENSATE_PREPARE = "INVENTORY_COMPENSATE_PREPARE";
   private static final String TYPE_REFUND = "INVENTORY_REFUND";
+  private static final String TYPE_RESERVATION_RELEASE = "INVENTORY_RESERVATION_RELEASE";
   private static final String ACTION_INCREASE_RESERVED = "INCREASE_RESERVED";
   private static final String ACTION_DECREASE_RESERVED = "DECREASE_RESERVED";
 
   private final Clock clock;
   private final InventoryOutboxConsumerRepositoryV1 outboxRepository;
   private final InventoryAtomicRepositoryV1 inventoryAtomicRepository;
+  private final InventoryReservationReleaseInboxRepositoryV1 reservationReleaseInboxRepository;
 
   public InventoryOutboxConsumeProcessorServiceImplV1(
       Clock clock,
       InventoryOutboxConsumerRepositoryV1 outboxRepository,
-      InventoryAtomicRepositoryV1 inventoryAtomicRepository) {
-    if (clock == null || outboxRepository == null || inventoryAtomicRepository == null) {
+      InventoryAtomicRepositoryV1 inventoryAtomicRepository,
+      InventoryReservationReleaseInboxRepositoryV1 reservationReleaseInboxRepository) {
+    if (clock == null || outboxRepository == null || inventoryAtomicRepository == null
+        || reservationReleaseInboxRepository == null) {
       throw new IllegalArgumentException("consumer processor dependencies are required");
     }
     this.clock = clock;
     this.outboxRepository = outboxRepository;
     this.inventoryAtomicRepository = inventoryAtomicRepository;
+    this.reservationReleaseInboxRepository = reservationReleaseInboxRepository;
   }
 
   @Override
   public void consume(InventoryOutboxMessage message) {
     requireNonBlank("id", message == null ? null : message.id());
+    if (TYPE_RESERVATION_RELEASE.equals(message.type())) {
+      consumeReservationRelease(message, now());
+      return;
+    }
     Instant now = now();
     if (!outboxRepository.tryMarkProcessing(message.id(), now)) {
       return;
@@ -63,6 +73,17 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
     } catch (Exception e) {
       outboxRepository.markFailed(message.id(), e.getMessage(), now());
       throw e;
+    }
+  }
+
+  private void consumeReservationRelease(InventoryOutboxMessage message, Instant now) {
+    boolean applied = reservationReleaseInboxRepository.releaseIfAbsent(
+        message.id(),
+        requireNonBlank("productId", message.productId()),
+        positiveQty(message),
+        now);
+    if (!applied) {
+      throw new IllegalStateException("재고 반환 이벤트를 처리할 수 없습니다.");
     }
   }
 

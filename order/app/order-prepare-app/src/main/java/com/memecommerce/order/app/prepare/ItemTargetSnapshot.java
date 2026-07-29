@@ -18,6 +18,7 @@ public class ItemTargetSnapshot {
   private final String description;
   private final String coverImageKey;
   private final String ownerSub;
+  private final String ownerNickname;
 
   @Builder
   public ItemTargetSnapshot(
@@ -27,7 +28,8 @@ public class ItemTargetSnapshot {
       String name,
       String description,
       String coverImageKey,
-      String ownerSub) {
+      String ownerSub,
+      String ownerNickname) {
     this.targetId = targetId;
     this.targetType = targetType;
     this.price = price;
@@ -35,6 +37,7 @@ public class ItemTargetSnapshot {
     this.description = description;
     this.coverImageKey = coverImageKey;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
   }
 
   public static ItemTargetSnapshot requestSnapshot(
@@ -58,6 +61,19 @@ public class ItemTargetSnapshot {
         .description(catalogSnapshot.getDescription())
         .coverImageKey(catalogSnapshot.getThumbnailKey())
         .ownerSub(catalogSnapshot.getOwnerSub())
+        .build();
+  }
+
+  public ItemTargetSnapshot withOwnerNickname(String ownerNickname) {
+    return ItemTargetSnapshot.builder()
+        .targetId(targetId)
+        .targetType(targetType)
+        .price(price)
+        .name(name)
+        .description(description)
+        .coverImageKey(coverImageKey)
+        .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .build();
   }
 

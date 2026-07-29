@@ -4,10 +4,31 @@ $ErrorActionPreference = "Stop"
 $deployEnv = "dev"
 $region = "ap-northeast-2"
 $artifactBucket = "maven-meme-commerce-apne2"
-$scope = "manual/$(Get-Date -Format 'yyyyMMddHHmmss')"
+$scope = "manual/$(git rev-parse --short HEAD)"
 
 $httpArtifactKey = "snapshots/lambda/lambda-payment-adapters/$scope/lambda-payment-adapters.jar"
 $eventArtifactKey = "snapshots/lambda/lambda-payment-event/$scope/lambda-payment-event.jar"
+$authStackName = "memeowhub-user-$deployEnv"
+
+$cognitoClientId = aws cloudformation describe-stacks `
+  --stack-name $authStackName `
+  --region $region `
+  --query "Stacks[0].Parameters[?ParameterKey=='CognitoClientId'].ParameterValue | [0]" `
+  --output text
+
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cognitoClientId) -or $cognitoClientId -eq "None") {
+  throw "CognitoClientId를 조회하지 못했습니다."
+}
+
+$cognitoUserPoolId = aws cloudformation describe-stacks `
+  --stack-name $authStackName `
+  --region $region `
+  --query "Stacks[0].Parameters[?ParameterKey=='CognitoUserPoolId'].ParameterValue | [0]" `
+  --output text
+
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cognitoUserPoolId) -or $cognitoUserPoolId -eq "None") {
+  throw "CognitoUserPoolId를 조회하지 못했습니다."
+}
 
 if ([string]::IsNullOrWhiteSpace($env:TOSS_SECRET_KEY)) {
   throw "TOSS_SECRET_KEY 환경 변수를 설정해야 합니다."
@@ -74,7 +95,7 @@ aws cloudformation deploy `
     ArtifactKey=$httpArtifactKey `
     EventArtifactKey=$eventArtifactKey `
     Runtime="java17" `
-    MemorySize="2048" `
+    MemorySize="1536" `
     Timeout="30" `
     ApiName="api-payment" `
     PaymentTableName="memeowhub-payments-$deployEnv" `
@@ -89,7 +110,9 @@ aws cloudformation deploy `
     EmojiTableName="memeowhub-emojis-$deployEnv" `
     MemeEmojiTableName="memeowhub-meme-emojis-$deployEnv" `
     TossBaseUrl="https://api.tosspayments.com" `
-    TossSecretKey=$env:TOSS_SECRET_KEY
+    TossSecretKey=$env:TOSS_SECRET_KEY `ㅔ
+    CognitoClientId=$cognitoClientId `
+    CognitoUserPoolId=$cognitoUserPoolId
 
 if ($LASTEXITCODE -ne 0) {
   throw "Payment CloudFormation 배포에 실패했습니다."

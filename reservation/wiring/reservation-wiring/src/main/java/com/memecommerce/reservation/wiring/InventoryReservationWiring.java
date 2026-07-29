@@ -157,7 +157,8 @@ public final class InventoryReservationWiring {
     synchronized (InventoryReservationWiring.class) {
       if (cachedInventoryReservationTxnRepository == null) {
         cachedInventoryReservationTxnRepository =
-            new InventoryReservationTxnRepositoryImplV1(dynamoDbClient, ENV_TABLE);
+            new InventoryReservationTxnRepositoryImplV1(
+                dynamoDbClient, ENV_TABLE, RESERVATION_OUTBOX_TABLE);
       }
       return cachedInventoryReservationTxnRepository;
     }

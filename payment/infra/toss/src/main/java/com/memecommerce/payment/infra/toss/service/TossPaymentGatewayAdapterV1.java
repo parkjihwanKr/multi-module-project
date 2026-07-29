@@ -1,6 +1,5 @@
 package com.memecommerce.payment.infra.toss.service;
 
-import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_AMOUNT;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_APPROVED_AT;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_CANCELED_AT;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_CANCELS;
@@ -17,6 +16,7 @@ import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstant
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_RECEIPT;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_STATUS;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_TAX_FREE_AMOUNT;
+import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.FIELD_TOTAL_AMOUNT;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.META_HTTP_STATUS;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.META_PARSE_ERROR;
 import static com.memecommerce.payment.infra.toss.constants.TossPaymentsConstants.META_RAW;
@@ -63,7 +63,7 @@ public class TossPaymentGatewayAdapterV1 implements TossPaymentGatewayPortV1 {
         JsonNodes.text(resp, FIELD_RECEIPT),
         JsonNodes.text(resp, FIELD_APPROVED_AT),
         JsonNodes.text(resp, FIELD_STATUS),
-        JsonNodes.longOrNull(resp, FIELD_AMOUNT),
+        JsonNodes.longOrNull(resp, FIELD_TOTAL_AMOUNT),
         JsonNodes.text(resp, FIELD_CURRENCY),
         JsonNodes.text(resp, FIELD_METHOD)
     );

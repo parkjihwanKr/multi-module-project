@@ -12,6 +12,14 @@ Parameters:
     Description: "Environment name used for stage and naming (dev|prod)"
     Default: "dev"
 
+  CognitoClientId:
+    Type: String
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing bootstrap jar (for first create)"
@@ -346,6 +354,19 @@ Resources:
         AllowOrigins:
           - !Ref CorsAllowedOrigin
 
+  PaymentJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      Name: !Sub "payment-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   # Stage for HTTP API
   PaymentHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -404,6 +425,8 @@ Resources:
     Properties:
       ApiId: !Ref PaymentHttpApi
       RouteKey: "POST /v1/payments/confirm"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PaymentJwtAuthorizer
       Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
 
   RouteConfirmOrderPaymentFromCustomDomain:
@@ -411,6 +434,8 @@ Resources:
     Properties:
       ApiId: !Ref PaymentHttpApi
       RouteKey: "POST /confirm"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PaymentJwtAuthorizer
       Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
 
   PaymentApiMapping:

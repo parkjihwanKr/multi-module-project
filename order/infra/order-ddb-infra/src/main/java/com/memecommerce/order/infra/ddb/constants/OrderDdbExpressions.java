@@ -276,11 +276,21 @@ public final class OrderDdbExpressions {
     return "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PAID
         + ", " + OrderDdbTokens.NAME_PAID_AT + " = " + OrderDdbTokens.VALUE_PAID_AT
         + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_UPDATED_AT
-        + ", " + updateVerIncrement();
+        + " ADD " + OrderDdbTokens.NAME_VER + " " + OrderDdbTokens.VALUE_VER_INCREMENT;
   }
 
   public static String updateSetPrepareReuse() {
-    return "SET " + OrderDdbTokens.NAME_RECIPIENT_NAME + "="
+    return "SET " + OrderDdbTokens.NAME_QUANTITY + "=" + OrderDdbTokens.VALUE_QUANTITY
+        + ", " + OrderDdbTokens.NAME_PRICE + "=" + OrderDdbTokens.VALUE_PRICE
+        + ", " + OrderDdbTokens.NAME_TOTAL_PRICE + "=" + OrderDdbTokens.VALUE_TOTAL_PRICE
+        + ", " + OrderDdbTokens.NAME_ITEM_OWNER_SUB + "="
+        + OrderDdbTokens.VALUE_ITEM_OWNER_SUB
+        + ", " + OrderDdbTokens.NAME_ITEM_OWNER_NICKNAME + "="
+        + OrderDdbTokens.VALUE_ITEM_OWNER_NICKNAME
+        + ", " + OrderDdbTokens.NAME_ITEM_COVER_IMAGE_KEY + "="
+        + OrderDdbTokens.VALUE_ITEM_COVER_IMAGE_KEY
+        + ", " + OrderDdbTokens.NAME_ITEM_NAME + "=" + OrderDdbTokens.VALUE_ITEM_NAME
+        + ", " + OrderDdbTokens.NAME_RECIPIENT_NAME + "="
         + OrderDdbTokens.VALUE_RECIPIENT_NAME
         + ", " + OrderDdbTokens.NAME_RECIPIENT_PHONE + "="
         + OrderDdbTokens.VALUE_RECIPIENT_PHONE

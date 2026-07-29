@@ -83,9 +83,12 @@ public class PrepareOrderApplicationServiceImplV1 implements PrepareOrderApplica
   }
 
   private ItemTargetSnapshot resolveItemTargetSnapshot(PrepareOrderRequest request) {
-    return ItemTargetSnapshot.fromCatalogSnapshot(
+    ItemTargetSnapshot itemTargetSnapshot = ItemTargetSnapshot.fromCatalogSnapshot(
         commerceCatalogQueryOutboundPort.getSnapshotByTarget(
             GetCommerceCatalogQuery.of(request.getTargetId(), request.getTargetType())));
+
+    return itemTargetSnapshot.withOwnerNickname(
+        userOutboundPort.getNickname(itemTargetSnapshot.getOwnerSub()));
   }
 
   private UserSnapshot resolveUserSnapshot(PrepareOrderRequest request) {

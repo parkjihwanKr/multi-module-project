@@ -28,6 +28,7 @@ public class PatchTxnCommand {
   private final ProductColor color;
   private final ProductSize size;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final boolean isCertVisibility;
@@ -56,6 +57,7 @@ public class PatchTxnCommand {
       ProductColor color,
       ProductSize size,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       boolean isCertVisibility,
@@ -81,6 +83,7 @@ public class PatchTxnCommand {
     this.color = color;
     this.size = size;
     this.coverImageKey = coverImageKey;
+    this.thumbnailProductImageKey = thumbnailProductImageKey;
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.isCertVisibility = isCertVisibility;
@@ -108,6 +111,7 @@ public class PatchTxnCommand {
       String color,
       String size,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       Boolean certVisibility,
@@ -135,6 +139,7 @@ public class PatchTxnCommand {
         .color(ProductColor.from(color))
         .size(ProductSize.from(size))
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .isCertVisibility(Boolean.TRUE.equals(certVisibility))

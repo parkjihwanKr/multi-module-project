@@ -20,6 +20,7 @@ public class PatchProductRequest {
   private final String color;
   private final String size;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
@@ -42,6 +43,7 @@ public class PatchProductRequest {
       String color,
       String size,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
@@ -57,6 +59,7 @@ public class PatchProductRequest {
     this.name = ValidationAssert.trimToNull(name);
     this.description = ValidationAssert.trimToNull(description);
     this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
+    this.thumbnailProductImageKey = ValidationAssert.trimToNull(thumbnailProductImageKey);
 
     this.quantity = ValidationAssert.requirePositiveIfPresent("quantity", quantity);
     this.price = ValidationAssert.requirePositiveIfPresent("price", price);
@@ -76,7 +79,8 @@ public class PatchProductRequest {
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
 
     boolean imageFieldsProvided =
-        this.coverImageKey != null || this.imageKeyList != null || this.images != null;
+        this.coverImageKey != null || this.thumbnailProductImageKey != null
+            || this.imageKeyList != null || this.images != null;
 
     if (imageFieldsProvided
         && this.coverImageKey != null
@@ -85,6 +89,22 @@ public class PatchProductRequest {
       ValidationAssert.requireTrue(
           this.imageKeyList.contains(this.coverImageKey),
           "coverImageKey는 imageKeyList에 포함되어야 합니다.");
+    }
+
+    if (imageFieldsProvided
+        && (this.coverImageKey == null || this.thumbnailProductImageKey == null)) {
+      throw new IllegalArgumentException(
+          "coverImageKey and thumbnailProductImageKey are required when changing images");
+    }
+    if (imageFieldsProvided) {
+      ValidationAssert.requireTrue(this.imageKeyList != null
+              && this.imageKeyList.contains(this.coverImageKey)
+              && this.imageKeyList.contains(this.thumbnailProductImageKey),
+          "imageKeyList must contain coverImageKey and thumbnailProductImageKey");
+      ValidationAssert.requireTrue(this.imageKeyList.size() <= 10,
+          "imageKeyList must contain at most 10 image keys");
+      ValidationAssert.requireTrue(this.images == null || this.images.size() <= 10,
+          "images must contain at most 10 product images");
     }
 
     this.saleStartAt = Instant.parse(saleStartAt);
@@ -102,6 +122,7 @@ public class PatchProductRequest {
       String color,
       String size,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
@@ -123,6 +144,7 @@ public class PatchProductRequest {
         .color(color)
         .size(size)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .certificates(certificates)

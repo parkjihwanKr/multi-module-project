@@ -56,6 +56,10 @@ public class ProductCrudRequestMapper {
     item.put(ProductDdbSchema.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
     item.put(ProductDdbSchema.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
     putNullableString(item, ProductDdbSchema.FIELD_COVER_IMAGE_KEY, command.getCoverImageKey());
+    putNullableString(
+        item,
+        ProductDdbSchema.FIELD_THUMBNAIL_PRODUCT_IMAGE_KEY,
+        command.getThumbnailProductImageKey());
     putStringList(item, ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
     putStringList(item, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
     item.put(ProductDdbSchema.FIELD_PREVIOUS_STATUS, AttributeValue.builder().nul(true).build());
@@ -165,6 +169,7 @@ public class ProductCrudRequestMapper {
             ProductDdbSchema.FIELD_SEARCHABLE,
             ProductDdbSchema.FIELD_STATUS,
             ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
+            ProductDdbSchema.FIELD_THUMBNAIL_PRODUCT_IMAGE_KEY,
             ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
             ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST,
             ProductDdbSchema.FIELD_CERT_VISIBILITY,
@@ -193,6 +198,9 @@ public class ProductCrudRequestMapper {
     values.put(ProductDdbExpressions.valueSearchable(), AttributeValue.fromBool(command.isSearchable()));
     values.put(ProductDdbExpressions.valueStatus(), AttributeValue.fromS(command.getStatus().getCode()));
     values.put(ProductDdbExpressions.valueCoverImageKey(), nullableString(command.getCoverImageKey()));
+    values.put(
+        ProductDdbExpressions.valueThumbnailProductImageKey(),
+        nullableString(command.getThumbnailProductImageKey()));
     values.put(ProductDdbExpressions.valueImageKeyList(), toStringList(command.getImageKeyList()));
     values.put(ProductDdbExpressions.valueCertificateKeyList(), toStringList(command.getCertificateKeyList()));
     values.put(ProductDdbExpressions.valueCertVisibility(), AttributeValue.fromBool(command.isCertVisibility()));

@@ -85,6 +85,8 @@ public abstract class ProductItemMapper {
         .saleEndAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_SALE_END_AT))
         .certVisibility(boolValue(attrs, ProductDdbSchema.FIELD_CERT_VISIBILITY, false))
         .coverImageKey(stringValue(attrs, ProductDdbSchema.FIELD_COVER_IMAGE_KEY))
+        .thumbnailProductImageKey(
+            stringValue(attrs, ProductDdbSchema.FIELD_THUMBNAIL_PRODUCT_IMAGE_KEY))
         .imageKeyList(stringListValue(attrs, ProductDdbSchema.FIELD_IMAGE_KEY_LIST))
         .certificateKeyList(stringListValue(attrs, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST))
         .statusCreatedAt(stringValue(attrs, ProductDdbSchema.FIELD_STATUS_CREATED_AT))

@@ -17,7 +17,7 @@ public final class TossPaymentsConstants {
   public static final String FIELD_PAYMENT_KEY = "paymentKey";
   public static final String FIELD_ORDER_ID = "orderId";
   public static final String FIELD_STATUS = "status";
-  public static final String FIELD_AMOUNT = "amount";
+  public static final String FIELD_TOTAL_AMOUNT = "totalAmount";
   public static final String FIELD_CURRENCY = "currency";
   public static final String FIELD_METHOD = "method";
   public static final String FIELD_COUNTRY = "country";

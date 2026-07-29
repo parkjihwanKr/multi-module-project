@@ -8,6 +8,10 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+  CognitoUserPoolId:
+    Type: String
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
@@ -101,6 +105,17 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  MyPageJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref MyPageHttpApi
+      Name: !Sub "my-page-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref CognitoClientId]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+
   MyPageHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -143,6 +158,8 @@ Resources:
     Properties:
       ApiId: !Ref MyPageHttpApi
       RouteKey: "GET /v1/my-page"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref MyPageJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyPage}"
 
   PermInvokeGetMyPage:

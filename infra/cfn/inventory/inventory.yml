@@ -32,6 +32,11 @@ Parameters:
     Type: String
     Default: java17
 
+  InventoryReservationReleaseInboxTableName:
+    Type: String
+    Default: memeowhub-inventory-reservation-release-inbox-dev
+    Description: "Inbox table for reservation release events"
+
 Resources:
   InventoryTable:
     Type: AWS::DynamoDB::Table
@@ -83,6 +88,20 @@ Resources:
         - Key: Domain
           Value: inventory
 
+  InventoryReservationReleaseInboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref InventoryReservationReleaseInboxTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
   InventoryOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
@@ -130,6 +149,7 @@ Resources:
                 Resource:
                   - !GetAtt InventoryTable.Arn
                   - !GetAtt InventoryOutboxTable.Arn
+                  - !GetAtt InventoryReservationReleaseInboxTable.Arn
               - Sid: InventoryOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -182,6 +202,7 @@ Resources:
           INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+          INVENTORY_RESERVATION_RELEASE_INBOX_TABLE: !Ref InventoryReservationReleaseInboxTable
 
   InventoryOutboxConsumerFunction:
     Type: AWS::Lambda::Function
@@ -203,6 +224,7 @@ Resources:
           INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+          INVENTORY_RESERVATION_RELEASE_INBOX_TABLE: !Ref InventoryReservationReleaseInboxTable
 
   InventoryOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -276,6 +298,11 @@ Outputs:
     Value: !Ref InventoryOutboxQueue
     Export:
       Name: !Sub "${AWS::StackName}-InventoryOutboxQueueUrl"
+
+  InventoryOutboxQueueArn:
+    Value: !GetAtt InventoryOutboxQueue.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryOutboxQueueArn"
 
   InventoryDynamoDbPolicyArn:
     Value: !Ref InventoryDynamoDbPolicy

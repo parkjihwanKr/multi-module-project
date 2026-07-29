@@ -369,6 +369,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   private static Map<String, String> buildPageFilterNames(
       String status, List<OrderType> orderTypes) {
     Map<String, String> names = new HashMap<>();
+    names.put(OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID);
     names.put(OrderDdbTokens.NAME_IS_DELETED, OrderDdbSchema.FIELD_IS_DELETED);
 
     if (status != null && !status.isBlank()) {
@@ -399,6 +400,8 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
     }
 
     values.put(OrderDdbTokens.VALUE_FALSE, AttributeValue.fromBool(false));
+    values.put(":orderHistorySummaryPrefix", AttributeValue.fromS(OrderHistorySummary.ID_PREFIX));
+    values.put(":orderSummaryPrefix", AttributeValue.fromS(OrderSummary.ID_PREFIX));
     values.put(partitionKeyToken, AttributeValue.fromS(partitionValue));
 
     return values;
@@ -406,6 +409,8 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
 
   private static String buildPageFilterExpression(String status, List<OrderType> orderTypes) {
     List<String> expressions = new ArrayList<>();
+    expressions.add("NOT begins_with(" + OrderDdbTokens.NAME_ID + ", :orderHistorySummaryPrefix)");
+    expressions.add("NOT begins_with(" + OrderDdbTokens.NAME_ID + ", :orderSummaryPrefix)");
     expressions.add("(" + OrderDdbExpressions.CONDITION_FILTER_NOT_DELETED + ")");
 
     if (status != null && !status.isBlank()) {

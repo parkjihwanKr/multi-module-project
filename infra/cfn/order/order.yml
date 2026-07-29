@@ -265,13 +265,17 @@ Resources:
   OrderOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memeowhub-order-outbox-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-order-outbox-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
       MessageRetentionPeriod: 1209600
 
   OrderOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memeowhub-order-outbox-${DeployEnv}"
+      QueueName: !Sub "memeowhub-order-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt OrderOutboxDlq.Arn

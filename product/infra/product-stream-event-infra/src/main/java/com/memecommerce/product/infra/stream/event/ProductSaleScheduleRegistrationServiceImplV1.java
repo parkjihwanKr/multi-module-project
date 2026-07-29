@@ -1,6 +1,7 @@
 package com.memecommerce.product.infra.stream.event;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.product.infra.stream.event.repository.ProductSaleScheduleDdbAdapterV1;
 import com.memecommerce.product.port.stream.event.service.ProductSaleScheduleRegistrationServiceV1;
 import com.memecommerce.product.port.stream.event.usecase.command.ProductSaleScheduleQueueMessage;
@@ -27,7 +28,9 @@ public final class ProductSaleScheduleRegistrationServiceImplV1
   private final ProductSaleScheduleDdbAdapterV1 saleScheduleDdbAdapter;
   private final SchedulerClient schedulerClient;
   private final ObjectMapper objectMapper;
+  private final SqsEventPublisher queuePublisher;
   private final String queueArn;
+  private final String queueUrl;
   private final String roleArn;
   private final String groupName;
   private final Clock clock;
@@ -36,14 +39,18 @@ public final class ProductSaleScheduleRegistrationServiceImplV1
       ProductSaleScheduleDdbAdapterV1 saleScheduleDdbAdapter,
       SchedulerClient schedulerClient,
       ObjectMapper objectMapper,
+      SqsEventPublisher queuePublisher,
       String queueArn,
+      String queueUrl,
       String roleArn,
       String groupName,
       Clock clock) {
     this.saleScheduleDdbAdapter = Objects.requireNonNull(saleScheduleDdbAdapter);
     this.schedulerClient = Objects.requireNonNull(schedulerClient);
     this.objectMapper = Objects.requireNonNull(objectMapper);
+    this.queuePublisher = Objects.requireNonNull(queuePublisher);
     this.queueArn = requireNonBlank("queueArn", queueArn);
+    this.queueUrl = requireNonBlank("queueUrl", queueUrl);
     this.roleArn = requireNonBlank("roleArn", roleArn);
     this.groupName = requireNonBlank("groupName", groupName);
     this.clock = Objects.requireNonNull(clock);
@@ -62,10 +69,20 @@ public final class ProductSaleScheduleRegistrationServiceImplV1
     Instant now = Instant.now(clock);
     if (saleStartAt.isAfter(now)) {
       createOrReplace(command.getProductId(), "START", saleStartAt, saleEndAt);
+    } else if (saleEndAt.isAfter(now)) {
+      publishImmediately(command.getProductId(), "START", saleStartAt, saleEndAt);
     }
     if (saleEndAt.isAfter(now)) {
       createOrReplace(command.getProductId(), "END", saleStartAt, saleEndAt);
+    } else {
+      publishImmediately(command.getProductId(), "END", saleStartAt, saleEndAt);
     }
+  }
+
+  private void publishImmediately(
+      String productId, String action, Instant saleStartAt, Instant saleEndAt) {
+    queuePublisher.publish(
+        queueUrl, ProductSaleScheduleQueueMessage.of(productId, action, saleStartAt, saleEndAt));
   }
 
   private void createOrReplace(String productId, String action, Instant saleStartAt, Instant saleEndAt) {

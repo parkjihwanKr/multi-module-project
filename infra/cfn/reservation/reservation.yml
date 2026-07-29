@@ -14,9 +14,13 @@ Parameters:
     Type: String
     Description: Reservation event Lambda artifact key
 
-  InventoryTableName:
+  InventoryOutboxQueueUrl:
     Type: String
-    Default: memeowhub-inventories-dev
+    Description: Inventory BC SQS queue URL for reservation release events
+
+  InventoryOutboxQueueArn:
+    Type: String
+    Description: Inventory BC SQS queue ARN for reservation release events
 
   Runtime:
     Type: String
@@ -128,21 +132,6 @@ Resources:
         - Key: Domain
           Value: reservation
 
-  ReservationOutboxDlq:
-    Type: AWS::SQS::Queue
-    Properties:
-      QueueName: !Sub "memeowhub-reservation-outbox-dlq-${DeployEnv}"
-      MessageRetentionPeriod: 1209600
-
-  ReservationOutboxQueue:
-    Type: AWS::SQS::Queue
-    Properties:
-      QueueName: !Sub "memeowhub-reservation-outbox-${DeployEnv}"
-      VisibilityTimeout: 180
-      RedrivePolicy:
-        deadLetterTargetArn: !GetAtt ReservationOutboxDlq.Arn
-        maxReceiveCount: 5
-
   ReservationEventLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -166,7 +155,6 @@ Resources:
                   - !GetAtt ReservationTable.Arn
                   - !Sub "${ReservationTable.Arn}/index/*"
                   - !GetAtt ReservationOutboxTable.Arn
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
               - Effect: Allow
                 Action: [dynamodb:DescribeStream, dynamodb:GetRecords, dynamodb:GetShardIterator, dynamodb:ListStreams]
                 Resource: !GetAtt ReservationOutboxTable.StreamArn
@@ -176,7 +164,7 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes]
-                Resource: [!GetAtt ReservationOutboxQueue.Arn, !GetAtt ReservationOutboxDlq.Arn]
+                Resource: !Ref InventoryOutboxQueueArn
 
   ReservationOutboxStreamFunction:
     Type: AWS::Lambda::Function
@@ -191,22 +179,7 @@ Resources:
         Variables:
           RESERVATION_TABLE_NAME: !Ref ReservationTable
           RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTable
-          RESERVATION_OUTBOX_QUEUE_URL: !Ref ReservationOutboxQueue
-
-  ReservationOutboxConsumerFunction:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "reservation-outbox-consumer-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: com.memecommerce.reservation.adapters.lambda.event.InventoryReservationOutboxConsumerHandler::handleRequest
-      Role: !GetAtt ReservationEventLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref EventArtifactKey }
-      Timeout: 60
-      Environment:
-        Variables:
-          RESERVATION_TABLE_NAME: !Ref ReservationTable
-          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTable
-          RESERVATION_OUTBOX_QUEUE_URL: !Ref ReservationOutboxQueue
+          RESERVATION_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueueUrl
 
   ReservationExpiryFunction:
     Type: AWS::Lambda::Function
@@ -220,7 +193,6 @@ Resources:
       Environment:
         Variables:
           RESERVATION_TABLE_NAME: !Ref ReservationTable
-          INVENTORY_TABLE: !Ref InventoryTableName
 
   ReservationOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -230,15 +202,6 @@ Resources:
       StartingPosition: LATEST
       BatchSize: 10
       Enabled: true
-
-  ReservationOutboxConsumerEventSourceMapping:
-    Type: AWS::Lambda::EventSourceMapping
-    Properties:
-      EventSourceArn: !GetAtt ReservationOutboxQueue.Arn
-      FunctionName: !Ref ReservationOutboxConsumerFunction
-      BatchSize: 1
-      Enabled: true
-      FunctionResponseTypes: [ReportBatchItemFailures]
 
   ReservationExpirySchedule:
     Type: AWS::Events::Rule
@@ -259,7 +222,7 @@ Resources:
       SourceArn: !GetAtt ReservationExpirySchedule.Arn
 
   # IAM Managed Policy
-  # - reservation domain/application/infra 에서 사용 가능한 DDB 권한
+  # - DynamoDB permissions for reservation domain/application/infra
   ReservationDynamoDbPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:

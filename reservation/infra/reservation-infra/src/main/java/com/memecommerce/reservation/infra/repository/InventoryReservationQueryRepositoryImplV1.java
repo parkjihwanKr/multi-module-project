@@ -19,12 +19,14 @@ import com.memecommerce.reservation.domain.exception.InventoryReservationCustomE
 import com.memecommerce.reservation.domain.exception.InventoryReservationExceptionCode;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
 public class InventoryReservationQueryRepositoryImplV1
     implements InventoryReservationQueryRepositoryV1 {
@@ -57,6 +59,36 @@ public class InventoryReservationQueryRepositoryImplV1
         .map(InventoryReservation::getTtl)
         .map(Instant::ofEpochSecond)
         .orElse(null);
+  }
+
+  @Override
+  public List<InventoryReservation> findExpiredHeld(Instant now, int limit) {
+    if (now == null) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "now");
+    }
+    if (limit <= 0) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "limit");
+    }
+
+    return dynamoDbClient
+        .query(
+            QueryRequest.builder()
+                .tableName(inventoryReservationTable)
+                .indexName("StatusExpiresAtIndex")
+                .keyConditionExpression("#status = :held AND #expiresAt <= :now")
+                .expressionAttributeNames(Map.of("#status", STATUS, "#expiresAt", EXPIRES_AT))
+                .expressionAttributeValues(
+                    Map.of(
+                        ":held", AttributeValue.fromS(InventoryReservationStatus.HELD.getCode()),
+                        ":now", AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
+                .limit(limit)
+                .build())
+        .items()
+        .stream()
+        .map(this::toDomain)
+        .toList();
   }
 
   private Optional<InventoryReservation> findItem(String orderId) {

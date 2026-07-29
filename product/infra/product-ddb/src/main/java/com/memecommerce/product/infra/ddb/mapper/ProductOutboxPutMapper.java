@@ -39,8 +39,8 @@ public final class ProductOutboxPutMapper {
     item.put(FIELD_OWNER_NICKNAME, AttributeValue.fromS(outbox.getOwnerNickname()));
     item.put(FIELD_STATUS, AttributeValue.fromS(outbox.getStatus()));
     item.put(FIELD_RETRY_COUNT, AttributeValue.fromN(Integer.toString(outbox.getRetryCount())));
-    item.put(FIELD_CREATED_AT, AttributeValue.fromS(outbox.getCreatedAt().toString()));
-    item.put(FIELD_UPDATED_AT, AttributeValue.fromS(outbox.getUpdatedAt().toString()));
+    item.put(FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(outbox.getCreatedAt().toEpochMilli())));
+    item.put(FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(outbox.getUpdatedAt().toEpochMilli())));
 
     return Put.builder()
         .tableName(tableName)

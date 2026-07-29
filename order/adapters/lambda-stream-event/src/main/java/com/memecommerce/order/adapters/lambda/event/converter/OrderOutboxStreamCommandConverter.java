@@ -109,7 +109,7 @@ public final class OrderOutboxStreamCommandConverter {
       if (record == null || record.getEventName() == null) {
         continue;
       }
-      if (!"INSERT".equals(record.getEventName())) {
+      if (!"INSERT".equals(record.getEventName()) && !"MODIFY".equals(record.getEventName())) {
         continue;
       }
       if (record.getDynamodb() == null || record.getDynamodb().getNewImage() == null) {

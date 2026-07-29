@@ -31,6 +31,7 @@ public final class ProductDdbSchema {
   public static final String FIELD_SALE_END_AT = "saleEndAt";
   public static final String FIELD_CERT_VISIBILITY = "certVisibility";
   public static final String FIELD_COVER_IMAGE_KEY = "coverImageKey";
+  public static final String FIELD_THUMBNAIL_PRODUCT_IMAGE_KEY = "thumbnailProductImageKey";
   public static final String FIELD_IMAGE_KEY_LIST = "imageKeyList";
   public static final String FIELD_CERTIFICATE_KEY_LIST = "certificateKeyList";
   public static final String FIELD_STATUS_CREATED_AT = "statusCreatedAt";

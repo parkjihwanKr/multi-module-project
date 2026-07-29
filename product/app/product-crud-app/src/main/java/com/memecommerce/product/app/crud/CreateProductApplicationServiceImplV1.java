@@ -70,6 +70,7 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   request.getSize(),
                   request.getTags(),
                   fileWork.coverImageKey(),
+                  request.getThumbnailProductImageKey(),
                   fileWork.imageKeys(),
                   fileWork.certificateKeys(),
                   request.isCertificateVisible(),

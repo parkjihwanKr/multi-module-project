@@ -27,6 +27,7 @@ public class CreateTxnCommand {
   private final ProductSize size;
   private final List<CatalogTag> tags;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final boolean isCertVisibility;
@@ -54,6 +55,7 @@ public class CreateTxnCommand {
       ProductSize size,
       List<CatalogTag> tags,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       boolean isCertVisibility,
@@ -78,7 +80,19 @@ public class CreateTxnCommand {
     this.size = size;
     this.tags = tags;
     this.coverImageKey = coverImageKey;
+    this.thumbnailProductImageKey = thumbnailProductImageKey;
     this.imageKeyList = imageKeyList;
+    if (coverImageKey == null || coverImageKey.isBlank()
+        || thumbnailProductImageKey == null || thumbnailProductImageKey.isBlank()) {
+      throw new IllegalArgumentException(
+          "coverImageKey and thumbnailProductImageKey are required");
+    }
+    if (imageKeyList == null || imageKeyList.size() > 10
+        || !imageKeyList.contains(coverImageKey)
+        || !imageKeyList.contains(thumbnailProductImageKey)) {
+      throw new IllegalArgumentException(
+          "imageKeyList must contain coverImageKey and thumbnailProductImageKey, up to 10 keys");
+    }
     this.certificateKeyList = certificateKeyList;
     this.isCertVisibility = isCertVisibility;
     this.searchable = searchable;
@@ -105,6 +119,7 @@ public class CreateTxnCommand {
       String size,
       List<String> tags,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       boolean certVisibility,
@@ -130,6 +145,7 @@ public class CreateTxnCommand {
         .size(ProductSize.from(size))
         .tags(CatalogTag.listOf(tags))
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .isCertVisibility(certVisibility)

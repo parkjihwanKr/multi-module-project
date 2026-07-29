@@ -26,6 +26,7 @@ public final class ProductDdbTokens {
   public static final String NAME_UPDATED_AT = "#updatedAt";
   public static final String NAME_CERT_VISIBILITY = "#certVisibility";
   public static final String NAME_COVER_IMAGE_KEY = "#coverImageKey";
+  public static final String NAME_THUMBNAIL_PRODUCT_IMAGE_KEY = "#thumbnailProductImageKey";
   public static final String NAME_IMAGE_KEY_LIST = "#imageKeyList";
   public static final String NAME_CERTIFICATE_KEY_LIST = "#certificateKeyList";
   public static final String NAME_STATUS_CREATED_AT = "#statusCreatedAt";
@@ -53,6 +54,7 @@ public final class ProductDdbTokens {
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_CERT_VISIBILITY = ":certVisibility";
   public static final String VALUE_COVER_IMAGE_KEY = ":coverImageKey";
+  public static final String VALUE_THUMBNAIL_PRODUCT_IMAGE_KEY = ":thumbnailProductImageKey";
   public static final String VALUE_IMAGE_KEY_LIST = ":imageKeyList";
   public static final String VALUE_CERTIFICATE_KEY_LIST = ":certificateKeyList";
   public static final String VALUE_STATUS_CREATED_AT = ":statusCreatedAt";

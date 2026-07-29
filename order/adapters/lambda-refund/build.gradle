@@ -19,6 +19,10 @@ dependencies {
     implementation 'org.glassfish:jakarta.el:4.0.2'
 }
 
+tasks.named('shadowJar') {
+    mergeServiceFiles()
+}
+
 configurations.configureEach {
     exclude group: "software.amazon.awssdk", module: "apache-client"
     exclude group: "software.amazon.awssdk", module: "netty-nio-client"

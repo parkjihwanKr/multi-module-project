@@ -256,6 +256,12 @@ Resources:
       QueueName: !Sub "memeowhub-product-sale-schedule-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
+  ProductSaleScheduleRegistrationDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-product-sale-schedule-registration-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
   ProductSaleScheduleQueue:
     Type: AWS::SQS::Queue
     Properties:
@@ -290,6 +296,7 @@ Resources:
                 Resource:
                   - !GetAtt ProductSaleScheduleQueue.Arn
                   - !GetAtt ProductSaleScheduleDlq.Arn
+                  - !GetAtt ProductSaleScheduleRegistrationDlq.Arn
 
   # 1) Lambda execution role
   ProductLambdaRole:
@@ -446,6 +453,7 @@ Resources:
                   - !GetAtt ProductDraftCreatedDlq.Arn
                   - !GetAtt ProductSaleScheduleQueue.Arn
                   - !GetAtt ProductSaleScheduleDlq.Arn
+                  - !GetAtt ProductSaleScheduleRegistrationDlq.Arn
 
                 # 추가 여지가 존재함.
               - Sid: ProductTableTxnOptional
@@ -602,6 +610,7 @@ Resources:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCT_SALE_SCHEDULE_QUEUE_ARN: !GetAtt ProductSaleScheduleQueue.Arn
+          PRODUCT_SALE_SCHEDULE_QUEUE_URL: !Ref ProductSaleScheduleQueue
           PRODUCT_SALE_SCHEDULER_ROLE_ARN: !GetAtt ProductSaleSchedulerRole.Arn
           PRODUCT_SALE_SCHEDULE_GROUP: !Ref ProductSaleScheduleGroup
 
@@ -1262,6 +1271,9 @@ Resources:
       FunctionName: !Ref ProductSaleScheduleRegistrationFn
       Enabled: true
       MaximumRetryAttempts: 3
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt ProductSaleScheduleRegistrationDlq.Arn
 
   ProductSaleScheduleConsumeEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping

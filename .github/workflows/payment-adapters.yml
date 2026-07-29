@@ -108,6 +108,8 @@ jobs:
             exit 1
           fi
           jar tf "${JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/ConfirmPaymentHandler.class"
+          jar tf "${JAR_PATH}" | grep -F "org/hibernate/validator/HibernateValidator.class"
+          unzip -p "${JAR_PATH}" META-INF/services/jakarta.validation.spi.ValidationProvider | grep -F "org.hibernate.validator.HibernateValidator"
 
       - name: Derive S3 bucket and key
         id: s3

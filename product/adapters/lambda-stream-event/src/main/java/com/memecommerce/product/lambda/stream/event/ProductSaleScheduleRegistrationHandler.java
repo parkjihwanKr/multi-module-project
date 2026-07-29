@@ -23,6 +23,7 @@ public class ProductSaleScheduleRegistrationHandler implements RequestHandler<Dy
   public Void handleRequest(DynamodbEvent event, Context context) {
     if (event == null || event.getRecords() == null) return null;
     for (DynamodbEvent.DynamodbStreamRecord record : event.getRecords()) {
+      if (record == null || !"INSERT".equals(record.getEventName())) continue;
       Map<String, AttributeValue> image =
           record.getDynamodb() == null ? null : record.getDynamodb().getNewImage();
       String eventType = image == null ? null : value(image, "eventType");

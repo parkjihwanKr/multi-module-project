@@ -17,4 +17,8 @@ dependencies {
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:lambda:ddb")
     implementation project(":platform:idempotency")
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish.expressly:expressly:5.0.0'
 }
+
+tasks.named('shadowJar') { mergeServiceFiles() }

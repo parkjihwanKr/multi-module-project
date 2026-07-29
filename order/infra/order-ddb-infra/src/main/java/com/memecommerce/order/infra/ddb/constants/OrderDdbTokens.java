@@ -24,6 +24,12 @@ public final class OrderDdbTokens {
   public static final String NAME_RECIPIENT_PHONE = "#rp";
   public static final String NAME_RECIPIENT_ADDRESS = "#ra";
   public static final String NAME_SHIPPING_MEMO = "#sm";
+  public static final String NAME_ITEM_OWNER_SUB = "#itemOwnerSub";
+  public static final String NAME_ITEM_OWNER_NICKNAME = "#itemOwnerNickname";
+  public static final String NAME_ITEM_COVER_IMAGE_KEY = "#itemCoverImageKey";
+  public static final String NAME_ITEM_NAME = "#itemName";
+  public static final String NAME_PRICE = "#price";
+  public static final String NAME_TOTAL_PRICE = "#totalPrice";
   public static final String NAME_CANCELLED_AT = "#cancelledAt";
   public static final String NAME_CANCEL_REASON = "#cancelReason";
   public static final String NAME_CANCEL_REASON_CODE = "#cancelReasonCode";
@@ -61,6 +67,12 @@ public final class OrderDdbTokens {
   public static final String VALUE_RECIPIENT_PHONE = ":rp";
   public static final String VALUE_RECIPIENT_ADDRESS = ":ra";
   public static final String VALUE_SHIPPING_MEMO = ":sm";
+  public static final String VALUE_ITEM_OWNER_SUB = ":itemOwnerSub";
+  public static final String VALUE_ITEM_OWNER_NICKNAME = ":itemOwnerNickname";
+  public static final String VALUE_ITEM_COVER_IMAGE_KEY = ":itemCoverImageKey";
+  public static final String VALUE_ITEM_NAME = ":itemName";
+  public static final String VALUE_PRICE = ":price";
+  public static final String VALUE_TOTAL_PRICE = ":totalPrice";
   public static final String VALUE_CANCEL = ":cancel";
   public static final String VALUE_REASON = ":reason";
   public static final String VALUE_REASON_CODE = ":reasonCode";
@@ -75,7 +87,6 @@ public final class OrderDdbTokens {
   public static final String VALUE_CANCEL_CODE = ":cancelCode";
   public static final String VALUE_FALSE = ":false";
   public static final String VALUE_ORDERED_SUB = ":orderedSub";
-  public static final String VALUE_ITEM_OWNER_SUB = ":itemOwnerSub";
   public static final String VALUE_VALUE_PREFIX = ":value";
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_DELETED_AT = ":deletedAt";

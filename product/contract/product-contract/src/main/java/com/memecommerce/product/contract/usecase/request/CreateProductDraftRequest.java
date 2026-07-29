@@ -22,6 +22,7 @@ public class CreateProductDraftRequest {
   private final String size;
   private final List<String> tags;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
@@ -35,6 +36,7 @@ public class CreateProductDraftRequest {
   private CreateProductDraftRequest(
       String productId, String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
@@ -55,16 +57,26 @@ public class CreateProductDraftRequest {
     this.isCertificateVisible = isCertificateVisible;
     this.searchable = searchable;
 
+    String requiredCoverImageKey = ValidationAssert.requireNonBlank("coverImageKey", coverImageKey);
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
     if (hasAnyImages) {
-      this.coverImageKey = ValidationAssert.requireNonBlank("coverImageKey", coverImageKey);
+      this.coverImageKey = requiredCoverImageKey;
 
       ValidationAssert.requireTrue(
-          this.imageKeyList.isEmpty() || this.imageKeyList.contains(this.coverImageKey),
+          this.imageKeyList.contains(this.coverImageKey),
           "coverImageKey는 imageKeyList에 포함되어야 합니다.");
     } else {
-      this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
+      this.coverImageKey = requiredCoverImageKey;
     }
+
+    this.thumbnailProductImageKey =
+        ValidationAssert.requireNonBlank("thumbnailProductImageKey", thumbnailProductImageKey);
+    ValidationAssert.requireTrue(this.imageKeyList.contains(this.thumbnailProductImageKey),
+        "thumbnailProductImageKey must be contained in imageKeyList");
+    ValidationAssert.requireTrue(this.imageKeyList.size() <= 10,
+        "imageKeyList must contain at most 10 image keys");
+    ValidationAssert.requireTrue(this.images.size() <= 10,
+        "images must contain at most 10 product images");
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
@@ -78,6 +90,7 @@ public class CreateProductDraftRequest {
   public static CreateProductDraftRequest of(
       String productId, String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
@@ -91,6 +104,7 @@ public class CreateProductDraftRequest {
         .price(price)
         .category(category)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .certificates(certificates)
