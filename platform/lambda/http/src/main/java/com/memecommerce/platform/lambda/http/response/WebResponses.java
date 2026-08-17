@@ -161,10 +161,11 @@ public final class WebResponses {
     long ms = (System.nanoTime() - startedAtNanos) / 1_000_000;
 
     String origin = env("CORS_ORIGIN", "*");
+    String allowCredentials = env("CORS_ALLOW_CREDENTIALS", "false");
     String allowMethods = env("CORS_ALLOW_METHODS", "GET,POST,PUT,DELETE,PATCH,OPTIONS");
     String allowHeaders = env("CORS_ALLOW_HEADERS", "Content-Type,Authorization");
 
-    return response
+    GatewayHttpResponse corsResponse = response
         .withHeader("Server-Timing", "total;dur=" + ms)
         .withHeader("Timing-Allow-Origin", "*")
         .withHeader("Access-Control-Allow-Origin", origin)
@@ -176,6 +177,12 @@ public final class WebResponses {
         .withHeader("Pragma", "no-cache")
         .withHeader("Expires", "0")
         .withHeader("X-Content-Type-Options", "nosniff");
+
+    if ("true".equalsIgnoreCase(allowCredentials)) {
+      corsResponse = corsResponse.withHeader("Access-Control-Allow-Credentials", "true");
+    }
+
+    return corsResponse;
   }
 
   private static String toJson(Object payload) {

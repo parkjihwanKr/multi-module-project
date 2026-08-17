@@ -17,9 +17,10 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 
 | Method | Path | Request | Response | Notes |
 |---|---|---|---|---|
-| GET | `/v1/commerce-catalogs` | Query `type,cursor,size`; app `CommerceCatalogApiConverter.toGetSummaryRequest(...)` | `StandardResponse<PageResult<GetCommerceCatalogSummaryResponse>>` | Query: `type`, `cursor`, `size` |
+| GET | `/v1/commerce-catalogs` | Query `type,status,cursor,size`; app `CommerceCatalogApiConverter.toGetSummaryRequest(...)` | `StandardResponse<PageResult<GetCommerceCatalogSummaryResponse>>` | Public route. Query: `type`, optional `status` (default `ON_SALE`), `cursor`, `size` |
+| GET | `/v1/commerce-catalogs/my` | JWT auth sub + query `type,status,cursor,size`; app `CommerceCatalogApiConverter.toGetSummaryRequest(...)` | `StandardResponse<PageResult<GetCommerceCatalogSummaryResponse>>` | JWT-required route; only returns the caller's catalog. |
 | GET | `/v1/commerce-catalogs/emoji-items/my` | Auth sub + query `cursor,size`; app `CommerceCatalogApiConverter.toGetEmojiItemSummaryRequest(...)` | `StandardResponse<PageResult<GetEmojiItemSummaryResponse>>` | Query: `cursor`, `size` |
-| GET | `/v1/commerce-catalogs/search` | Query `title,category,tags,minPrice,maxPrice,page`; app `CommerceCatalogApiConverter.toSearchRequest(...)` | `StandardResponse<PageResult<SearchCatalogsResponse>>` | Query: `title`, `category`, `tags`, `minPrice`, `maxPrice` |
+| GET | `/v1/commerce-catalogs/search` | Query `q,type,category,tags,minPrice,maxPrice,sort,limit,nextToken` | `StandardResponse<PageResult<SearchCatalogsResponse>>` | `q` is the keyword; `type` is `PRODUCT`, `EMOJI`, or `MEME_EMOJI`; use `nextToken` while `hasMore` is true. |
 
 ## comment
 

@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation project(":notification:port:notification-consumer-event-port")
     implementation project(":notification:wiring:notification-consumer-event-wiring")
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar"))
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:ddb")

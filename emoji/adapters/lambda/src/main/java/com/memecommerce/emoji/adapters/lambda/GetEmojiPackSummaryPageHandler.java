@@ -32,6 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 public class GetEmojiPackSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  private static final int DEFAULT_PAGE_SIZE = 20;
+
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
   public GetEmojiPackSummaryPageHandler() {
@@ -66,10 +68,11 @@ public class GetEmojiPackSummaryPageHandler
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
 
       // 5) 요청 size가 없으면 기본 페이지 크기를 사용한다.
-      int size = PageRequestDefaults.DEFAULT_SIZE;
-      if (sizeRaw != null && !sizeRaw.isBlank()) {
-        size = Integer.parseInt(sizeRaw.trim());
-      }
+      int size = PageRequest.parseIntOrClamp(
+          sizeRaw,
+          DEFAULT_PAGE_SIZE,
+          PageRequestDefaults.MIN_SIZE,
+          PageRequestDefaults.MAX_SIZE);
 
       // 6) DynamoDB 커서 기반 페이지 요청 객체를 생성한다.
       PageRequest pageRequest = PageRequest.of(size, cursor);

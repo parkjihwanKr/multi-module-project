@@ -2,6 +2,7 @@ dependencies {
     implementation project(":product:port:product-crud-port")
     implementation project(":product:domain:product-domain")
     implementation project(":product:infra:product-ddb")
+    implementation project(':commerce-catalog-outbox:contract:commerce-catalog-outbox-contract')
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

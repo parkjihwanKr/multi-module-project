@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 public class EmojiValidator {
 
-  public void validateCreate(EmojiPack emojiPack, String catalogPayloadToJson, Instant now) {
+  public void validateCreate(EmojiPack emojiPack, Instant now) {
     requireNonNull("emojiPack", emojiPack);
     validateId(emojiPack.getId());
     requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, emojiPack.getOwnerSub());
@@ -32,7 +32,7 @@ public class EmojiValidator {
     requireNonNull(EmojiDdbSchema.FIELD_STATUS, emojiPack.getStatus());
     requirePositive(EmojiDdbSchema.FIELD_VER, emojiPack.getVer());
 
-    requireText("catalogPayloadToJson", catalogPayloadToJson);
+    // requireText("catalogPayloadToJson", catalogPayloadToJson);
     requireNonNull("now", now);
   }
 

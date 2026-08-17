@@ -204,6 +204,8 @@ public final class EmojiDdbExpressions {
         + EmojiDdbTokens.NAME_UPDATED_AT + " = " + EmojiDdbTokens.VALUE_UPDATED_AT
         + ", " + EmojiDdbTokens.NAME_IS_DELETED + " = " + EmojiDdbTokens.VALUE_TRUE
         + ", " + EmojiDdbTokens.NAME_DELETED_AT + " = " + EmojiDdbTokens.VALUE_DELETE_AT
+        + ", " + EmojiDdbTokens.NAME_PREVIOUS_STATUS + " = " + EmojiDdbTokens.NAME_STATUS
+        + ", " + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
         + " ADD " + EmojiDdbTokens.NAME_VER + " " + EmojiDdbTokens.VALUE_ONE;
   }
 
@@ -211,7 +213,9 @@ public final class EmojiDdbExpressions {
     return "SET "
         + EmojiDdbTokens.NAME_IS_DELETED + " = " + EmojiDdbTokens.VALUE_FALSE
         + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = " + EmojiDdbTokens.VALUE_UPDATED_AT
-        + " REMOVE " + EmojiDdbTokens.NAME_DELETED_AT
+        + ", " + EmojiDdbTokens.NAME_STATUS + " = if_not_exists("
+        + EmojiDdbTokens.NAME_PREVIOUS_STATUS + ", " + EmojiDdbTokens.VALUE_STATUS + ")"
+        + " REMOVE " + EmojiDdbTokens.NAME_DELETED_AT + ", " + EmojiDdbTokens.NAME_PREVIOUS_STATUS
         + " ADD " + EmojiDdbTokens.NAME_VER + " " + EmojiDdbTokens.VALUE_ONE;
   }
 
@@ -238,6 +242,22 @@ public final class EmojiDdbExpressions {
 
   // 5) Expression attribute names
 
+  public static Map<String, String> namesForCreateEmojiPut() {
+    return Map.of(
+        EmojiDdbTokens.NAME_ID,
+        EmojiDdbSchema.FIELD_ID);
+  }
+
+  public static Map<String, String> namesForApproveEmoji() {
+    return Map.of(
+        EmojiDdbTokens.NAME_ID, EmojiDdbSchema.FIELD_ID,
+        EmojiDdbTokens.NAME_PREVIOUS_STATUS, EmojiDdbSchema.FIELD_PREVIOUS_STATUS,
+        EmojiDdbTokens.NAME_STATUS, EmojiDdbSchema.FIELD_STATUS,
+        EmojiDdbTokens.NAME_EMOJI_IMAGE_REFS, EmojiDdbSchema.FIELD_EMOJI_IMAGE_REFS,
+        EmojiDdbTokens.NAME_UPDATED_AT, EmojiDdbSchema.FIELD_UPDATED_AT,
+        EmojiDdbTokens.NAME_VER, EmojiDdbSchema.FIELD_VER);
+  }
+
   public static Map<String, String> namesForEmojiFields() {
     Map<String, String> names = new LinkedHashMap<>();
     names.put(EmojiDdbTokens.NAME_ID, EmojiDdbSchema.FIELD_ID);
@@ -245,6 +265,7 @@ public final class EmojiDdbExpressions {
     names.put(EmojiDdbTokens.NAME_NAME, EmojiDdbSchema.FIELD_NAME);
     names.put(EmojiDdbTokens.NAME_DESCRIPTION, EmojiDdbSchema.FIELD_DESCRIPTION);
     names.put(EmojiDdbTokens.NAME_STATUS, EmojiDdbSchema.FIELD_STATUS);
+    names.put(EmojiDdbTokens.NAME_PREVIOUS_STATUS, EmojiDdbSchema.FIELD_PREVIOUS_STATUS);
     names.put(EmojiDdbTokens.NAME_TAGS, EmojiDdbSchema.FIELD_TAGS);
     names.put(EmojiDdbTokens.NAME_PRICE, EmojiDdbSchema.FIELD_PRICE);
     names.put(EmojiDdbTokens.NAME_CREATED_AT, EmojiDdbSchema.FIELD_CREATED_AT);

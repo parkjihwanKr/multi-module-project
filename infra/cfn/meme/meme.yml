@@ -48,15 +48,34 @@ Parameters:
       - "true"
       - "false"
 
-  HttpApiAuthorizerId:
+  ApiCustomDomainName:
     Type: String
-    Default: ""
-    Description: "Existing HTTP API JWT Authorizer ID. Empty means write routes cannot be created."
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing shared API Gateway custom domain name"
+
+  CreateApiMapping:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+
+  CognitoClientId:
+    Type: String
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+
+  UsersTableName:
+    Type: String
+    Description: "Existing users DynamoDB table name used for meme owner lookup"
 
 Conditions:
   IsDev: !Equals [!Ref DeployEnv, dev]
   UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
-  HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
+  UseApiMapping: !Equals [!Ref CreateApiMapping, "true"]
 
 Resources:
   # 1) meme BC 전용 저장소
@@ -76,6 +95,8 @@ Resources:
           AttributeType: S
         - AttributeName: updatedAt
           AttributeType: N
+        - AttributeName: name
+          AttributeType: S
       KeySchema:
         - AttributeName: id
           KeyType: HASH
@@ -88,6 +109,15 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+        - IndexName: gsi_name
+          KeySchema:
+            - AttributeName: name
+              KeyType: HASH
+          Projection:
+            ProjectionType: KEYS_ONLY
           ProvisionedThroughput:
             ReadCapacityUnits: 1
             WriteCapacityUnits: 1
@@ -135,6 +165,17 @@ Resources:
                 Resource:
                   - !GetAtt MemeTable.Arn
                   - !Sub "${MemeTable.Arn}/index/*"
+              - Sid: UsersTableRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
 
   MemeHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -157,6 +198,19 @@ Resources:
         ExposeHeaders:
           - content-type
         MaxAge: 86400
+
+  MemeJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      Name: !Sub "meme-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   MemeHttpApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -190,6 +244,7 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   GetMemeListFunction:
     Type: AWS::Lambda::Function
@@ -210,6 +265,28 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
+
+  CheckMemeNameAvailabilityFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "check-meme-name-availability-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.CheckMemeNameAvailabilityHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   HealthCheckMemeFunction:
     Type: AWS::Lambda::Function
@@ -248,6 +325,7 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   SoftDeleteMemeFunction:
     Type: AWS::Lambda::Function
@@ -268,6 +346,7 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   RestoreMemeFunction:
     Type: AWS::Lambda::Function
@@ -288,6 +367,7 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   CreateMemeIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -303,6 +383,14 @@ Resources:
       ApiId: !Ref MemeHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !GetAtt GetMemeListFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  CheckMemeNameAvailabilityIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CheckMemeNameAvailabilityFunction.Arn
       PayloadFormatVersion: "2.0"
 
   HealthCheckMemeIntegration:
@@ -338,62 +426,66 @@ Resources:
       PayloadFormatVersion: "2.0"
 
   # 3) meme API Route
-  #   3-1) GET 계열은 공개 Route, 쓰기 계열은 HasAuthorizer 조건을 만족할 때만 생성
-  #   3-2) CFN 테스트 시 HttpApiAuthorizerId가 비어 있으면 write route 미생성이 정상 동작임
+  #   3-1) GET 계열은 공개 Route, 쓰기 계열은 이 API에 연결된 JWT Authorizer를 사용한다.
   CreateMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "POST /v1/memes"
+      RouteKey: "POST /"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref MemeJwtAuthorizer
       Target: !Sub "integrations/${CreateMemeIntegration}"
 
   GetMemeListRouteOpen:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "GET /v1/memes"
+      RouteKey: "GET /"
       AuthorizationType: NONE
       Target: !Sub "integrations/${GetMemeListIntegration}"
+
+  CheckMemeNameAvailabilityRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /duplicate"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref MemeJwtAuthorizer
+      Target: !Sub "integrations/${CheckMemeNameAvailabilityIntegration}"
 
   HealthCheckMemeRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "GET /v1/memes/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${HealthCheckMemeIntegration}"
 
   PatchMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}"
+      RouteKey: "PATCH /{id}"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref MemeJwtAuthorizer
       Target: !Sub "integrations/${PatchMemeIntegration}"
 
   SoftDeleteMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "DELETE /v1/memes/{id}"
+      RouteKey: "DELETE /{id}"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref MemeJwtAuthorizer
       Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
 
   RestoreMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}/restore"
+      RouteKey: "PATCH /{id}/restore"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref MemeJwtAuthorizer
       Target: !Sub "integrations/${RestoreMemeIntegration}"
 
   # 4) API Gateway -> Lambda invoke 허용
@@ -412,6 +504,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetMemeListFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  CheckMemeNameAvailabilityPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CheckMemeNameAvailabilityFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
 
@@ -462,12 +562,12 @@ Resources:
 
   MemeApiMapping:
     Type: AWS::ApiGatewayV2::ApiMapping
-    Condition: UseCustomDomain
+    Condition: UseApiMapping
     Properties:
       ApiId: !Ref MemeHttpApi
-      DomainName: !Ref MemeDomainName
+      DomainName: !Ref ApiCustomDomainName
       Stage: !Ref MemeHttpApiStage
-      ApiMappingKey: v1
+      ApiMappingKey: v1/memes
 
   MemeRoute53Record:
     Type: AWS::Route53::RecordSet
@@ -507,6 +607,10 @@ Outputs:
   GetMemeListFunctionName:
     Description: "get meme list lambda function name"
     Value: !Ref GetMemeListFunction
+
+  CheckMemeNameAvailabilityFunctionName:
+    Description: "check meme name availability lambda function name"
+    Value: !Ref CheckMemeNameAvailabilityFunction
 
   HealthCheckMemeFunctionName:
     Description: "health check meme lambda function name"

@@ -27,6 +27,15 @@ public class NotificationRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
+  public static class MarkReadListDto {
+    @NotNull(message = "idList는 필수입니다.")
+    private List<String> idList;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
   public static class SendBroadcastDto {
     @NotBlank(message = "title은 필수입니다.")
     private String title;

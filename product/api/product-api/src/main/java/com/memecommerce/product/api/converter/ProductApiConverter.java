@@ -10,6 +10,7 @@ import com.memecommerce.product.contract.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.contract.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
+import java.util.List;
 
 public final class ProductApiConverter {
   private ProductApiConverter() {}
@@ -31,11 +32,25 @@ public final class ProductApiConverter {
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
+        toImageDimensions(dto.getImageDimensions()),
         dto.getProductTags(),
         dto.isCertificateVisible(),
         dto.isSearchable(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());
+  }
+
+  private static List<CreateProductDraftRequest.ImageDimension> toImageDimensions(
+      List<com.memecommerce.product.api.dto.ProductRequestDto.ImageDimensionDto> dimensions) {
+    if (dimensions == null) {
+      return List.of();
+    }
+    return dimensions.stream()
+        .map(dimension -> new CreateProductDraftRequest.ImageDimension(
+            dimension.getKey(),
+            dimension.getWidth() == null ? null : dimension.getWidth().longValue(),
+            dimension.getHeight() == null ? null : dimension.getHeight().longValue()))
+        .toList();
   }
 
   public static ApproveRejectProductRequest toApproveRejectRequest(

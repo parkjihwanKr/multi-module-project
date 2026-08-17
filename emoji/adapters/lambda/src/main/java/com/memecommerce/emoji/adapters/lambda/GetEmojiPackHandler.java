@@ -69,6 +69,7 @@ public class GetEmojiPackHandler
           be.getMessage(),
           t0);
     } catch (Exception e) {
+      log.error("GetEmojiPackHandler unexpected failure", e);
       // 6) Emoji 조회 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), "Emoji 조회 처리 중 오류가 발생했습니다.", t0);

@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
+    implementation project(":commerce-catalog:infra:commerce-catalog-search-infra")
+
+    implementation project(":platform:json")
+    implementation project(":platform:aws:opensearch")
+}

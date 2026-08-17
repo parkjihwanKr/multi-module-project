@@ -32,6 +32,7 @@ public final class EmojiTxnRequestMapper {
         .tableName(emojiTable)
         .item(CreateEmojiItemMapper.toItem(emojiPack))
         .conditionExpression(EmojiDdbExpressions.conditionAttributeNotExistsId())
+        .expressionAttributeNames(EmojiDdbExpressions.namesForCreateEmojiPut())
         .build();
   }
 
@@ -61,7 +62,7 @@ public final class EmojiTxnRequestMapper {
         .key(buildEmojiKey(command.getId()))
         .updateExpression(EmojiDdbExpressions.updateApproveEmoji())
         .conditionExpression(EmojiDdbExpressions.conditionExistsIdAndStatusPendingAndExpectedVer())
-        .expressionAttributeNames(EmojiDdbExpressions.namesForEmojiFields())
+        .expressionAttributeNames(EmojiDdbExpressions.namesForApproveEmoji())
         .expressionAttributeValues(buildApproveExpressionAttributeValues(command, now))
         .build();
   }
@@ -265,6 +266,8 @@ public final class EmojiTxnRequestMapper {
         numberAttribute(command.getExpectedVer()),
         EmojiDdbExpressions.valueRejected(),
         stringAttribute(EmojiPackStatus.REJECTED.getCode()),
+        EmojiDdbExpressions.valueStatus(),
+        stringAttribute(EmojiPackStatus.DELETED.getCode()),
         EmojiDdbExpressions.valueFalse(),
         boolAttribute(false),
         EmojiDdbExpressions.valueTrue(),
@@ -288,6 +291,8 @@ public final class EmojiTxnRequestMapper {
         numberAttribute(command.getExpectedVer()),
         EmojiDdbExpressions.valueRejected(),
         stringAttribute(EmojiPackStatus.REJECTED.getCode()),
+        EmojiDdbExpressions.valueStatus(),
+        stringAttribute(EmojiPackStatus.REVIEW_PENDING.getCode()),
         EmojiDdbExpressions.valueFalse(),
         boolAttribute(false),
         EmojiDdbExpressions.valueTrue(),

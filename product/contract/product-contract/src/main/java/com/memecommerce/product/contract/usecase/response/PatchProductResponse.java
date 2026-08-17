@@ -24,6 +24,7 @@ public class PatchProductResponse {
   private final boolean searchable;
   private final Long searchBoostScore;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final boolean certVisibility;
   private final long availableQty;
@@ -34,7 +35,8 @@ public class PatchProductResponse {
       String categories, String color, String size, String ownerNickname, Instant createdAt,
       Instant updatedAt,
       List<String> certificatesToString, List<String> imageListToString, List<String> productTags,
-      boolean searchable, Long searchBoostScore, String coverImageKey, List<String> imageKeyList,
+      boolean searchable, Long searchBoostScore, String coverImageKey, String thumbnailProductImageKey,
+      List<String> imageKeyList,
       boolean certVisibility, long availableQty, long totalQty) {
     this.id = id;
     this.name = name;
@@ -52,6 +54,7 @@ public class PatchProductResponse {
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
     this.coverImageKey = coverImageKey;
+    this.thumbnailProductImageKey = thumbnailProductImageKey;
     this.imageKeyList = imageKeyList;
     this.certVisibility = certVisibility;
     this.availableQty = availableQty;
@@ -62,7 +65,8 @@ public class PatchProductResponse {
       String id, String name, String description, String price,
       String categories, String color, String size, String ownerNickname, Instant createdAt, Instant updatedAt,
       List<String> certificatesToString, List<String> imageListToString, List<String> productTags,
-      boolean searchable, Long searchBoostScore, String coverImageKey, List<String> imageKeyList,
+      boolean searchable, Long searchBoostScore, String coverImageKey, String thumbnailProductImageKey,
+      List<String> imageKeyList,
       boolean certVisibility, long availableQty, long totalQty) {
     return PatchProductResponse.builder()
         .id(id)
@@ -81,6 +85,7 @@ public class PatchProductResponse {
         .productTags(productTags)
         .searchable(searchable)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .certVisibility(certVisibility)
         .availableQty(availableQty)
         .searchBoostScore(searchBoostScore)

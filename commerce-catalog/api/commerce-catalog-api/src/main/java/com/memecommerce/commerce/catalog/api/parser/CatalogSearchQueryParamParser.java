@@ -17,7 +17,8 @@ public final class CatalogSearchQueryParamParser {
   public static SearchCatalogQueryParams parse(Map<String, String> queryParams) {
     Map<String, String> params = queryParams == null ? Map.of() : queryParams;
 
-    String title = normalize(params.get("title"));
+    String title = normalize(params.get("q"));
+    String sourceType = parseSourceType(params.get("type"));
     String category = normalize(params.get("category"));
     List<String> tags = parseTags(params.get("tags"));
     BigDecimal minPrice = parseBigDecimal(params.get("minPrice"), "minPrice");
@@ -29,7 +30,20 @@ public final class CatalogSearchQueryParamParser {
     validatePriceRange(minPrice, maxPrice);
 
     return SearchCatalogQueryParams.of(
-        title, category, tags, minPrice, maxPrice, sort, limit, nextToken);
+        title, sourceType, category, tags, minPrice, maxPrice, sort, limit, nextToken);
+  }
+
+  private static String parseSourceType(String value) {
+    String sourceType = normalize(value);
+    if (sourceType == null) {
+      return null;
+    }
+
+    return switch (sourceType.toUpperCase(java.util.Locale.ROOT)) {
+      case "PRODUCT", "EMOJI", "MEME_EMOJI" -> sourceType.toUpperCase(java.util.Locale.ROOT);
+      default -> throw new IllegalArgumentException(
+          "type은 PRODUCT, EMOJI, MEME_EMOJI 중 하나여야 합니다.");
+    };
   }
 
   private static List<String> parseTags(String value) {

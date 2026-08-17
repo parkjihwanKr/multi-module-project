@@ -45,7 +45,7 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
         );
       }
 
-      return SerializeProductCatalogCommand.of(
+      return SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
           textValue(rootNode, "id"),
           textValue(rootNode, "name"),
           textValue(rootNode, "description"),
@@ -62,7 +62,7 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
           textValue(rootNode, "createdAt"),
           textValue(rootNode, "saleStartAt"),
           textValue(rootNode, "saleEndAt")
-      );
+      ), stringListValue(rootNode, "imageKeyList"));
     } catch (JsonProcessingException e) {
       throw new IllegalStateException(
           "ProductCatalogPayload 역직렬화에 실패했습니다.",

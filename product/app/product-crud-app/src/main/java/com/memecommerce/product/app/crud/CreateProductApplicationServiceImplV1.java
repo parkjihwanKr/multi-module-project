@@ -81,7 +81,20 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   request.getSaleStartAt(),
                   request.getSaleEndAt(),
                   generate(),
-                  ProductEventTypes.PRODUCT_DRAFT_CREATED));
+                  ProductEventTypes.PRODUCT_DRAFT_CREATED,
+                  generate(),
+                  "CREATED",
+                  ProductCatalogPayloadJson.of(
+                      productId, request.getName(), request.getDescription(), request.getPrice(),
+                      com.memecommerce.product.domain.entity.ProductCategory.from(request.getCategory()),
+                      com.memecommerce.product.domain.entity.ProductColor.from(request.getColor()),
+                      com.memecommerce.product.domain.entity.ProductSize.from(request.getSize()),
+                      fileWork.certificateKeys(), request.isCertificateVisible(), request.getUserSub(),
+                      user.getNickname(), request.getThumbnailProductImageKey(),
+                      request.getImageKeyList(),
+                      com.memecommerce.common.domain.catalog.CatalogTag.listOf(request.getTags()),
+                      request.isSearchable(), searchBoostScore, status, now,
+                      request.getSaleStartAt(), request.getSaleEndAt())));
       logPhase("transaction", startedAt, productId);
 
       return CreateProductDraftResponse.of(

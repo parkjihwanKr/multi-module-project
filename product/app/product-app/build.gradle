@@ -8,8 +8,6 @@ dependencies {
     implementation project(":file:port:file-export")
     implementation project(":inventory:port:inventory-export")
     implementation project(":notification:port:notification-export")
-    implementation project(
-            ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":commerce-metric:port:commerce-metric-export")
     implementation project(":common:utils")
 

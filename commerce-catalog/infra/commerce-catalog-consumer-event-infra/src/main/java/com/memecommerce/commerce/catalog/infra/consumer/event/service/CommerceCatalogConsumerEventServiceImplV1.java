@@ -1,0 +1,317 @@
+package com.memecommerce.commerce.catalog.infra.consumer.event.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogSourceType;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
+import com.memecommerce.commerce.catalog.infra.consumer.event.repository.CommerceCatalogConsumerEventDdbAdapterV1;
+import com.memecommerce.commerce.catalog.infra.consumer.event.schedule.CommerceCatalogSaleScheduleRegistrationService;
+import com.memecommerce.commerce.catalog.port.consumer.event.service.CommerceCatalogConsumerEventServiceV1;
+import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.CommerceCatalogCommand;
+import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.ProjectCommerceCatalogCommand;
+import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.commerce.catalog.port.search.service.CatalogSearchDocumentIndexOutboundPortV1;
+import com.memecommerce.commerce.catalog.port.search.usecase.command.UpsertCatalogSearchDocumentCommand;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class CommerceCatalogConsumerEventServiceImplV1 
+    implements CommerceCatalogConsumerEventServiceV1 {
+
+  private final CommerceCatalogConsumerEventDdbAdapterV1 adapter;
+  private final Clock clock;
+  private final ObjectMapper om;
+  private final CommerceCatalogSaleScheduleRegistrationService saleScheduleRegistrationService;
+  private final CatalogSearchDocumentIndexOutboundPortV1 catalogSearchDocumentIndexOutboundPort;
+
+  @Override
+  public void projection(ProjectCommerceCatalogCommand command) {
+    requireProjectCommand(command);
+
+    SerializeProductCatalogCommand catalogCommand = deserialize(command.getPayloadJson());
+
+    validateSourceId(command, catalogCommand);
+
+    CommerceCatalogCommand baseCommand =
+        toCommerceCatalogCommand(catalogCommand, command, command.getOccurredAt().toString());
+
+    CommerceCatalogCommand projectedCommand;
+    switch (command.getEventType()) {
+      case "CREATED" -> {
+        adapter.create(baseCommand);
+        projectedCommand = baseCommand;
+      }
+
+      case "UPDATED" -> {
+        projectedCommand = CommerceCatalogCommand.patch(
+            baseCommand,
+            catalogCommand.getName(),
+            catalogCommand.getDescription(),
+            catalogCommand.getPrice(),
+            catalogCommand.getCategory(),
+            catalogCommand.getColor(),
+            catalogCommand.getSize(),
+            catalogCommand.getCertificatesToString(),
+            catalogCommand.isCertVisibility(),
+            catalogCommand.getCoverImageKey(),
+            catalogCommand.getTags(),
+            catalogCommand.isSearchable(),
+            catalogCommand.getSearchBoostScore(),
+            catalogCommand.getSaleStartAt(),
+            catalogCommand.getSaleEndAt());
+        adapter.update(projectedCommand);
+      }
+
+      case "APPROVED" -> {
+        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
+        adapter.approve(projectedCommand);
+        saleScheduleRegistrationService.register(
+            command.getSourceType(), command.getSourceId(),
+            Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+      }
+
+      case "REJECTED" -> {
+        projectedCommand = CommerceCatalogCommand.reject(baseCommand);
+        adapter.reject(projectedCommand);
+      }
+
+      case "RESTORED" -> {
+        projectedCommand = CommerceCatalogCommand.restore(baseCommand);
+        adapter.restore(projectedCommand);
+      }
+
+      case "DELETED" -> {
+        projectedCommand = CommerceCatalogCommand.softDelete(baseCommand);
+        adapter.delete(projectedCommand);
+      }
+
+      default ->
+          throw new CommerceCatalogCustomException(
+              CommerceCatalogExceptionCode.UNSUPPORTED_EVENT_TYPE);
+    }
+
+    // OpenSearch는 현재 배포에서 검증하지 않으므로 catalog projection 이후 문서를 등록하지 않는다.
+    // catalogSearchDocumentIndexOutboundPort.upsert(toSearchDocumentCommand(projectedCommand));
+  }
+
+  private static UpsertCatalogSearchDocumentCommand toSearchDocumentCommand(
+      CommerceCatalogCommand command) {
+    return UpsertCatalogSearchDocumentCommand.of(
+        command.getSourceType() + "#" + command.getId(), command.getName(), command.getSourceType(),
+        command.getDescription(), command.getPrice(), command.getCategory(), command.getColor(),
+        command.getSize(), command.getTags(), command.getStatus(), command.isSearchable(),
+        command.getSearchBoostScore(), command.getCoverImageKey(), command.getOwnerNickname(),
+        command.getCreatedAt(), command.getProjectedAt());
+  }
+
+  private static CommerceCatalogCommand toCommerceCatalogCommand(
+      SerializeProductCatalogCommand catalogCommand,
+      ProjectCommerceCatalogCommand command,
+      String projectedAt
+  ) {
+    return CommerceCatalogCommand.of(
+        catalogCommand.getId(),
+        commandSourceType(command),
+        commandCatalogType(command),
+        catalogCommand.getName(),
+        catalogCommand.getDescription(),
+        catalogCommand.getPrice(),
+        catalogCommand.getCategory(),
+        catalogCommand.getColor(),
+        catalogCommand.getSize(),
+        catalogCommand.getCertificatesToString(),
+        catalogCommand.isCertVisibility(),
+        catalogCommand.getOwnerSub(),
+        catalogCommand.getOwnerNickname(),
+        catalogCommand.getCoverImageKey(),
+        catalogCommand.getTags(),
+        catalogCommand.isSearchable(),
+        catalogCommand.getSearchBoostScore(),
+        catalogCommand.getStatus(),
+        catalogCommand.getCreatedAt(),
+        projectedAt,
+        catalogCommand.getSaleStartAt(),
+        catalogCommand.getSaleEndAt(),
+        catalogCommand.getImageKeyList()
+    );
+  }
+
+  private static String commandSourceType(ProjectCommerceCatalogCommand command) {
+    return CommerceCatalogSourceType.fromCode(command.getSourceType()).getCode();
+  }
+
+  private static String commandCatalogType(ProjectCommerceCatalogCommand command) {
+    CommerceCatalogSourceType sourceType = CommerceCatalogSourceType.fromCode(command.getSourceType());
+    if (sourceType == CommerceCatalogSourceType.PRODUCT) {
+      return CommerceCatalogType.PRODUCT.getCode();
+    }
+    return CommerceCatalogType.EMOJI_ITEM.getCode();
+  }
+
+  private static void requireProjectCommand(
+      ProjectCommerceCatalogCommand command) {
+    if (command == null) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.REQUIRED_PROJECT_COMMAND);
+    }
+
+    if (command.getPayloadJson() == null || command.getPayloadJson().isBlank()) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.REQUIRED_CATALOG_PAYLOAD);
+    }
+  }
+
+  private static void validateSourceId(
+      ProjectCommerceCatalogCommand command, SerializeProductCatalogCommand catalogCommand) {
+    if (catalogCommand == null) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.REQUIRED_CATALOG_PAYLOAD);
+    }
+
+    if (!command.getSourceId().equals(catalogCommand.getId())) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.SOURCE_ID_MISMATCH);
+    }
+  }
+
+  public SerializeProductCatalogCommand deserialize(String payloadToJson) {
+    if (payloadToJson == null || payloadToJson.isBlank()) {
+      throw new IllegalArgumentException("역직렬화할 ProductCatalogPayload는 필수입니다.");
+    }
+
+    try {
+      JsonNode rootNode = om.readTree(payloadToJson);
+
+      if (rootNode == null || !rootNode.isObject()) {
+        throw new IllegalArgumentException(
+            "ProductCatalogPayload는 JSON 객체 형식이어야 합니다."
+        );
+      }
+
+      return SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
+          textValue(rootNode, "id"),
+          textValue(rootNode, "name"),
+          textValue(rootNode, "description"),
+          textValue(rootNode, "price"),
+          textValue(rootNode, "category"),
+          textValue(rootNode, "color"),
+          textValue(rootNode, "size"),
+          stringListValue(rootNode, "certificatesToString"),
+          booleanValue(rootNode, "certVisibility"),
+          textValue(rootNode, "ownerSub"),
+          textValue(rootNode, "ownerNickname"),
+          textValue(rootNode, "thumbnailImageKey"),
+          stringListValue(rootNode, "tags"),
+          booleanValue(rootNode, "searchable"),
+          longValue(rootNode, "searchBoostScore"),
+          textValue(rootNode, "status"),
+          textValue(rootNode, "createdAt"),
+          textValue(rootNode, "saleStartAt"),
+          textValue(rootNode, "saleEndAt")
+      ), stringListValue(rootNode, "imageKeyList"));
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException(
+          "ProductCatalogPayload 역직렬화에 실패했습니다.",
+          e
+      );
+    }
+  }
+
+  private static String textValue(JsonNode rootNode, String fieldName) {
+    JsonNode fieldNode = rootNode.get(fieldName);
+
+    if (fieldNode == null || fieldNode.isNull()) {
+      return null;
+    }
+
+    if (!fieldNode.isTextual()) {
+      throw new IllegalArgumentException(
+          fieldName + "은(는) 문자열 형식이어야 합니다."
+      );
+    }
+
+    return fieldNode.textValue();
+  }
+
+  private static List<String> stringListValue(
+      JsonNode rootNode,
+      String fieldName
+  ) {
+    JsonNode fieldNode = rootNode.get(fieldName);
+
+    if (fieldNode == null || fieldNode.isNull()) {
+      return Collections.emptyList();
+    }
+
+    if (!fieldNode.isArray()) {
+      throw new IllegalArgumentException(
+          fieldName + "은(는) 문자열 배열 형식이어야 합니다."
+      );
+    }
+
+    return toStringList(fieldNode, fieldName);
+  }
+
+  private static List<String> toStringList(
+      JsonNode arrayNode,
+      String fieldName
+  ) {
+    List<String> values = new java.util.ArrayList<>(arrayNode.size());
+
+    for (JsonNode elementNode : arrayNode) {
+      if (elementNode == null
+          || elementNode.isNull()
+          || !elementNode.isTextual()
+          || elementNode.textValue().isBlank()) {
+        throw new IllegalArgumentException(
+            fieldName + "에는 빈 문자열이 포함될 수 없습니다."
+        );
+      }
+
+      values.add(elementNode.textValue());
+    }
+
+    return List.copyOf(values);
+  }
+
+  private static boolean booleanValue(
+      JsonNode rootNode,
+      String fieldName
+  ) {
+    JsonNode fieldNode = rootNode.get(fieldName);
+
+    if (fieldNode == null || fieldNode.isNull()) {
+      return false;
+    }
+
+    if (!fieldNode.isBoolean()) {
+      throw new IllegalArgumentException(
+          fieldName + "은(는) boolean 형식이어야 합니다."
+      );
+    }
+
+    return fieldNode.booleanValue();
+  }
+
+  private static Long longValue(
+      JsonNode rootNode,
+      String fieldName
+  ) {
+    JsonNode fieldNode = rootNode.get(fieldName);
+
+    if (fieldNode == null || fieldNode.isNull()) {
+      return null;
+    }
+
+    if (!fieldNode.canConvertToLong()) {
+      throw new IllegalArgumentException(
+          fieldName + "은(는) Long 형식이어야 합니다."
+      );
+    }
+
+    return fieldNode.longValue();
+  }
+}

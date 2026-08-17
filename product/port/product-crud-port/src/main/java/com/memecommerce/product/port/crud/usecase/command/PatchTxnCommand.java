@@ -41,6 +41,9 @@ public class PatchTxnCommand {
   private final Instant saleEndAt;
   private final String productOutboxId;
   private final String productEventType;
+  private final String commerceCatalogOutboxId;
+  private final String commerceCatalogEventType;
+  private final String commerceCatalogPayloadJson;
 
   @Builder
   private PatchTxnCommand(
@@ -68,8 +71,8 @@ public class PatchTxnCommand {
       long expectedVer,
       Instant saleStartAt,
       Instant saleEndAt,
-      String productOutboxId,
-      String productEventType) {
+      String productOutboxId, String productEventType, String commerceCatalogOutboxId,
+      String commerceCatalogEventType, String commerceCatalogPayloadJson) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -96,6 +99,9 @@ public class PatchTxnCommand {
     this.saleEndAt = saleEndAt;
     this.productOutboxId = productOutboxId;
     this.productEventType = productEventType;
+    this.commerceCatalogOutboxId = commerceCatalogOutboxId;
+    this.commerceCatalogEventType = commerceCatalogEventType;
+    this.commerceCatalogPayloadJson = commerceCatalogPayloadJson;
   }
 
   public static PatchTxnCommand of(
@@ -123,8 +129,8 @@ public class PatchTxnCommand {
       Instant saleStartAt,
       Instant saleEndAt,
       String productOutboxId,
-      String productEventType,
-      ProductStatus targetStatus) {
+      String productEventType, ProductStatus targetStatus, String commerceCatalogOutboxId,
+      String commerceCatalogEventType, String commerceCatalogPayloadJson) {
     return PatchTxnCommand.builder()
         .id(id)
         .userSub(userSub)
@@ -152,6 +158,9 @@ public class PatchTxnCommand {
         .saleEndAt(saleEndAt)
         .productOutboxId(productOutboxId)
         .productEventType(productEventType)
+        .commerceCatalogOutboxId(commerceCatalogOutboxId)
+        .commerceCatalogEventType(commerceCatalogEventType)
+        .commerceCatalogPayloadJson(commerceCatalogPayloadJson)
         .build();
   }
 

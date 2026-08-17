@@ -10,12 +10,17 @@ import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import com.memecommerce.notification.infra.mapper.NotificationItemMapper;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -108,5 +113,45 @@ public class NotificationQueryRepositoryImplV1 implements NotificationQueryRepos
     // 8) 다음 페이지 커서를 생성하고 PageResult로 반환
     String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
     return PageResult.of(items, nextCursor, nextCursor != null);
+  }
+
+  @Override
+  public List<Notification> findByIdList(List<String> idList) {
+    if (idList == null || idList.isEmpty()) {
+      return List.of();
+    }
+
+    Set<String> normalizedIdSet = new LinkedHashSet<>();
+    for (String id : idList) {
+      validator.requireId(id);
+      normalizedIdSet.add(id.trim());
+    }
+
+    List<Map<String, AttributeValue>> keys = normalizedIdSet.stream()
+        .map(NotificationRepositorySupport::pk)
+        .toList();
+    List<Notification> notifications = new ArrayList<>();
+
+    for (int fromIndex = 0; fromIndex < keys.size(); fromIndex += 100) {
+      List<Map<String, AttributeValue>> keyBatch =
+          keys.subList(fromIndex, Math.min(fromIndex + 100, keys.size()));
+      Map<String, KeysAndAttributes> requestItems = Map.of(
+          table,
+          KeysAndAttributes.builder().keys(keyBatch).consistentRead(true).build());
+
+      while (!requestItems.isEmpty()) {
+        BatchGetItemResponse response = dynamoDbClient.batchGetItem(
+            BatchGetItemRequest.builder().requestItems(requestItems).build());
+        for (Map<String, AttributeValue> item : response.responses().getOrDefault(table, List.of())) {
+          Notification notification = NotificationItemMapper.toDomain(item);
+          if (notification != null) {
+            notifications.add(notification);
+          }
+        }
+        requestItems = response.unprocessedKeys();
+      }
+    }
+
+    return notifications;
   }
 }

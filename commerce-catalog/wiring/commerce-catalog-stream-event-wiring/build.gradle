@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":commerce-catalog:port:commerce-catalog-stream-event-port")
+    implementation project(":commerce-catalog:infra:commerce-catalog-stream-event-infra")
+
+    implementation project(":platform:json")
+    implementation project(":platform:aws:sqs")
+}

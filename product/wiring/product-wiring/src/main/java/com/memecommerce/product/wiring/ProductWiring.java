@@ -1,6 +1,5 @@
 package com.memecommerce.product.wiring;
 
-import com.memecommerce.commerce.catalog.wiring.outbox.export.CommerceCatalogOutboxExportWiring;
 import com.memecommerce.notification.wiring.export.NotificationExportWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
@@ -36,6 +35,9 @@ public final class ProductWiring {
   private static final String PRODUCT_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
       .orElse("memeowhub-products-outbox");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE
+      = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
+      .orElse("memeowhub-commerce-catalog-outbox-dev");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
@@ -70,7 +72,11 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedTxnRepository != null) return cachedTxnRepository;
       cachedTxnRepository = new ProductTxnRepositoryImplV1(
-          dynamoDbClient, PRODUCT_TABLE, PRODUCT_OUTBOX_TABLE, validator());
+          dynamoDbClient,
+          PRODUCT_TABLE,
+          PRODUCT_OUTBOX_TABLE,
+          COMMERCE_CATALOG_OUTBOX_TABLE,
+          validator());
       return cachedTxnRepository;
     }
   }
@@ -155,7 +161,6 @@ public final class ProductWiring {
               commandService(dynamoDbClient),
               productPolicies(),
               userQueryOutboundPort,
-              () -> CommerceCatalogOutboxExportWiring.outboundPort(dynamoDbClient),
               clock());
       return cachedDeleteApplicationService;
     }

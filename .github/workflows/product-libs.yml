@@ -51,9 +51,6 @@ jobs:
           - id: product-query-app
             gradlePath: ':product:app:product-query-app'
             dir: 'product/app/product-query-app'
-          - id: product-stream-event-app
-            gradlePath: ':product:app:product-stream-event-app'
-            dir: 'product/app/product-stream-event-app'
           - id: product-consumer-event-app
             gradlePath: ':product:app:product-consumer-event-app'
             dir: 'product/app/product-consumer-event-app'

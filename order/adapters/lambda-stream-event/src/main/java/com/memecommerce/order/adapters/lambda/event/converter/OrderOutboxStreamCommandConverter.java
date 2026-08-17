@@ -55,13 +55,15 @@ public final class OrderOutboxStreamCommandConverter {
       }
 
       Map<String, Object> fallback =
-          new LinkedHashMap<>(basePayload(id, orderId, targetId, type, status, nextStatus));
+          mergeTopLevelFields(
+              avMapToObjectMap(img), id, orderId, targetId, type, status, nextStatus);
       putIfNotBlank(fallback, "nextStatus", nextStatus);
       fallback.put("rawPayload", p.getS());
       return fallback;
     }
 
-    return basePayload(id, orderId, targetId, type, status, nextStatus);
+    return mergeTopLevelFields(
+        avMapToObjectMap(img), id, orderId, targetId, type, status, nextStatus);
   }
 
   private static Map<String, Object> mergeTopLevelFields(

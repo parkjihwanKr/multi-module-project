@@ -117,7 +117,6 @@ public class OrderConsumerTxnRequestMapper {
     values.put(OrderDdbTokens.VALUE_TARGET_ID, s(productId));
     values.put(OrderDdbTokens.VALUE_STATUS, s(aggregationDate));
     values.put(OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()));
-    values.put(OrderDdbTokens.VALUE_INITIAL_VER, n(0L));
     values.put(OrderDdbTokens.VALUE_VER_INCREMENT, n(1L));
 
     return Update.builder()

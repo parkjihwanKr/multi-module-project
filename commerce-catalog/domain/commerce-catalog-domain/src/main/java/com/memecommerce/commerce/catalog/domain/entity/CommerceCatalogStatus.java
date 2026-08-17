@@ -5,10 +5,13 @@ import lombok.Getter;
 
 @Getter
 public enum CommerceCatalogStatus {
-  PUBLIC("PUBLIC"),
-  COMING_SOON("COMING_SOON"),
+  ACTIVE("ACTIVE"),
+  ON_SALE("ON_SALE"),
+  SALE_ENDED("SALE_ENDED"),
   SOLD_OUT("SOLD_OUT"),
-  HIDDEN("HIDDEN"),
+  REVIEW_PENDING("REVIEW_PENDING"),
+  REJECTED("REJECTED"),
+  COMING_SOON("COMING_SOON"),
   DELETED("DELETED");
 
   private final String code;
@@ -22,11 +25,11 @@ public enum CommerceCatalogStatus {
   }
 
   public boolean isVisible() {
-    return this == PUBLIC || this == COMING_SOON || this == SOLD_OUT;
+    return this == ON_SALE || this == COMING_SOON;
   }
 
   public boolean isSearchable() {
-    return this == PUBLIC || this == COMING_SOON;
+    return this == ON_SALE || this == COMING_SOON;
   }
 
   public boolean canTransitTo(CommerceCatalogStatus target) {
@@ -35,24 +38,14 @@ public enum CommerceCatalogStatus {
     }
 
     return switch (this) {
-      case HIDDEN -> target == PUBLIC
-          || target == COMING_SOON
-          || target == SOLD_OUT
-          || target == DELETED;
-
-      case PUBLIC -> target == HIDDEN
-          || target == COMING_SOON
-          || target == SOLD_OUT
-          || target == DELETED;
-
-      case COMING_SOON -> target == PUBLIC
-          || target == HIDDEN
-          || target == DELETED;
-
-      case SOLD_OUT -> target == PUBLIC
-          || target == HIDDEN
-          || target == DELETED;
-
+      case REVIEW_PENDING, ACTIVE -> target == ON_SALE
+          || target == REJECTED || target == COMING_SOON || target == DELETED;
+      case COMING_SOON -> target == ON_SALE || target == REJECTED;
+      case ON_SALE -> target == SALE_ENDED || target == REVIEW_PENDING
+          || target == REJECTED || target == DELETED;
+      case SALE_ENDED -> target == REVIEW_PENDING || target == DELETED;
+      case SOLD_OUT -> target == SOLD_OUT;
+      case REJECTED -> target == DELETED;
       case DELETED -> false;
     };
   }
@@ -73,40 +66,19 @@ public enum CommerceCatalogStatus {
   }
 
   public static CommerceCatalogStatus fromProductStatusCode(String statusCode) {
-    if (statusCode == null || statusCode.isBlank()) {
-      return HIDDEN;
-    }
-
-    return switch (statusCode.trim().toUpperCase(Locale.ROOT)) {
-      case "ON_SALE", "ACTIVE" -> PUBLIC;
-      case "COMING_SOON" -> COMING_SOON;
-      case "SOLD_OUT" -> SOLD_OUT;
-      case "DELETED" -> DELETED;
-      default -> HIDDEN;
-    };
+    return fromSourceStatusCode(statusCode);
   }
 
   public static CommerceCatalogStatus fromEmojiPackStatusCode(String statusCode) {
-    if (statusCode == null || statusCode.isBlank()) {
-      return HIDDEN;
-    }
-
-    return switch (statusCode.trim().toUpperCase(Locale.ROOT)) {
-      case "ACTIVE" -> PUBLIC;
-      case "DELETED" -> DELETED;
-      default -> HIDDEN;
-    };
+    return fromSourceStatusCode(statusCode);
   }
 
   public static CommerceCatalogStatus fromMemeEmojiPackStatusCode(String statusCode) {
-    if (statusCode == null || statusCode.isBlank()) {
-      return HIDDEN;
-    }
+    return fromSourceStatusCode(statusCode);
+  }
 
-    return switch (statusCode.trim().toUpperCase(Locale.ROOT)) {
-      case "ACTIVE" -> PUBLIC;
-      case "DELETED" -> DELETED;
-      default -> HIDDEN;
-    };
+  private static CommerceCatalogStatus fromSourceStatusCode(String statusCode) {
+    return statusCode == null || statusCode.isBlank()
+        ? REVIEW_PENDING : fromCode(statusCode);
   }
 }

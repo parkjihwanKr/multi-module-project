@@ -64,6 +64,24 @@ public class MemeEmojiRequestDto {
 
     @NotNull(message = "판매 종료일은 필수입니다.")
     private String saleEndAt;
+
+    @Valid
+    @NotNull(message = "커버 이미지는 필수입니다.")
+    private CreateOneDto.ImageOneDto coverImage;
+
+    @Valid
+    @NotNull(message = "이미지 목록은 필수입니다.")
+    @Size(min = 1, max = 10, message = "이미지는 최소 1개, 최대 10개까지 등록할 수 있습니다.")
+    private List<CreateOneDto.ImageOneDto> imageOneDtoList;
+
+    @AssertTrue(message = "대표 이미지는 정확히 1개여야 합니다.")
+    public boolean isValidPrimaryImageCount() {
+      if (coverImage == null || imageOneDtoList == null || imageOneDtoList.isEmpty()) {
+        return true;
+      }
+      return Boolean.TRUE.equals(coverImage.getIsPrimary())
+          && imageOneDtoList.stream().allMatch(image -> image != null && Boolean.FALSE.equals(image.getIsPrimary()));
+    }
   }
 
   @Getter
@@ -115,7 +133,7 @@ public class MemeEmojiRequestDto {
       @NotNull(message = "파일 크기는 필수입니다.")
       @Min(value = 1, message = "파일 크기는 1바이트 이상이어야 합니다.")
       @Max(
-          value = 10,
+          value = 10 * 1024 * 1024,
           message = "파일 크기는 10MB 이하여야 합니다."
       )
       private Long size;

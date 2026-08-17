@@ -17,6 +17,7 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
 
     item.put(EmojiDdbSchema.FIELD_ID, AttributeValue.fromS(emojiPack.getId()));
     item.put(EmojiDdbSchema.FIELD_OWNER_SUB, AttributeValue.fromS(emojiPack.getOwnerSub()));
+    item.put(EmojiDdbSchema.FIELD_OWNER_NICKNAME, AttributeValue.fromS(nullToEmpty(emojiPack.getOwnerNickname())));
     item.put(EmojiDdbSchema.FIELD_NAME, AttributeValue.fromS(emojiPack.getName()));
     item.put(EmojiDdbSchema.FIELD_DESCRIPTION, AttributeValue.fromS(nullToEmpty(emojiPack.getDescription())));
     item.put(EmojiDdbSchema.FIELD_STATUS, AttributeValue.fromS(emojiPack.getStatus().getCode()));

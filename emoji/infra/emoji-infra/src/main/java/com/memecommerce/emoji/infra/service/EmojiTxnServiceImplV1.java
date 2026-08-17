@@ -45,7 +45,8 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
     EmojiPack emojiPack = emojiFactory.of(
         createEmojiPackCommand.getId(),
         createEmojiPackCommand.getName(), createEmojiPackCommand.getDescription(),
-        createEmojiPackCommand.getOwnerSub(), primaryImageKey, normalizedImageRefs,
+        createEmojiPackCommand.getOwnerSub(), createEmojiPackCommand.getOwnerNickname(),
+        primaryImageKey, normalizedImageRefs,
         createEmojiPackCommand.isDerivative(),
         createEmojiPackCommand.getTags(),
         createEmojiPackCommand.getPrice(),
@@ -56,7 +57,8 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
         getNow());
 
     // 5) 저장 및 반환
-    emojiTxnRepository.create(emojiPack, createEmojiPackCommand.getCatalogPayload(), getNow());
+    emojiTxnRepository.create(
+        emojiPack, createEmojiPackCommand.getCommerceCatalogPayloadToJson(), getNow());
     return emojiPack;
   }
 
@@ -102,7 +104,7 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
             emojiImage.getIsPrimary(),
             emojiImage.getSize(),
             emojiImage.getOriginalFilename(),
-            null,
+            emojiImage.getContentType(),
             emojiImage.getFileId()
         ))
         .toList();

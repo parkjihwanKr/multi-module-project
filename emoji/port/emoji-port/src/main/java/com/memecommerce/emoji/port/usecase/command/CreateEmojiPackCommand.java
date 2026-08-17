@@ -14,6 +14,7 @@ public final class CreateEmojiPackCommand {
   private final String name;
   private final String description;
   private final String ownerSub;
+  private final String ownerNickname;
   private final boolean isDerivative;
   private final List<CreateEmojiImageCommand> emojiImageRefList;
   private final List<CatalogTag> tags;
@@ -22,18 +23,19 @@ public final class CreateEmojiPackCommand {
   private final Instant saleEndAt;
   private final boolean searchable;
   private final Long searchBoostScore;
-  private final String catalogPayload;
+  private final String commerceCatalogPayloadToJson;
 
   @Builder
   private CreateEmojiPackCommand(
-      String id, String name, String description, String ownerSub,
+      String id, String name, String description, String ownerSub, String ownerNickname,
       boolean isDerivative, List<CreateEmojiImageCommand> emojiImageRefList,
       List<CatalogTag> tags, BigDecimal price, Instant saleStartAt, Instant saleEndAt,
-      boolean searchable, Long searchBoostScore, String catalogPayload) {
+      boolean searchable, Long searchBoostScore, String commerceCatalogPayloadToJson) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = description;
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
+    this.ownerNickname = ValidationAssert.requireNonBlank("ownerNickname", ownerNickname);
     if (emojiImageRefList == null || emojiImageRefList.isEmpty()) {
       throw new IllegalArgumentException("emojiImageRefList must not be empty");
     }
@@ -45,19 +47,20 @@ public final class CreateEmojiPackCommand {
     this.saleEndAt = ValidationAssert.requireNonNull("saleEndAt", saleEndAt);
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore == null ? 0L : searchBoostScore;
-    this.catalogPayload = ValidationAssert.requireNonBlank("catalogPayload", catalogPayload);
+    this.commerceCatalogPayloadToJson = commerceCatalogPayloadToJson;
   }
 
   public static CreateEmojiPackCommand of(
-      String id, String name, String description, String ownerSub,
+      String id, String name, String description, String ownerSub, String ownerNickname,
       boolean isDerivative, List<CreateEmojiImageCommand> emojiImageRefList,
       List<CatalogTag> tags, BigDecimal price, Instant saleStartAt, Instant saleEndAt,
-      boolean searchable, Long searchBoostScore, String catalogPayload) {
+      boolean searchable, Long searchBoostScore, String commerceCatalogPayloadToJson) {
     return CreateEmojiPackCommand.builder()
         .id(id)
         .name(name)
         .description(description)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .isDerivative(isDerivative)
         .emojiImageRefList(emojiImageRefList)
         .tags(tags)
@@ -66,7 +69,7 @@ public final class CreateEmojiPackCommand {
         .saleEndAt(saleEndAt)
         .searchable(searchable)
         .searchBoostScore(searchBoostScore)
-        .catalogPayload(catalogPayload)
+        .commerceCatalogPayloadToJson(commerceCatalogPayloadToJson)
         .build();
   }
 }

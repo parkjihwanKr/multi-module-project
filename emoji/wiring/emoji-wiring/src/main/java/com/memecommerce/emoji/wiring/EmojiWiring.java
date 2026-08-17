@@ -340,8 +340,7 @@ public class EmojiWiring {
 
   private static CreateEmojiApplicationServiceV1 createApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
+      FileOutboundPortV1 fileOutboundPort) {
     CreateEmojiApplicationServiceV1 local = cachedCreateApplicationService;
     if (local != null) return local;
 
@@ -352,8 +351,7 @@ public class EmojiWiring {
           clock(),
           userQueryOutboundPort,
           fileOutboundPort,
-          commandService(),
-          commerceCatalogOutboxOutboundPort);
+          commandService());
       return cachedCreateApplicationService;
     }
   }
@@ -376,8 +374,7 @@ public class EmojiWiring {
   private static PatchEmojiApplicationServiceV1 patchApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     PatchEmojiApplicationServiceV1 local = cachedPatchApplicationService;
     if (local != null) return local;
 
@@ -390,15 +387,13 @@ public class EmojiWiring {
           fileOutboundPort,
           queryService(),
           commandService(),
-          notificationCommandOutboundPort,
-          commerceCatalogOutboxOutboundPort);
+          notificationCommandOutboundPort);
       return cachedPatchApplicationService;
     }
   }
 
   private static DeleteEmojiApplicationServiceV1 deleteApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort
+      UserQueryOutboundPortV1 userQueryOutboundPort
   ) {
     DeleteEmojiApplicationServiceV1 local = cachedDeleteApplicationService;
     if (local != null) return local;
@@ -410,8 +405,7 @@ public class EmojiWiring {
           policies(),
           queryService(),
           commandService(),
-          userQueryOutboundPort,
-          commerceCatalogOutboxOutboundPort);
+          userQueryOutboundPort);
       return cachedDeleteApplicationService;
     }
   }
@@ -453,15 +447,13 @@ public class EmojiWiring {
       cachedApplicationService = new EmojiApplicationServiceImplV1(
           createApplicationService(
               userQueryOutboundPort,
-              fileOutboundPort,
-              commerceCatalogOutboxOutboundPort),
+              fileOutboundPort),
           getApplicationService(),
           patchApplicationService(
               userQueryOutboundPort,
               fileOutboundPort,
-              notificationCommandOutboundPort,
-              commerceCatalogOutboxOutboundPort),
-          deleteApplicationService(userQueryOutboundPort, commerceCatalogOutboxOutboundPort),
+              notificationCommandOutboundPort),
+          deleteApplicationService(userQueryOutboundPort),
           refundApplicationService(paymentOutboundPort));
       return cachedApplicationService;
     }

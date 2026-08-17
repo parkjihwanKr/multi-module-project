@@ -103,4 +103,9 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
     Meme after = memeCommandService.softDeleteOrRestore(command);
     return SoftDeleteMemeResponse.from(after);
   }
+
+  @Override
+  public void checkDuplicateName(String name) {
+    memeQueryService.assertNameNotDuplicated(name);
+  }
 }

@@ -41,30 +41,29 @@ Parameters:
     Type: String
     Default: api-notification
 
-  HostedZoneName:
+  ApiCustomDomainName:
     Type: String
-    Default: ""
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
 
-  ApiCertificateArn:
+  CreateCustomDomainMapping:
     Type: String
-    Default: ""
-
-  CreateCustomDomain:
-    Type: String
-    Default: "false"
+    Default: "true"
     AllowedValues:
       - "true"
       - "false"
+    Description: "Whether to map /v1/notifications on the shared API custom domain"
 
-  HttpApiAuthorizerId:
+  CognitoClientId:
     Type: String
-    Default: ""
-    Description: "Existing HTTP API JWT Authorizer ID. Empty means protected routes cannot be created."
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
 
 Conditions:
-  IsDev: !Equals [!Ref DeployEnv, dev]
-  UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
-  HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
   NotificationTable:
@@ -161,6 +160,32 @@ Resources:
         - Key: DeployEnv
           Value: !Ref DeployEnv
 
+  NotificationOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: "memeowhub-notifications-outbox"
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Domain
+          Value: notification
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+
   NotificationOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
@@ -200,6 +225,7 @@ Resources:
               - Sid: NotificationTableCrud
                 Effect: Allow
                 Action:
+                  - dynamodb:BatchGetItem
                   - dynamodb:DescribeTable
                   - dynamodb:GetItem
                   - dynamodb:PutItem
@@ -218,6 +244,27 @@ Resources:
                   - dynamodb:TransactGetItems
                 Resource:
                   - !GetAtt NotificationTable.Arn
+
+              - Sid: NotificationOutboxTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource:
+                  - !GetAtt NotificationOutboxTable.Arn
+
+              - Sid: NotificationOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt NotificationOutboxTable.StreamArn
 
               - Sid: NotificationStreamRead
                 Effect: Allow
@@ -261,11 +308,25 @@ Resources:
         AllowMethods:
           - GET
           - POST
+          - PATCH
           - DELETE
           - OPTIONS
         ExposeHeaders:
           - content-type
         MaxAge: 86400
+
+  NotificationJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      Name: !Sub "notification-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   NotificationHttpApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -354,6 +415,26 @@ Resources:
           NOTIFICATION_TABLE_NAME: !Ref NotificationTable
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
 
+  MarkNotificationReadFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "mark-notification-read-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.MarkNotificationReadHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
   SendBroadcastNotificationFunction:
     Type: AWS::Lambda::Function
     Properties:
@@ -412,6 +493,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTable
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
 
   NotificationOutboxStreamEventSourceMapping:
@@ -419,7 +501,7 @@ Resources:
     Properties:
       BatchSize: 10
       StartingPosition: LATEST
-      EventSourceArn: !GetAtt NotificationTable.StreamArn
+      EventSourceArn: !GetAtt NotificationOutboxTable.StreamArn
       FunctionName: !Ref NotificationOutboxStreamFunction
       Enabled: true
       MaximumRetryAttempts: 3
@@ -466,6 +548,14 @@ Resources:
       IntegrationUri: !GetAtt DeleteNotificationFunction.Arn
       PayloadFormatVersion: "2.0"
 
+  MarkNotificationReadIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt MarkNotificationReadFunction.Arn
+      PayloadFormatVersion: "2.0"
+
   SendBroadcastNotificationIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -478,48 +568,53 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref NotificationHttpApi
-      RouteKey: "GET /v1/notifications/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${HealthCheckNotificationIntegration}"
 
   GetNotificationRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref NotificationHttpApi
-      RouteKey: "GET /v1/notifications/{id}"
+      RouteKey: "GET /{id}"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref NotificationJwtAuthorizer
       Target: !Sub "integrations/${GetNotificationIntegration}"
 
   GetMyNotificationPageRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref NotificationHttpApi
-      RouteKey: "GET /v1/notifications/me"
+      RouteKey: "GET /me"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref NotificationJwtAuthorizer
       Target: !Sub "integrations/${GetMyNotificationPageIntegration}"
 
   DeleteNotificationRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref NotificationHttpApi
-      RouteKey: "DELETE /v1/notifications"
+      RouteKey: "DELETE /"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref NotificationJwtAuthorizer
       Target: !Sub "integrations/${DeleteNotificationIntegration}"
+
+  MarkNotificationReadRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "PATCH /read"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref NotificationJwtAuthorizer
+      Target: !Sub "integrations/${MarkNotificationReadIntegration}"
 
   SendBroadcastNotificationRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref NotificationHttpApi
-      RouteKey: "POST /v1/notifications/broadcasts"
+      RouteKey: "POST /broadcasts"
       AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizerId: !Ref NotificationJwtAuthorizer
       Target: !Sub "integrations/${SendBroadcastNotificationIntegration}"
 
   HealthCheckNotificationPermission:
@@ -554,6 +649,14 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
 
+  MarkNotificationReadPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref MarkNotificationReadFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
   SendBroadcastNotificationPermission:
     Type: AWS::Lambda::Permission
     Properties:
@@ -562,41 +665,14 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
 
-  NotificationDomainName:
-    Type: AWS::ApiGatewayV2::DomainName
-    Condition: UseCustomDomain
-    Properties:
-      DomainName: !If
-        - IsDev
-        - !Sub "api.dev.${HostedZoneName}"
-        - !Sub "api.${HostedZoneName}"
-      DomainNameConfigurations:
-        - CertificateArn: !Ref ApiCertificateArn
-          EndpointType: REGIONAL
-          SecurityPolicy: TLS_1_2
-
   NotificationApiMapping:
     Type: AWS::ApiGatewayV2::ApiMapping
-    Condition: UseCustomDomain
+    Condition: UseCustomDomainMapping
     Properties:
       ApiId: !Ref NotificationHttpApi
-      DomainName: !Ref NotificationDomainName
+      DomainName: !Ref ApiCustomDomainName
       Stage: !Ref NotificationHttpApiStage
-      ApiMappingKey: v1
-
-  NotificationRoute53Record:
-    Type: AWS::Route53::RecordSet
-    Condition: UseCustomDomain
-    Properties:
-      HostedZoneName: !Sub "${HostedZoneName}."
-      Name: !If
-        - IsDev
-        - !Sub "api.dev.${HostedZoneName}."
-        - !Sub "api.${HostedZoneName}."
-      Type: A
-      AliasTarget:
-        DNSName: !GetAtt NotificationDomainName.RegionalDomainName
-        HostedZoneId: !GetAtt NotificationDomainName.RegionalHostedZoneId
+      ApiMappingKey: v1/notifications
 
 Outputs:
   NotificationTableName:
@@ -610,6 +686,18 @@ Outputs:
   NotificationTableStreamArn:
     Description: "notification table stream arn"
     Value: !GetAtt NotificationTable.StreamArn
+
+  NotificationOutboxTableName:
+    Description: "notification outbox table name"
+    Value: !Ref NotificationOutboxTable
+
+  NotificationOutboxTableArn:
+    Description: "notification outbox table arn"
+    Value: !GetAtt NotificationOutboxTable.Arn
+
+  NotificationOutboxTableStreamArn:
+    Description: "notification outbox table stream arn"
+    Value: !GetAtt NotificationOutboxTable.StreamArn
 
   NotificationOutboxQueueName:
     Description: "notification outbox queue name"
@@ -651,6 +739,10 @@ Outputs:
     Description: "delete notification lambda function name"
     Value: !Ref DeleteNotificationFunction
 
+  MarkNotificationReadFunctionName:
+    Description: "mark notification read lambda function name"
+    Value: !Ref MarkNotificationReadFunction
+
   SendBroadcastNotificationFunctionName:
     Description: "send broadcast notification lambda function name"
     Value: !Ref SendBroadcastNotificationFunction
@@ -664,6 +756,6 @@ Outputs:
     Value: !Ref NotificationOutboxConsumeFunction
 
   NotificationCustomDomainName:
-    Condition: UseCustomDomain
-    Description: "notification custom domain name"
-    Value: !Ref NotificationDomainName
+    Condition: UseCustomDomainMapping
+    Description: "shared API custom domain name"
+    Value: !Ref ApiCustomDomainName

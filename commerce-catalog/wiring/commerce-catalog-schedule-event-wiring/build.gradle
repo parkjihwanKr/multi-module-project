@@ -1,0 +1,18 @@
+dependencies {
+    implementation project(":commerce-catalog:contract:commerce-catalog-contract")
+    implementation project(":commerce-catalog:app:commerce-catalog-schedule-event-app")
+    implementation project(":commerce-catalog:port:commerce-catalog-schedule-event-port")
+    implementation project(":commerce-catalog:infra:commerce-catalog-schedule-event-infra")
+
+    implementation project(":product:port:product-export")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+
+    implementation project(":platform:aws:ddb")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+}

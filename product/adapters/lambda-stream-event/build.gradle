@@ -5,7 +5,6 @@ plugins {
 
 dependencies {
     implementation project(":product:contract:product-contract")
-    implementation project(":product:app:product-stream-event-app")
     implementation project(":product:port:product-stream-event-port")
     implementation project(':product:wiring:product-stream-event-wiring')
 
@@ -14,6 +13,7 @@ dependencies {
 
     implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
     implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+    implementation "org.slf4j:slf4j-simple:1.7.36"
 }
 
 configurations.configureEach {

@@ -17,6 +17,7 @@ public final class SerializeProductCatalogCommand {
   private final String ownerSub;
   private final String ownerNickname;
   private final String coverImageKey;
+  private final List<String> imageKeyList;
   private final List<String> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
@@ -42,7 +43,8 @@ public final class SerializeProductCatalogCommand {
       String status,
       String createdAt,
       String saleStartAt,
-      String saleEndAt
+      String saleEndAt,
+      List<String> imageKeyList
   ) {
     this.id = requireText("id", id);
     this.name = requireText("name", name);
@@ -53,6 +55,7 @@ public final class SerializeProductCatalogCommand {
     this.ownerSub = requireText("ownerSub", ownerSub);
     this.ownerNickname = requireText("ownerNickname", ownerNickname);
     this.coverImageKey = normalizeBlankToNull(coverImageKey);
+    this.imageKeyList = normalizeList(imageKeyList);
     this.tags = normalizeList(tags);
     this.searchable = searchable;
     this.searchBoostScore = normalizeSearchBoostScore(searchBoostScore);
@@ -97,6 +100,16 @@ public final class SerializeProductCatalogCommand {
         .createdAt(createdAt)
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
+        .imageKeyList(List.of())
+        .build();
+  }
+
+  public static SerializeProductCatalogCommand withImageKeyList(
+      SerializeProductCatalogCommand command,
+      List<String> imageKeyList
+  ) {
+    return command.toBuilder()
+        .imageKeyList(normalizeList(imageKeyList))
         .build();
   }
 

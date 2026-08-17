@@ -24,9 +24,9 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
@@ -34,6 +34,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledExcepti
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
+@Slf4j
 public class EmojiTxnRepositoryImplV1 {
 
   private final String emojiTable;
@@ -57,7 +58,7 @@ public class EmojiTxnRepositoryImplV1 {
 
   
   public void create(EmojiPack emojiPack, String catalogPayload, Instant now) {
-    validator.validateCreate(emojiPack, catalogPayload, now);
+    validator.validateCreate(emojiPack, now);
 
     transactWrite(
         TransactWriteItem.builder()
@@ -65,11 +66,7 @@ public class EmojiTxnRepositoryImplV1 {
             .build(),
         TransactWriteItem.builder()
             .put(EmojiCatalogOutboxPutMapper.buildCreateEmojiOutboxPut(
-                commerceCatalogOutboxTable,
-                generateId(),
-                emojiPack.getId(),
-                catalogPayload,
-                now))
+                commerceCatalogOutboxTable, generateId(), emojiPack.getId(), catalogPayload, now))
             .build());
   }
 
@@ -103,13 +100,20 @@ public class EmojiTxnRepositoryImplV1 {
   public ApproveEmojiTxnResult approve(ApproveEmojiPackCommand command, Instant now) {
     validator.validateApprove(command, now);
 
-    transactWrite(
-        TransactWriteItem.builder()
-            .update(EmojiTxnRequestMapper.buildApproveEmojiUpdate(emojiTable, command, now))
-            .build(),
-        TransactWriteItem.builder()
-            .put(buildApproveOutboxPut(command, now))
-            .build());
+    TransactWriteItem emojiUpdate = TransactWriteItem.builder()
+        .update(EmojiTxnRequestMapper.buildApproveEmojiUpdate(emojiTable, command, now))
+        .build();
+
+    TransactWriteItem catalogOutbox = TransactWriteItem.builder()
+        .put(EmojiPackStatus.COMING_SOON.equals(command.getNextStatus())
+            ? EmojiCatalogOutboxPutMapper.buildApproveEmojiOutboxPut(
+                commerceCatalogOutboxTable, generateId(), command.getId(),
+                command.getCatalogPayload(), now)
+            : EmojiCatalogOutboxPutMapper.buildRejectEmojiOutboxPut(
+                commerceCatalogOutboxTable, generateId(), command.getId(),
+                command.getCatalogPayload(), now))
+        .build();
+    transactWrite(emojiUpdate, catalogOutbox);
 
     return ApproveEmojiTxnResult.of(
         command.getId(),
@@ -181,7 +185,7 @@ public class EmojiTxnRepositoryImplV1 {
                 now))
             .build(),
         TransactWriteItem.builder()
-            .put(EmojiCatalogOutboxPutMapper.buildPatchEmojiOutboxPut(
+            .put(EmojiCatalogOutboxPutMapper.buildSoftDeleteEmojiOutboxPut(
                 commerceCatalogOutboxTable,
                 generateId(),
                 command.getId(),
@@ -202,7 +206,7 @@ public class EmojiTxnRepositoryImplV1 {
                 now))
             .build(),
         TransactWriteItem.builder()
-            .put(EmojiCatalogOutboxPutMapper.buildPatchEmojiOutboxPut(
+            .put(EmojiCatalogOutboxPutMapper.buildRestoreEmojiOutboxPut(
                 commerceCatalogOutboxTable,
                 generateId(),
                 command.getId(),
@@ -251,24 +255,6 @@ public class EmojiTxnRepositoryImplV1 {
         AttributeValue.fromBool(false));
   }
 
-  private Put buildApproveOutboxPut(ApproveEmojiPackCommand command, Instant now) {
-    if (EmojiPackStatus.REJECTED.equals(command.getNextStatus())) {
-      return EmojiCatalogOutboxPutMapper.buildRejectEmojiOutboxPut(
-          commerceCatalogOutboxTable,
-          generateId(),
-          command.getId(),
-          command.getCatalogPayload(),
-          now);
-    }
-
-    return EmojiCatalogOutboxPutMapper.buildApproveEmojiOutboxPut(
-        commerceCatalogOutboxTable,
-        generateId(),
-        command.getId(),
-        command.getCatalogPayload(),
-        now);
-  }
-
   private void transactWrite(TransactWriteItem... transactWriteItems) {
     try {
       dynamoDbClient.transactWriteItems(
@@ -276,8 +262,10 @@ public class EmojiTxnRepositoryImplV1 {
               .transactItems(transactWriteItems)
               .build());
     } catch (TransactionCanceledException exception) {
+      log.warn("Emoji DynamoDB transaction was cancelled: {}", exception.cancellationReasons(), exception);
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (RuntimeException exception) {
+      log.error("Emoji DynamoDB transaction failed.", exception);
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }

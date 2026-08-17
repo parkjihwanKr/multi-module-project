@@ -59,7 +59,7 @@ public class ItemTargetSnapshot {
         .price(catalogSnapshot.getPrice())
         .name(catalogSnapshot.getName())
         .description(catalogSnapshot.getDescription())
-        .coverImageKey(catalogSnapshot.getThumbnailKey())
+        .coverImageKey(catalogSnapshot.getThumbnailImageKey())
         .ownerSub(catalogSnapshot.getOwnerSub())
         .build();
   }

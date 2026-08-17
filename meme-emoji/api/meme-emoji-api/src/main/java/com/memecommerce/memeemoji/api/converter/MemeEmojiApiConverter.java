@@ -19,6 +19,7 @@ import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalR
 import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import java.util.List;
+import java.util.stream.Stream;
 
 public class MemeEmojiApiConverter {
   public static CreateMemeEmojiDraftRequest toCreateDraftRequest(
@@ -28,7 +29,8 @@ public class MemeEmojiApiConverter {
         dto.getName(), dto.getDescription(),
         dto.getDetails(), dto.getPrice(),
         dto.getSaleStartAt(), dto.getSaleEndAt(),
-        dto.getTags(), dto.getSearchable());
+        dto.getTags(), dto.getSearchable(),
+        toImageRequests(dto.getCoverImage(), dto.getImageOneDtoList()));
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {
@@ -89,6 +91,16 @@ public class MemeEmojiApiConverter {
 
   private static List<ImageOneRequest> toImageRequests(List<ImageOneDto> imageOneDtoList) {
     return imageOneDtoList.stream().map(MemeEmojiApiConverter::toImageRequest).toList();
+  }
+
+  private static List<ImageOneRequest> toImageRequests(
+      ImageOneDto coverImage, List<ImageOneDto> imageOneDtoList) {
+    if (coverImage == null) {
+      return List.of();
+    }
+    return Stream.concat(Stream.of(coverImage), imageOneDtoList == null ? Stream.empty() : imageOneDtoList.stream())
+        .map(MemeEmojiApiConverter::toImageRequest)
+        .toList();
   }
 
   private static ImageOneRequest toImageRequest(ImageOneDto imageOneDto) {

@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -37,6 +39,10 @@ public final class EmojiRequestDto {
     private Boolean isDerivative;
 
     @Valid
+    @NotNull(message = "커버 이미지는 필수입니다.")
+    private ImageDto coverImage;
+
+    @Valid
     @NotNull(message = "이모지 이미지 목록은 필수입니다.")
     @Size(
         min = 1,
@@ -52,9 +58,13 @@ public final class EmojiRequestDto {
             String> tags;
 
     @NotNull(message = "판매 시작일은 필수입니다.")
+    @NotBlank(message = "판매 시작일은 필수입니다.")
+    @Size(max = 35, message = "판매 시작일은 35자 이하여야 합니다.")
     private String saleStartAt;
 
     @NotNull(message = "판매 종료일은 필수입니다.")
+    @NotBlank(message = "판매 종료일은 필수입니다.")
+    @Size(max = 35, message = "판매 종료일은 35자 이하여야 합니다.")
     private String saleEndAt;
 
     @NotNull(message = "검색 노출 여부는 필수입니다.")
@@ -69,15 +79,48 @@ public final class EmojiRequestDto {
 
     @AssertTrue(message = "대표 이미지는 정확히 1개여야 합니다.")
     public boolean isValidPrimaryImageCount() {
-      if (images == null || images.isEmpty()) {
+      if (coverImage == null || images == null || images.isEmpty()) {
+        return true;
+      }
+      return Boolean.TRUE.equals(coverImage.getIsPrimary())
+          && images.stream().allMatch(image -> image != null && Boolean.FALSE.equals(image.getIsPrimary()));
+    }
+
+    @AssertTrue(message = "판매 시작일은 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleStartAtValid() {
+      return isValidInstant(saleStartAt);
+    }
+
+    @AssertTrue(message = "판매 종료일은 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleEndAtValid() {
+      return isValidInstant(saleEndAt);
+    }
+
+    @AssertTrue(message = "판매 종료일은 판매 시작일보다 이후여야 합니다.")
+    public boolean isSalePeriodValid() {
+      if (saleStartAt == null || saleStartAt.isBlank()
+          || saleEndAt == null || saleEndAt.isBlank()) {
         return true;
       }
 
-      long primaryImageCount = images.stream()
-          .filter(image -> image != null && Boolean.TRUE.equals(image.getIsPrimary()))
-          .count();
+      try {
+        return Instant.parse(saleStartAt).isBefore(Instant.parse(saleEndAt));
+      } catch (DateTimeParseException exception) {
+        return true;
+      }
+    }
 
-      return primaryImageCount == 1L;
+    private static boolean isValidInstant(String value) {
+      if (value == null || value.isBlank()) {
+        return true;
+      }
+
+      try {
+        Instant.parse(value);
+        return true;
+      } catch (DateTimeParseException exception) {
+        return false;
+      }
     }
   }
 

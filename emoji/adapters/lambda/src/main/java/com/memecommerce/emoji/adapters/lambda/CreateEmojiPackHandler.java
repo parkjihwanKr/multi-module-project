@@ -23,6 +23,8 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.Objects;
 
 // Lambda Func name : "create-emoji-pack-adapters"
@@ -86,8 +88,15 @@ public class CreateEmojiPackHandler
           be.getMessage(),
           t0);
     } catch (Exception e) {
+      context.getLogger().log("CreateEmojiPackHandler unexpected failure\n" + stackTrace(e));
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), "EmojiPack 생성 처리 중 오류가 발생했습니다.", t0);
     }
+  }
+
+  private static String stackTrace(Exception exception) {
+    StringWriter writer = new StringWriter();
+    exception.printStackTrace(new PrintWriter(writer));
+    return writer.toString();
   }
 }

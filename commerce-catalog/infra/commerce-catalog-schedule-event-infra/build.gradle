@@ -1,0 +1,9 @@
+dependencies {
+    api project(':common:error')
+    implementation project(':commerce-catalog:port:commerce-catalog-schedule-event-port')
+    implementation project(':commerce-catalog:domain:commerce-catalog-domain')
+    api project(':commerce-catalog:infra:commerce-catalog-ddb-infra')
+
+    implementation project(":platform:aws:ddb")
+    implementation 'software.amazon.awssdk:dynamodb'
+}

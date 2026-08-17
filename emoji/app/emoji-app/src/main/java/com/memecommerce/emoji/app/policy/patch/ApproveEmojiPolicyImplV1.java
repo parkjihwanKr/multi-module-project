@@ -9,17 +9,17 @@ import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 
 public class ApproveEmojiPolicyImplV1 implements ApproveEmojiPolicy{
 
-  private static final String NORM_ADMIN = "ADMIN";
+  private static final String ROLE_ADMIN = "ROLE_ADMIN";
   @Override
   public void validate(
       ApproveEmojiPackRequest request,
-      UserIdentitySnapshot userIdentitySnapshot, EmojiPack update){
-    if(!userIdentitySnapshot.getRole().equals(NORM_ADMIN))
+      UserIdentitySnapshot userIdentitySnapshot, EmojiPack before){
+    if (!ROLE_ADMIN.equals(userIdentitySnapshot.getRole()))
       throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
 
-    if (update.getIsDeleted())
+    if (before.getIsDeleted())
       throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
-    if (update.getStatus().equals(EmojiPackStatus.ACTIVE))
-      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_ACTIVE_STATUS);
+    if (!before.getStatus().equals(EmojiPackStatus.REVIEW_PENDING))
+      throw new EmojiCustomException(EmojiExceptionCode.NOT_CHANGE_REVIEW_PENDING_STATUS);
   }
 }

@@ -19,6 +19,7 @@ import com.memecommerce.emotion.api.dto.EmojiRequestDto.PatchOneDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.RefundOneDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ReplacePrimaryImageDto;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class EmojiApiConverter {
 
@@ -30,7 +31,7 @@ public final class EmojiApiConverter {
         dto.getName(),
         dto.getDescription(),
         dto.getIsDerivative(),
-        toCreateImageRequests(dto.getImages()),
+        toCreateImageRequests(dto.getCoverImage(), dto.getImages()),
         dto.getTags(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt(),
@@ -47,6 +48,16 @@ public final class EmojiApiConverter {
     }
 
     return imageDtoList.stream()
+        .map(EmojiApiConverter::toCreateImageRequest)
+        .toList();
+  }
+
+  private static List<CreateEmojiImageRequest> toCreateImageRequests(
+      ImageDto coverImage, List<ImageDto> imageDtoList) {
+    if (coverImage == null) {
+      return List.of();
+    }
+    return Stream.concat(Stream.of(coverImage), imageDtoList == null ? Stream.empty() : imageDtoList.stream())
         .map(EmojiApiConverter::toCreateImageRequest)
         .toList();
   }

@@ -26,4 +26,8 @@ jobs:
     uses: ./.github/workflows/cfn-setup-commerce-catalog.yml
     secrets: inherit
     with:
-      artifact_key: ${{ needs.commerce-catalog-adapters.outputs.artifact_key }}
+      catalog_artifact_key: ${{ needs.commerce-catalog-adapters.outputs.catalog_artifact_key }}
+      search_artifact_key: ${{ needs.commerce-catalog-adapters.outputs.search_artifact_key }}
+      stream_event_artifact_key: ${{ needs.commerce-catalog-adapters.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ needs.commerce-catalog-adapters.outputs.consumer_event_artifact_key }}
+      schedule_event_artifact_key: ${{ needs.commerce-catalog-adapters.outputs.schedule_event_artifact_key }}

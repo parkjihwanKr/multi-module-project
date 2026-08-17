@@ -22,12 +22,14 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
   @Override
   public RefundOrderResponse refund(RefundOrderRequest request) {
     Order order = orderQueryService.getById(request.getOrderId());
+    String refundIdempotencyKey =
+        OrderAssert.normalizeRefundingIdempotencyKey(request.getIdempotencyKey());
 
     policies.plan(request, order);
 
     if (order.getStatus() == OrderStatus.REFUNDING || order.getStatus() == OrderStatus.REFUNDED) {
       OrderAssert.assertMatchedIdempotencyKey(
-          order.getIdempotencyKey(), request.getIdempotencyKey());
+          order.getIdempotencyKey(), refundIdempotencyKey);
       return toResponse(order);
     }
 
@@ -38,7 +40,7 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
             order.getOrderType().getCode(),
             order.getTargetId(),
             order.getQuantity(),
-            request.getIdempotencyKey(),
+            refundIdempotencyKey,
             order.getVer(),
             request.getReasonCode()));
 

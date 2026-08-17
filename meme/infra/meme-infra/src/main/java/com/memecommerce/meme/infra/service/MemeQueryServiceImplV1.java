@@ -24,4 +24,9 @@ public class MemeQueryServiceImplV1 implements MemeQueryServiceV1 {
     return memeQueryRepository.findById(memeId).orElseThrow(
         ()-> new MemeCustomException(MemeExceptionCode.NOT_FOUND));
   }
+
+  @Override
+  public void assertNameNotDuplicated(String name) {
+    memeQueryRepository.assertNameNotDuplicated(name);
+  }
 }

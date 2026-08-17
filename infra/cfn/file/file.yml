@@ -44,7 +44,15 @@ Parameters:
     Type: Number
     Default: 0
     MinValue: 0
-    Description: "Provisioned concurrency for uploads presign. Use 0 to disable it."
+    Description: "Provisioned concurrency for uploads presign when SnapStart is disabled. Use 0 to disable it."
+
+  EnableUploadsPresignSnapStart:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Whether to enable SnapStart for the uploads presign Lambda version."
 
   Timeout:
     Type: Number
@@ -89,6 +97,10 @@ Conditions:
   EnableOutboxConsumers: !Equals [!Ref EnableFileOutboxConsumers, "true"]
   UseUploadsPresignProvisionedConcurrency: !Not
     - !Equals [!Ref UploadsPresignProvisionedConcurrency, 0]
+  UseUploadsPresignSnapStart: !Equals [!Ref EnableUploadsPresignSnapStart, "true"]
+  UseUploadsPresignProvisionedConcurrencyWithoutSnapStart: !And
+    - !Condition UseUploadsPresignProvisionedConcurrency
+    - !Not [!Condition UseUploadsPresignSnapStart]
 
 Resources:
   PrivateBucket:
@@ -509,6 +521,10 @@ Resources:
           PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
           USERS_TABLE: !Ref UsersTableName
+      SnapStart: !If
+        - UseUploadsPresignSnapStart
+        - ApplyOn: PublishedVersions
+        - !Ref AWS::NoValue
 
   UploadsPresignVersion:
     Type: AWS::Lambda::Version
@@ -523,7 +539,7 @@ Resources:
       FunctionVersion: !GetAtt UploadsPresignVersion.Version
       Name: live
       ProvisionedConcurrencyConfig: !If
-        - UseUploadsPresignProvisionedConcurrency
+        - UseUploadsPresignProvisionedConcurrencyWithoutSnapStart
         - ProvisionedConcurrentExecutions: !Ref UploadsPresignProvisionedConcurrency
         - !Ref AWS::NoValue
 

@@ -39,6 +39,9 @@ public class CreateTxnCommand {
   private final Instant saleEndAt;
   private final String productOutboxId;
   private final String productEventType;
+  private final String commerceCatalogOutboxId;
+  private final String commerceCatalogEventType;
+  private final String commerceCatalogPayloadJson;
 
   @Builder
   private CreateTxnCommand(
@@ -65,8 +68,8 @@ public class CreateTxnCommand {
       Instant updatedAt,
       Instant saleStartAt,
       Instant saleEndAt,
-      String productOutboxId,
-      String productEventType) {
+      String productOutboxId, String productEventType, String commerceCatalogOutboxId,
+      String commerceCatalogEventType, String commerceCatalogPayloadJson) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -103,6 +106,9 @@ public class CreateTxnCommand {
     this.saleEndAt = saleEndAt;
     this.productOutboxId = productOutboxId;
     this.productEventType = productEventType;
+    this.commerceCatalogOutboxId = commerceCatalogOutboxId;
+    this.commerceCatalogEventType = commerceCatalogEventType;
+    this.commerceCatalogPayloadJson = commerceCatalogPayloadJson;
   }
 
   public static CreateTxnCommand of(
@@ -129,8 +135,8 @@ public class CreateTxnCommand {
       Instant updatedAt,
       Instant saleStartAt,
       Instant saleEndAt,
-      String productOutboxId,
-      String productEventType) {
+      String productOutboxId, String productEventType, String commerceCatalogOutboxId,
+      String commerceCatalogEventType, String commerceCatalogPayloadJson) {
     return CreateTxnCommand.builder()
         .id(id)
         .userSub(userSub)
@@ -157,6 +163,9 @@ public class CreateTxnCommand {
         .saleEndAt(saleEndAt)
         .productOutboxId(productOutboxId)
         .productEventType(productEventType)
+        .commerceCatalogOutboxId(commerceCatalogOutboxId)
+        .commerceCatalogEventType(commerceCatalogEventType)
+        .commerceCatalogPayloadJson(commerceCatalogPayloadJson)
         .build();
   }
 }

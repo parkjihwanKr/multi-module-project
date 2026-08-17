@@ -18,7 +18,7 @@ public final class CommerceCatalogDdbSchema {
 
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";
-  public static final String FIELD_THUMBNAIL_KEY = "thumbnailKey";
+  public static final String FIELD_THUMBNAIL_IMAGE_KEY = "thumbnailImageKey";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_TAGS = "tags";
   public static final String FIELD_VIEW_COUNT = "viewCount";

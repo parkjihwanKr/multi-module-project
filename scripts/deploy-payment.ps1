@@ -110,7 +110,7 @@ aws cloudformation deploy `
     EmojiTableName="memeowhub-emojis-$deployEnv" `
     MemeEmojiTableName="memeowhub-meme-emojis-$deployEnv" `
     TossBaseUrl="https://api.tosspayments.com" `
-    TossSecretKey=$env:TOSS_SECRET_KEY `ㅔ
+    TossSecretKey=$env:TOSS_SECRET_KEY `
     CognitoClientId=$cognitoClientId `
     CognitoUserPoolId=$cognitoUserPoolId
 

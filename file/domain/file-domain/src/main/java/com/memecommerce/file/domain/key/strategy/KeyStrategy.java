@@ -117,17 +117,17 @@ public interface KeyStrategy {
     public String keyFor(String pubId, String filename) {
       String ext = KeyStrategy.extOf(filename);
       return "%s/users/%s/emojis/drafts/%s/%s"
-          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(PUBLIC_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
 
     @Override
     public String prefixFor(String pubId) {
-      return "%s/users/%s/emojis/drafts/".formatted(PRIVATE_ROOT, pubId);
+      return "%s/users/%s/emojis/drafts/".formatted(PUBLIC_ROOT, pubId);
     }
 
     @Override
     public boolean isPublic() {
-      return false;
+      return true;
     }
   }
 

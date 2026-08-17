@@ -1,0 +1,23 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    api project(':common:error')
+    implementation project(":common:types")
+    implementation project(":common:domain")
+    implementation project(":common:utils")
+
+    implementation project(":commerce-catalog:api:commerce-catalog-api")
+    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-search-wiring")
+
+    implementation project(":platform:json")
+    implementation project(":platform:lambda:http")
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+}

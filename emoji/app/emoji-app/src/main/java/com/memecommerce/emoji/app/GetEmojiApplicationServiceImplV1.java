@@ -4,6 +4,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.commerce.metric.port.export.service.CommerceMetricCommandOutboundPortV1;
 import com.memecommerce.emoji.app.policy.EmojiPolicies;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.app.GetEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
@@ -32,8 +33,17 @@ public class GetEmojiApplicationServiceImplV1 implements GetEmojiApplicationServ
     policies.validateGet(emojiPack, request.getSub(), request.getRole());
 
     // 3) 반환
-    commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, emojiPack.getId());
-    return GetEmojiPackResponse.from(emojiPack);
+    long viewCount = 0L;
+    if (EmojiPackStatus.ON_SALE.equals(emojiPack.getStatus())) {
+      try {
+        viewCount = commerceMetricCommandOutboundPort.incrementViewCount(
+            METRIC_TARGET_TYPE, emojiPack.getId());
+      } catch (RuntimeException exception) {
+        // 조회수 집계 실패는 상세 이모지 조회를 실패시키지 않는다.
+        viewCount = 0L;
+      }
+    }
+    return GetEmojiPackResponse.from(emojiPack, viewCount);
   }
 
   @Override

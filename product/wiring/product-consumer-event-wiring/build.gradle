@@ -6,10 +6,7 @@ dependencies {
 
     implementation project(":notification:port:notification-export")
     implementation project(":notification:wiring:notification-export-wiring")
-    implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
-    implementation project(":commerce-catalog-outbox:wiring:commerce-catalog-outbox-export-wiring")
 
-    implementation project(":common:utils")
     implementation project(":platform:aws:ddb")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

@@ -32,6 +32,7 @@ public final class NotificationDdbConstants {
   public static final String FIELD_SCHEDULED_AT = "scheduledAt";
   public static final String FIELD_DELIVERED_AT = "deliveredAt";
   public static final String FIELD_READ_AT = "readAt";
+  public static final String FIELD_IS_READ = "isRead";
   public static final String FIELD_EXPIRES_AT = "expiresAt";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
@@ -66,6 +67,7 @@ public final class NotificationDdbConstants {
   public static final String NAME_SCHEDULED_AT = "#scheduledAt";
   public static final String NAME_DELIVERED_AT = "#deliveredAt";
   public static final String NAME_READ_AT = "#readAt";
+  public static final String NAME_IS_READ = "#isRead";
   public static final String NAME_EXPIRES_AT = "#expiresAt";
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_UPDATED_AT = "#updatedAt";
@@ -104,7 +106,10 @@ public final class NotificationDdbConstants {
   public static final String CONDITION_SOFT_DELETE_BY_SUB =
       CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + NAME_SUB + " = " + VALUE_SUB + " AND " + CONDITION_NOT_DELETED;
   public static final String CONDITION_MARK_READ_IF_UNREAD =
-      CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + CONDITION_ATTRIBUTE_NOT_EXISTS_READ_AT;
+      CONDITION_ATTRIBUTE_EXISTS_ID + " AND "
+          + "(attribute_not_exists(" + NAME_IS_READ + ") OR "
+          + NAME_IS_READ + " = " + VALUE_FALSE + ") AND "
+          + CONDITION_ATTRIBUTE_NOT_EXISTS_READ_AT;
   public static final String CONDITION_STATUS_EQUALS_EXPECTED =
       CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + NAME_STATUS + " = " + VALUE_EXPECTED;
   public static final String CONDITION_CANCELLED_IF_DELETED =
@@ -139,6 +144,7 @@ public final class NotificationDdbConstants {
       Map.entry(NAME_SCHEDULED_AT, FIELD_SCHEDULED_AT),
       Map.entry(NAME_DELIVERED_AT, FIELD_DELIVERED_AT),
       Map.entry(NAME_READ_AT, FIELD_READ_AT),
+      Map.entry(NAME_IS_READ, FIELD_IS_READ),
       Map.entry(NAME_EXPIRES_AT, FIELD_EXPIRES_AT),
       Map.entry(NAME_CREATED_AT, FIELD_CREATED_AT),
       Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
@@ -155,7 +161,8 @@ public final class NotificationDdbConstants {
       "SET " + NAME_STATUS + " = " + VALUE_TARGET + ", "
           + NAME_UPDATED_AT + " = " + VALUE_NOW;
   public static final String SET_READ_AT_UPDATED_AT_NOW =
-      "SET " + NAME_READ_AT + " = " + VALUE_NOW + ", "
+      "SET " + NAME_IS_READ + " = " + VALUE_TRUE + ", "
+          + NAME_READ_AT + " = " + VALUE_NOW + ", "
           + NAME_UPDATED_AT + " = " + VALUE_NOW;
   public static final String SET_SOFT_DELETE_NOW =
       "SET " + NAME_IS_DELETED + " = " + VALUE_TRUE + ", "

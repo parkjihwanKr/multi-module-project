@@ -19,6 +19,7 @@ public class GetProductSummaryResponse {
   private final List<String> certificateKeyList;
   private final List<String> imageKeyList;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final boolean certVisibility;
 
   @Builder
@@ -33,6 +34,7 @@ public class GetProductSummaryResponse {
       List<String> certificateKeyList,
       List<String> imageKeyList,
       String coverImageKey,
+      String thumbnailProductImageKey,
       boolean certVisibility
   ) {
     this.id = id;
@@ -45,6 +47,7 @@ public class GetProductSummaryResponse {
     this.certificateKeyList = nullToEmpty(certificateKeyList);
     this.imageKeyList = nullToEmpty(imageKeyList);
     this.coverImageKey = coverImageKey;
+    this.thumbnailProductImageKey = thumbnailProductImageKey;
     this.certVisibility = certVisibility;
   }
 
@@ -59,6 +62,7 @@ public class GetProductSummaryResponse {
       List<String> certificateKeyList,
       List<String> imageKeyList,
       String coverImageKey,
+      String thumbnailProductImageKey,
       boolean certVisibility
   ) {
     return GetProductSummaryResponse.builder()
@@ -72,6 +76,7 @@ public class GetProductSummaryResponse {
         .certificateKeyList(certificateKeyList)
         .imageKeyList(imageKeyList)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .certVisibility(certVisibility)
         .build();
   }
@@ -87,6 +92,7 @@ public class GetProductSummaryResponse {
       List<String> certificateKeyList,
       List<String> imageKeyList,
       String coverImageKey,
+      String thumbnailProductImageKey,
       boolean certVisibility
   ) {
     return GetProductSummaryResponse.builder()
@@ -100,6 +106,7 @@ public class GetProductSummaryResponse {
         .certificateKeyList(certificateKeyList)
         .imageKeyList(imageKeyList)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .certVisibility(certVisibility)
         .build();
   }

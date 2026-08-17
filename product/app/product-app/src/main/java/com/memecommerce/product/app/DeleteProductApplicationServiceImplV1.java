@@ -1,7 +1,5 @@
 package com.memecommerce.product.app;
 
-import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxCommandOutboundPortV1;
-import com.memecommerce.commerce.catalog.outbox.port.usecase.command.CreateCommerceCatalogOutboxCommand;
 import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
@@ -17,7 +15,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -29,7 +26,6 @@ public class DeleteProductApplicationServiceImplV1
   private final ProductPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final Supplier<CommerceCatalogOutboxCommandOutboundPortV1> commerceCatalogOutboxCommandOutboundPort;
   private final Clock clock;
 
   @Override
@@ -54,17 +50,6 @@ public class DeleteProductApplicationServiceImplV1
           now,
           catalogOutboxId,
           catalogPayloadJson);
-      if (!product.getStatus().equals(ProductStatus.REVIEW_PENDING)) {
-        commerceCatalogOutboxCommandOutboundPort.get().createOutbox(
-            CreateCommerceCatalogOutboxCommand.of(
-                catalogOutboxId,
-                "PRODUCT",
-                product.getId(),
-                "DELETED",
-                catalogPayloadJson
-            )
-        );
-      }
       commandService.softDelete(command);
     }else{
       String catalogOutboxId = generateId();
@@ -78,17 +63,6 @@ public class DeleteProductApplicationServiceImplV1
           now,
           catalogOutboxId,
           catalogPayloadJson);
-      if (!product.getStatus().equals(ProductStatus.REVIEW_PENDING)) {
-        commerceCatalogOutboxCommandOutboundPort.get().createOutbox(
-            CreateCommerceCatalogOutboxCommand.of(
-                catalogOutboxId,
-                "PRODUCT",
-                product.getId(),
-                "RESTORED",
-                catalogPayloadJson
-            )
-        );
-      }
       commandService.restore(command);
     }
   }
@@ -103,11 +77,14 @@ public class DeleteProductApplicationServiceImplV1
         + jsonField("name", product.getName()) + ","
         + jsonField("description", product.getDescription()) + ","
         + jsonField("price", product.getPrice().toPlainString()) + ","
+        + jsonField("category", product.getCategory().getCode()) + ","
         + jsonField("color", product.getColor().getCode()) + ","
         + jsonField("size", product.getSize().getCode()) + ","
         + jsonField("ownerSub", product.getUserSub()) + ","
         + jsonField("ownerNickname", product.getOwnerNickname()) + ","
-        + jsonField("coverImageKey", product.getCoverImageKey()) + ","
+        + jsonField("thumbnailImageKey", product.getThumbnailProductImageKey()) + ","
+        + jsonArrayField("certificatesToString", product.getCertificateKeyList()) + ","
+        + "\"certVisibility\":" + product.isCertVisibility() + ","
         + jsonArrayField("tags", product.getTags().stream().map(String::valueOf).toList()) + ","
         + "\"searchable\":" + (status != ProductStatus.DELETED && product.isSearchable()) + ","
         + "\"searchBoostScore\":" + product.getSearchBoostScore() + ","

@@ -14,6 +14,7 @@ public final class ProductSnapshot {
   private final BigDecimal price;
   private final String status;
   private final String coverImageKey;
+  private final long currentVer;
 
   @Builder
   private ProductSnapshot(
@@ -23,7 +24,8 @@ public final class ProductSnapshot {
       String description,
       BigDecimal price,
       String status,
-      String coverImageKey
+      String coverImageKey,
+      long currentVer
   ) {
     this.id = id;
     this.ownerSub = ownerSub;
@@ -32,6 +34,7 @@ public final class ProductSnapshot {
     this.price = price;
     this.status = status;
     this.coverImageKey = coverImageKey;
+    this.currentVer = currentVer;
   }
 
   public static ProductSnapshot of(
@@ -41,7 +44,8 @@ public final class ProductSnapshot {
       String description,
       BigDecimal price,
       String status,
-      String coverImageKey
+      String coverImageKey,
+      long currentVer
   ) {
     return ProductSnapshot.builder()
         .id(id)
@@ -51,6 +55,7 @@ public final class ProductSnapshot {
         .price(price)
         .status(status)
         .coverImageKey(coverImageKey)
+        .currentVer(currentVer)
         .build();
   }
 }

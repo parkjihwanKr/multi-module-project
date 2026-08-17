@@ -6,9 +6,13 @@ import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.response.CreateMemeEmojiDraftResponse;
@@ -23,6 +27,7 @@ import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -35,6 +40,7 @@ public class CreateMemeEmojiApplicationServiceImplV1
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final FileOutboundPortV1 fileOutboundPort;
   private final MemeEmojiNotificationOrchestrator memeEmojiNotificationOrchestrator;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
@@ -58,11 +64,23 @@ public class CreateMemeEmojiApplicationServiceImplV1
 
     // 3) 초안 생성 요청 조립
     String memeEmojiPackId = generateId();
+    List<FileSnapshot> fileSnapshots = fileOutboundPort.createMemeEmojiFile(
+        CreateMemeEmojiImageCommand.of(
+            userIdentitySnapshot.getSub(),
+            memeEmojiPackId,
+            request.getImageRequests().stream()
+                .map(imageRequest -> CreateMemeEmojiImageCommand.FileItem.of(
+                    imageRequest.getSize(),
+                    imageRequest.getMimeType(),
+                    imageRequest.getFileKey(),
+                    imageRequest.getOriginalFilename(),
+                    imageRequest.getIsPrimary()))
+                .toList()));
     String emojiIllustrator =
         userQueryOutboundPort.getNickname(emojiPackSnapshot.getOwnerSub());
     String catalogPayloadToJson =
         commerceCatalogOutboxOutboundPort.serialize(
-            SerializeProductCatalogCommand.of(
+            SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
                 memeEmojiPackId,
                 request.getName(),
                 request.getDescription(),
@@ -78,7 +96,8 @@ public class CreateMemeEmojiApplicationServiceImplV1
                 MemeEmojiPackStatus.REVIEW_PENDING.getCode(),
                 UseCaseSupport.isoInstant(now),
                 UseCaseSupport.isoInstant(request.getSaleStartAt()),
-                UseCaseSupport.isoInstant(request.getSaleEndAt())));
+                UseCaseSupport.isoInstant(request.getSaleEndAt())),
+                request.getImageRequests().stream().map(imageRequest -> imageRequest.getFileKey()).toList()));
 
     String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
 
@@ -93,6 +112,7 @@ public class CreateMemeEmojiApplicationServiceImplV1
             request.getDescription(),
             request.getDetails(),
             request.getPrice(),
+            MemeEmojiImageRefAssembler.from(fileSnapshots, request.getImageRequests()),
             now,
             request.getSaleStartAt(),
             request.getSaleEndAt(),

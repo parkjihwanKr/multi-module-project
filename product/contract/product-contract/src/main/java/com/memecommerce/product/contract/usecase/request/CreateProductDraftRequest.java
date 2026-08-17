@@ -27,6 +27,7 @@ public class CreateProductDraftRequest {
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
+  private final List<ImageDimension> imageDimensions;
   private final boolean isCertificateVisible;
   private final boolean searchable;
   private final Instant saleStartAt;
@@ -38,7 +39,7 @@ public class CreateProductDraftRequest {
       String category, String color, String size, String coverImageKey,
       String thumbnailProductImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
+      List<S3ObjectMeta> images, List<ImageDimension> imageDimensions, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
     this.productId = validateProductId(productId);
@@ -52,6 +53,7 @@ public class CreateProductDraftRequest {
     this.imageKeyList = ValidationAssert.normalizeList(imageKeyList);
     this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
     this.images = ValidationAssert.normalizeList(images);
+    this.imageDimensions = ValidationAssert.normalizeList(imageDimensions);
     this.certificates = ValidationAssert.normalizeList(certificates);
     this.tags = ValidationAssert.normalizeList(tags);
     this.isCertificateVisible = isCertificateVisible;
@@ -77,6 +79,12 @@ public class CreateProductDraftRequest {
         "imageKeyList must contain at most 10 image keys");
     ValidationAssert.requireTrue(this.images.size() <= 10,
         "images must contain at most 10 product images");
+    ValidationAssert.requireTrue(this.imageDimensions.size() == this.imageKeyList.size(),
+        "imageDimensions must be provided for every image key");
+    ValidationAssert.requireTrue(this.imageDimensions.stream().allMatch(ImageDimension::is400By400),
+        "all product images must be 400x400 pixels");
+    ValidationAssert.requireTrue(this.imageDimensions.stream().map(ImageDimension::key).toList().containsAll(this.imageKeyList),
+        "imageDimensions must match imageKeyList");
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
@@ -92,7 +100,7 @@ public class CreateProductDraftRequest {
       String category, String color, String size, String coverImageKey,
       String thumbnailProductImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean isCertificateVisible, boolean searchable,
+      List<S3ObjectMeta> images, List<ImageDimension> imageDimensions, List<String> tags, boolean isCertificateVisible, boolean searchable,
       String saleStartAt, String saleEndAt) {
 
     return CreateProductDraftRequest.builder()
@@ -109,6 +117,7 @@ public class CreateProductDraftRequest {
         .certificateKeyList(certificateKeyList)
         .certificates(certificates)
         .images(images)
+        .imageDimensions(imageDimensions)
         .tags(tags)
         .isCertificateVisible(isCertificateVisible)
         .searchable(searchable)
@@ -128,6 +137,18 @@ public class CreateProductDraftRequest {
       return UUID.fromString(normalized).toString();
     } catch (IllegalArgumentException exception) {
       throw new IllegalArgumentException("productId must be a UUID", exception);
+    }
+  }
+
+  public record ImageDimension(String key, Long width, Long height) {
+    public ImageDimension {
+      key = ValidationAssert.requireNonBlank("imageDimensions.key", key);
+      width = ValidationAssert.requirePositive("imageDimensions.width", width);
+      height = ValidationAssert.requirePositive("imageDimensions.height", height);
+    }
+
+    public boolean is400By400() {
+      return width == 400 && height == 400;
     }
   }
 }

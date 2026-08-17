@@ -1,0 +1,21 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    api project(':common:error')
+    api project(":commerce-catalog:api:commerce-catalog-api")
+
+    // commerce-catalog:api에 통합해야하지만, 임시로 주입
+    implementation project(":commerce-catalog:port:commerce-catalog-stream-event-port")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-stream-event-wiring")
+
+    implementation project(":platform:lambda:ddb")
+    implementation project(":platform:aws:sqs")
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+}

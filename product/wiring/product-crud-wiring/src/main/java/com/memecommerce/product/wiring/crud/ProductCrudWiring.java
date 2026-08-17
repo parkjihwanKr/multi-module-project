@@ -30,6 +30,9 @@ public class ProductCrudWiring {
   private static final String PRODUCT_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
       .orElse("memeowhub-products-outbox");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE
+      = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
+      .orElse("memeowhub-commerce-catalog-outbox-dev");
 
   private static final String INVENTORY_TABLE
       = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
@@ -164,7 +167,8 @@ public class ProductCrudWiring {
     synchronized (ProductCrudWiring.class) {
       if (cachedRepository != null) return cachedRepository;
       cachedRepository = new ProductCrudRepositoryV1(
-          PRODUCT_TABLE, PRODUCT_OUTBOX_TABLE, INVENTORY_TABLE, dynamoDbClient, validator());
+          PRODUCT_TABLE, PRODUCT_OUTBOX_TABLE, INVENTORY_TABLE, COMMERCE_CATALOG_OUTBOX_TABLE,
+          dynamoDbClient, validator());
       return cachedRepository;
     }
   }

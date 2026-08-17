@@ -2,18 +2,21 @@ package com.memecommerce.product.app;
 
 import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
 import com.memecommerce.notification.port.export.usecase.command.CreateNotificationOutboxCommand;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductEventTypes;
 import com.memecommerce.product.contract.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.query.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.util.UUID;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -51,7 +54,7 @@ public class ApproveRejectProductApplicationServiceImplV1
               ProductEventTypes.PRODUCT_APPROVED,
               before.getVer(),
               generateId(),
-              null));
+              catalogPayloadJson(before, ProductStatus.COMING_SOON)));
     }else{
       result = productCommandService.reject(
           ApproveRejectProductTxnCommand.of(
@@ -64,7 +67,7 @@ public class ApproveRejectProductApplicationServiceImplV1
               ProductEventTypes.PRODUCT_REJECTED,
               before.getVer(),
               generateId(),
-              null));
+              catalogPayloadJson(before, ProductStatus.REJECTED)));
     }
     notificationOutboundPort.createOutbox(
         approve
@@ -90,5 +93,45 @@ public class ApproveRejectProductApplicationServiceImplV1
 
   private String generateId(){
     return UUID.randomUUID().toString();
+  }
+
+  private String catalogPayloadJson(Product product, ProductStatus status) {
+    return "{"
+        + jsonField("id", product.getId()) + ","
+        + jsonField("name", product.getName()) + ","
+        + jsonField("description", product.getDescription()) + ","
+        + jsonField("price", product.getPrice().toPlainString()) + ","
+        + jsonField("category", product.getCategory().getCode()) + ","
+        + jsonField("color", product.getColor().getCode()) + ","
+        + jsonField("size", product.getSize().getCode()) + ","
+        + jsonField("ownerSub", product.getUserSub()) + ","
+        + jsonField("ownerNickname", product.getOwnerNickname()) + ","
+        + jsonField("thumbnailImageKey", product.getThumbnailProductImageKey()) + ","
+        + jsonArrayField("certificatesToString", product.getCertificateKeyList()) + ","
+        + "\"certVisibility\":" + product.isCertVisibility() + ","
+        + jsonArrayField("tags", product.getTags().stream().map(String::valueOf).toList()) + ","
+        + "\"searchable\":" + product.isSearchable() + ","
+        + "\"searchBoostScore\":" + product.getSearchBoostScore() + ","
+        + jsonField("status", status.getCode()) + ","
+        + jsonField("createdAt", UseCaseSupport.isoInstant(product.getCreatedAt())) + ","
+        + jsonField("saleStartAt", UseCaseSupport.isoInstant(product.getSaleStartAt())) + ","
+        + jsonField("saleEndAt", UseCaseSupport.isoInstant(product.getSaleEndAt()))
+        + "}";
+  }
+
+  private static String jsonField(String fieldName, String value) {
+    return "\"" + fieldName + "\":" + jsonValue(value);
+  }
+
+  private static String jsonArrayField(String fieldName, List<String> values) {
+    return "\"" + fieldName + "\":["
+        + values.stream().map(ApproveRejectProductApplicationServiceImplV1::jsonValue)
+            .collect(java.util.stream.Collectors.joining(","))
+        + "]";
+  }
+
+  private static String jsonValue(String value) {
+    if (value == null) return "null";
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
   }
 }

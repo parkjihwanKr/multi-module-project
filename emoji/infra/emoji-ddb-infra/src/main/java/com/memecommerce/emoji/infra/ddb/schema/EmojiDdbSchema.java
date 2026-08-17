@@ -7,9 +7,11 @@ public final class EmojiDdbSchema {
   // 1) EmojiPack root fields
   public static final String FIELD_ID = "id";
   public static final String FIELD_OWNER_SUB = "ownerSub";
+  public static final String FIELD_OWNER_NICKNAME = "ownerNickname";
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_STATUS = "status";
+  public static final String FIELD_PREVIOUS_STATUS = "previousStatus";
   public static final String FIELD_TAGS = "tags";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_CREATED_AT = "createdAt";

@@ -1,5 +1,6 @@
 package com.memecommerce.product.app.crud;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.inventory.port.export.service.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.export.snapshot.InventorySnapshot;
 import com.memecommerce.product.app.crud.cleanup.ProductFileCleanupCoordinator;
@@ -12,6 +13,9 @@ import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest
 import com.memecommerce.product.contract.usecase.response.PatchProductResponse;
 import com.memecommerce.product.contract.usecase.response.PatchProductTagsResponse;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.crud.service.ProductCrudServiceV1;
 import com.memecommerce.product.port.crud.usecase.command.PatchProductTagsTxnCommand;
@@ -54,6 +58,9 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
     try {
       fileWork = fileCleanupCoordinator.replaceFilesIfChanged(request, user);
 
+      ProductStatus targetStatus = saleWindowOnlyUpdate
+          ? statusForSaleWindow(request.getSaleStartAt(), request.getSaleEndAt(), Instant.now())
+          : ProductStatus.REVIEW_PENDING;
       PatchTxnResult updated =
           crudService.patch(
               PatchTxnCommand.of(
@@ -82,9 +89,20 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                   request.getSaleEndAt(),
                   saleWindowOnlyUpdate ? UUID.randomUUID().toString() : null,
                   saleWindowOnlyUpdate ? ProductEventTypes.PRODUCT_SALE_WINDOW_UPDATED : null,
-                  saleWindowOnlyUpdate
-                      ? statusForSaleWindow(request.getSaleStartAt(), request.getSaleEndAt(), Instant.now())
-                      : ProductStatus.REVIEW_PENDING));
+                  targetStatus,
+                  UUID.randomUUID().toString(),
+                  "UPDATED",
+                  ProductCatalogPayloadJson.of(
+                      request.getId(), name, request.getDescription(), request.getPrice(),
+                      ProductCategory.from(request.getCategory()),
+                      ProductColor.from(request.getColor()),
+                      ProductSize.from(request.getSize()),
+                      request.getCertificateKeyList(), Boolean.TRUE.equals(request.getCertVisibility()),
+                      request.getUserSub(), before.getOwnerNickname(), request.getThumbnailProductImageKey(),
+                      request.getImageKeyList(),
+                      CatalogTag.listOf(request.getTags()),
+                      Boolean.TRUE.equals(request.isSearchable()), before.getSearchBoostScore(), targetStatus,
+                      before.getCreatedAt(), request.getSaleStartAt(), request.getSaleEndAt())));
 
       InventorySnapshot inventorySnapshot =
           inventoryQueryOutboundPort.getById(updated.getId());
@@ -106,6 +124,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
           updated.isSearchable(),
           null,
           updated.getCoverImageKey(),
+          updated.getThumbnailProductImageKey(),
           updated.getImageKeyList(),
           updated.isCertVisibility(),
           inventorySnapshot.getAvailableQty(),
@@ -160,7 +179,17 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
             PatchProductTagsTxnCommand.of(
                 before.getId(),
                 request.getProductTags(),
-                before.getVer()));
+                before.getVer(),
+                UUID.randomUUID().toString(),
+                ProductCatalogPayloadJson.of(
+                    before.getId(), before.getName(), before.getDescription(), before.getPrice(),
+                    before.getCategory(), before.getColor(), before.getSize(),
+                    before.getCertificateKeyList(), before.isCertVisibility(), before.getUserSub(),
+                    before.getOwnerNickname(), before.getThumbnailProductImageKey(),
+                    before.getImageKeyList(),
+                    com.memecommerce.common.domain.catalog.CatalogTag.listOf(request.getProductTags()),
+                    before.isSearchable(), before.getSearchBoostScore(), before.getStatus(),
+                    before.getCreatedAt(), before.getSaleStartAt(), before.getSaleEndAt())));
 
     return PatchProductTagsResponse.of(
         afterResult.getId(),

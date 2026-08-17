@@ -14,7 +14,7 @@ public class GetEmojiPackRequest {
   public GetEmojiPackRequest(String id, String sub, String role) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.role = ValidationAssert.requireNonBlank("role", role);
+    this.role = role == null || role.isBlank() ? null : role.trim();
   }
 
   public static GetEmojiPackRequest of(String id, String sub, String role) {

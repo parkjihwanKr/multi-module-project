@@ -1,9 +1,5 @@
 package com.memecommerce.emoji.app;
 
-import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
-import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
-import com.memecommerce.common.contract.response.UseCaseSupport;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.app.CreateEmojiApplicationServiceV1;
@@ -35,7 +31,6 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
   private final EmojiTxnServiceV1 emojiCommandService;
-  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
@@ -64,36 +59,14 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
           toCreateEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
 
       String emojiId = generateId();
-      EmojiPackStatus status = EmojiPackStatus.REVIEW_PENDING;
-      Instant now = Instant.now(clock);
-
-      String commerceCatalogPayload =
-          commerceCatalogOutboxOutboundPort.serialize(
-              SerializeProductCatalogCommand.of(
-                  emojiId,
-                  request.getName(),
-                  request.getDescription(),
-                  request.getPrice().toPlainString(),
-                  null,
-                  null,
-                  userFileIdentitySnapshot.getSub(),
-                  userFileIdentitySnapshot.getNickname(),
-                  resolvePrimaryImageKey(fileSnapshotList, request.getEmojiImageRequests()),
-                  request.getTags().stream().map(CatalogTag::getCode).toList(),
-                  request.isSearchable(),
-                  EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
-                  status.getCode(),
-                  UseCaseSupport.isoInstant(now),
-                  UseCaseSupport.isoInstant(request.getSaleStartAt()),
-                  UseCaseSupport.isoInstant(request.getSaleEndAt())
-              ));
-
       // 5) EmojiPack과 Commerce Catalog Outbox를 생성한다.
+      String ownerNickname = userFileIdentitySnapshot.getNickname();
       CreateEmojiPackCommand emojiCommand = CreateEmojiPackCommand.of(
           emojiId,
           request.getName(),
           request.getDescription(),
           request.getSub(),
+          ownerNickname,
           request.isDerivative(),
           emojiImageCommands,
           request.getTags(),
@@ -102,7 +75,12 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
           request.getSaleEndAt(),
           request.isSearchable(),
           EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
-          commerceCatalogPayload);
+          EmojiCatalogPayloadJson.of(
+              emojiId, request.getName(), request.getDescription(), request.getPrice(), null,
+              false, request.getSub(), ownerNickname, request.getEmojiImageRequests().get(0).getFileKey(),
+              emojiImageCommands.stream().map(CreateEmojiImageCommand::getFileKey).toList(),
+              request.getTags(), request.isSearchable(), EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
+              EmojiPackStatus.REVIEW_PENDING, getNow(), request.getSaleStartAt(), request.getSaleEndAt()));
 
       EmojiPack emojiPack = emojiCommandService.create(emojiCommand);
 
@@ -154,24 +132,6 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
     return commands;
   }
 
-  private String resolvePrimaryImageKey(
-      List<FileSnapshot> fileSnapshotList,
-      List<CreateEmojiImageRequest> requestEmojiImageList
-  ) {
-    if (fileSnapshotList == null || fileSnapshotList.isEmpty()) {
-      return null;
-    }
-
-    for (int i = 0; i < fileSnapshotList.size(); i++) {
-      CreateEmojiImageRequest imageRequest = requestEmojiImageList.get(i);
-      if (Boolean.TRUE.equals(imageRequest.getIsPrimary())) {
-        return fileSnapshotList.get(i).getKey();
-      }
-    }
-
-    return fileSnapshotList.get(0).getKey();
-  }
-
   private void enqueueCleanupQuietly(
       EmojiFileCleanupCommand cleanupHandle,
       boolean fileTaskDone
@@ -187,5 +147,8 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
 
   private String generateId(){
     return UUID.randomUUID().toString();
+  }
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

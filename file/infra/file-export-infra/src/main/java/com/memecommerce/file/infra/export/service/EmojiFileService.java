@@ -35,7 +35,7 @@ public class EmojiFileService {
   private final FileFactory fileFactory;
   private final FileDdbOutboundAdapterImplV1 adapter;
   private final ObjectStoragePort objectStorage;
-  private final String privateBucket;
+  private final String publicBucket;
   private final FileOutboxRepositoryImplV1 outboxRepository;
 
   public List<FileSnapshot> createEmojiImageFiles(CreateEmojiFileCommand command) {
@@ -56,7 +56,7 @@ public class EmojiFileService {
               fileId,
               fileRequest.getFileKey(),
               command.getPubId().trim(),
-              privateBucket,
+              publicBucket,
               command.getNickname().trim(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -143,7 +143,7 @@ public class EmojiFileService {
               fileId,
               fileRequest.getFileKey(),
               command.getPubId().trim(),
-              privateBucket,
+              publicBucket,
               command.getNickname().trim(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -161,7 +161,7 @@ public class EmojiFileService {
             .toList();
 
         if (!newKeys.isEmpty()) {
-          objectStorage.deleteAllBatch(privateBucket, newKeys);
+          objectStorage.deleteAllBatch(publicBucket, newKeys);
         }
       } catch (Exception ignore) {
       }
@@ -170,7 +170,7 @@ public class EmojiFileService {
     }
 
     if (!deleteKeys.isEmpty()) {
-      objectStorage.deleteAllBatch(privateBucket, deleteKeys);
+      objectStorage.deleteAllBatch(publicBucket, deleteKeys);
     }
 
     if (!deleteKeys.isEmpty()) {
@@ -205,7 +205,7 @@ public class EmojiFileService {
 
     String bucket = trimToNull(file.getBucket());
     if (bucket == null) {
-      bucket = privateBucket;
+      bucket = publicBucket;
     }
 
     if (!objectStorage.exists(bucket, file.getKey())) {
@@ -229,7 +229,7 @@ public class EmojiFileService {
     List<String> deleteKeys = validator.normalizeDeleteFileKeys(command.getFileKeys());
     if (deleteKeys.isEmpty()) return;
 
-    objectStorage.deleteAllBatch(privateBucket, deleteKeys);
+    objectStorage.deleteAllBatch(publicBucket, deleteKeys);
 
     List<UploadFile> oldFiles =
         adapter.findAllByUserAndKeys(command.getUserSub().trim(), deleteKeys);

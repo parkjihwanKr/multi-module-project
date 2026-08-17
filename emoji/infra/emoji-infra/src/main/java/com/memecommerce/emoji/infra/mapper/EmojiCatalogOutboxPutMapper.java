@@ -20,22 +20,6 @@ public final class EmojiCatalogOutboxPutMapper {
   private EmojiCatalogOutboxPutMapper() {
   }
 
-  public static Put buildCreateEmojiOutboxPut(
-      String tableName,
-      String outboxId,
-      String emojiId,
-      String payload,
-      Instant now
-  ) {
-    return buildEmojiOutboxPut(
-        tableName,
-        outboxId,
-        emojiId,
-        payload,
-        CommerceCatalogEventType.CREATED,
-        now);
-  }
-
   public static Put buildPatchEmojiOutboxPut(
       String tableName,
       String outboxId,
@@ -50,6 +34,12 @@ public final class EmojiCatalogOutboxPutMapper {
         payload,
         CommerceCatalogEventType.UPDATED,
         now);
+  }
+
+  public static Put buildCreateEmojiOutboxPut(
+      String tableName, String outboxId, String emojiId, String payload, Instant now) {
+    return buildEmojiOutboxPut(
+        tableName, outboxId, emojiId, payload, CommerceCatalogEventType.CREATED, now);
   }
 
   public static Put buildApproveEmojiOutboxPut(
@@ -69,19 +59,21 @@ public final class EmojiCatalogOutboxPutMapper {
   }
 
   public static Put buildRejectEmojiOutboxPut(
-      String tableName,
-      String outboxId,
-      String emojiId,
-      String payload,
-      Instant now
-  ) {
+      String tableName, String outboxId, String emojiId, String payload, Instant now) {
     return buildEmojiOutboxPut(
-        tableName,
-        outboxId,
-        emojiId,
-        payload,
-        CommerceCatalogEventType.REJECTED,
-        now);
+        tableName, outboxId, emojiId, payload, CommerceCatalogEventType.REJECTED, now);
+  }
+
+  public static Put buildSoftDeleteEmojiOutboxPut(
+      String tableName, String outboxId, String emojiId, String payload, Instant now) {
+    return buildEmojiOutboxPut(
+        tableName, outboxId, emojiId, payload, CommerceCatalogEventType.DELETED, now);
+  }
+
+  public static Put buildRestoreEmojiOutboxPut(
+      String tableName, String outboxId, String emojiId, String payload, Instant now) {
+    return buildEmojiOutboxPut(
+        tableName, outboxId, emojiId, payload, CommerceCatalogEventType.RESTORED, now);
   }
 
   private static Put buildEmojiOutboxPut(

@@ -7,9 +7,16 @@ on:
       artifact_bucket:
         description: "Uploaded artifact bucket"
         value: ${{ jobs.build.outputs.artifact_bucket }}
-      artifact_key:
-        description: "Uploaded artifact key"
-        value: ${{ jobs.build.outputs.artifact_key }}
+      catalog_artifact_key:
+        value: ${{ jobs.build.outputs.catalog_artifact_key }}
+      search_artifact_key:
+        value: ${{ jobs.build.outputs.search_artifact_key }}
+      stream_event_artifact_key:
+        value: ${{ jobs.build.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key:
+        value: ${{ jobs.build.outputs.consumer_event_artifact_key }}
+      schedule_event_artifact_key:
+        value: ${{ jobs.build.outputs.schedule_event_artifact_key }}
 
 permissions:
   contents: read
@@ -20,15 +27,16 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
-      artifact_key: ${{ steps.s3.outputs.key }}
+      catalog_artifact_key: ${{ steps.s3.outputs.catalog_artifact_key }}
+      search_artifact_key: ${{ steps.s3.outputs.search_artifact_key }}
+      stream_event_artifact_key: ${{ steps.s3.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ steps.s3.outputs.consumer_event_artifact_key }}
+      schedule_event_artifact_key: ${{ steps.s3.outputs.schedule_event_artifact_key }}
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: commerce-catalog/adapters/lambda
-      GRADLE_PROJECT: :commerce-catalog:adapters:commerce-catalog-adapters-lambda
-      ARTIFACT_NAME: commerce-catalog-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -58,46 +66,46 @@ jobs:
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
-      - name: Check adapters Gradle project
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
-      - name: Select artifact location
-        id: repo
+      - name: Build commerce catalog adapter fat jars
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "lambda_base=${BUCKET_BASE}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "lambda_base=${BUCKET_BASE}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build commerce catalog adapters fat jar
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
-      - name: Derive S3 bucket and key
+          ./gradlew \
+            :commerce-catalog:adapters:lambda:shadowJar \
+            :commerce-catalog:adapters:lambda-search:shadowJar \
+            :commerce-catalog:adapters:lambda-stream-event:shadowJar \
+            :commerce-catalog:adapters:lambda-consumer-event:shadowJar \
+            :commerce-catalog:adapters:lambda-schedule-event:shadowJar \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+      - name: Upload commerce catalog adapter fat jars
         id: s3
         shell: bash
         run: |
           set -euo pipefail
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-      - name: Upload commerce catalog adapters jar
-        shell: bash
-        run: |
-          set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
-            exit 1
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE="${BUCKET_BASE}/releases"
+            KEY_SCOPE="${GITHUB_REF_NAME#v}"
+          else
+            BASE="${BUCKET_BASE}/snapshots"
+            KEY_SCOPE="${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)"
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          BUCKET="${BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
+          PREFIX="${BASE#s3://$BUCKET/}"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+
+          upload_adapter() {
+            local output_name="$1" module_dir="$2" artifact_name="$3"
+            local jar_path
+            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
+            [[ -n "${jar_path}" ]] || { echo "Missing artifact in ${module_dir}"; exit 1; }
+            local key="lambda/${artifact_name}/${KEY_SCOPE}/${artifact_name}.jar"
+            aws s3 cp "${jar_path}" "${BASE}/${key}"
+            echo "${output_name}=${PREFIX}/${key}" >> "$GITHUB_OUTPUT"
+          }
+
+          upload_adapter catalog_artifact_key commerce-catalog/adapters/lambda commerce-catalog-adapters
+          upload_adapter search_artifact_key commerce-catalog/adapters/lambda-search commerce-catalog-search-adapters
+          upload_adapter stream_event_artifact_key commerce-catalog/adapters/lambda-stream-event commerce-catalog-stream-event-adapters
+          upload_adapter consumer_event_artifact_key commerce-catalog/adapters/lambda-consumer-event commerce-catalog-consumer-event-adapters
+          upload_adapter schedule_event_artifact_key commerce-catalog/adapters/lambda-schedule-event commerce-catalog-schedule-event-adapters

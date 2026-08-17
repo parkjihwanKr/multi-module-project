@@ -2,6 +2,8 @@ package com.memecommerce.memeemoji.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.port.usecase.support.MemeEmojiAssert;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -19,6 +21,7 @@ public class CreateMemeEmojiDraftCommand {
   private final String description;
   private final String details;
   private final BigDecimal price;
+  private final List<MemeEmojiImageRef> memeEmojiImageRefs;
   private final Instant now;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
@@ -33,6 +36,7 @@ public class CreateMemeEmojiDraftCommand {
       String ownerSub, String memeEmojiPackId, String memeId,
       String emojiId, String emojiIllustrator, String name,
       String description, String details, BigDecimal price,
+      List<MemeEmojiImageRef> memeEmojiImageRefs,
       Instant now, Instant saleStartAt, Instant saleEndAt,
       List<CatalogTag> tags, Boolean searchable, Long searchBoostScore,
       String catalogOutboxId, String catalogPayloadToJson) {
@@ -46,6 +50,7 @@ public class CreateMemeEmojiDraftCommand {
     this.description = ValidationAssert.requireNonBlank("description", description);
     this.details = ValidationAssert.trimToNull(details);
     this.price = ValidationAssert.requirePositive("price", price);
+    this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
     this.now = now;
     this.saleStartAt = saleStartAt;
     this.saleEndAt = saleEndAt;
@@ -63,6 +68,7 @@ public class CreateMemeEmojiDraftCommand {
       String ownerSub, String memeEmojiPackId, String memeId,
       String emojiId, String emojiIllustrator, String name,
       String description, String details, BigDecimal price,
+      List<MemeEmojiImageRef> memeEmojiImageRefs,
       Instant now, Instant saleStartAt, Instant saleEndAt,
       List<CatalogTag> tags, Boolean searchable, Long searchBoostScore,
       String catalogOutboxId, String catalogPayloadToJson) {
@@ -75,6 +81,7 @@ public class CreateMemeEmojiDraftCommand {
         .name(name)
         .description(description)
         .details(details)
+        .memeEmojiImageRefs(memeEmojiImageRefs)
         .price(price)
         .catalogPayloadToJson(catalogPayloadToJson)
         .now(now)

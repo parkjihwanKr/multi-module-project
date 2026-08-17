@@ -25,6 +25,7 @@ public class NotificationConsumerEventDdbAdapterV1 {
   private static final String FIELD_UPDATED_AT = "updatedAt";
   private static final String FIELD_DELIVERED_AT = "deliveredAt";
   private static final String FIELD_READ_AT = "readAt";
+  private static final String FIELD_IS_READ = "isRead";
   private static final String FIELD_IS_DELETED = "isDeleted";
   private static final String FIELD_DELETED_AT = "deletedAt";
   private static final String FIELD_LAST_ERROR = "lastError";
@@ -127,11 +128,17 @@ public class NotificationConsumerEventDdbAdapterV1 {
           UpdateItemRequest.builder()
               .tableName(notificationTable)
               .key(key(notificationId.trim()))
-              .updateExpression("SET #readAt = :now, #updatedAt = :now")
-              .conditionExpression("attribute_exists(#id) AND attribute_not_exists(#readAt)")
+              .updateExpression("SET #isRead = :true, #readAt = :now, #updatedAt = :now")
+              .conditionExpression(
+                  "attribute_exists(#id) AND (attribute_not_exists(#isRead) OR #isRead = :false) "
+                      + "AND attribute_not_exists(#readAt)")
               .expressionAttributeNames(
-                  Map.of("#id", FIELD_ID, "#readAt", FIELD_READ_AT, "#updatedAt", FIELD_UPDATED_AT))
-              .expressionAttributeValues(nowValues(now))
+                  Map.of(
+                      "#id", FIELD_ID,
+                      "#isRead", FIELD_IS_READ,
+                      "#readAt", FIELD_READ_AT,
+                      "#updatedAt", FIELD_UPDATED_AT))
+              .expressionAttributeValues(readNowValues(now))
               .build());
       return true;
     } catch (ConditionalCheckFailedException e) {
@@ -310,6 +317,7 @@ public class NotificationConsumerEventDdbAdapterV1 {
         .scheduledAt(readInstant(item, "scheduledAt"))
         .deliveredAt(readInstant(item, "deliveredAt"))
         .readAt(readInstant(item, "readAt"))
+        .isRead(readBool(item, FIELD_IS_READ) || readInstant(item, FIELD_READ_AT) != null)
         .expiresAt(readInstant(item, "expiresAt"))
         .createdAt(readInstant(item, "createdAt"))
         .updatedAt(readInstant(item, "updatedAt"))
@@ -365,6 +373,7 @@ public class NotificationConsumerEventDdbAdapterV1 {
     putInstant(item, "scheduledAt", notification.getScheduledAt());
     putInstant(item, "deliveredAt", notification.getDeliveredAt());
     putInstant(item, "readAt", notification.getReadAt());
+    item.put(FIELD_IS_READ, AttributeValue.fromBool(notification.isRead()));
     putInstant(item, "expiresAt", notification.getExpiresAt());
     putInstant(item, "createdAt", notification.getCreatedAt());
     putInstant(item, "updatedAt", notification.getUpdatedAt());
@@ -394,6 +403,13 @@ public class NotificationConsumerEventDdbAdapterV1 {
 
   private Map<String, AttributeValue> nowValues(Instant now) {
     return Map.of(":now", time(now));
+  }
+
+  private Map<String, AttributeValue> readNowValues(Instant now) {
+    return Map.of(
+        ":now", time(now),
+        ":false", AttributeValue.fromBool(false),
+        ":true", AttributeValue.fromBool(true));
   }
 
   private AttributeValue time(Instant now) {

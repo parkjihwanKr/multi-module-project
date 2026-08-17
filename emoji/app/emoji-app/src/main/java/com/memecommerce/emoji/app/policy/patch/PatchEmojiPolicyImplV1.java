@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.app.policy.patch;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
@@ -20,6 +21,12 @@ public class PatchEmojiPolicyImplV1 implements PatchEmojiPolicy{
       EmojiPack before) {
     if (before.getIsDeleted()) {
       throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
+    }
+
+    if (before.getStatus() != EmojiPackStatus.REVIEW_PENDING) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_ARGUMENT,
+          "승인 대기 상태의 이모지 팩만 수정할 수 있습니다.");
     }
 
     if (!before.getOwnerSub().equals(userFileIdentitySnapshot.getSub())

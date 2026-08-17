@@ -1,8 +1,5 @@
 package com.memecommerce.emoji.app;
 
-import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
-import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
-import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.app.policy.EmojiPolicies;
 import com.memecommerce.emoji.app.support.ApproveEmojiPackNotificationSender;
@@ -60,7 +57,6 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
   private final EmojiQueryServiceV1 emojiQueryService;
   private final EmojiTxnServiceV1 emojiCommandService;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
-  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public PatchEmojiResponse patch(PatchEmojiPackRequest request) {
@@ -162,24 +158,24 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
     policies.validateApprove(request, identitySnapshot, before);
 
     // 4) 승인 요청을 Command로 변환 후 이모지 팩 승인 처리
-    UserFileIdentitySnapshot ownerIdentitySnapshot =
-        userQueryOutboundPort.getUserFileIdentitySnapshot(before.getOwnerSub());
     List<EmojiImageRef> reviewedImageRefs =
         applyApproveDecisions(before.getEmojiImageRefs(), request.getImageDecisions());
     EmojiPackStatus nextStatus = resolveApproveStatus(reviewedImageRefs);
     String catalogPayloadToJson = serializeCatalogPayload(
-        before,
-        before.getName(),
-        before.getDescription(),
-        before.getPrice(),
-        before.getOwnerSub(),
-        ownerIdentitySnapshot.getNickname(),
-        resolvePrimaryImageKeyFromImageRefs(reviewedImageRefs),
-        before.getTags(),
-        before.isSearchable(),
-        nextStatus,
-        before.getSaleStartAt(),
-        before.getSaleEndAt());
+            before,
+            before.getName(),
+            before.getDescription(),
+            before.getPrice(),
+            before.getOwnerSub(),
+            userQueryOutboundPort
+                .getUserFileIdentitySnapshot(before.getOwnerSub())
+                .getNickname(),
+            resolvePrimaryImageKeyFromImageRefs(reviewedImageRefs),
+            before.getTags(),
+            before.isSearchable(),
+            nextStatus,
+            before.getSaleStartAt(),
+            before.getSaleEndAt());
 
     ApproveEmojiTxnResult after =
         emojiCommandService.approve(ApproveEmojiPackCommand.from(
@@ -356,37 +352,41 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
       Instant saleStartAt,
       Instant saleEndAt
   ) {
-    return commerceCatalogOutboxOutboundPort.serialize(
-        SerializeProductCatalogCommand.of(
+    return EmojiCatalogPayloadJson.of(
             before.getId(),
             name,
             description,
-            price.toPlainString(),
+            price,
             null,
-            null,
+            false,
             ownerSub,
             ownerNickname,
             primaryImageKey,
-            tags.stream().map(CatalogTag::getCode).toList(),
+            before.getEmojiImageRefs().stream().map(EmojiImageRef::getFileKey).toList(),
+            tags,
             searchable,
             EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
-            status.getCode(),
-            UseCaseSupport.isoInstant(before.getCreatedAt()),
-            UseCaseSupport.isoInstant(saleStartAt),
-            UseCaseSupport.isoInstant(saleEndAt)));
+            status,
+            before.getCreatedAt(),
+            saleStartAt,
+            saleEndAt);
   }
 
   private List<EmojiImageRef> applyApproveDecisions(
       List<EmojiImageRef> imageRefs,
       List<ApproveEmojiPackImageDecision> decisions
   ) {
-    Map<String, ApproveEmojiPackImageDecision> decisionById =
+    Map<String, ApproveEmojiPackImageDecision> decisionByIdentifier =
         decisions.stream()
             .collect(Collectors.toMap(
                 ApproveEmojiPackImageDecision::getId,
                 Function.identity()));
     return imageRefs.stream()
-        .map(imageRef -> applyApproveDecision(imageRef, decisionById.get(imageRef.getId())))
+        .map(imageRef -> applyApproveDecision(
+            imageRef,
+            decisionByIdentifier.getOrDefault(
+                imageRef.getId(),
+                decisionByIdentifier.get(imageRef.getFileKey()))))
         .toList();
   }
 
@@ -409,6 +409,6 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
   private EmojiPackStatus resolveApproveStatus(List<EmojiImageRef> imageRefs) {
     boolean hasRejected = imageRefs.stream()
         .anyMatch(imageRef -> EmojiImageStatus.REJECTED.equals(imageRef.getStatus()));
-    return hasRejected ? EmojiPackStatus.REJECTED : EmojiPackStatus.ACTIVE;
+    return hasRejected ? EmojiPackStatus.REJECTED : EmojiPackStatus.COMING_SOON;
   }
 }

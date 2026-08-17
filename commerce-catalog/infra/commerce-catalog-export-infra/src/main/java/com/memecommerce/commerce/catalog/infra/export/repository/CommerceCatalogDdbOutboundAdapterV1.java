@@ -54,13 +54,17 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
       }
 
       CommerceCatalog catalog = toDomain(item);
-      if (catalog.getStatus() != CommerceCatalogStatus.PUBLIC) {
+      if (catalog.getStatus() != CommerceCatalogStatus.ON_SALE) {
         throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
       }
       return catalog;
     } catch (CommerceCatalogCustomException exception) {
       throw exception;
     } catch (DynamoDbException | IllegalArgumentException exception) {
+      System.err.printf(
+          "Commerce catalog target snapshot lookup failed. table=%s, targetId=%s, targetType=%s, cause=%s%n",
+          table, targetId, targetType, exception.getMessage());
+      exception.printStackTrace(System.err);
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
     }
   }
@@ -77,7 +81,7 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
         .ownerSub(readString(item, CommerceCatalogDdbSchema.FIELD_OWNER_SUB))
         .name(readString(item, CommerceCatalogDdbSchema.FIELD_NAME))
         .description(readString(item, CommerceCatalogDdbSchema.FIELD_DESCRIPTION))
-        .thumbnailKey(readString(item, CommerceCatalogDdbSchema.FIELD_THUMBNAIL_KEY))
+        .thumbnailImageKey(readString(item, CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY))
         .price(readPrice(item))
         .build();
   }
@@ -104,7 +108,9 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
         Map.entry(CommerceCatalogDdbTokens.NAME_OWNER_SUB, CommerceCatalogDdbSchema.FIELD_OWNER_SUB),
         Map.entry(CommerceCatalogDdbTokens.NAME_NAME, CommerceCatalogDdbSchema.FIELD_NAME),
         Map.entry(CommerceCatalogDdbTokens.NAME_DESCRIPTION, CommerceCatalogDdbSchema.FIELD_DESCRIPTION),
-        Map.entry(CommerceCatalogDdbTokens.NAME_THUMBNAIL_KEY, CommerceCatalogDdbSchema.FIELD_THUMBNAIL_KEY),
+        Map.entry(
+            CommerceCatalogDdbTokens.NAME_THUMBNAIL_KEY,
+            CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY),
         Map.entry(CommerceCatalogDdbTokens.NAME_PRICE, CommerceCatalogDdbSchema.FIELD_PRICE));
   }
 }

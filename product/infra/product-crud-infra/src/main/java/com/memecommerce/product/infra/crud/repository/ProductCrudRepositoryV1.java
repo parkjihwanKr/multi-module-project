@@ -3,6 +3,7 @@ package com.memecommerce.product.infra.crud.repository;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.infra.crud.mapper.ProductCrudRequestMapper;
+import com.memecommerce.product.infra.crud.mapper.ProductCommerceCatalogOutboxPutMapper;
 import com.memecommerce.product.infra.crud.validator.ProductCrudValidator;
 import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.ddb.mapper.ProductOutboxPutMapper;
@@ -30,15 +31,18 @@ public class ProductCrudRepositoryV1 {
   private final String productTable;
   private final String productOutboxTable;
   private final String inventoryTable;
+  private final String commerceCatalogOutboxTable;
   private final DynamoDbClient dynamoDbClient;
   private final ProductCrudValidator validator;
 
   public ProductCrudRepositoryV1(
       String productTable, String productOutboxTable,
-      String inventoryTable, DynamoDbClient dynamoDbClient, ProductCrudValidator validator) {
+      String inventoryTable, String commerceCatalogOutboxTable, DynamoDbClient dynamoDbClient,
+      ProductCrudValidator validator) {
     this.productTable = productTable;
     this.productOutboxTable = productOutboxTable;
     this.inventoryTable = inventoryTable;
+    this.commerceCatalogOutboxTable = commerceCatalogOutboxTable;
     this.dynamoDbClient = dynamoDbClient;
     this.validator = validator;
   }
@@ -76,6 +80,7 @@ public class ProductCrudRepositoryV1 {
 
     // 4) Product 관련 table 모두 저장,
     //  UpdateItemRequest는 조건식이 일치하지 않는 조건이라면, 해당 id를 부분 패치하는 것이 아닌, PutItemRequest의 성격을 가진다.
+    // Product 초안과 catalog projection 생성 이벤트를 함께 보장한다.
     dynamoDbClient.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
@@ -94,14 +99,12 @@ public class ProductCrudRepositoryV1 {
                 TransactWriteItem.builder()
                     .put(ProductOutboxPutMapper.buildPut(
                         productOutboxTable,
-                        ProductOutbox.pending(
-                            cmd.getProductOutboxId(),
-                            cmd.getProductEventType(),
-                            productId,
-                            cmd.getUserSub(),
-                            cmd.getName(),
-                            cmd.getOwnerNickname(),
-                            now))).build())
+                        ProductOutbox.pending(cmd.getProductOutboxId(), cmd.getProductEventType(), productId,
+                            cmd.getUserSub(), cmd.getName(), cmd.getOwnerNickname(), now))).build(),
+                TransactWriteItem.builder()
+                    .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
+                        commerceCatalogOutboxTable, cmd.getCommerceCatalogOutboxId(), productId,
+                        cmd.getCommerceCatalogEventType(), cmd.getCommerceCatalogPayloadJson(), now)).build())
             .build()
     );
 
@@ -219,6 +222,17 @@ public class ProductCrudRepositoryV1 {
               .build());
     }
 
+    txItems.add(
+        TransactWriteItem.builder()
+            .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
+                commerceCatalogOutboxTable,
+                cmd.getCommerceCatalogOutboxId(),
+                cmd.getId(),
+                cmd.getCommerceCatalogEventType(),
+                cmd.getCommerceCatalogPayloadJson(),
+                now))
+            .build());
+
     dynamoDbClient.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(txItems)
@@ -236,6 +250,7 @@ public class ProductCrudRepositoryV1 {
         cmd.getQuantity(),
         cmd.getOwnerNickname(),
         cmd.getCoverImageKey(),
+        cmd.getThumbnailProductImageKey(),
         ProductCrudRequestMapper.safeList(cmd.getImageKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getCertificateKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getTags()),
@@ -271,6 +286,15 @@ public class ProductCrudRepositoryV1 {
                             productTable,
                             userSub,
                             now))
+                    .build(),
+                TransactWriteItem.builder()
+                    .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
+                        commerceCatalogOutboxTable,
+                        command.getCommerceCatalogOutboxId(),
+                        command.getId(),
+                        "UPDATED",
+                        command.getCommerceCatalogPayloadJson(),
+                        now))
                     .build())
             .build());
 

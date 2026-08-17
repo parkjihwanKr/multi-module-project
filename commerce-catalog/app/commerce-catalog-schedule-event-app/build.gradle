@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":commerce-catalog:contract:commerce-catalog-contract")
+    implementation project(":commerce-catalog:port:commerce-catalog-schedule-event-port")
+    implementation project(":commerce-catalog:domain:commerce-catalog-domain")
+    // api도 추가
+
+    implementation project(":product:port:product-export")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+}

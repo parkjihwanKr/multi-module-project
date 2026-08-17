@@ -1,0 +1,20 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":commerce-catalog:contract:commerce-catalog-contract")
+    implementation project(":commerce-catalog:app:commerce-catalog-schedule-event-app")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-schedule-event-wiring")
+    implementation project(":platform:json")
+    api project(':common:error')
+
+    implementation project(":platform:lambda:ddb")
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+}

@@ -4,8 +4,14 @@ dependencies {
     implementation project(":commerce-catalog:domain:commerce-catalog-domain")
     // api도 추가
 
-    implementation project(":product:port:product-export")
-    implementation project(":emoji:port:emoji-export")
-    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":commerce-metric:port:commerce-metric-export")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
+    implementation project(":product:domain:product-domain")
+    implementation project(":product:port:product-query-port")
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

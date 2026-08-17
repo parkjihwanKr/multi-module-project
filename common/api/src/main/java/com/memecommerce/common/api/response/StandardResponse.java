@@ -5,22 +5,26 @@ import lombok.Getter;
 @Getter
 public class StandardResponse<T> {
 
+  private static final String SUCCESS_MESSAGE = "success";
+
   private final int statusCode;
   private final boolean ok;
   private final T data;
+  private final String message;
 
-  private StandardResponse(int statusCode, boolean ok, T data) {
+  private StandardResponse(int statusCode, boolean ok, T data, String message) {
     this.statusCode = statusCode;
     this.ok = ok;
     this.data = data;
+    this.message = message;
   }
 
   public static <T> StandardResponse<T> ok(T data) {
-    return new StandardResponse<>(200, true, data);
+    return new StandardResponse<>(200, true, data, SUCCESS_MESSAGE);
   }
 
   public static StandardResponse<Void> ok() {
-    return new StandardResponse<>(200, true, null);
+    return new StandardResponse<>(200, true, null, SUCCESS_MESSAGE);
   }
 
   public static StandardResponse<ErrorCodeMessage> error(
@@ -31,7 +35,8 @@ public class StandardResponse<T> {
     return new StandardResponse<>(
         statusCode,
         false,
-        ErrorCodeMessage.of(errorCode, message)
+        ErrorCodeMessage.of(errorCode, message),
+        message
     );
   }
 

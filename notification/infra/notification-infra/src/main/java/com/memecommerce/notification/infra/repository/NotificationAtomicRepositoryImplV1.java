@@ -8,12 +8,18 @@ import com.memecommerce.notification.infra.mapper.CreateNotificationItemMapper;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class NotificationAtomicRepositoryImplV1{
@@ -55,6 +61,11 @@ public class NotificationAtomicRepositoryImplV1{
     Instant now = Instant.now();
     String normalizedSub = sub.trim();
 
+    List<String> batchDeletedIds = deleteBulkInBatches(idList, normalizedSub, now);
+    if (!batchDeletedIds.isEmpty()) {
+      return batchDeletedIds;
+    }
+
     // 3) 실제 삭제 처리된 Notification id 수집
     List<String> deletedIds = new ArrayList<>();
 
@@ -77,6 +88,47 @@ public class NotificationAtomicRepositoryImplV1{
 
     // 9) 삭제 성공한 Notification id 목록 반환
     return deletedIds;
+  }
+
+  public void markReadList(List<String> idList){
+    if (idList == null || idList.isEmpty()) {
+      return;
+    }
+
+    Instant now = Instant.now();
+    Set<String> notificationIdSet = new LinkedHashSet<>();
+    for (String id : idList) {
+      String notificationId = normalizeId(id);
+      if (notificationId == null) {
+        throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "idList");
+      }
+      notificationIdSet.add(notificationId);
+    }
+
+    List<String> notificationIdList = List.copyOf(notificationIdSet);
+    for (int fromIndex = 0; fromIndex < notificationIdList.size(); fromIndex += 100) {
+      List<String> idBatch = notificationIdList.subList(
+          fromIndex,
+          Math.min(fromIndex + 100, notificationIdList.size()));
+      try {
+        List<TransactWriteItem> transactItems = idBatch.stream()
+            .map(notificationId -> TransactWriteItem.builder()
+                .update(buildMarkReadUpdate(notificationId, now))
+                .build())
+            .toList();
+        dynamoDbClient.transactWriteItems(
+            TransactWriteItemsRequest.builder().transactItems(transactItems).build());
+      } catch (TransactionCanceledException exception) {
+        // 동시 요청으로 일부 항목이 이미 읽힘 처리된 경우에만 개별 멱등 재시도한다.
+        for (String notificationId : idBatch) {
+          try {
+            dynamoDbClient.updateItem(buildMarkReadRequest(notificationId, now));
+          } catch (ConditionalCheckFailedException ignored) {
+            // 이미 읽었거나 삭제된 알림은 읽음 처리 완료 상태로 간주한다.
+          }
+        }
+      }
+    }
   }
 
   private void validateDeleteBulkArguments(List<String> idList, String sub) {
@@ -111,6 +163,79 @@ public class NotificationAtomicRepositoryImplV1{
         .build();
   }
 
+  private List<String> deleteBulkInBatches(List<String> idList, String sub, Instant now) {
+    Set<String> notificationIdSet = new LinkedHashSet<>();
+    for (String id : idList) {
+      String normalizedId = normalizeId(id);
+      if (normalizedId != null) {
+        notificationIdSet.add(normalizedId);
+      }
+    }
+
+    List<String> deletedIds = new ArrayList<>();
+    List<String> notificationIdList = List.copyOf(notificationIdSet);
+    for (int fromIndex = 0; fromIndex < notificationIdList.size(); fromIndex += 100) {
+      List<String> idBatch = notificationIdList.subList(
+          fromIndex,
+          Math.min(fromIndex + 100, notificationIdList.size()));
+      try {
+        List<TransactWriteItem> transactItems = idBatch.stream()
+            .map(notificationId -> TransactWriteItem.builder()
+                .update(buildSoftDeleteUpdate(notificationId, sub, now))
+                .build())
+            .toList();
+        dynamoDbClient.transactWriteItems(
+            TransactWriteItemsRequest.builder().transactItems(transactItems).build());
+        deletedIds.addAll(idBatch);
+      } catch (TransactionCanceledException exception) {
+        for (String notificationId : idBatch) {
+          try {
+            dynamoDbClient.updateItem(buildSoftDeleteRequest(notificationId, sub, now));
+            deletedIds.add(notificationId);
+          } catch (ConditionalCheckFailedException ignored) {
+            // 이미 삭제됐거나 소유자가 아닌 항목은 삭제 대상에서 제외한다.
+          }
+        }
+      }
+    }
+    return deletedIds;
+  }
+
+  private Update buildSoftDeleteUpdate(String notificationId, String sub, Instant now) {
+    return Update.builder()
+        .tableName(table)
+        .key(notificationKey(notificationId))
+        .updateExpression(NotificationDdbConstants.SET_SOFT_DELETE_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_SOFT_DELETE_BY_SUB)
+        .expressionAttributeNames(softDeleteAttributeNames())
+        .expressionAttributeValues(softDeleteAttributeValues(sub, now))
+        .build();
+  }
+
+  private UpdateItemRequest buildMarkReadRequest(String notificationId, Instant now) {
+    return UpdateItemRequest.builder()
+        .tableName(table)
+        .key(notificationKey(notificationId))
+        .updateExpression(NotificationDdbConstants.SET_READ_AT_UPDATED_AT_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_MARK_READ_IF_UNREAD
+            + " AND " + NotificationDdbConstants.CONDITION_NOT_DELETED)
+        .expressionAttributeNames(readAttributeNames())
+        .expressionAttributeValues(readAttributeValues(now))
+        .build();
+  }
+
+  private Update buildMarkReadUpdate(String notificationId, Instant now) {
+    return Update.builder()
+        .tableName(table)
+        .key(notificationKey(notificationId))
+        .updateExpression(NotificationDdbConstants.SET_READ_AT_UPDATED_AT_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_MARK_READ_IF_UNREAD
+            + " AND " + NotificationDdbConstants.CONDITION_NOT_DELETED)
+        .expressionAttributeNames(readAttributeNames())
+        .expressionAttributeValues(readAttributeValues(now))
+        .build();
+  }
+
   private Map<String, AttributeValue> notificationKey(String notificationId) {
     // 1) Notification 단건 식별 키 생성
     return Map.of(
@@ -128,6 +253,15 @@ public class NotificationAtomicRepositoryImplV1{
         NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
   }
 
+  private Map<String, String> readAttributeNames() {
+    return Map.of(
+        NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
+        NotificationDdbConstants.NAME_IS_READ, NotificationDdbConstants.FIELD_IS_READ,
+        NotificationDdbConstants.NAME_READ_AT, NotificationDdbConstants.FIELD_READ_AT,
+        NotificationDdbConstants.NAME_IS_DELETED, NotificationDdbConstants.FIELD_IS_DELETED,
+        NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
+  }
+
   private Map<String, AttributeValue> softDeleteAttributeValues(String sub, Instant now) {
     // 1) 삭제/수정 시각을 epoch millis 문자열로 변환
     String epochMillis = Long.toString(now.toEpochMilli());
@@ -139,5 +273,13 @@ public class NotificationAtomicRepositoryImplV1{
         NotificationDdbConstants.VALUE_FALSE, AttributeValue.fromBool(false),
         NotificationDdbConstants.VALUE_DELETED_AT, AttributeValue.fromN(epochMillis),
         NotificationDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromN(epochMillis));
+  }
+
+  private Map<String, AttributeValue> readAttributeValues(Instant now) {
+    AttributeValue nowValue = AttributeValue.fromN(Long.toString(now.toEpochMilli()));
+    return Map.of(
+        NotificationDdbConstants.VALUE_NOW, nowValue,
+        NotificationDdbConstants.VALUE_FALSE, AttributeValue.fromBool(false),
+        NotificationDdbConstants.VALUE_TRUE, AttributeValue.fromBool(true));
   }
 }

@@ -6,6 +6,7 @@ import com.memecommerce.product.infra.ddb.mapper.ProductOutboxPutMapper;
 import com.memecommerce.product.infra.ddb.outbox.ProductOutbox;
 import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import com.memecommerce.product.infra.ddb.support.ProductRepositorySupport;
+import com.memecommerce.product.infra.mapper.ProductCommerceCatalogOutboxPutMapper;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
@@ -13,6 +14,8 @@ import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxn
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -27,14 +30,17 @@ public class ProductTxnRepositoryImplV1 {
   private final DynamoDbClient dynamoDb;
   private final String productTable;
   private final String productOutboxTable;
+  private final String commerceCatalogOutboxTable;
   private final ProductValidator validator;
 
   public ProductTxnRepositoryImplV1(
       DynamoDbClient dynamoDb, String productTable,
-      String productOutboxTable, ProductValidator validator) {
+      String productOutboxTable, String commerceCatalogOutboxTable, ProductValidator validator) {
     this.dynamoDb = ProductRepositorySupport.requireDynamoDbClient(dynamoDb);
     this.productTable = ProductRepositorySupport.requireTable(productTable);
     this.productOutboxTable = ProductRepositorySupport.requireTable(productOutboxTable);
+    this.commerceCatalogOutboxTable =
+        ProductRepositorySupport.requireTable(commerceCatalogOutboxTable);
     this.validator = Objects.requireNonNull(validator);
   }
 
@@ -66,43 +72,41 @@ public class ProductTxnRepositoryImplV1 {
 
     // 2) Commerce Catalog Outbox 식별자 생성
     // 3) Product 상태 변경과 Outbox 저장을 원자적으로 처리
+    List<TransactWriteItem> items = new ArrayList<>(List.of(
+        TransactWriteItem.builder()
+            .update(ProductTxnRequestMapper.buildUpdateProductStatus(
+                productTable, command, status, now))
+            .build(),
+        TransactWriteItem.builder()
+            .update(ProductTxnRequestMapper.buildProductSummaryStatusTransitionUpdate(
+                productTable, command.getOwnerSub(), ProductStatus.REVIEW_PENDING, status, now))
+            .build(),
+        TransactWriteItem.builder()
+            .put(ProductOutboxPutMapper.buildPut(
+                productOutboxTable,
+                ProductOutbox.pending(
+                    command.getProductOutboxId(),
+                    command.getProductEventType(),
+                    command.getId(),
+                    command.getOwnerSub(),
+                    command.getProductName(),
+                    command.getOwnerNickname(),
+                    now)))
+            .build()));
+
+    items.add(TransactWriteItem.builder()
+        .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
+            commerceCatalogOutboxTable,
+            command.getCatalogOutboxId(),
+            command.getId(),
+            ProductStatus.COMING_SOON.equals(status) ? "APPROVED" : "REJECTED",
+            command.getCatalogPayloadToJson(),
+            now))
+        .build());
+
     try {
       dynamoDb.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(
-                  TransactWriteItem.builder()
-                      .update(
-                          ProductTxnRequestMapper
-                              .buildUpdateProductStatus(
-                                  productTable,
-                                  command,
-                                  status,
-                                  now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .update(
-                          ProductTxnRequestMapper
-                              .buildProductSummaryStatusTransitionUpdate(
-                                  productTable,
-                                  command.getOwnerSub(),
-                                  ProductStatus.REVIEW_PENDING,
-                                  status,
-                                  now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .put(
-                          ProductOutboxPutMapper.buildPut(
-                              productOutboxTable,
-                              ProductOutbox.pending(
-                                  command.getProductOutboxId(),
-                                  command.getProductEventType(),
-                                  command.getId(),
-                                  command.getOwnerSub(),
-                                  command.getProductName(),
-                                  command.getOwnerNickname(),
-                                  now)))
-                      .build())
-              .build());
+          TransactWriteItemsRequest.builder().transactItems(items).build());
     } catch (TransactionCanceledException e) {
       throw new com.memecommerce.product.domain.exception.ProductCustomException(
           com.memecommerce.product.domain.exception.ProductExceptionCode.PRODUCT_CONDITION_CHECK_FAILED);
@@ -118,28 +122,39 @@ public class ProductTxnRepositoryImplV1 {
     validator.validateSoftDelete(command, now);
 
     // 2) 상품 상태 변경을 원자적으로 처리
-    dynamoDb.transactWriteItems(
-        TransactWriteItemsRequest.builder()
-            .transactItems(
-                TransactWriteItem.builder()
-                    .update(
-                        ProductTxnRequestMapper
-                            .buildSoftDeleteRestoreProductUpdate(
-                                productTable,
-                                command,
-                                now))
-                    .build(),
-                TransactWriteItem.builder()
-                    .update(
-                        ProductTxnRequestMapper
-                            .buildProductSummaryStatusTransitionUpdate(
-                                productTable,
-                                command.getUserSub(),
-                                command.getExpectedStatus(),
-                                command.getTargetStatus(),
-                                now))
-                    .build())
-            .build());
+    List<TransactWriteItem> items = new ArrayList<>(List.of(
+        TransactWriteItem.builder()
+            .update(ProductTxnRequestMapper.buildSoftDeleteRestoreProductUpdate(
+                productTable, command, now))
+            .build(),
+        TransactWriteItem.builder()
+            .update(ProductTxnRequestMapper.buildProductSummaryStatusTransitionUpdate(
+                productTable,
+                command.getUserSub(),
+                command.getExpectedStatus(),
+                command.getTargetStatus(),
+                now))
+            .build()));
+
+    if (!ProductStatus.REVIEW_PENDING.equals(command.getExpectedStatus())) {
+      items.add(TransactWriteItem.builder()
+          .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
+              commerceCatalogOutboxTable,
+              command.getCatalogOutboxId(),
+              command.getId(),
+              command.isRestore() ? "RESTORED" : "DELETED",
+              command.getCatalogPayloadToJson(),
+              now))
+          .build());
+    }
+
+    try {
+      dynamoDb.transactWriteItems(
+          TransactWriteItemsRequest.builder().transactItems(items).build());
+    } catch (TransactionCanceledException e) {
+      throw new com.memecommerce.product.domain.exception.ProductCustomException(
+          com.memecommerce.product.domain.exception.ProductExceptionCode.PRODUCT_CONDITION_CHECK_FAILED);
+    }
   }
 
   private Map<String, AttributeValue> readProductItem(String id) {

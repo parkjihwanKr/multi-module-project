@@ -70,7 +70,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     // 3) Commerce Catalog projection 은 delta 가 아니라 수정 후 전체 catalog payload 로 생성
     String catalogPayloadToJson =
         commerceCatalogOutboxOutboundPort.serialize(
-            SerializeProductCatalogCommand.of(
+            SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
                 before.getId(),
                 request.getName() == null ? before.getName() : request.getName(),
                 request.getDescription() == null ? before.getDescription() : request.getDescription(),
@@ -95,7 +95,8 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
                         ? before.getSaleStartAt() : request.getSaleStartAt()),
                 UseCaseSupport.isoInstant(
                     request.getSaleEndAt() == null
-                        ? before.getSaleEndAt() : request.getSaleEndAt())));
+                        ? before.getSaleEndAt() : request.getSaleEndAt())),
+                before.getMemeEmojiImageRefs().stream().map(imageRef -> imageRef.getKey()).toList()));
 
     String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
 

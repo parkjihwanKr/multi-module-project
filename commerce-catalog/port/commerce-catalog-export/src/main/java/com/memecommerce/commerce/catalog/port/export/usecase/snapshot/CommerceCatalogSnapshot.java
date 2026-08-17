@@ -12,7 +12,7 @@ public class CommerceCatalogSnapshot {
   private final BigDecimal price;
   private final String name;
   private final String description;
-  private final String thumbnailKey;
+  private final String thumbnailImageKey;
   private final String ownerSub;
 
   @Builder
@@ -22,14 +22,14 @@ public class CommerceCatalogSnapshot {
       BigDecimal price,
       String name,
       String description,
-      String thumbnailKey,
+      String thumbnailImageKey,
       String ownerSub) {
     this.targetId = targetId;
     this.targetType = targetType;
     this.price = price;
     this.name = name;
     this.description = description;
-    this.thumbnailKey = thumbnailKey;
+    this.thumbnailImageKey = thumbnailImageKey;
     this.ownerSub = ownerSub;
   }
 
@@ -40,7 +40,7 @@ public class CommerceCatalogSnapshot {
         .price(catalog.getPrice())
         .name(catalog.getName())
         .description(catalog.getDescription())
-        .thumbnailKey(catalog.getThumbnailKey())
+        .thumbnailImageKey(catalog.getThumbnailImageKey())
         .ownerSub(catalog.getOwnerSub())
         .build();
   }

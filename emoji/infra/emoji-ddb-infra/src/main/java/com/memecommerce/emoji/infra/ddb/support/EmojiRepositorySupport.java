@@ -21,7 +21,7 @@ public class EmojiRepositorySupport {
     return dynamoDbClient;
   }
 
-  static Map<String, AttributeValue> pk(String id) {
+  public static Map<String, AttributeValue> pk(String id) {
     if (id == null || id.isBlank())
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, "id");
     return Map.of(EmojiDdbSchema.FIELD_ID, AttributeValue.fromS(id));

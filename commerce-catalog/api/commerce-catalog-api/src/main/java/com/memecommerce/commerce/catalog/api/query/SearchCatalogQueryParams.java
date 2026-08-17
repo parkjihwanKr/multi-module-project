@@ -9,6 +9,7 @@ import lombok.Getter;
 public final class SearchCatalogQueryParams {
 
   private final String title;
+  private final String sourceType;
   private final String category;
   private final List<String> tags;
   private final BigDecimal minPrice;
@@ -19,10 +20,11 @@ public final class SearchCatalogQueryParams {
 
   @Builder
   private SearchCatalogQueryParams(
-      String title, String category, List<String> tags,
+      String title, String sourceType, String category, List<String> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       int limit, String nextToken) {
     this.title = title;
+    this.sourceType = sourceType;
     this.category = category;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.minPrice = minPrice;
@@ -33,11 +35,12 @@ public final class SearchCatalogQueryParams {
   }
 
   public static SearchCatalogQueryParams of(
-      String title, String category, List<String> tags,
+      String title, String sourceType, String category, List<String> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       int limit, String nextToken) {
     return SearchCatalogQueryParams.builder()
         .title(title)
+        .sourceType(sourceType)
         .category(category)
         .tags(tags)
         .minPrice(minPrice)

@@ -62,6 +62,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
           product.getCertificateKeyList(),
           product.getImageKeyList(),
           product.getCoverImageKey(),
+          product.getThumbnailProductImageKey(),
           product.isCertVisibility(),
           viewCount);
     }
@@ -82,6 +83,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
         product.getTags().stream().map(CatalogTag::getCode).toList(),
         product.getImageKeyList(),
         product.getCoverImageKey(),
+        product.getThumbnailProductImageKey(),
         product.isCertVisibility(),
         viewCount);
   }
@@ -131,6 +133,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
                 result.getCertificateKeyList(),
                 result.getImageKeyList(),
                 result.getCoverImageKey(),
+                result.getThumbnailProductImageKey(),
                 result.isCertVisibility()))
             .toList(),
         productPageResult.getNextCursor(),

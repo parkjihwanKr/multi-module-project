@@ -47,6 +47,8 @@ public class NotificationItemMapper {
         .scheduledAt(readInstant(item, NotificationDdbConstants.FIELD_SCHEDULED_AT))
         .deliveredAt(readInstant(item, NotificationDdbConstants.FIELD_DELIVERED_AT))
         .readAt(readInstant(item, NotificationDdbConstants.FIELD_READ_AT))
+        .isRead(readBool(item, NotificationDdbConstants.FIELD_IS_READ)
+            || readInstant(item, NotificationDdbConstants.FIELD_READ_AT) != null)
         .expiresAt(readInstant(item, NotificationDdbConstants.FIELD_EXPIRES_AT))
         .createdAt(readInstant(item, NotificationDdbConstants.FIELD_CREATED_AT))
         .updatedAt(readInstant(item, NotificationDdbConstants.FIELD_UPDATED_AT))

@@ -22,6 +22,7 @@ public final class EmojiPack {
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String primaryImageKey;
   private final List<EmojiImageRef> emojiImageRefs;
   private final boolean isDerivative;
@@ -45,6 +46,7 @@ public final class EmojiPack {
       Instant deletedAt,
       Long ver,
       String ownerSub,
+      String ownerNickname,
       String primaryImageKey,
       List<EmojiImageRef> emojiImageRefs,
       boolean isDerivative,
@@ -67,6 +69,7 @@ public final class EmojiPack {
     this.deletedAt = deletedAt;
     this.ver = ver;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.primaryImageKey = primaryImageKey;
     this.emojiImageRefs = immutableList(emojiImageRefs);
     this.isDerivative = isDerivative;
@@ -135,6 +138,10 @@ public final class EmojiPack {
     return ownerSub;
   }
 
+  public String getOwnerNickname() {
+    return ownerNickname;
+  }
+
   public String getPrimaryImageKey() {
     return primaryImageKey;
   }
@@ -180,6 +187,7 @@ public final class EmojiPack {
         .deletedAt(deletedAt)
         .ver(ver)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .primaryImageKey(primaryImageKey)
         .emojiImageRefs(emojiImageRefs)
         .isDerivative(isDerivative)
@@ -209,6 +217,7 @@ public final class EmojiPack {
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
+    private String ownerNickname;
     private String primaryImageKey;
     private List<EmojiImageRef> emojiImageRefs;
     private boolean isDerivative;
@@ -294,6 +303,11 @@ public final class EmojiPack {
       return this;
     }
 
+    public Builder ownerNickname(String value) {
+      this.ownerNickname = value;
+      return this;
+    }
+
     public Builder primaryImageKey(String value) {
       this.primaryImageKey = value;
       return this;
@@ -341,6 +355,7 @@ public final class EmojiPack {
           deletedAt,
           ver,
           ownerSub,
+          ownerNickname,
           primaryImageKey,
           emojiImageRefs,
           isDerivative,

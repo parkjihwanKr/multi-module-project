@@ -19,6 +19,20 @@ import lombok.NoArgsConstructor;
 public class ProductRequestDto {
 
   @Getter
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class ImageDimensionDto {
+    @NotBlank(message = "imageDimensions key is required")
+    private String key;
+
+    @Positive(message = "image width must be positive")
+    private Integer width;
+
+    @Positive(message = "image height must be positive")
+    private Integer height;
+  }
+
+  @Getter
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
@@ -59,6 +73,9 @@ public class ProductRequestDto {
     @Size(max = 20, message = "이미지는 20개 이하여야 합니다.")
     @Size(max = 10, message = "images must contain at most 10 product images")
     private List<S3ObjectMeta> images;
+
+    @Valid
+    private List<ImageDimensionDto> imageDimensions;
 
     @Valid
     @Size(max = 20, message = "인증서는 20개 이하여야 합니다.")

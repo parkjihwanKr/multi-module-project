@@ -12,7 +12,7 @@ import java.util.List;
 public class EmojiFactory {
 
   public EmojiPack of(
-      String id, String name, String description, String ownerSub,
+      String id, String name, String description, String ownerSub, String ownerNickname,
       String primaryImageKey, List<EmojiImageRef> emojiImageRefs, boolean isDerivative,
       List<CatalogTag> tags, BigDecimal price, Instant saleStartAt, Instant saleEndAt,
       boolean searchable, Long searchBoostScore, Instant now) {
@@ -24,6 +24,7 @@ public class EmojiFactory {
         .previousStatus(null)
         .status(EmojiPackStatus.REVIEW_PENDING)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .tags(tags)
         .price(price)
         .createdAt(now)

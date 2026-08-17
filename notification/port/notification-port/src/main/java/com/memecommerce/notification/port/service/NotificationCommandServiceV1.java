@@ -8,4 +8,5 @@ import java.util.List;
 public interface NotificationCommandServiceV1 {
   List<String> delete(DeleteNotificationCommand command);
   NotificationSnapshot sendBroadcast(SendBroadcastCommand command);
+  void markReadList(List<String> idList);
 }

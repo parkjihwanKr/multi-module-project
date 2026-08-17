@@ -3,8 +3,20 @@ name: cfn - Deploy Commerce Catalog infra
 on:
   workflow_dispatch:
     inputs:
-      artifact_key:
-        description: "S3 key containing commerce catalog adapters jar"
+      catalog_artifact_key:
+        description: "S3 key containing commerce catalog API adapters jar"
+        required: true
+      search_artifact_key:
+        description: "S3 key containing commerce catalog search adapters jar"
+        required: true
+      stream_event_artifact_key:
+        description: "S3 key containing commerce catalog stream adapters jar"
+        required: true
+      consumer_event_artifact_key:
+        description: "S3 key containing commerce catalog consumer adapters jar"
+        required: true
+      schedule_event_artifact_key:
+        description: "S3 key containing commerce catalog schedule adapters jar"
         required: true
       deploy_env:
         description: "Environment"
@@ -16,7 +28,19 @@ on:
         default: "memeowhub-commerce-catalog-dev"
   workflow_call:
     inputs:
-      artifact_key:
+      catalog_artifact_key:
+        required: true
+        type: string
+      search_artifact_key:
+        required: true
+        type: string
+      stream_event_artifact_key:
+        required: true
+        type: string
+      consumer_event_artifact_key:
+        required: true
+        type: string
+      schedule_event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -76,9 +100,17 @@ jobs:
       TEMPLATE_FILE: infra/cfn/commercecatalog/commerce.catalog.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-commerce-catalog-dev' }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      CATALOG_ARTIFACT_KEY: ${{ inputs.catalog_artifact_key || github.event.inputs.catalog_artifact_key }}
+      SEARCH_ARTIFACT_KEY: ${{ inputs.search_artifact_key || github.event.inputs.search_artifact_key }}
+      STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
+      CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
+      SCHEDULE_EVENT_ARTIFACT_KEY: ${{ inputs.schedule_event_artifact_key || github.event.inputs.schedule_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+      COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
       API_NAME: api-commerce-catalog
+      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
+      CREATE_CUSTOM_DOMAIN_MAPPING: "true"
       CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-catalog-outbox-dev
       USERS_TABLE_NAME: memeowhub-users-dev
@@ -111,6 +143,17 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupCommerceCatalogDeploy
+      - name: Resolve commerce metric stack output
+        shell: bash
+        run: |
+          set -euo pipefail
+          METRIC_STACK_NAME="memeowhub-commerce-metric-${DEPLOY_ENV}"
+          COMMERCE_METRIC_TABLE_NAME="$(aws cloudformation describe-stacks --stack-name "${METRIC_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='CommerceMetricTableName'].OutputValue | [0]" --output text)"
+          if [[ -z "${COMMERCE_METRIC_TABLE_NAME}" || "${COMMERCE_METRIC_TABLE_NAME}" == "None" ]]; then
+            echo "Required commerce metric output is missing from ${METRIC_STACK_NAME}"
+            exit 1
+          fi
+          echo "COMMERCE_METRIC_TABLE_NAME=${COMMERCE_METRIC_TABLE_NAME}" >> "${GITHUB_ENV}"
       - name: Validate deploy parameters
         shell: bash
         run: |
@@ -118,9 +161,16 @@ jobs:
           : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
-          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${CATALOG_ARTIFACT_KEY:?CATALOG_ARTIFACT_KEY is required}"
+          : "${SEARCH_ARTIFACT_KEY:?SEARCH_ARTIFACT_KEY is required}"
+          : "${STREAM_EVENT_ARTIFACT_KEY:?STREAM_EVENT_ARTIFACT_KEY is required}"
+          : "${CONSUMER_EVENT_ARTIFACT_KEY:?CONSUMER_EVENT_ARTIFACT_KEY is required}"
+          : "${SCHEDULE_EVENT_ARTIFACT_KEY:?SCHEDULE_EVENT_ARTIFACT_KEY is required}"
           : "${CATALOG_TABLE_NAME:?CATALOG_TABLE_NAME is required}"
           : "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME:?COMMERCE_CATALOG_OUTBOX_TABLE_NAME is required}"
+          : "${COMMERCE_METRIC_TABLE_NAME:?COMMERCE_METRIC_TABLE_NAME is required}"
+          : "${COGNITO_CLIENT_ID:?COGNITO_CLIENT_ID is required}"
+          : "${COGNITO_USER_POOL_ID:?COGNITO_USER_POOL_ID is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -132,15 +182,24 @@ jobs:
             --no-fail-on-empty-changeset \
             --parameter-overrides \
               "ApiName=${API_NAME}" \
+              "ApiCustomDomainName=${API_CUSTOM_DOMAIN}" \
+              "CreateCustomDomainMapping=${CREATE_CUSTOM_DOMAIN_MAPPING}" \
+              "CognitoClientId=${COGNITO_CLIENT_ID}" \
+              "CognitoUserPoolId=${COGNITO_USER_POOL_ID}" \
               "DeployEnv=${DEPLOY_ENV}" \
               "CatalogTableName=${CATALOG_TABLE_NAME}" \
               "CommerceCatalogOutboxTableName=${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
+              "CommerceMetricTableName=${COMMERCE_METRIC_TABLE_NAME}" \
               "UsersTableName=${USERS_TABLE_NAME}" \
               "ProductsTableName=${PRODUCTS_TABLE_NAME}" \
               "EmojisTableName=${EMOJIS_TABLE_NAME}" \
               "MemeEmojisTableName=${MEME_EMOJIS_TABLE_NAME}" \
               "ArtifactBucket=${ARTIFACT_BUCKET}" \
-              "ArtifactKey=${ARTIFACT_KEY}" \
+              "CatalogArtifactKey=${CATALOG_ARTIFACT_KEY}" \
+              "SearchArtifactKey=${SEARCH_ARTIFACT_KEY}" \
+              "StreamEventArtifactKey=${STREAM_EVENT_ARTIFACT_KEY}" \
+              "ConsumerEventArtifactKey=${CONSUMER_EVENT_ARTIFACT_KEY}" \
+              "ScheduleEventArtifactKey=${SCHEDULE_EVENT_ARTIFACT_KEY}" \
               "Runtime=${RUNTIME}" \
               "MemorySize=${MEMORY_SIZE}" \
               "Timeout=${TIMEOUT}" \
@@ -164,3 +223,20 @@ jobs:
             --stack-name "${STACK_NAME}" \
             --query "Stacks[0].Outputs" \
             --output table
+      - name: Verify commerce catalog API mapping
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          API_ID="$(aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs[?OutputKey=='CommerceCatalogApiId'].OutputValue | [0]" \
+            --output text)"
+          API_MAPPINGS="$(aws apigatewayv2 get-api-mappings \
+            --domain-name "${API_CUSTOM_DOMAIN}" \
+            --output json)"
+          jq -e \
+            --arg api_id "${API_ID}" \
+            --arg stage "${DEPLOY_ENV}" \
+            '.Items[] | select(.ApiMappingKey == "v1/commerce-catalogs" and .ApiId == $api_id and .Stage == $stage)' \
+            <<< "${API_MAPPINGS}" > /dev/null

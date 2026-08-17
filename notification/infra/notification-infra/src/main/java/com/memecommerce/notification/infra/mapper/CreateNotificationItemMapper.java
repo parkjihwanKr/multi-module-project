@@ -60,6 +60,9 @@ public final class CreateNotificationItemMapper extends NotificationItemMapper {
     putInstant(item, NotificationDdbConstants.FIELD_SCHEDULED_AT, notification.getScheduledAt());
     putInstant(item, NotificationDdbConstants.FIELD_DELIVERED_AT, notification.getDeliveredAt());
     putInstant(item, NotificationDdbConstants.FIELD_READ_AT, notification.getReadAt());
+    item.put(
+        NotificationDdbConstants.FIELD_IS_READ,
+        AttributeValue.fromBool(notification.isRead()));
     putInstant(item, NotificationDdbConstants.FIELD_EXPIRES_AT, notification.getExpiresAt());
     putInstant(item, NotificationDdbConstants.FIELD_CREATED_AT, notification.getCreatedAt());
     putInstant(item, NotificationDdbConstants.FIELD_UPDATED_AT, notification.getUpdatedAt());

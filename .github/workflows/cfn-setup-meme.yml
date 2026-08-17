@@ -156,6 +156,20 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupMemeDeploy
 
+      - name: Resolve auth stack outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
+          COGNITO_CLIENT_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue | [0]" --output text)"
+          COGNITO_USER_POOL_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue | [0]" --output text)"
+          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" || -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
+            echo "Required Cognito outputs are missing from ${AUTH_STACK_NAME}"
+            exit 1
+          fi
+          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "${GITHUB_ENV}"
+          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "${GITHUB_ENV}"
+
       # 7) ACM certificate 사전 확인
       - name: Check ACM certificate
         shell: bash
@@ -192,7 +206,10 @@ jobs:
               ApiName="${API_NAME}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \
-              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}"
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
+              CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
+              UsersTableName="memeowhub-users-${DEPLOY_ENV}"
 
       # 9) 실패 시 stack 상태 확인
       - name: Print stack status on failure

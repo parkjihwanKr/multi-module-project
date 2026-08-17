@@ -30,7 +30,8 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
         product.getDescription(),
         product.getPrice(),
         product.getStatus().getCode(),
-        product.getCoverImageKey()
+        product.getCoverImageKey(),
+        product.getVer()
     );
   }
 
@@ -65,7 +66,8 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
         product.getDescription(),
         product.getPrice(),
         product.getStatus().getCode(),
-        product.getCoverImageKey()
+        product.getCoverImageKey(),
+        product.getVer()
     );
   }
 

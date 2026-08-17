@@ -38,6 +38,7 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
         command.getDescription(),
         command.getDetails(),
         command.getPrice(),
+        command.getMemeEmojiImageRefs(),
         command.getTags(),
         command.getSearchable(),
         command.getSearchBoostScore(),

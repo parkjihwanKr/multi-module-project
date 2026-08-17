@@ -15,10 +15,17 @@ public final class CommerceCatalog {
   private final String catalogStatus;
   private final String sourceStatus;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String ownerEmojiItemKey;
   private final String name;
   private final String description;
-  private final String thumbnailKey;
+  private final CommerceCatalogCategory category;
+  private final CommerceCatalogColor color;
+  private final CommerceCatalogSize size;
+  private final List<String> certificatesToString;
+  private final boolean certVisibility;
+  private final String thumbnailImageKey;
+  private final List<String> imageKeyList;
   private final BigDecimal price;
   private final List<CatalogTag> tags;
   private final Long viewCount;
@@ -38,10 +45,17 @@ public final class CommerceCatalog {
       String catalogStatus,
       String sourceStatus,
       String ownerSub,
+      String ownerNickname,
       String ownerEmojiItemKey,
       String name,
       String description,
-      String thumbnailKey,
+      CommerceCatalogCategory category,
+      CommerceCatalogColor color,
+      CommerceCatalogSize size,
+      List<String> certificatesToString,
+      boolean certVisibility,
+      String thumbnailImageKey,
+      List<String> imageKeyList,
       BigDecimal price,
       List<CatalogTag> tags,
       Long viewCount,
@@ -60,10 +74,17 @@ public final class CommerceCatalog {
     this.catalogStatus = catalogStatus;
     this.sourceStatus = sourceStatus;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.ownerEmojiItemKey = ownerEmojiItemKey;
     this.name = name;
     this.description = description;
-    this.thumbnailKey = thumbnailKey;
+    this.category = category == null ? CommerceCatalogCategory.ALL : category;
+    this.color = color == null ? CommerceCatalogColor.BLACK : color;
+    this.size = size;
+    this.certificatesToString = certificatesToString == null ? List.of() : List.copyOf(certificatesToString);
+    this.certVisibility = certVisibility;
+    this.thumbnailImageKey = thumbnailImageKey;
+    this.imageKeyList = immutableList(imageKeyList);
     this.price = price;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.viewCount = viewCount == null ? 0L : viewCount;
@@ -107,6 +128,8 @@ public final class CommerceCatalog {
     return ownerSub;
   }
 
+  public String getOwnerNickname() { return ownerNickname; }
+
   public String getOwnerEmojiItemKey() {
     return ownerEmojiItemKey;
   }
@@ -119,9 +142,16 @@ public final class CommerceCatalog {
     return description;
   }
 
-  public String getThumbnailKey() {
-    return thumbnailKey;
+  public CommerceCatalogCategory getCategory() { return category; }
+  public CommerceCatalogColor getColor() { return color; }
+  public CommerceCatalogSize getSize() { return size; }
+  public List<String> getCertificatesToString() { return certificatesToString; }
+  public boolean isCertVisibility() { return certVisibility; }
+  public String getThumbnailImageKey() {
+    return thumbnailImageKey;
   }
+
+  public List<String> getImageKeyList() { return imageKeyList; }
 
   public BigDecimal getPrice() {
     return price;
@@ -221,6 +251,10 @@ public final class CommerceCatalog {
     return status;
   }
 
+  private static <T> List<T> immutableList(List<T> values) {
+    return values == null ? List.of() : List.copyOf(values);
+  }
+
   public static Builder builder() {
     return new Builder();
   }
@@ -235,10 +269,17 @@ public final class CommerceCatalog {
         .catalogStatus(catalogStatus)
         .sourceStatus(sourceStatus)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .ownerEmojiItemKey(ownerEmojiItemKey)
         .name(name)
         .description(description)
-        .thumbnailKey(thumbnailKey)
+        .category(category)
+        .color(color)
+        .size(size)
+        .certificatesToString(certificatesToString)
+        .certVisibility(certVisibility)
+        .thumbnailImageKey(thumbnailImageKey)
+        .imageKeyList(imageKeyList)
         .price(price)
         .tags(tags)
         .viewCount(viewCount)
@@ -260,10 +301,17 @@ public final class CommerceCatalog {
     private String catalogStatus;
     private String sourceStatus;
     private String ownerSub;
+    private String ownerNickname;
     private String ownerEmojiItemKey;
     private String name;
     private String description;
-    private String thumbnailKey;
+    private CommerceCatalogCategory category;
+    private CommerceCatalogColor color;
+    private CommerceCatalogSize size;
+    private List<String> certificatesToString;
+    private boolean certVisibility;
+    private String thumbnailImageKey;
+    private List<String> imageKeyList;
     private BigDecimal price;
     private List<CatalogTag> tags;
     private Long viewCount;
@@ -332,6 +380,8 @@ public final class CommerceCatalog {
       return this;
     }
 
+    public Builder ownerNickname(String value) { this.ownerNickname = value; return this; }
+
     public Builder ownerEmojiItemKey(String value) {
       this.ownerEmojiItemKey = value;
       return this;
@@ -347,10 +397,20 @@ public final class CommerceCatalog {
       return this;
     }
 
-    public Builder thumbnailKey(String value) {
-      this.thumbnailKey = value;
+    public Builder category(CommerceCatalogCategory value) { this.category = value; return this; }
+    public Builder category(String value) { this.category = CommerceCatalogCategory.fromCode(value); return this; }
+    public Builder color(CommerceCatalogColor value) { this.color = value; return this; }
+    public Builder color(String value) { this.color = CommerceCatalogColor.fromCode(value); return this; }
+    public Builder size(CommerceCatalogSize value) { this.size = value; return this; }
+    public Builder size(String value) { this.size = CommerceCatalogSize.fromCode(value); return this; }
+    public Builder certificatesToString(List<String> value) { this.certificatesToString = value; return this; }
+    public Builder certVisibility(boolean value) { this.certVisibility = value; return this; }
+    public Builder thumbnailImageKey(String value) {
+      this.thumbnailImageKey = value;
       return this;
     }
+
+    public Builder imageKeyList(List<String> value) { this.imageKeyList = value; return this; }
 
     public Builder price(BigDecimal value) {
       this.price = value;
@@ -435,10 +495,17 @@ public final class CommerceCatalog {
           resolvedCatalogStatus,
           resolvedSourceStatus,
           ownerSub,
+          ownerNickname,
           resolvedOwnerEmojiItemKey,
           name,
           description,
-          thumbnailKey,
+          category,
+          color,
+          size,
+          certificatesToString,
+          certVisibility,
+          thumbnailImageKey,
+          imageKeyList,
           price,
           tags,
           viewCount,

@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.domain.factory;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -18,6 +19,7 @@ public class MemeEmojiFactory {
       String description,
       String details,
       BigDecimal price,
+      List<MemeEmojiImageRef> memeEmojiImageRefs,
       List<CatalogTag> tags,
       Boolean searchable,
       Long searchBoostScore,
@@ -33,7 +35,7 @@ public class MemeEmojiFactory {
         .name(name)
         .description(description)
         .details(details)
-        .memeEmojiImageRefs(List.of())
+        .memeEmojiImageRefs(memeEmojiImageRefs)
         .price(price)
         .fee(null)
         .createdAt(now)

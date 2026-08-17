@@ -8,6 +8,12 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  CognitoClientId:
+    Type: String
+    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
   CatalogTableName:
     Type: String
     Default: "memeowhub-commerce-catalog-dev"
@@ -26,12 +32,30 @@ Parameters:
   MemeEmojisTableName:
     Type: String
     Default: "memeowhub-meme-emojis-dev"
+  CommerceMetricTableName:
+    Type: String
+    Description: "Existing commerce metric DynamoDB table name used for catalog view counts"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing commerce catalog adapters jar"
-  ArtifactKey:
+  CatalogArtifactKey:
     Type: String
     Description: "S3 key containing commerce catalog adapters jar"
+  SearchArtifactKey:
+    Type: String
+    Description: "S3 key containing commerce catalog search adapters jar"
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing commerce catalog stream-event adapters jar"
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing commerce catalog consumer-event adapters jar"
+  ScheduleEventArtifactKey:
+    Type: String
+    Description: "S3 key containing commerce catalog schedule-event adapters jar"
+  DeploymentNonce:
+    Type: String
+    Description: "Unique value that forces replacement of published Lambda versions"
   Runtime:
     Type: String
     Default: "java17"
@@ -41,6 +65,12 @@ Parameters:
   Timeout:
     Type: Number
     Default: 30
+  SearchMemorySize:
+    Type: Number
+    Default: 1024
+  SearchTimeout:
+    Type: Number
+    Default: 10
   StreamBatchSize:
     Type: Number
     Default: 10
@@ -52,18 +82,20 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["true", "false"]
-  AlgoliaApplicationId:
+  ApiCustomDomainName:
     Type: String
-    Default: ""
-    NoEcho: true
-  AlgoliaSearchApiKey:
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing API Gateway custom domain name used by clients"
+  CreateCustomDomainMapping:
     Type: String
-    Default: ""
-    NoEcho: true
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/commerce-catalogs on the shared API custom domain"
 
 Conditions:
   # AOSS 리소스 정의는 유지하되 기본 배포에서는 생성하지 않는다.
   UseOpenSearch: !Equals [!Ref EnableOpenSearch, "true"]
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
   CommerceCatalogTable:
@@ -84,6 +116,8 @@ Resources:
         - AttributeName: catalogStatus
           AttributeType: S
         - AttributeName: sourceStatus
+          AttributeType: S
+        - AttributeName: category
           AttributeType: S
         - AttributeName: ownerEmojiItemKey
           AttributeType: S
@@ -129,6 +163,17 @@ Resources:
         - IndexName: SourceStatusUpdatedAtIndex
           KeySchema:
             - AttributeName: sourceStatus
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
+        - IndexName: CategoryUpdatedAtIndex
+          KeySchema:
+            - AttributeName: category
               KeyType: HASH
             - AttributeName: updatedAt
               KeyType: RANGE
@@ -268,6 +313,56 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+              - Sid: CommerceMetricWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
+              - Sid: CommerceCatalogQueues
+                Effect: Allow
+                Action:
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:SendMessage
+                Resource:
+                  - !GetAtt CommerceCatalogConsumerQueue.Arn
+                  - !GetAtt CommerceCatalogSaleScheduleQueue.Arn
+
+  CommerceCatalogConsumerQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "commerce-catalog-consumer-${DeployEnv}"
+      VisibilityTimeout: 120
+
+  CommerceCatalogSaleScheduleQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "commerce-catalog-sale-schedule-${DeployEnv}"
+      VisibilityTimeout: 120
+
+  CommerceCatalogSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-commerce-catalog-scheduler-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: commerce-catalog-schedule-target
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt CommerceCatalogSaleScheduleQueue.Arn
 
   CommerceCatalogSearchAccessPolicy:
     Type: AWS::OpenSearchServerless::AccessPolicy
@@ -301,6 +396,30 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - OPTIONS
+        AllowOrigins:
+          - https://memeowhub.com
+        MaxAge: 3600
+
+  CommerceCatalogJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      Name: !Sub "commerce-catalog-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   CommerceCatalogHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -314,9 +433,11 @@ Resources:
     Properties:
       FunctionName: !Sub "get-commerce-catalog-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetCommerceCatalogSummaryPageHandler::handleRequest"
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetNoAuthCommerceCatalogSummaryPageHandler::handleRequest"
       Role: !GetAtt CommerceCatalogLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CatalogArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -329,14 +450,20 @@ Resources:
           EMOJIS_TABLE: !Ref EmojisTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
 
-  GetMyEmojiItemSummaryPageFn:
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+
+  GetMyCommerceCatalogSummaryPageFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-my-emoji-item-summary-page-adapters-${DeployEnv}"
+      FunctionName: !Sub "get-my-commerce-catalog-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetMyEmojiItemSummaryPageHandler::handleRequest"
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetCommerceCatalogSummaryPageHandler::handleRequest"
       Role: !GetAtt CommerceCatalogLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CatalogArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -348,36 +475,88 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTableName
           EMOJIS_TABLE: !Ref EmojisTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+
+  GetCommerceCatalogItemFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-commerce-catalog-item-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetCommerceCatalogItemHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CatalogArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+
+  GetNoAuthCommerceCatalogItemFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-no-auth-commerce-catalog-item-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetNoAuthCommerceCatalogItemHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CatalogArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
 
   SearchCommerceCatalogFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "search-commerce-catalog-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.SearchCommerceCatalogHandler::handleRequest"
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adatpers.lambda.search.SearchCommerceCatalogHandler::handleRequest"
       Role: !GetAtt CommerceCatalogLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref SearchArtifactKey }
+      MemorySize: !Ref SearchMemorySize
+      Timeout: !Ref SearchTimeout
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
-          CATALOG_TABLE: !Ref CommerceCatalogTable
-          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
-          COMMERCE_CATALOG_SEARCH_PROVIDER: !If [UseOpenSearch, "opensearch", "algolia"]
           COMMERCE_CATALOG_SEARCH_INDEX_NAME: !Ref CommerceCatalogSearchIndexName
           OPENSEARCH_ENDPOINT: !If [UseOpenSearch, !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint, ""]
-          ALGOLIA_APPLICATION_ID: !Ref AlgoliaApplicationId
-          ALGOLIA_SEARCH_API_KEY: !Ref AlgoliaSearchApiKey
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
 
   CommerceCatalogOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "commerce-catalog-outbox-stream-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.CommerceCatalogOutboxStreamHandler::handleRequest"
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adatpers.lambda.stream.event.CommerceCatalogOutboxStreamHandler::handleRequest"
       Role: !GetAtt CommerceCatalogLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref StreamEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -385,14 +564,180 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           CATALOG_TABLE: !Ref CommerceCatalogTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
+          COMMERCE_CATALOG_CONSUMER_QUEUE_URL: !Ref CommerceCatalogConsumerQueue
+
+  CommerceCatalogOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "commerce-catalog-outbox-consumer-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adatpers.lambda.consumer.event.CommerceCatalogOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ConsumerEventArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_ARN: !GetAtt CommerceCatalogSaleScheduleQueue.Arn
+          COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_URL: !Ref CommerceCatalogSaleScheduleQueue
+          COMMERCE_CATALOG_SCHEDULER_ROLE_ARN: !GetAtt CommerceCatalogSchedulerRole.Arn
+          COMMERCE_CATALOG_SALE_SCHEDULE_GROUP: default
+          COMMERCE_CATALOG_SEARCH_INDEX_NAME: !Ref CommerceCatalogSearchIndexName
+          OPENSEARCH_ENDPOINT: !If [UseOpenSearch, !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint, ""]
+
+  CommerceCatalogSaleScheduleFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "commerce-catalog-sale-schedule-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.commerce.catalog.adatpers.lambda.schedule.event.CommerceCatalogSaleScheduleHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ScheduleEventArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  GetCommerceCatalogSummaryPageVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetCommerceCatalogSummaryPageFn
+      Description: !Sub "commerce catalog summary artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  GetCommerceCatalogSummaryPageAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetCommerceCatalogSummaryPageFn
+      FunctionVersion: !GetAtt GetCommerceCatalogSummaryPageVersion.Version
+
+  GetMyCommerceCatalogSummaryPageVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyCommerceCatalogSummaryPageFn
+      Description: !Sub "my commerce catalog summary artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  GetMyCommerceCatalogSummaryPageAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyCommerceCatalogSummaryPageFn
+      FunctionVersion: !GetAtt GetMyCommerceCatalogSummaryPageVersion.Version
+
+  GetCommerceCatalogItemVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetCommerceCatalogItemFn
+      Description: !Sub "commerce catalog item artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  GetCommerceCatalogItemAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetCommerceCatalogItemFn
+      FunctionVersion: !GetAtt GetCommerceCatalogItemVersion.Version
+
+  GetNoAuthCommerceCatalogItemVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetNoAuthCommerceCatalogItemFn
+      Description: !Sub "no auth commerce catalog item artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  GetNoAuthCommerceCatalogItemAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetNoAuthCommerceCatalogItemFn
+      FunctionVersion: !GetAtt GetNoAuthCommerceCatalogItemVersion.Version
+
+  SearchCommerceCatalogVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SearchCommerceCatalogFn
+      Description: !Sub "commerce catalog search artifact ${SearchArtifactKey}, nonce ${DeploymentNonce}"
+
+  SearchCommerceCatalogAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref SearchCommerceCatalogFn
+      FunctionVersion: !GetAtt SearchCommerceCatalogVersion.Version
+
+  CommerceCatalogOutboxStreamVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CommerceCatalogOutboxStreamFn
+      Description: !Sub "commerce catalog stream artifact ${StreamEventArtifactKey}, nonce ${DeploymentNonce}"
+
+  CommerceCatalogOutboxStreamAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CommerceCatalogOutboxStreamFn
+      FunctionVersion: !GetAtt CommerceCatalogOutboxStreamVersion.Version
+
+  CommerceCatalogOutboxConsumerVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CommerceCatalogOutboxConsumerFn
+      Description: !Sub "commerce catalog consumer artifact ${ConsumerEventArtifactKey}, nonce ${DeploymentNonce}"
+
+  CommerceCatalogOutboxConsumerAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CommerceCatalogOutboxConsumerFn
+      FunctionVersion: !GetAtt CommerceCatalogOutboxConsumerVersion.Version
+
+  CommerceCatalogSaleScheduleVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CommerceCatalogSaleScheduleFn
+      Description: !Sub "commerce catalog sale schedule artifact ${ScheduleEventArtifactKey}, nonce ${DeploymentNonce}"
+
+  CommerceCatalogSaleScheduleAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CommerceCatalogSaleScheduleFn
+      FunctionVersion: !GetAtt CommerceCatalogSaleScheduleVersion.Version
 
   CommerceCatalogOutboxEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
-      FunctionName: !Ref CommerceCatalogOutboxStreamFn
+      FunctionName: !Ref CommerceCatalogOutboxStreamAlias
       EventSourceArn: !GetAtt CommerceCatalogOutboxTable.StreamArn
-      StartingPosition: LATEST
+      # Outbox는 재처리 가능한 projection 이벤트다. LATEST는 EventSourceMapping 생성 이전에
+      # 기록된 outbox INSERT를 영구적으로 누락시키므로, 보존 기간 내 미처리 이벤트도 읽는다.
+      StartingPosition: TRIM_HORIZON
       BatchSize: !Ref StreamBatchSize
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  CommerceCatalogConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref CommerceCatalogOutboxConsumerAlias
+      EventSourceArn: !GetAtt CommerceCatalogConsumerQueue.Arn
+      BatchSize: 10
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  CommerceCatalogSaleScheduleEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref CommerceCatalogSaleScheduleAlias
+      EventSourceArn: !GetAtt CommerceCatalogSaleScheduleQueue.Arn
+      BatchSize: 10
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
@@ -401,59 +746,150 @@ Resources:
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommerceCatalogSummaryPageFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommerceCatalogSummaryPageAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteGetCommerceCatalogSummaryPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
-      RouteKey: "GET /v1/commerce-catalogs"
+      RouteKey: "GET /"
+      AuthorizationType: NONE
       Target: !Sub "integrations/${IntegGetCommerceCatalogSummaryPage}"
 
-  IntegGetMyEmojiItemSummaryPage:
+  # Custom domain mapping의 base path 자체(/v1/commerce-catalogs)는 내부 경로가 비어
+  # GET / route와 매칭되지 않는다. 명시 route보다 낮은 우선순위의 fallback으로 처리한다.
+  RouteDefaultCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "$default"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegGetCommerceCatalogSummaryPage}"
+
+  # $default route가 존재하면 OPTIONS preflight도 Lambda까지 전달된다.
+  # preflight를 명시 route로 분리해 summary query parameter 검증을 거치지 않게 한다.
+  RouteOptionsCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegGetNoAuthCommerceCatalogItem}"
+
+  IntegGetMyCommerceCatalogSummaryPage:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyEmojiItemSummaryPageFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyCommerceCatalogSummaryPageAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
-  RouteGetMyEmojiItemSummaryPage:
+  RouteGetMyCommerceCatalogSummaryPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
-      RouteKey: "GET /v1/commerce-catalogs/emoji-items/my"
-      Target: !Sub "integrations/${IntegGetMyEmojiItemSummaryPage}"
+      RouteKey: "GET /my"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommerceCatalogJwtAuthorizer
+      Target: !Sub "integrations/${IntegGetMyCommerceCatalogSummaryPage}"
+
+  IntegGetCommerceCatalogItem:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommerceCatalogItemAlias}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  IntegGetNoAuthCommerceCatalogItem:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetNoAuthCommerceCatalogItemAlias}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetCommerceCatalogItem:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /{id}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegGetNoAuthCommerceCatalogItem}"
+
+  RouteGetMyCommerceCatalogItem:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /my/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CommerceCatalogJwtAuthorizer
+      Target: !Sub "integrations/${IntegGetCommerceCatalogItem}"
 
   IntegSearchCommerceCatalog:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SearchCommerceCatalogFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SearchCommerceCatalogAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteSearchCommerceCatalog:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
-      RouteKey: "GET /v1/commerce-catalogs/search"
+      RouteKey: "GET /search"
       Target: !Sub "integrations/${IntegSearchCommerceCatalog}"
+
+  CommerceCatalogApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - CommerceCatalogHttpStage
+      - RouteGetCommerceCatalogSummaryPage
+      - RouteDefaultCommerceCatalog
+      - RouteOptionsCommerceCatalog
+      - RouteGetMyCommerceCatalogSummaryPage
+      - RouteGetCommerceCatalogItem
+      - RouteGetMyCommerceCatalogItem
+      - RouteSearchCommerceCatalog
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      DomainName: !Ref ApiCustomDomainName
+      Stage: !Ref CommerceCatalogHttpStage
+      ApiMappingKey: v1/commerce-catalogs
 
   PermInvokeGetCommerceCatalogSummaryPage:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetCommerceCatalogSummaryPageFn
+      FunctionName: !Ref GetCommerceCatalogSummaryPageAlias
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+      # $default 라우트는 일반 method/path ARN 형태와 달라 API 전체 ARN으로 제한한다.
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*"
 
-  PermInvokeGetMyEmojiItemSummaryPage:
+  PermInvokeGetMyCommerceCatalogSummaryPage:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetMyEmojiItemSummaryPageFn
+      FunctionName: !Ref GetMyCommerceCatalogSummaryPageAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+
+  PermInvokeGetCommerceCatalogItem:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetCommerceCatalogItemAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+
+  PermInvokeGetNoAuthCommerceCatalogItem:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetNoAuthCommerceCatalogItemAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
 
@@ -461,7 +897,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref SearchCommerceCatalogFn
+      FunctionName: !Ref SearchCommerceCatalogAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
 
@@ -472,6 +908,10 @@ Outputs:
   CommerceCatalogApiStage:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
+  CommerceCatalogApiCustomDomainInvokeUrl:
+    Condition: UseCustomDomainMapping
+    Description: "Custom domain URL for commerce catalog API"
+    Value: !Sub "https://${ApiCustomDomainName}/v1/commerce-catalogs"
   CommerceCatalogTableName:
     Description: "Commerce catalog DynamoDB table name"
     Value: !Ref CommerceCatalogTable

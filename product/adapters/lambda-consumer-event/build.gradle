@@ -11,6 +11,7 @@ dependencies {
     implementation project(":platform:json")
     implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
     implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+    implementation "org.slf4j:slf4j-simple:1.7.36"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

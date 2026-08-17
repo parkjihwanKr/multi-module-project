@@ -392,6 +392,7 @@ public class MemeEmojiWiring {
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
             userQueryOutboundPort,
+            fileOutboundPort,
             notificationOrchestrator(
                 userQueryOutboundPort, notificationCommandOutboundPort),
             commerceCatalogOutboxOutboundPort);

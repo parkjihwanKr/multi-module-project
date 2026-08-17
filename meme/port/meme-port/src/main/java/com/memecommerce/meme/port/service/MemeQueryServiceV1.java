@@ -7,4 +7,5 @@ import com.memecommerce.meme.port.usecase.query.GetMemeListQuery;
 public interface MemeQueryServiceV1 {
   PageResult<Meme> findList(GetMemeListQuery request);
   Meme get(String id);
+  void assertNameNotDuplicated(String name);
 }

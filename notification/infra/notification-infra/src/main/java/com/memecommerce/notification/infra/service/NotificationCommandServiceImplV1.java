@@ -29,4 +29,9 @@ public class NotificationCommandServiceImplV1 implements NotificationCommandServ
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
+
+  @Override
+  public void markReadList(List<String> idList) {
+    notificationAtomicRepository.markReadList(idList);
+  }
 }

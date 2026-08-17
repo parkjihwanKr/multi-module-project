@@ -47,6 +47,22 @@ public final class OrderAssert {
         idemKey, REFUNDING_PREFIX, OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
   }
 
+  /**
+   * HTTP 요청에서 받은 환불 멱등 키를 내부 처리 키로 정규화한다.
+   * client는 원본 키만 전달하고, 프로세스 접두어는 서버가 소유한다.
+   */
+  public static String normalizeRefundingIdempotencyKey(String rawIdempotencyKey) {
+    String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
+    if (idempotencyKey.startsWith(REFUNDING_PREFIX + "#")) {
+      assertRefundingIdempotencyKey(idempotencyKey);
+      return idempotencyKey;
+    }
+    if (hasProcessPrefix(idempotencyKey)) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+    }
+    return REFUNDING_PREFIX + "#" + idempotencyKey;
+  }
+
   public static void assertPositiveQuantity(long quantity) {
     if (quantity <= 0L) {
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);

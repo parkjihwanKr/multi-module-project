@@ -1,6 +1,0 @@
-dependencies {
-    implementation project(":product:contract:product-contract")
-    implementation project(":product:port:product-stream-event-port")
-    implementation project(":product:domain:product-domain")
-
-}

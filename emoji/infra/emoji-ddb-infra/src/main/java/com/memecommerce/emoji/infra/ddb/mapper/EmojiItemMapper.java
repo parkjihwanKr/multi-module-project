@@ -33,6 +33,7 @@ public class EmojiItemMapper {
           .deletedAt(getInstantOrNull(item, EmojiDdbSchema.FIELD_DELETED_AT))
           .ver(getLong(item, EmojiDdbSchema.FIELD_VER))
           .ownerSub(getString(item, EmojiDdbSchema.FIELD_OWNER_SUB))
+          .ownerNickname(emptyToNull(getString(item, EmojiDdbSchema.FIELD_OWNER_NICKNAME)))
           .primaryImageKey(emptyToNull(getString(item, EmojiDdbSchema.FIELD_PRIMARY_IMAGE_KEY)))
           .emojiImageRefs(toEmojiImageRefs(item.get(EmojiDdbSchema.FIELD_EMOJI_IMAGE_REFS)))
           .isDerivative(Boolean.TRUE.equals(getBoolean(item, EmojiDdbSchema.FIELD_IS_DERIVATIVE)))

@@ -162,6 +162,32 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupEmojiDeploy
 
+      - name: Resolve auth stack outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
+          COGNITO_CLIENT_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue | [0]" --output text)"
+          COGNITO_USER_POOL_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue | [0]" --output text)"
+          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" || -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
+            echo "Required Cognito outputs are missing from ${AUTH_STACK_NAME}"
+            exit 1
+          fi
+          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "${GITHUB_ENV}"
+          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "${GITHUB_ENV}"
+
+      - name: Resolve commerce metric stack output
+        shell: bash
+        run: |
+          set -euo pipefail
+          METRIC_STACK_NAME="memeowhub-commerce-metric-${DEPLOY_ENV}"
+          COMMERCE_METRIC_TABLE_NAME="$(aws cloudformation describe-stacks --stack-name "${METRIC_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='CommerceMetricTableName'].OutputValue | [0]" --output text)"
+          if [[ -z "${COMMERCE_METRIC_TABLE_NAME}" || "${COMMERCE_METRIC_TABLE_NAME}" == "None" ]]; then
+            echo "Required commerce metric output is missing from ${METRIC_STACK_NAME}"
+            exit 1
+          fi
+          echo "COMMERCE_METRIC_TABLE_NAME=${COMMERCE_METRIC_TABLE_NAME}" >> "${GITHUB_ENV}"
+
       # 7) ACM certificate 사전 확인
       #   7-1) custom domain 사용 여부와 무관하게 입력 certificate 상태를 먼저 확인 가능
       - name: Check ACM certificate
@@ -199,7 +225,11 @@ jobs:
               ApiName="${API_NAME}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \
-              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}"
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
+              CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
+              CommerceCatalogOutboxTableName="memeowhub-commerce-catalog-outbox-${DEPLOY_ENV}" \
+              CommerceMetricTableName="${COMMERCE_METRIC_TABLE_NAME}"
 
       # 9) 실패 시 stack 상태 확인
       - name: Print stack status on failure

@@ -10,20 +10,22 @@ import com.memecommerce.commerce.catalog.port.usecase.response.GetCommerceCatalo
 import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.util.Objects;
 
-// Lambda Func name : get-commerce-catalog-summary-page-adapters
-// Route Path : GET /v1/commerce-catalogs?type="ALL"&cursor=xxx&size=20
+// Lambda Func name : get-my-commerce-catalog-summary-page-adapters
+// Route Path : GET /v1/commerce-catalogs/my?type="ALL"&category="DIGITAL"&tags="DAILY,GIFT"&status="REVIEW_PENDING"&cursor=xxx&size=20
 // type : ALL, PRODUCT, MEME_EMOJI, EMOJI. EMOJI_ITEM 가능
 public class GetCommerceCatalogSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -44,7 +46,21 @@ public class GetCommerceCatalogSummaryPageHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
+      if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
+        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+      }
+
       String type = GatewayRequestParams.requireQueryParam(httpRequest, "type");
+      String category = GatewayRequestParams.queryParamOrEmpty(httpRequest, "category");
+      String tags = GatewayRequestParams.queryParamOrEmpty(httpRequest, "tags");
+      String status = GatewayRequestParams.queryParamOrEmpty(httpRequest, "status");
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank()) {
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            t0);
+      }
 
       String cursor = GatewayRequestParams.queryParamOrEmpty(httpRequest, PageQueryParamNames.CURSOR);
       int size = PageRequest.parseIntOrClamp(
@@ -56,7 +72,14 @@ public class GetCommerceCatalogSummaryPageHandler
 
       PageResult<GetCommerceCatalogSummaryResponse> responsePage =
           catalogApplicationService.getSummaryPage(
-              CommerceCatalogApiConverter.toGetSummaryRequest(pageRequest, type));
+              CommerceCatalogApiConverter.toGetSummaryRequest(
+                  pageRequest,
+                  type,
+                  status,
+                  category,
+                  CommerceCatalogApiConverter.toCatalogTagCodes(tags),
+                  true,
+                  sub));
       StandardResponse<PageResult<GetCommerceCatalogSummaryResponse>> payload
           = StandardResponse.ok(responsePage);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
@@ -74,4 +97,5 @@ public class GetCommerceCatalogSummaryPageHandler
           ErrorCode.BAD_REQUEST.getCode(), "이커머스 통합 페이지 요청을 하지 못했습니다.", t0);
     }
   }
+
 }

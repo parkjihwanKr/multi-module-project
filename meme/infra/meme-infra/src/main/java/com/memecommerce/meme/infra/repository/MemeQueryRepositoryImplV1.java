@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.meme.domain.entity.Meme;
+import com.memecommerce.meme.domain.exception.MemeCustomException;
+import com.memecommerce.meme.domain.exception.MemeExceptionCode;
 import com.memecommerce.meme.infra.constants.MemeConstants;
 import com.memecommerce.meme.infra.constants.MemeDdbConstants;
 import com.memecommerce.meme.infra.mapper.MemeRecordMapper;
@@ -109,6 +111,29 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
 
     // 8) 페이지 결과 반환
     return PageResult.of(memes, nextCursor);
+  }
+
+  @Override
+  public void assertNameNotDuplicated(String name) {
+    // 1) 이름 검증
+    memeValidator.validateName(name);
+
+    // 2) 이름 GSI에서 동일 이름 존재 여부를 조회
+    QueryResponse response = dynamoDbClient.query(
+        QueryRequest.builder()
+            .tableName(tableName)
+            .indexName(MemeConstants.GSI_NAME)
+            .keyConditionExpression(MemeDdbConstants.EXPR_NAME_NAME + " = "
+                + MemeDdbConstants.EXPR_VALUE_NAME)
+            .expressionAttributeNames(Map.of(
+                MemeDdbConstants.EXPR_NAME_NAME, MemeDdbConstants.ATTR_NAME))
+            .expressionAttributeValues(Map.of(
+                MemeDdbConstants.EXPR_VALUE_NAME, AttributeValue.builder().s(name).build()))
+            .limit(1)
+            .build());
+    if (response.count() > 0) {
+      throw new MemeCustomException(MemeExceptionCode.CONFLICT, "이미 사용 중인 밈 이름입니다.");
+    }
   }
 
   private String encodeCursor(Map<String, AttributeValue> lastEvaluatedKey) {

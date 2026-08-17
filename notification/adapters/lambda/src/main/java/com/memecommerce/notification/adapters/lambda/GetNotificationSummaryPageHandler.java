@@ -16,7 +16,7 @@ import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
-import com.memecommerce.notification.port.usecase.response.GetNotificationResponse;
+import com.memecommerce.notification.port.usecase.response.GetNotificationResponseV2;
 import com.memecommerce.notification.api.converter.NotificationApiConverter;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -68,12 +68,12 @@ public class GetNotificationSummaryPageHandler
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 5) app request
-      PageResult<GetNotificationResponse> response
+      PageResult<GetNotificationResponseV2> response
           = notificationApplicationService.getSummaryPage(
               NotificationApiConverter.toGetMyPageRequest(sub, pageRequest));
 
       // 6) 최종 응답
-      StandardResponse<PageResult<GetNotificationResponse>> payload = StandardResponse.ok(response);
+      StandardResponse<PageResult<GetNotificationResponseV2>> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(

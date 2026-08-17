@@ -62,6 +62,12 @@ public enum EmojiExceptionCode {
   EXTERNAL_FILE_ERROR(
       DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "EMOJI-018",
       "이모지 파일 요청 처리 중 오류가 발생했습니다."),
+  NOT_CHANGE_REVIEW_PENDING_STATUS(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "EMOJI-019",
+      "이모지를 승인/거절할 수 없는 이모지팩 상태입니다."),
+  NOT_ALLOW_UPDATE_STATUS(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "EMOJI-020",
+      "이모지를 업데이트 할 수 없는 상태입니다."),
   ;
 
   private final int status;

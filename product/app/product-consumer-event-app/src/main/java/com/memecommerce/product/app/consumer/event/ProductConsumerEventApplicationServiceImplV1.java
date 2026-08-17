@@ -1,14 +1,11 @@
 package com.memecommerce.product.app.consumer.event;
 
-import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxCommandOutboundPortV1;
-import com.memecommerce.commerce.catalog.outbox.port.usecase.command.CreateCommerceCatalogOutboxCommand;
 import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
 import com.memecommerce.notification.port.export.usecase.command.CreateNotificationOutboxCommand;
 import com.memecommerce.product.contract.app.ProductConsumerEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductConsumerEventQueueMessage;
 import com.memecommerce.product.contract.event.ProductEventTypes;
 import com.memecommerce.product.port.consumer.event.service.ProductConsumerEventServiceV1;
-import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -17,7 +14,6 @@ public class ProductConsumerEventApplicationServiceImplV1
 
   private final ProductConsumerEventServiceV1 service;
   private final NotificationOutboundPortV1 notificationOutboundPort;
-  private final Supplier<CommerceCatalogOutboxCommandOutboundPortV1> commerceCatalogOutboundPort;
   @Override
   public void consume(ProductConsumerEventQueueMessage message) {
     if (message == null || !ProductEventTypes.TYPE_PRODUCT_OUTBOX.equals(message.type())) {
@@ -56,13 +52,6 @@ public class ProductConsumerEventApplicationServiceImplV1
                     + "'s product '"
                     + message.productName()
                     + "' was approved."));
-        commerceCatalogOutboundPort.get().createOutbox(
-            CreateCommerceCatalogOutboxCommand.of(
-                message.catalogOutboxId(),
-                "PRODUCT",
-                message.productId(),
-                "APPROVED",
-                message.catalogPayloadJson()));
       }
 
       case ProductEventTypes.PRODUCT_REJECTED ->

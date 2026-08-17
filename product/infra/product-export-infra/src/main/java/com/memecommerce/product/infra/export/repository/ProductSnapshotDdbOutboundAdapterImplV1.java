@@ -12,6 +12,7 @@ import com.memecommerce.product.infra.export.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.export.mapper.PatchProductItemMapper;
 import com.memecommerce.product.infra.export.mapper.ProductSummaryMapper;
 import com.memecommerce.product.infra.export.validator.ProductOutboundValidator;
+import com.memecommerce.product.port.export.usecase.command.PatchProductStatusCommand;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -105,6 +106,69 @@ public class ProductSnapshotDdbOutboundAdapterImplV1 {
       // 3) 상품 미존재 처리
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
+  }
+
+  public Product patchOnSaleStatus(PatchProductStatusCommand command, Instant now) {
+    return patchStatus(command, now);
+  }
+
+  public Product patchSaleEndedStatus(PatchProductStatusCommand command, Instant now) {
+    return patchStatus(command, now);
+  }
+
+  private Product patchStatus(PatchProductStatusCommand command, Instant now) {
+    validator.requireNonBlank("id", command.getId());
+    validator.requireNonBlank("previousStatus", command.getPreviousStatus());
+    validator.requireNonBlank("nextStatus", command.getNextStatus());
+    validator.requireNonNull("now", now);
+
+    ProductStatus previousStatus = ProductStatus.from(command.getPreviousStatus());
+    ProductStatus nextStatus = ProductStatus.from(command.getNextStatus());
+    if (!previousStatus.canTransitTo(nextStatus)) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
+    }
+
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(table)
+        .key(ProductRepositorySupport.pk(command.getId()))
+        .conditionExpression(ProductDdbExpressions.conditionAttributeExistsId()
+            + " AND " + ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_STATUS)
+            + " = " + ProductDdbExpressions.valueExpectedStatus())
+        .updateExpression(ProductDdbExpressions.updateSetStatusWithTimestamps()
+            + " ADD " + ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_VER)
+            + " " + ProductDdbExpressions.valueOne())
+        .expressionAttributeNames(onSaleStatusAttributeNames())
+        .expressionAttributeValues(onSaleStatusAttributeValues(previousStatus, nextStatus, now))
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return ProductItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_CONDITION_CHECK_FAILED);
+    } catch (DynamoDbException e) {
+      throw new ProductCustomException(ProductExceptionCode.DDB_ERROR);
+    }
+  }
+
+  private Map<String, String> onSaleStatusAttributeNames() {
+    return namesOf(
+        ProductDdbSchema.FIELD_ID,
+        ProductDdbSchema.FIELD_STATUS,
+        ProductDdbSchema.FIELD_UPDATED_AT,
+        ProductDdbSchema.FIELD_STATUS_CREATED_AT,
+        ProductDdbSchema.FIELD_VER);
+  }
+
+  private Map<String, AttributeValue> onSaleStatusAttributeValues(
+      ProductStatus previousStatus, ProductStatus nextStatus, Instant now) {
+    Map<String, AttributeValue> values = new java.util.HashMap<>(statusAttributeValues(nextStatus, now));
+    values.put(
+        ProductDdbExpressions.valueExpectedStatus(),
+        ProductItemMapper.stringAttr(previousStatus.getCode()));
+    values.put(ProductDdbExpressions.valueOne(), AttributeValue.fromN("1"));
+    return values;
   }
 
   private Map<String, String> statusAttributeNames() {

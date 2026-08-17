@@ -23,6 +23,7 @@ public class PatchTxnResult {
   private final Long quantity;
   private final String ownerNickname;
   private final String coverImageKey;
+  private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<CatalogTag> tags;
@@ -42,6 +43,7 @@ public class PatchTxnResult {
       Long quantity,
       String ownerNickname,
       String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<CatalogTag> tags,
@@ -60,6 +62,7 @@ public class PatchTxnResult {
         .quantity(quantity)
         .ownerNickname(ownerNickname)
         .coverImageKey(coverImageKey)
+        .thumbnailProductImageKey(thumbnailProductImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .tags(tags)
