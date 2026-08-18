@@ -1,0 +1,13 @@
+dependencies {
+    implementation project(":platform:aws:ddb")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-consumer-event-port")
+    implementation project(":emoji-item-entitlement:infra:emoji-item-entitlement-consumer-event-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+
+    implementation project(":platform:json")
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:sqs"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

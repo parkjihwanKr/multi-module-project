@@ -1,4 +1,4 @@
-package com.memecommerce.emoji.item.adapters.lambda;
+package com.memecommerce.emoji.item.entitlement.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -28,11 +28,11 @@ import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : get-my-emoji-item-entitlement-adapters
-// Route Path : GET /v1/my-emoji-items?filter=all&cursor=eyJwayI6...&size=10
+// Route Path : GET /v1/my-emoji-items?type="EMOJI_ITEM"&cursor=eyJwayI6...&size=10
 @Slf4j
 public class GetEmojiItemEntitlementSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final String FILTER_QUERY_PARAM = "filter";
+  private static final String TYPE_QUERY_PARAM = "type";
   private static final int DEFAULT_PAGE_SIZE = 10;
 
   private final EmojiItemEntitlementApplicationServiceV1 applicationService;
@@ -68,11 +68,11 @@ public class GetEmojiItemEntitlementSummaryPageHandler
           DEFAULT_PAGE_SIZE,
           PageRequestDefaults.MIN_SIZE,
           PageRequestDefaults.MAX_SIZE);
-      String filterRaw = GatewayRequestParams.queryParamOrEmpty(httpRequest, FILTER_QUERY_PARAM);
+      String typeRaw = GatewayRequestParams.queryParamOrEmpty(httpRequest, TYPE_QUERY_PARAM);
 
       PageRequest pageRequest = PageRequest.of(size, cursor);
       GetEmojiItemEntitlementSummaryPageRequest appRequest =
-          EmojiItemEntitlementConverter.toGetSummaryPageRequest(pageRequest, sub, filterRaw);
+          EmojiItemEntitlementConverter.toGetSummaryPageRequest(pageRequest, sub, typeRaw);
 
       PageResult<GetEmojiItemEntitlementSummaryPageResponse> responsePage
           = applicationService.getMySummaryPage(appRequest);

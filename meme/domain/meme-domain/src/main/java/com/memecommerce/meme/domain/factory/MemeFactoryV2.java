@@ -24,7 +24,7 @@ public class MemeFactoryV2 {
         .name(name)
         .description(description)
         .highlight(false)
-        .status(MemeStatus.REGISTERED)
+        .status(MemeStatus.ACTIVE)
         .allowDerivative(allowDerivative)
         .allowCommercialUse(allowCommercialUse)
         .ver(1L)

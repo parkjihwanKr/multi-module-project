@@ -24,7 +24,7 @@ public class EmojiItemEntitlementApplicationServiceImplV1
             GetEmojiItemEntitlementSummaryPageQuery.of(
                 request.getPageRequest(),
                 request.getUserSub(),
-                toPortFilter(request.getFilter())));
+                toPortType(request.getType())));
 
     return emojiItemPage.mapItems(
         entitlement ->
@@ -47,7 +47,7 @@ public class EmojiItemEntitlementApplicationServiceImplV1
                 entitlement.getRefundedAt()));
   }
 
-  private static EmojiItemEntitlementFilter toPortFilter(String filter) {
-    return EmojiItemEntitlementFilter.from(filter);
+  private static EmojiItemEntitlementFilter toPortType(String type) {
+    return EmojiItemEntitlementFilter.from(type);
   }
 }

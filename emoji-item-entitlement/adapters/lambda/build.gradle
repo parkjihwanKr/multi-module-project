@@ -3,11 +3,6 @@ plugins {
     id 'com.github.johnrengelman.shadow'
 }
 
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-}
-
 dependencies {
     api project(":common:api")
     implementation project(":emoji-item-entitlement:api:emoji-item-entitlement-api")
@@ -24,6 +19,11 @@ dependencies {
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
 }
 
 tasks.named('shadowJar') {

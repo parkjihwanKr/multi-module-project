@@ -13,4 +13,12 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:lambda:ddb")
+
+    // Lambda fat JAR에 Jakarta Bean Validation 구현체와 EL 구현체를 포함한다.
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish.expressly:expressly:5.0.0'
+}
+
+tasks.named('shadowJar') {
+    mergeServiceFiles()
 }

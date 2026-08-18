@@ -183,8 +183,9 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
       CorsConfiguration:
+        AllowCredentials: true
         AllowOrigins:
-          - "*"
+          - https://memeowhub.com
         AllowHeaders:
           - authorization
           - content-type
@@ -287,6 +288,8 @@ Resources:
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
           USERS_TABLE: !Ref UsersTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
 
   HealthCheckMemeFunction:
     Type: AWS::Lambda::Function

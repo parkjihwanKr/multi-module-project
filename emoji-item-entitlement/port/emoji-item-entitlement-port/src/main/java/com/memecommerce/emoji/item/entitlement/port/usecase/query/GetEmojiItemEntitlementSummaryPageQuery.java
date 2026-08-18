@@ -8,22 +8,22 @@ import lombok.Getter;
 public class GetEmojiItemEntitlementSummaryPageQuery {
   private final PageRequest pageRequest;
   private final String userSub;
-  private final EmojiItemEntitlementFilter filter;
+  private final EmojiItemEntitlementFilter type;
 
   @Builder
   private GetEmojiItemEntitlementSummaryPageQuery(
       PageRequest pageRequest,
       String userSub,
-      EmojiItemEntitlementFilter filter) {
+      EmojiItemEntitlementFilter type) {
     this.pageRequest = pageRequest;
     this.userSub = userSub == null ? null : userSub.trim();
-    this.filter = filter == null ? EmojiItemEntitlementFilter.ALL : filter;
+    this.type = type == null ? EmojiItemEntitlementFilter.EMOJI_ITEM : type;
   }
 
   public static GetEmojiItemEntitlementSummaryPageQuery of(
       PageRequest pageRequest,
       String userSub,
-      EmojiItemEntitlementFilter filter) {
+      EmojiItemEntitlementFilter type) {
     if (pageRequest == null) {
       throw new IllegalArgumentException("pageRequest는 필수입니다.");
     }
@@ -34,7 +34,7 @@ public class GetEmojiItemEntitlementSummaryPageQuery {
     return GetEmojiItemEntitlementSummaryPageQuery.builder()
         .pageRequest(pageRequest)
         .userSub(userSub)
-        .filter(filter)
+        .type(type)
         .build();
   }
 }

@@ -491,6 +491,7 @@ include(
         ":emoji-item-entitlement",
         ":emoji-item-entitlement:adapters",
         ":emoji-item-entitlement:adapters:lambda",
+        ":emoji-item-entitlement:adapters:lambda-consumer-event",
         ":emoji-item-entitlement:api",
         ":emoji-item-entitlement:api:emoji-item-entitlement-api",
         ":emoji-item-entitlement:app",
@@ -502,10 +503,13 @@ include(
         ":emoji-item-entitlement:infra",
         ":emoji-item-entitlement:infra:emoji-item-entitlement-infra",
         ":emoji-item-entitlement:infra:emoji-item-entitlement-ddb-infra",
+        ":emoji-item-entitlement:infra:emoji-item-entitlement-consumer-event-infra",
         ":emoji-item-entitlement:port",
         ":emoji-item-entitlement:port:emoji-item-entitlement-port",
+        ":emoji-item-entitlement:port:emoji-item-entitlement-consumer-event-port",
         ":emoji-item-entitlement:wiring",
-        ":emoji-item-entitlement:wiring:emoji-item-entitlement-wiring"
+        ":emoji-item-entitlement:wiring:emoji-item-entitlement-wiring",
+        ":emoji-item-entitlement:wiring:emoji-item-entitlement-consumer-event-wiring"
 )
 
 include(

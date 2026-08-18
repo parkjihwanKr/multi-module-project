@@ -7,7 +7,7 @@ public class EmojiItemEntitlementConverter {
   private EmojiItemEntitlementConverter(){}
 
   public static GetEmojiItemEntitlementSummaryPageRequest toGetSummaryPageRequest(
-      PageRequest pageRequest, String userSub, String filterRaw) {
-    return GetEmojiItemEntitlementSummaryPageRequest.of(pageRequest, userSub, filterRaw);
+      PageRequest pageRequest, String userSub, String typeRaw) {
+    return GetEmojiItemEntitlementSummaryPageRequest.of(pageRequest, userSub, typeRaw);
   }
 }

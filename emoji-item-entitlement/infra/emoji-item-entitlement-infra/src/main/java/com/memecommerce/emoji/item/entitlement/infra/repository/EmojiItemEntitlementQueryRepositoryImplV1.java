@@ -58,9 +58,9 @@ public class EmojiItemEntitlementQueryRepositoryImplV1 {
       Map<String, AttributeValue> exclusiveStartKey) {
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(indexName(query.getFilter()))
-        .keyConditionExpression(keyConditionExpression(query.getFilter()))
-        .expressionAttributeNames(expressionAttributeNames(query.getFilter()))
+        .indexName(indexName(query.getType()))
+        .keyConditionExpression(keyConditionExpression(query.getType()))
+        .expressionAttributeNames(expressionAttributeNames(query.getType()))
         .expressionAttributeValues(expressionAttributeValues(query))
         .scanIndexForward(false)
         .limit(limit(query));
@@ -89,19 +89,19 @@ public class EmojiItemEntitlementQueryRepositoryImplV1 {
   }
 
   private static String indexName(EmojiItemEntitlementFilter filter) {
-    return filter == EmojiItemEntitlementFilter.ALL
+    return filter == EmojiItemEntitlementFilter.EMOJI_ITEM
         ? EmojiItemEntitlementDdbSchema.INDEX_USER_SUB_STATUS_PURCHASED_AT
         : EmojiItemEntitlementDdbSchema.INDEX_USER_SUB_STATUS_TYPE_PURCHASED_AT;
   }
 
   private static String keyConditionExpression(EmojiItemEntitlementFilter filter) {
-    return filter == EmojiItemEntitlementFilter.ALL
+    return filter == EmojiItemEntitlementFilter.EMOJI_ITEM
         ? EmojiItemEntitlementDdbExpressions.conditionUserSubStatusEquals()
         : EmojiItemEntitlementDdbExpressions.conditionUserSubStatusTypeEquals();
   }
 
   private static Map<String, String> expressionAttributeNames(EmojiItemEntitlementFilter filter) {
-    if (filter == EmojiItemEntitlementFilter.ALL) {
+    if (filter == EmojiItemEntitlementFilter.EMOJI_ITEM) {
       return Map.of(
           EmojiItemEntitlementDdbTokens.NAME_USER_SUB_STATUS,
           EmojiItemEntitlementDdbSchema.FIELD_USER_SUB_STATUS);
@@ -114,7 +114,7 @@ public class EmojiItemEntitlementQueryRepositoryImplV1 {
 
   private static Map<String, AttributeValue> expressionAttributeValues(
       GetEmojiItemEntitlementSummaryPageQuery query) {
-    if (query.getFilter() == EmojiItemEntitlementFilter.ALL) {
+    if (query.getType() == EmojiItemEntitlementFilter.EMOJI_ITEM) {
       return Map.of(
           EmojiItemEntitlementDdbTokens.VALUE_USER_SUB_STATUS,
           AttributeValue.fromS(
@@ -129,14 +129,14 @@ public class EmojiItemEntitlementQueryRepositoryImplV1 {
             EmojiItemEntitlement.userSubStatusTypeOf(
                 query.getUserSub(),
                 EmojiItemEntitlementStatus.OWNED,
-                itemType(query.getFilter()))));
+                itemType(query.getType()))));
   }
 
   private static EmojiItemEntitlementType itemType(EmojiItemEntitlementFilter filter) {
     return switch (filter) {
       case EMOJI -> EmojiItemEntitlementType.EMOJI;
       case MEME_EMOJI -> EmojiItemEntitlementType.MEME_EMOJI;
-      case ALL -> throw new IllegalArgumentException("ALL 필터는 itemType으로 변환할 수 없습니다.");
+      case EMOJI_ITEM -> throw new IllegalArgumentException("EMOJI_ITEM은 itemType으로 변환할 수 없습니다.");
     };
   }
 }
