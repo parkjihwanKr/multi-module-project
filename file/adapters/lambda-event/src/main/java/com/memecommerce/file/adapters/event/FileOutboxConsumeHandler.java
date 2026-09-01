@@ -9,9 +9,10 @@ import com.memecommerce.file.adapters.event.converter.FileOutboxConsumeConverter
 import com.memecommerce.file.contract.app.FileEventApplicationServiceV1;
 import com.memecommerce.file.contract.event.FileOutboxQueueMessage;
 import com.memecommerce.file.wiring.event.FileEventWiring;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
   private final FileEventApplicationServiceV1 fileEventApplicationService;
@@ -21,7 +22,10 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
   }
 
   public FileOutboxConsumeHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
-    this.fileEventApplicationService = Objects.requireNonNull(fileEventApplicationService);
+    if (fileEventApplicationService == null) {
+      throw new IllegalArgumentException("fileEventApplicationService is required");
+    }
+    this.fileEventApplicationService = fileEventApplicationService;
   }
 
   @Override
@@ -37,7 +41,7 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
 
       try {
         FileOutboxQueueMessage message = FileOutboxConsumeConverter.toMessage(record);
-        fileEventApplicationService.consumeCleanupOutbox(message);
+        fileEventApplicationService.consumeFileOutbox(message);
       } catch (Exception e) {
         failures.add(new BatchItemFailure(record.getMessageId()));
         logFailure(context, record.getMessageId(), e);
@@ -48,7 +52,7 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
   }
 
   private static void logFailure(Context context, String messageId, Exception e) {
-    String logMessage = "FAILED messageId=" + messageId + " err=" + e.getMessage();
+    String logMessage = "File outbox consume failed. messageId=" + messageId + "\n" + stackTrace(e);
 
     if (context != null && context.getLogger() != null) {
       context.getLogger().log(logMessage);
@@ -56,5 +60,11 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
     }
 
     System.err.println(logMessage);
+  }
+
+  private static String stackTrace(Exception exception) {
+    StringWriter writer = new StringWriter();
+    exception.printStackTrace(new PrintWriter(writer));
+    return writer.toString();
   }
 }

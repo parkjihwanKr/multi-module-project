@@ -4,6 +4,8 @@ dependencies {
     implementation project(":emoji-item-entitlement:app:emoji-item-entitlement-app")
     implementation project(":emoji-item-entitlement:contract:emoji-item-entitlement-contract")
     implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-port")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji:wiring:emoji-export-wiring")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

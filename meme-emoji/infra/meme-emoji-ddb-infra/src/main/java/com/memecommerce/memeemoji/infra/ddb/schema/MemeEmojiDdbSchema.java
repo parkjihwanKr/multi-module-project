@@ -9,6 +9,7 @@ public final class MemeEmojiDdbSchema {
   public static final String FIELD_MEME_ID = "memeId";
   public static final String FIELD_EMOJI_ID = "emojiId";
   public static final String FIELD_OWNER_SUB = "ownerSub";
+  public static final String FIELD_OWNER_NICKNAME = "ownerNickname";
   public static final String FIELD_EMOJI_ILLUSTRATOR = "emojiIllustrator";
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";

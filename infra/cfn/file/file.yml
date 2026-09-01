@@ -63,6 +63,27 @@ Parameters:
     Default: "memeowhub-users-dev"
     Description: "Users DynamoDB table used to resolve owner profile data for presigned uploads"
 
+  ProductsTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+
+  ProductOutboxTableName:
+    Type: String
+    Default: "memeowhub-products-outbox"
+
+  InventoryTableName:
+    Type: String
+    Default: "memeowhub-inventories-dev"
+
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memeowhub-commerce-catalog-outbox-dev"
+
+  EmojiTableName:
+    Type: String
+    Default: "memeowhub-emojis-dev"
+    Description: "Emoji DynamoDB table used by the file outbox emoji draft workflow"
+
   CreateCustomDomainMapping:
     Type: String
     Default: "false"
@@ -76,13 +97,9 @@ Parameters:
     Default: "api.prod.memeowhub.com"
     Description: "Existing API Gateway custom domain name used by clients"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   EnableFileOutboxConsumers:
     Type: String
@@ -330,6 +347,14 @@ Resources:
                 Resource:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
 
+              - Sid: FileOutboxWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FileOutboxTable.Arn
+
   RegisterUploadedFilesRole:
     Type: AWS::IAM::Role
     Properties:
@@ -440,6 +465,7 @@ Resources:
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
+                  - s3:GetObject
                 Resource:
                   - !Sub "arn:aws:s3:::${PrivateBucket}/*"
 
@@ -447,6 +473,7 @@ Resources:
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
+                  - s3:GetObject
                 Resource:
                   - !Sub "arn:aws:s3:::${PublicBucket}/*"
 
@@ -454,12 +481,75 @@ Resources:
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
+                  - dynamodb:PutItem
                   - dynamodb:UpdateItem
                   - dynamodb:DeleteItem
                   - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FileOutboxTable.Arn
+
+        - PolicyName: file-outbox-product-draft
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ProductDraftTransactWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:GetItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+
+        - PolicyName: file-outbox-emoji-draft
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: EmojiDraftTransactWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  # TransactWriteItems 내부 Put 작업도 개별 PutItem 권한으로 평가된다.
+                  - dynamodb:PutItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+
+              - Sid: EmojiDraftFileMetadataWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:DescribeTable
+                Resource: !GetAtt FilesTable.Arn
+
+        - PolicyName: file-outbox-role-proof-files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: UserRoleApplicationRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+
+              - Sid: RoleProofFilesReplace
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FilesTable.Arn
+                  - !Sub "${FilesTable.Arn}/index/*"
 
   FileHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -481,18 +571,20 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  FileJwtAuthorizer:
+  FileSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref FileHttpApi
-      Name: !Sub "file-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "file-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 900
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -613,6 +705,12 @@ Resources:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
           FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
           FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          EMOJIS_TABLE: !Ref EmojiTableName
           PRIVATE_BUCKET_NAME: !Ref PrivateBucket
           PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
@@ -649,8 +747,8 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /presign"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref FileJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref FileSessionAuthorizer
       Target: !Sub "integrations/${IntegUploadsPresign}"
 
   RouteRegisterUploadedFilesRoot:
@@ -658,8 +756,8 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref FileJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref FileSessionAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
   # CloudFormation 밖에서 삭제된 /v1/uploads 매핑을 다음 배포에서 다시 생성한다.
@@ -693,6 +791,14 @@ Resources:
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/"
+
+  PermissionSessionAuthorizerFromFileApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/authorizers/${FileSessionAuthorizer}"
 
 Outputs:
   FileApiId:

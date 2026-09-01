@@ -8,6 +8,10 @@ import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.infra.ddb.support.MemeEmojiRepositorySupport;
 import com.memecommerce.memeemoji.infra.export.validator.MemeEmojiOutboundValidator;
+import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
+import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
+import com.memecommerce.memeemoji.port.export.usecase.command.CreateMemeEmojiDraftCommand;
+import java.util.UUID;
 import com.memecommerce.memeemoji.port.export.usecase.command.PatchMemeEmojiPackStatusCommand;
 import java.time.Instant;
 import java.util.Map;
@@ -18,6 +22,7 @@ import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 public class MemeEmojiCommandOutboundDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
@@ -65,6 +70,22 @@ public class MemeEmojiCommandOutboundDdbAdapterV1 {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException e) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_FOUND);
+    }
+  }
+
+  public void createDraft(CreateMemeEmojiDraftCommand command, Instant now) {
+    MemeEmojiPack draft = new MemeEmojiFactory().createInitialDraft(
+        UUID.randomUUID().toString(), command.getSub(), command.getMemeId(), command.getEmojiPackId(),
+        command.getEmojiIllustrator(), command.getName(), command.getDescription(), now);
+    try {
+      dynamoDbClient.putItem(PutItemRequest.builder()
+          .tableName(table)
+          .item(CreateMemeEmojiItemMapper.toItem(draft))
+          .conditionExpression(MemeEmojiDdbExpressions.conditionCreateDraft())
+          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForCreateDraft())
+          .build());
+    } catch (ConditionalCheckFailedException e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.DRAFT_ALREADY_EXISTS);
     }
   }
 

@@ -72,6 +72,10 @@ public enum PaymentExceptionCode {
   INVALID_ARGUMENT(
       DomainHttpStatus.BAD_REQUEST.getValue(), "PAYMENT-016",
       "잘못된 파라미터 요청입니다."),
+
+  ALREADY_PURCHASED_ITEM(
+      DomainHttpStatus.CONFLICT.getValue(), "PAYMENT-017",
+      "이미 구매한 상품입니다."),
   ;
 
   private final int httpStatus;

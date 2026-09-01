@@ -11,7 +11,8 @@ import java.util.stream.Collectors;
 
 public class FileApiConverter {
 
-  public static PresignUploadsRequest toPresignUploadsRequest(PresignDto dto, String sub) {
+  public static PresignUploadsRequest toPresignUploadsRequest(
+      PresignDto dto, String sub, String pubId, String nickname) {
     if (dto == null || dto.getFiles() == null || dto.getFiles().isEmpty()) {
       throw new IllegalArgumentException("files is required");
     }
@@ -22,6 +23,10 @@ public class FileApiConverter {
 
     return PresignUploadsRequest.builder()
         .sub(sub)
+        .pubId(pubId)
+        .nickname(nickname)
+        .workflowType(dto.getWorkflowType())
+        .workflowPayload(dto.getWorkflowPayload())
         .files(items)
         .build();
   }
@@ -32,7 +37,8 @@ public class FileApiConverter {
     String productName = normalizeBlankToNull(f.getProductName());
     String productId = normalizeBlankToNull(f.getProductId());
 
-    return FileItem.of(f.getFilename(), mimeType, f.getSize(), type, productName, productId);
+    return FileItem.of(
+        f.getClientFileId(), f.getFilename(), mimeType, f.getSize(), type, productName, productId);
   }
 
   public static List<CreateFileCommand> toCreateFileCommands(

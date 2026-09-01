@@ -54,15 +54,16 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
@@ -79,15 +80,16 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
@@ -108,15 +110,16 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
@@ -160,7 +163,8 @@ public class MemeEmojiTxnRequestMapper {
         .key(buildKey(command.getId()))
         .updateExpression(updateExpression)
         .conditionExpression(conditionExpression)
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            updateExpression, conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }

@@ -85,6 +85,18 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   }
 
   @Override
+  public UserFileIdentitySnapshot validateRoleApplicationOrThrow(String sub, String requestedRole) {
+    User user = ddb.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    Role role = Role.fromAuthority(requestedRole);
+    if (role != Role.SELLER && role != Role.ILLUSTRATOR) {
+      throw new UserCustomException(UserExceptionCode.ROLE_REQUEST_NOT_ALLOWED);
+    }
+    return UserFileIdentitySnapshot.of(
+        user.getSub(), user.getNickname(), user.getPubId(), user.getRole().getAuthority());
+  }
+
+  @Override
   public UserIdentitySnapshot getIdentitySnapshot(String sub) {
     User user = ddb.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));

@@ -142,7 +142,7 @@ jobs:
       REDIRECT_AFTER_LOGIN: https://memeowhub.com/
       REDIRECT_AFTER_LOGOUT: https://memeowhub.com/
       COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
-      REFRESH_TTL_SEC: "2592000"
+      REFRESH_TTL_SEC: "604800"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:

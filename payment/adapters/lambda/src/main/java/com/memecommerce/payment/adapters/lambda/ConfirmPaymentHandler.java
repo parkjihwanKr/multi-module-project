@@ -11,7 +11,7 @@ import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
 import com.memecommerce.payment.contract.app.PaymentApplicationServiceV1;
@@ -83,6 +83,9 @@ public class ConfirmPaymentHandler implements RequestHandler<APIGatewayV2HTTPEve
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
           be.getErrorCode(), be.getMessage(), t0);
+    } catch (IllegalArgumentException badRequest) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), badRequest.getMessage(), t0);
     } catch (Exception e) {
       // 결제 승인 후 DynamoDB/Outbox 기록에서 실패할 수 있으므로 원인을 CloudWatch에 남긴다.
       context

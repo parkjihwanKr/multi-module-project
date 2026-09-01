@@ -6,7 +6,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.CookieUtils;
+import com.memecommerce.platform.lambda.http.auth.CookieUtils;
+import com.memecommerce.platform.lambda.http.auth.OriginValidator;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
@@ -48,10 +49,13 @@ public class RefreshHandlerV2
     try {
       var request = new ApiGwV2RequestAdapter(event);
 
-      // 1) cookies 안의 SessionId를 추출
+      // 1) 쿠키를 사용하는 요청의 출처를 검증
+      OriginValidator.requireAllowedOrigin(request.headers(), System.getenv("CORS_ORIGIN"));
+
+      // 2) cookies 안의 SessionId를 추출
       String sessionId = CookieUtils.getCookie(event.getCookies(), Cookie.SESSION_ID);
 
-      // 2) cookies 안의 SessionId 검증
+      // 3) cookies 안의 SessionId 검증
       if (sessionId == null || sessionId.isBlank())
         sessionId = CookieUtils.extractCookie(request.headers(), Cookie.SESSION_ID);
       if (sessionId == null || sessionId.isBlank())
@@ -72,6 +76,9 @@ public class RefreshHandlerV2
                       refreshSessionCookie(refreshResponse),
                       deleteLegacySessionCookie(refreshResponse)));
       return GatewayResponsesV2.toGateway(response);
+    } catch (SecurityException e) {
+      log.warn("RefreshHandler forbidden request: {}", e.getMessage());
+      return ApiErrorResponses.forbidden(ErrorCode.FORBIDDEN.getCode(), e.getMessage(), t0);
     } catch (IllegalArgumentException e) {
       log.warn("RefreshHandler invalid request : {}", e.getMessage());
       return ApiErrorResponses.badRequest(

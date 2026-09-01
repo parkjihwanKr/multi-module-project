@@ -22,15 +22,15 @@ public class RejectMemeEmojiDraftPolicyImplV1 implements RejectMemeEmojiDraftPol
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmojiPack.getStatus().getCode());
     }
 
-    if (memeEmojiPack.getDraftRejected()) {
+    if (Boolean.TRUE.equals(memeEmojiPack.getDraftRejected())) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
 
-    if (isAdmin && memeEmojiPack.getDraftApprovedByAdmin()) {
+    if (isAdmin && Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByAdmin())) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
 
-    if (isIllustrator && memeEmojiPack.getDraftApprovedByIllustrator()) {
+    if (isIllustrator && Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByIllustrator())) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
   }

@@ -65,16 +65,12 @@ public class RejectMemeEmojiApplicationServiceImplV1
 
     // 3) CommerceCatalogOutbox payload 작성
     String catalogPayloadToJson = commerceCatalogOutboxOutboundPort.serialize(
-      SerializeProductCatalogCommand.of(
-          before.getId(), before.getName(), before.getDescription(),
-          before.getPrice().toPlainString(), null, null,
-          before.getOwnerSub(), userQueryOutboundPort.getNickname(before.getOwnerSub()), null,
+      SerializeProductCatalogCommand.ofMemeEmojiDraft(
+          before.getId(), before.getName(), before.getDescription(), before.getOwnerSub(),
+          userQueryOutboundPort.getNickname(before.getOwnerSub()),
           before.getTags().stream().map(CatalogTag::getCode).toList(),
-          before.getSearchable(), before.getSearchBoostScore(),
           MemeEmojiPackStatus.DRAFT_REJECTED.getCode(),
-          UseCaseSupport.isoInstant(before.getCreatedAt()),
-          UseCaseSupport.isoInstant(before.getSaleStartAt()),
-          UseCaseSupport.isoInstant(before.getSaleEndAt())));
+          UseCaseSupport.isoInstant(before.getCreatedAt())));
     String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
 
     // 4) 반려 주체를 계산하고 command 로 상태를 반영

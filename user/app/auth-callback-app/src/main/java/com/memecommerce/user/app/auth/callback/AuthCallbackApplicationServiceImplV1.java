@@ -6,6 +6,7 @@ import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
 import com.memecommerce.user.auth.contract.app.AuthCallbackApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.request.AuthCallbackRequest;
 import com.memecommerce.user.auth.contract.usecase.response.AuthCallbackResponse;
+import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.port.auth.callback.service.AuthCallbackServiceV1;
 import com.memecommerce.user.port.auth.callback.usecase.command.AuthCallbackCommand;
 import com.memecommerce.user.port.auth.callback.usecase.result.AuthCallbackExchangeResult;
@@ -31,8 +32,9 @@ public class AuthCallbackApplicationServiceImplV1 implements AuthCallbackApplica
       validateCallbackResult(result);
 
       long userStartedAt = System.nanoTime();
+      User user;
       try {
-        requireUserExists(result);
+        user = requireUserExists(result);
       } finally {
         logElapsed("ensure-user-exists", userStartedAt);
       }
@@ -43,8 +45,11 @@ public class AuthCallbackApplicationServiceImplV1 implements AuthCallbackApplica
         sessionSnapshot =
             sessionCommandOutboundPort.upsert(
                 UpsertSessionCommand.web(
-                    result.getSub(),
+                    user.getSub(),
                     result.getRefreshToken(),
+                    user.getRole().getAuthority(),
+                    user.getPubId(),
+                    user.getNickname(),
                     result.getRefreshTtlSec()));
       } finally {
         logElapsed("session-upsert-total", sessionStartedAt);
@@ -72,8 +77,8 @@ public class AuthCallbackApplicationServiceImplV1 implements AuthCallbackApplica
     }
   }
   
-  private void requireUserExists(AuthCallbackExchangeResult result) {
-    authService.ensureUserExists(result);
+  private User requireUserExists(AuthCallbackExchangeResult result) {
+    return authService.ensureUserExists(result);
   }
 
   private static void logElapsed(String step, long startedAt) {

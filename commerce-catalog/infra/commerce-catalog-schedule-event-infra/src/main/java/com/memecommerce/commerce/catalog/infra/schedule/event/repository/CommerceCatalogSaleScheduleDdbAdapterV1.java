@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Objects;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public final class CommerceCatalogSaleScheduleDdbAdapterV1 {
@@ -77,9 +79,20 @@ public final class CommerceCatalogSaleScheduleDdbAdapterV1 {
         .updateExpression(CommerceCatalogDdbExpressions.updateSetStatusWithoutVer())
         .expressionAttributeNames(expressionAttributeNames)
         .expressionAttributeValues(expressionAttributeValues)
+        // SQS는 at-least-once 전달이므로, 앞선 시도에서 이미 상태가 바뀐 경우를 식별한다.
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
-    dynamoDbClient.updateItem(updateItemRequest);
+    try {
+      dynamoDbClient.updateItem(updateItemRequest);
+    } catch (ConditionalCheckFailedException exception) {
+      // 원본 상태 전환 뒤 catalog 갱신 전에 실패한 메시지는 재시도된다.
+      // 이때 catalog가 이미 목표 상태라면 중복 메시지이므로 성공으로 종료한다.
+      if (isAlreadyAtStatus(exception.item(), nextStatus)) {
+        return;
+      }
+      throw exception;
+    }
   }
 
   private static CommerceCatalogType resolveCatalogType(
@@ -140,6 +153,15 @@ public final class CommerceCatalogSaleScheduleDdbAdapterV1 {
     );
 
     return values;
+  }
+
+  private static boolean isAlreadyAtStatus(
+      Map<String, AttributeValue> item, CommerceCatalogStatus targetStatus) {
+    if (item == null || item.isEmpty()) {
+      return false;
+    }
+    AttributeValue status = item.get(CommerceCatalogDdbSchema.FIELD_STATUS);
+    return status != null && targetStatus.getCode().equals(status.s());
   }
 
   private static String requireText(String fieldName, String value) {

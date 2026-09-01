@@ -13,6 +13,9 @@ public class RegisterPromotionCommand {
   private final String sub;
   private final PromotionTargetType targetType;
   private final String targetId;
+  private final String targetStatus;
+  private final Instant targetSaleStartAt;
+  private final Instant targetSaleEndAt;
   private final PromotionType type;
   private final String title;
   private final String description;
@@ -25,6 +28,9 @@ public class RegisterPromotionCommand {
       String sub,
       PromotionTargetType targetType,
       String targetId,
+      String targetStatus,
+      Instant targetSaleStartAt,
+      Instant targetSaleEndAt,
       PromotionType type,
       String title,
       String description,
@@ -35,6 +41,9 @@ public class RegisterPromotionCommand {
     this.sub = sub;
     this.targetType = targetType;
     this.targetId = targetId;
+    this.targetStatus = targetStatus;
+    this.targetSaleStartAt = targetSaleStartAt;
+    this.targetSaleEndAt = targetSaleEndAt;
     this.type = type;
     this.title = title;
     this.description = description;
@@ -47,6 +56,9 @@ public class RegisterPromotionCommand {
       String sub,
       PromotionTargetType targetType,
       String targetId,
+      String targetStatus,
+      Instant targetSaleStartAt,
+      Instant targetSaleEndAt,
       PromotionType type,
       String title,
       String description,
@@ -58,6 +70,9 @@ public class RegisterPromotionCommand {
         .sub(sub)
         .targetType(targetType)
         .targetId(targetId)
+        .targetStatus(targetStatus)
+        .targetSaleStartAt(targetSaleStartAt)
+        .targetSaleEndAt(targetSaleEndAt)
         .type(type)
         .title(title)
         .description(description)

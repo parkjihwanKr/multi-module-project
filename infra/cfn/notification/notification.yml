@@ -54,15 +54,9 @@ Parameters:
       - "false"
     Description: "Whether to map /v1/notifications on the shared API custom domain"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
-
-Conditions:
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
@@ -315,18 +309,20 @@ Resources:
           - content-type
         MaxAge: 86400
 
-  NotificationJwtAuthorizer:
+  NotificationSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref NotificationHttpApi
-      Name: !Sub "notification-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "notification-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   NotificationHttpApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -577,8 +573,8 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       RouteKey: "GET /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref NotificationJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
       Target: !Sub "integrations/${GetNotificationIntegration}"
 
   GetMyNotificationPageRouteAuth:
@@ -586,8 +582,8 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       RouteKey: "GET /me"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref NotificationJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
       Target: !Sub "integrations/${GetMyNotificationPageIntegration}"
 
   DeleteNotificationRouteAuth:
@@ -595,8 +591,8 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       RouteKey: "DELETE /"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref NotificationJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
       Target: !Sub "integrations/${DeleteNotificationIntegration}"
 
   MarkNotificationReadRouteAuth:
@@ -604,8 +600,8 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       RouteKey: "PATCH /read"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref NotificationJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
       Target: !Sub "integrations/${MarkNotificationReadIntegration}"
 
   SendBroadcastNotificationRouteAuth:
@@ -613,9 +609,17 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       RouteKey: "POST /broadcasts"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref NotificationJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
       Target: !Sub "integrations/${SendBroadcastNotificationIntegration}"
+
+  PermissionSessionAuthorizerFromNotificationApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/authorizers/${NotificationSessionAuthorizer}"
 
   HealthCheckNotificationPermission:
     Type: AWS::Lambda::Permission

@@ -9,21 +9,24 @@ import lombok.Getter;
 public final class FileOutboxQueueMessageCommand {
   private final String outboxId;
   private final String fileId;
+  private final String eventType;
   private final Map<String, Object> payload;
 
   @Builder
   private FileOutboxQueueMessageCommand(
-      String outboxId, String fileId, Map<String, Object> payload) {
+      String outboxId, String fileId, String eventType, Map<String, Object> payload) {
     this.outboxId = outboxId;
     this.fileId = fileId;
+    this.eventType = eventType;
     this.payload = payload;
   }
 
   public static FileOutboxQueueMessageCommand of(
-      String outboxId, String fileId, Map<String, Object> payload) {
+      String outboxId, String fileId, String eventType, Map<String, Object> payload) {
     return FileOutboxQueueMessageCommand.builder()
         .outboxId(outboxId)
         .fileId(fileId)
+        .eventType(eventType)
         .payload(payload)
         .build();
   }
@@ -32,6 +35,7 @@ public final class FileOutboxQueueMessageCommand {
     return FileOutboxQueueMessageCommand.builder()
         .outboxId(record.getId())
         .fileId(record.getFileId())
+        .eventType(record.getType())
         .payload(record.getPayload())
         .build();
   }

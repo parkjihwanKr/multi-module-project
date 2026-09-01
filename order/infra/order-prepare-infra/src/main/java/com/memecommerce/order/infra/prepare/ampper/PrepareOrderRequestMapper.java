@@ -95,6 +95,7 @@ public class PrepareOrderRequestMapper {
             Map.entry(OrderDdbTokens.NAME_ITEM_OWNER_NICKNAME, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME),
             Map.entry(OrderDdbTokens.NAME_ITEM_COVER_IMAGE_KEY, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY),
             Map.entry(OrderDdbTokens.NAME_ITEM_NAME, OrderDdbSchema.FIELD_ITEM_NAME),
+            Map.entry(OrderDdbTokens.NAME_ITEM_DESCRIPTION, OrderDdbSchema.FIELD_ITEM_DESCRIPTION),
             Map.entry(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT))))
         .expressionAttributeValues(withVersionValues(Map.ofEntries(
             Map.entry(OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode())),
@@ -111,6 +112,8 @@ public class PrepareOrderRequestMapper {
             Map.entry(OrderDdbTokens.VALUE_ITEM_OWNER_NICKNAME, s(command.getItemOwnerNickname())),
             Map.entry(OrderDdbTokens.VALUE_ITEM_COVER_IMAGE_KEY, s(command.getItemCoverImageKey())),
             Map.entry(OrderDdbTokens.VALUE_ITEM_NAME, s(command.getItemName())),
+            Map.entry(OrderDdbTokens.VALUE_ITEM_DESCRIPTION,
+                s(command.getItemDescription() == null ? OrderDdbSchema.EMPTY : command.getItemDescription())),
             Map.entry(OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();

@@ -283,7 +283,7 @@ public final class CommerceCatalogDdbItemMapper {
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_PRICE,
-        numberValue(command.getPrice())
+        numberValue(command)
     );
 
     item.put(
@@ -313,12 +313,12 @@ public final class CommerceCatalogDdbItemMapper {
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_SALE_START_AT,
-        instantValue(parseInstant("saleStartAt", command.getSaleStartAt()))
+        nullableInstantValue(command.getSaleStartAt())
     );
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_SALE_END_AT,
-        instantValue(parseInstant("saleEndAt", command.getSaleEndAt()))
+        nullableInstantValue(command.getSaleEndAt())
     );
 
     item.put(
@@ -569,9 +569,7 @@ public final class CommerceCatalogDdbItemMapper {
 
   private static AttributeValue numberValue(String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(
-          "DynamoDB number value must not be blank"
-      );
+      throw new IllegalArgumentException("DynamoDB number value must not be blank");
     }
 
     try {
@@ -834,6 +832,22 @@ public final class CommerceCatalogDdbItemMapper {
     }
 
     return tags;
+  }
+
+  private static AttributeValue numberValue(CommerceCatalogCommand command) {
+    if (command.getPrice() == null || command.getPrice().isBlank()) {
+      if (CommerceCatalogSourceType.MEME_EMOJI.getCode().equals(command.getSourceType())) {
+        return AttributeValue.fromNul(true);
+      }
+      throw new IllegalArgumentException("price는 PRODUCT/EMOJI 카탈로그에서 필수입니다.");
+    }
+    return numberValue(command.getPrice());
+  }
+
+  private static AttributeValue nullableInstantValue(String value) {
+    return value == null || value.isBlank()
+        ? AttributeValue.fromNul(true)
+        : instantValue(parseInstant("instant", value));
   }
 
   private static void putOptionalString(

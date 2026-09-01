@@ -51,6 +51,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               serverTotalPrice,
               request.getQuantity(),
               snapshot.getName(),
+              snapshot.getDescription(),
               snapshot.getCoverImageKey(),
               snapshot.getOwnerSub(),
               snapshot.getOwnerNickname(),
@@ -83,6 +84,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               serverTotalPrice,
               request.getQuantity(),
               snapshot.getName(),
+              snapshot.getDescription(),
               snapshot.getCoverImageKey(),
               snapshot.getOwnerSub(),
               existing.getItemOwnerNickname(),
@@ -120,6 +122,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
             serverTotalPrice,
             request.getQuantity(),
             snapshot.getName(),
+            snapshot.getDescription(),
             snapshot.getCoverImageKey(),
             snapshot.getOwnerSub(),
             snapshot.getOwnerNickname(),
@@ -151,7 +154,9 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     boolean useProfile = Boolean.TRUE.equals(request.getUseProfileShippingInfo());
 
     if (useProfile) {
-
+      if (userSnapshot == null) {
+        throw new OrderCustomException(OrderExceptionCode.NOT_NULL_SNAPSHOT);
+      }
       String name = userSnapshot.getName();
       String phone = userSnapshot.getPhoneNumber();
       String addr = userSnapshot.getAddress();
@@ -162,8 +167,13 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         throw new OrderCustomException(OrderExceptionCode.NEED_TO_WRITE_RECIPIENT_FIELDS);
       }
 
+      requireRecipientFields(name, phone, addr);
+
       return new RecipientFields(true, name, phone, addr, request.getShippingMemo());
     }
+
+    requireRecipientFields(
+        request.getRecipientName(), request.getRecipientPhoneNumber(), request.getRecipientAddress());
 
     return new RecipientFields(
         false,
@@ -171,6 +181,16 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         request.getRecipientPhoneNumber(),
         request.getRecipientAddress(),
         request.getShippingMemo());
+  }
+
+  private static void requireRecipientFields(String name, String phone, String address) {
+    if (isBlank(name) || isBlank(phone) || isBlank(address)) {
+      throw new OrderCustomException(OrderExceptionCode.NEED_TO_WRITE_RECIPIENT_FIELDS);
+    }
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 
   private static HoldInventoryReservationCommand buildReservationCommand(

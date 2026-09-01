@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "meme domain infrastructure"
+Description: "MemeCommerce Meme - HTTP API + Lambda + DynamoDB"
 
 Parameters:
   DeployEnv:
@@ -60,13 +60,9 @@ Parameters:
       - "true"
       - "false"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   UsersTableName:
     Type: String
@@ -83,8 +79,10 @@ Resources:
   #   1-2) CFN 테스트 시에는 테이블 생성 성공보다 아래 Lambda / Route 리소스 갱신 성공 여부를 함께 봐야 함
   MemeTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "memeowhub-meme-${DeployEnv}"
+      TableName: "memeowhub-meme"
       ProvisionedThroughput:
         ReadCapacityUnits: 1
         WriteCapacityUnits: 1
@@ -200,18 +198,20 @@ Resources:
           - content-type
         MaxAge: 86400
 
-  MemeJwtAuthorizer:
+  MemeSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      Name: !Sub "meme-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "meme-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   MemeHttpApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -255,6 +255,27 @@ Resources:
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.GetMemeListHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
+
+  GetMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.GetMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -388,6 +409,14 @@ Resources:
       IntegrationUri: !GetAtt GetMemeListFunction.Arn
       PayloadFormatVersion: "2.0"
 
+  GetMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
   CheckMemeNameAvailabilityIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -429,14 +458,14 @@ Resources:
       PayloadFormatVersion: "2.0"
 
   # 3) meme API Route
-  #   3-1) GET 계열은 공개 Route, 쓰기 계열은 이 API에 연결된 JWT Authorizer를 사용한다.
+  #   3-1) GET 공개 경로를 제외한 보호 Route는 공용 세션 Authorizer를 사용한다.
   CreateMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
       RouteKey: "POST /"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${CreateMemeIntegration}"
 
   GetMemeListRouteOpen:
@@ -447,13 +476,31 @@ Resources:
       AuthorizationType: NONE
       Target: !Sub "integrations/${GetMemeListIntegration}"
 
+  GetMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /{id}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetMemeIntegration}"
+
+  # Custom domain mapping의 base path 자체(/v1/memes)는 내부 경로가 비어
+  # GET / route와 매칭되지 않는다. 목록 조회 fallback을 제공한다.
+  GetMemeListDefaultRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "$default"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetMemeListIntegration}"
+
   CheckMemeNameAvailabilityRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
       RouteKey: "GET /duplicate"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${CheckMemeNameAvailabilityIntegration}"
 
   HealthCheckMemeRoute:
@@ -469,17 +516,17 @@ Resources:
     Properties:
       ApiId: !Ref MemeHttpApi
       RouteKey: "PATCH /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${PatchMemeIntegration}"
 
   SoftDeleteMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "DELETE /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeJwtAuthorizer
+      RouteKey: "PATCH /{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
 
   RestoreMemeRouteAuth:
@@ -487,9 +534,17 @@ Resources:
     Properties:
       ApiId: !Ref MemeHttpApi
       RouteKey: "PATCH /{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${RestoreMemeIntegration}"
+
+  PermissionSessionAuthorizerFromMemeApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/authorizers/${MemeSessionAuthorizer}"
 
   # 4) API Gateway -> Lambda invoke 허용
   #   4-1) Route / Integration 생성 후에도 Lambda Permission이 빠지면 실제 호출은 실패
@@ -507,6 +562,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetMemeListFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  GetMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMemeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
 
@@ -610,6 +673,10 @@ Outputs:
   GetMemeListFunctionName:
     Description: "get meme list lambda function name"
     Value: !Ref GetMemeListFunction
+
+  GetMemeFunctionName:
+    Description: "get meme lambda function name"
+    Value: !Ref GetMemeFunction
 
   CheckMemeNameAvailabilityFunctionName:
     Description: "check meme name availability lambda function name"

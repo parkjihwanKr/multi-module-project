@@ -8,12 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   CatalogTableName:
     Type: String
     Default: "memeowhub-commerce-catalog-dev"
@@ -343,6 +340,53 @@ Resources:
     Properties:
       QueueName: !Sub "commerce-catalog-sale-schedule-${DeployEnv}"
       VisibilityTimeout: 120
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt CommerceCatalogSaleScheduleDlq.Arn
+        maxReceiveCount: 3
+
+  CommerceCatalogSaleScheduleDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "commerce-catalog-sale-schedule-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  CommerceCatalogSaleScheduleLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-commerce-catalog-sale-schedule-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: commerce-catalog-sale-schedule-status-update
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !GetAtt CommerceCatalogTable.Arn
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
+        - PolicyName: commerce-catalog-sale-schedule-queue-consume
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ChangeMessageVisibility
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:ReceiveMessage
+                Resource: !GetAtt CommerceCatalogSaleScheduleQueue.Arn
 
   CommerceCatalogSchedulerRole:
     Type: AWS::IAM::Role
@@ -408,18 +452,20 @@ Resources:
           - https://memeowhub.com
         MaxAge: 3600
 
-  CommerceCatalogJwtAuthorizer:
+  CommerceCatalogSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
-      Name: !Sub "commerce-catalog-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "commerce-catalog-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   CommerceCatalogHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -427,6 +473,20 @@ Resources:
       ApiId: !Ref CommerceCatalogHttpApi
       StageName: !Ref DeployEnv
       AutoDeploy: true
+
+  HealthCheckCommerceCatalogFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "health-check-commerce-catalog-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.HealthCheckCommerceCatalogHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CatalogArtifactKey }
+      MemorySize: 1536
+      Timeout: 10
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
 
   GetCommerceCatalogSummaryPageFn:
     Type: AWS::Lambda::Function
@@ -582,6 +642,7 @@ Resources:
       Environment:
         Variables:
           CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
           COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_ARN: !GetAtt CommerceCatalogSaleScheduleQueue.Arn
           COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_URL: !Ref CommerceCatalogSaleScheduleQueue
           COMMERCE_CATALOG_SCHEDULER_ROLE_ARN: !GetAtt CommerceCatalogSchedulerRole.Arn
@@ -597,7 +658,7 @@ Resources:
       SnapStart:
         ApplyOn: PublishedVersions
       Handler: "com.memecommerce.commerce.catalog.adatpers.lambda.schedule.event.CommerceCatalogSaleScheduleHandler::handleRequest"
-      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Role: !GetAtt CommerceCatalogSaleScheduleLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ScheduleEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -613,6 +674,19 @@ Resources:
     Properties:
       FunctionName: !Ref GetCommerceCatalogSummaryPageFn
       Description: !Sub "commerce catalog summary artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  HealthCheckCommerceCatalogVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref HealthCheckCommerceCatalogFn
+      Description: !Sub "commerce catalog health artifact ${CatalogArtifactKey}, nonce ${DeploymentNonce}"
+
+  HealthCheckCommerceCatalogAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref HealthCheckCommerceCatalogFn
+      FunctionVersion: !GetAtt HealthCheckCommerceCatalogVersion.Version
 
   GetCommerceCatalogSummaryPageAlias:
     Type: AWS::Lambda::Alias
@@ -752,6 +826,22 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommerceCatalogSummaryPageAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
+  IntegHealthCheckCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckCommerceCatalogAlias}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHealthCheckCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckCommerceCatalog}"
+
   RouteGetCommerceCatalogSummaryPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -793,8 +883,8 @@ Resources:
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
       RouteKey: "GET /my"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CommerceCatalogJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommerceCatalogSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyCommerceCatalogSummaryPage}"
 
   IntegGetCommerceCatalogItem:
@@ -826,8 +916,8 @@ Resources:
     Properties:
       ApiId: !Ref CommerceCatalogHttpApi
       RouteKey: "GET /my/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CommerceCatalogJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommerceCatalogSessionAuthorizer
       Target: !Sub "integrations/${IntegGetCommerceCatalogItem}"
 
   IntegSearchCommerceCatalog:
@@ -852,6 +942,7 @@ Resources:
     Type: AWS::ApiGatewayV2::ApiMapping
     DependsOn:
       - CommerceCatalogHttpStage
+      - RouteHealthCheckCommerceCatalog
       - RouteGetCommerceCatalogSummaryPage
       - RouteDefaultCommerceCatalog
       - RouteOptionsCommerceCatalog
@@ -872,6 +963,22 @@ Resources:
       Principal: apigateway.amazonaws.com
       # $default 라우트는 일반 method/path ARN 형태와 달라 API 전체 ARN으로 제한한다.
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*"
+
+  PermissionSessionAuthorizerFromCommerceCatalogApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/authorizers/${CommerceCatalogSessionAuthorizer}"
+
+  PermInvokeHealthCheckCommerceCatalog:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckCommerceCatalogAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/GET/health"
 
   PermInvokeGetMyCommerceCatalogSummaryPage:
     Type: AWS::Lambda::Permission

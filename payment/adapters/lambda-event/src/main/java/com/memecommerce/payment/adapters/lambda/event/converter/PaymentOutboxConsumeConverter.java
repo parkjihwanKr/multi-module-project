@@ -36,7 +36,9 @@ public final class PaymentOutboxConsumeConverter {
           message.paymentId(),
           message.targetType(),
           message.targetId(),
-          message.orderId());
+          message.orderId(),
+          message.orderedSub(),
+          message.idempotencyKey());
     } catch (JsonProcessingException e) {
       throw new IllegalArgumentException(
           "Failed to parse SQS body: " + safeSnippet(body), e);

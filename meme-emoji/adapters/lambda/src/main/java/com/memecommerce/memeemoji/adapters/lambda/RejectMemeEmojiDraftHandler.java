@@ -16,7 +16,7 @@ import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
@@ -25,13 +25,11 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Objects;
-import lombok.extern.slf4j.Slf4j;
 
 /*
  * Lambda Func name : approve-meme-emoji-draft-adapters
  * Route Path : PATCH /v1/meme-emojis/drafts/{id}/reject
 * */
-@Slf4j
 public class RejectMemeEmojiDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;

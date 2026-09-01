@@ -7,13 +7,14 @@ Set-Location "C:\Users\user\intellij-workspace\multi-module-project"
 
 $region = "ap-northeast-2"
 $artifactBucket = "maven-meme-commerce-apne2"
-$scope = "manual/$(git rev-parse --short HEAD)"
+# 미커밋 수정도 CloudFormation의 Lambda Code 변경으로 인식하도록 매 배포마다 새 S3 키를 사용한다.
+$deploymentNonce = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
+$scope = "manual/$(git rev-parse --short HEAD)/$deploymentNonce"
 $artifactKey = "snapshots/lambda/lambda-meme-emoji-adapters/$scope/lambda-meme-emoji-adapters.jar"
 $templatePath = Join-Path $env:TEMP "meme-emoji-$deployEnv-cfn.yml"
 
-# 일부 Windows 환경에서 AWS CLI가 비-ASCII 템플릿 문자를 해석하지 못한다.
-# 리소스 식별자는 ASCII이므로 주석/설명만 ASCII 임시본으로 정규화해 배포한다.
 $templateBody = Get-Content -LiteralPath "infra/cfn/memeemoji/memeemoji.yml" -Raw
+$templateBody = [regex]::Replace($templateBody, '[\u0085\u2028\u2029]', "`n")
 $templateBody = [regex]::Replace($templateBody, '[^\x00-\x7F]', '?')
 Set-Content -LiteralPath $templatePath -Value $templateBody -Encoding ascii
 
@@ -27,9 +28,12 @@ function Get-StackOutput {
   return $value
 }
 
-$cognitoClientId = Get-StackOutput "memeowhub-auth-$deployEnv" "UserPoolClientId"
-$cognitoUserPoolId = Get-StackOutput "memeowhub-auth-$deployEnv" "UserPoolId"
+$sessionAuthorizerArn = Get-StackOutput "memeowhub-user-$deployEnv" "SessionAuthorizerArn"
+$usersTableName = Get-StackOutput "memeowhub-user-$deployEnv" "UserTableName"
+$commerceCatalogTableName = Get-StackOutput "memeowhub-commerce-catalog-$deployEnv" "CommerceCatalogTableName"
 $commerceCatalogOutboxTableName = Get-StackOutput "memeowhub-commerce-catalog-$deployEnv" "CommerceCatalogOutboxTableName"
+$emojisTableName = Get-StackOutput "memeowhub-emoji-$deployEnv" "EmojiTableName"
+$commerceMetricTableName = Get-StackOutput "memeowhub-commerce-metric-$deployEnv" "CommerceMetricTableName"
 
 & .\gradlew.bat :meme-emoji:adapters:lambda:shadowJar -x test -x javadoc --no-daemon
 if ($LASTEXITCODE -ne 0) { throw "Meme Emoji Lambda shadow JAR build failed" }
@@ -56,8 +60,12 @@ aws cloudformation deploy `
     DeployEnv=$deployEnv `
     ArtifactBucket=$artifactBucket `
     ArtifactKey=$artifactKey `
-    CognitoClientId=$cognitoClientId `
-    CognitoUserPoolId=$cognitoUserPoolId `
-    CommerceCatalogOutboxTableName=$commerceCatalogOutboxTableName
+    SessionAuthorizerArn=$sessionAuthorizerArn `
+    UsersTableName=$usersTableName `
+    CommerceCatalogTableName=$commerceCatalogTableName `
+    CommerceCatalogOutboxTableName=$commerceCatalogOutboxTableName `
+    EmojisTableName=$emojisTableName `
+    CommerceMetricTableName=$commerceMetricTableName `
+    CreateApiMapping=true
 
 if ($LASTEXITCODE -ne 0) { throw "Meme Emoji CloudFormation deploy failed" }

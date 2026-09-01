@@ -11,6 +11,8 @@ public final class ConsumePaymentOutboxEvent {
   private final String targetType;
   private final String targetId;
   private final String orderId;
+  private final String orderedSub;
+  private final String idempotencyKey;
   private final String eventType;
 
   public ConsumePaymentOutboxEvent(
@@ -19,12 +21,14 @@ public final class ConsumePaymentOutboxEvent {
       String paymentId,
       String targetType,
       String targetId,
-      String orderId) {
+      String orderId, String orderedSub, String idempotencyKey) {
     this.outboxId = ValidationAssert.requireNonBlank("outboxId", outboxId);
     this.eventType = EventType.from(eventType).getCode();
     this.paymentId = ValidationAssert.requireNonBlank("paymentId", paymentId);
     this.targetType = ValidationAssert.requireNonBlank("targetType", targetType);
     this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
+    this.orderedSub = orderedSub;
+    this.idempotencyKey = idempotencyKey;
   }
 }

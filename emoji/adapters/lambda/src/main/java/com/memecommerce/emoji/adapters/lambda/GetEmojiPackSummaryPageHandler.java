@@ -18,7 +18,7 @@ import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageReques
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import com.memecommerce.emoji.wiring.EmojiWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -53,6 +53,10 @@ public class GetEmojiPackSummaryPageHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
+      if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
+        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+      }
+
       // 3) 인증 토큰이 있으면 사용자 식별자 sub를 추출한다.
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())

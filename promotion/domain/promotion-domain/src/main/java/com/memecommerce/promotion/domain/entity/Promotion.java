@@ -8,6 +8,9 @@ public final class Promotion {
   private final String id;
   private final PromotionTargetType targetType;
   private final String targetId;
+  private final String targetStatus;
+  private final Instant targetSaleStartAt;
+  private final Instant targetSaleEndAt;
   private final String userSub;
   private final PromotionType type;
   private final PromotionStatus status;
@@ -33,6 +36,9 @@ public final class Promotion {
       String id,
       PromotionTargetType targetType,
       String targetId,
+      String targetStatus,
+      Instant targetSaleStartAt,
+      Instant targetSaleEndAt,
       String userSub,
       PromotionType type,
       PromotionStatus status,
@@ -57,6 +63,9 @@ public final class Promotion {
     this.id = id;
     this.targetType = targetType;
     this.targetId = targetId;
+    this.targetStatus = targetStatus;
+    this.targetSaleStartAt = targetSaleStartAt;
+    this.targetSaleEndAt = targetSaleEndAt;
     this.userSub = userSub;
     this.type = type;
     this.status = status;
@@ -89,6 +98,10 @@ public final class Promotion {
     return targetId;
   }
 
+  public String getTargetStatus() { return targetStatus; }
+  public Instant getTargetSaleStartAt() { return targetSaleStartAt; }
+  public Instant getTargetSaleEndAt() { return targetSaleEndAt; }
+
   public String getUserSub() { return userSub; }
   public PromotionType getType() { return type; }
   public PromotionStatus getStatus() { return status; }
@@ -116,6 +129,9 @@ public final class Promotion {
     private String id;
     private PromotionTargetType targetType;
     private String targetId;
+    private String targetStatus;
+    private Instant targetSaleStartAt;
+    private Instant targetSaleEndAt;
     private String userSub;
     private PromotionType type;
     private PromotionStatus status;
@@ -142,6 +158,9 @@ public final class Promotion {
     public Builder id(String v) { this.id = v; return this; }
     public Builder targetType(PromotionTargetType v) { this.targetType = v; return this; }
     public Builder targetId(String v) { this.targetId = v; return this; }
+    public Builder targetStatus(String v) { this.targetStatus = v; return this; }
+    public Builder targetSaleStartAt(Instant v) { this.targetSaleStartAt = v; return this; }
+    public Builder targetSaleEndAt(Instant v) { this.targetSaleEndAt = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder type(PromotionType v) { this.type = v; return this; }
     public Builder status(PromotionStatus v) { this.status = v; return this; }
@@ -168,6 +187,9 @@ public final class Promotion {
           id,
           targetType,
           targetId,
+          targetStatus,
+          targetSaleStartAt,
+          targetSaleEndAt,
           userSub,
           type,
           status,

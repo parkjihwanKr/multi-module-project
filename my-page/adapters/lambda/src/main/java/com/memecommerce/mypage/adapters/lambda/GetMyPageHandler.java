@@ -13,7 +13,7 @@ import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.contract.usecase.request.GetMyPageRequest;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse;
 import com.memecommerce.mypage.wiring.MyPageWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;

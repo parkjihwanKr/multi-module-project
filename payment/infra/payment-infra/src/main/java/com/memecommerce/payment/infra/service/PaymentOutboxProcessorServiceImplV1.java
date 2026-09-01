@@ -33,21 +33,15 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
     boolean claimed = outboxRepository.markProcessingIfPending(current, now());
     if (!claimed) return;
 
-    PaymentOutboxResult processingResult =
-        outboxRepository.getOrEmpty(outboxId).orElse(null);
-    if (processingResult == null) return;
-
-    PaymentOutboxQuery processing = PaymentOutboxQuery.from(processingResult);
-    if (processing.getStatus() != PaymentOutboxStatusPort.PROCESSING) return;
-
-    publishProcessingOutbox(processing);
+    publishProcessingOutbox(toProcessingQuery(current));
   }
 
   private void publishProcessingOutbox(PaymentOutboxQuery processing) {
     try {
       PaymentOutboxQueueMessage payload = PaymentOutboxQueueMessage.of(
           processing.getId(), processing.getEventType(), processing.getPaymentId(),
-          processing.getTargetType(), processing.getTargetId(), processing.getOrderId());
+          processing.getTargetType(), processing.getTargetId(), processing.getOrderId(),
+          processing.getOrderedSub(), processing.getIdempotencyKey());
 
       final boolean fifo = SqsPublishTargets.isFifoQueueUrl(queueUrl);
       if (fifo) {
@@ -123,6 +117,28 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
   private Instant now() {
     return Instant.now(clock);
   }
+
+  private static PaymentOutboxQuery toProcessingQuery(PaymentOutboxQuery current) {
+    Long currentVer = current.getVer();
+    if (currentVer == null) {
+      throw new IllegalStateException("outbox version is required. outboxId=" + current.getId());
+    }
+    return PaymentOutboxQuery.builder()
+        .id(current.getId())
+        .eventType(current.getEventType())
+        .status(PaymentOutboxStatusPort.PROCESSING)
+        .paymentId(current.getPaymentId())
+        .targetType(current.getTargetType())
+        .targetId(current.getTargetId())
+        .orderId(current.getOrderId())
+        .orderedSub(current.getOrderedSub())
+        .idempotencyKey(current.getIdempotencyKey())
+        .ver(currentVer + 1)
+        .createdAt(current.getCreatedAt())
+        .updatedAt(current.getUpdatedAt())
+        .build();
+  }
+
   public static boolean isBlank(String s) {
     return s == null || s.isBlank();
   }

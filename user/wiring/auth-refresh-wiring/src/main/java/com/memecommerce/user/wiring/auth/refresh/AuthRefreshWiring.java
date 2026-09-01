@@ -9,6 +9,7 @@ import com.memecommerce.user.infra.auth.refresh.service.AuthRefreshServiceImplV1
 import com.memecommerce.user.infra.auth.refresh.validator.AuthRefreshValidator;
 import com.memecommerce.user.port.auth.refresh.service.AuthRefreshServiceV1;
 import com.memecommerce.user.wiring.auth.infra.AuthInfraWiring;
+import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -33,7 +34,8 @@ public final class AuthRefreshWiring {
         cachedApplicationService = new AuthRefreshApplicationServiceImplV1(
             service(dynamoDbClient),
             SessionWiring.sessionQueryOutboundPort(dynamoDbClient),
-            SessionWiring.sessionCommandOutboundPort(dynamoDbClient)
+            SessionWiring.sessionCommandOutboundPort(dynamoDbClient),
+            Clock.systemUTC()
         );
       }
       return cachedApplicationService;

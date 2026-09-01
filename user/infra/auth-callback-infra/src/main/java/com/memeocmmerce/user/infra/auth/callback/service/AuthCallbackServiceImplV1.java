@@ -32,7 +32,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @RequiredArgsConstructor
 public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
-  private static final int DEFAULT_REFRESH_TTL_SEC = 2592000;
+  private static final int DEFAULT_REFRESH_TTL_SEC = 604800;
   private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://memeowhub.com/";
   private static final String DEFAULT_PROVIDER_NAME = "KAKAO";
   private static final String DEFAULT_DISPLAY_NAME = "User";
@@ -45,10 +45,11 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
   private final Clock clock;
 
   @Override
-  public void ensureUserExists(AuthCallbackExchangeResult result) {
+  public User ensureUserExists(AuthCallbackExchangeResult result) {
     String sub = result.getSub();
-    if (authCallbackRepository.findBySub(sub).isPresent()) {
-      return;
+    Optional<User> existingUser = authCallbackRepository.findBySub(sub);
+    if (existingUser.isPresent()) {
+      return existingUser.get();
     }
 
     Instant now = Instant.now(clock);
@@ -69,8 +70,11 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
     try {
       authCallbackRepository.create(user, now);
+      return user;
     } catch (ConditionalCheckFailedException ignored) {
       log.info("AuthCallback user already created by another request. sub={}", sub);
+      return authCallbackRepository.findBySub(sub)
+          .orElseThrow(() -> new IllegalStateException("created user is missing"));
     }
   }
 

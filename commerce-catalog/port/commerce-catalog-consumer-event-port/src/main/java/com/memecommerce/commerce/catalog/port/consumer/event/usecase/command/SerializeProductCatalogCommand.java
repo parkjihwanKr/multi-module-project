@@ -52,7 +52,9 @@ public final class SerializeProductCatalogCommand {
     this.id = requireText("id", id);
     this.name = requireText("name", name);
     this.description = normalizeBlankToNull(description);
-    this.price = requireText("price", price);
+    this.status = requireText("status", status);
+    boolean memeEmojiDraft = this.status.startsWith("DRAFT_") || "REVIEW_PENDING".equals(this.status);
+    this.price = memeEmojiDraft ? normalizeBlankToNull(price) : requireText("price", price);
     this.category = normalizeBlankToNull(category);
     this.color = normalizeBlankToNull(color);
     this.size = normalizeBlankToNull(size);
@@ -65,10 +67,9 @@ public final class SerializeProductCatalogCommand {
     this.tags = normalizeList(tags);
     this.searchable = searchable;
     this.searchBoostScore = normalizeSearchBoostScore(searchBoostScore);
-    this.status = requireText("status", status);
     this.createdAt = requireText("createdAt", createdAt);
-    this.saleStartAt = requireText("saleStartAt", saleStartAt);
-    this.saleEndAt = requireText("saleEndAt", saleEndAt);
+    this.saleStartAt = memeEmojiDraft ? normalizeBlankToNull(saleStartAt) : requireText("saleStartAt", saleStartAt);
+    this.saleEndAt = memeEmojiDraft ? normalizeBlankToNull(saleEndAt) : requireText("saleEndAt", saleEndAt);
   }
 
   public static SerializeProductCatalogCommand of(
@@ -120,6 +121,17 @@ public final class SerializeProductCatalogCommand {
     return command.toBuilder()
         .imageKeyList(normalizeList(imageKeyList))
         .build();
+  }
+
+  public static SerializeProductCatalogCommand ofMemeEmojiDraft(
+      String id, String name, String description, String ownerSub, String ownerNickname,
+      List<String> tags, String status, String createdAt) {
+    return SerializeProductCatalogCommand.builder()
+        .id(id).name(name).description(description).price(null).category(null).color(null).size(null)
+        .certificatesToString(List.of()).certVisibility(false).ownerSub(ownerSub)
+        .ownerNickname(ownerNickname).coverImageKey(null).tags(tags).searchable(false)
+        .searchBoostScore(0L).status(status).createdAt(createdAt).saleStartAt(null)
+        .saleEndAt(null).imageKeyList(List.of()).build();
   }
 
   public SerializeProductCatalogCommand approve(String approvedStatus) {

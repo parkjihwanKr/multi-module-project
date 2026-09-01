@@ -58,7 +58,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
             command.getRawReceipt(),
             now);
 
-    paymentAtomicRepository.create(payment);
+    paymentTxnRepository.createTarget(payment);
     return payment;
   }
   

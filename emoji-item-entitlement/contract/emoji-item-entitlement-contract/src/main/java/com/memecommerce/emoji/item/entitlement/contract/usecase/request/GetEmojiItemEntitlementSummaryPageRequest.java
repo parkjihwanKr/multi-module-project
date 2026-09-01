@@ -9,21 +9,25 @@ public class GetEmojiItemEntitlementSummaryPageRequest {
   private final PageRequest pageRequest;
   private final String userSub;
   private final String type;
+  private final Boolean isDerivative;
 
   @Builder
   private GetEmojiItemEntitlementSummaryPageRequest(
       PageRequest pageRequest,
       String userSub,
-      String type) {
+      String type,
+      Boolean isDerivative) {
     this.pageRequest = pageRequest;
     this.userSub = userSub;
     this.type = type == null || type.isBlank() ? "EMOJI_ITEM" : type;
+    this.isDerivative = isDerivative;
   }
 
   public static GetEmojiItemEntitlementSummaryPageRequest of(
       PageRequest pageRequest,
       String userSub,
-      String type) {
+      String type,
+      Boolean isDerivative) {
     if (pageRequest == null) 
       throw new IllegalArgumentException("pageRequest는 필수입니다.");
     if (userSub == null || userSub.isBlank()) 
@@ -33,6 +37,7 @@ public class GetEmojiItemEntitlementSummaryPageRequest {
         .pageRequest(pageRequest)
         .userSub(userSub.trim())
         .type(type)
+        .isDerivative(isDerivative)
         .build();
   }
 }

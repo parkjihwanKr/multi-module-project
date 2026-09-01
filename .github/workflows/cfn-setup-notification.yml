@@ -148,18 +148,15 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupNotificationDeploy
 
-      - name: Resolve Cognito authorizer environment
+      - name: Resolve session authorizer environment
         shell: bash
         run: |
           set -euo pipefail
-          AUTH_OUTPUTS="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query 'Stacks[0].Outputs' --output json)"
-          COGNITO_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
-          COGNITO_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
-
-          test -n "${COGNITO_CLIENT_ID}"
-          test -n "${COGNITO_USER_POOL_ID}"
-          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
-          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
+          USER_STACK_NAME="memeowhub-user-${DEPLOY_ENV}"
+          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
+          test -n "${SESSION_AUTHORIZER_ARN}"
+          test "${SESSION_AUTHORIZER_ARN}" != "None"
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
 
       - name: Deploy CloudFormation stack
         shell: bash
@@ -178,8 +175,7 @@ jobs:
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
-              CognitoClientId="${COGNITO_CLIENT_ID}" \
-              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
+              SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               ApiName="${API_NAME}" \
               ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"

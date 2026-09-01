@@ -13,19 +13,17 @@ import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.util.Objects;
-import lombok.extern.slf4j.Slf4j;
 
 /*
  * Lambda Func name : get-meme-emoji-adapters
  * Route Path : GET /v1/meme-emojis/{id}
  * */
-@Slf4j
 public class GetMemeEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;

@@ -4,6 +4,8 @@ import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
+import com.memecommerce.commerce.catalog.wiring.export.CommerceCatalogExportWiring;
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
@@ -12,8 +14,8 @@ import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.app.ApproveMemeEmojiApplicationServiceImplV1;
-import com.memecommerce.memeemoji.app.CreateMemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.DeleteMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.app.CreateMemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.GetMemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.MemeEmojiNotificationOrchestrator;
@@ -27,8 +29,6 @@ import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicy
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicyImplV1;
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicy;
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicyImplV1;
-import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiDraftPolicyImplV1;
 import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicyImplV1;
 import com.memecommerce.memeemoji.app.policy.get.GetMemeEmojiPolicy;
@@ -46,15 +46,14 @@ import com.memecommerce.memeemoji.app.policy.softdelete.SoftDeleteMemeEmojiPolic
 import com.memecommerce.memeemoji.app.policy.update.ModerateMemeEmojiDraftPolicy;
 import com.memecommerce.memeemoji.app.policy.update.ModerateMemeEmojiDraftPolicyImplV1;
 import com.memecommerce.memeemoji.contract.app.ApproveMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.DeleteMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.PatchMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.RefundMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.RejectMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.SubmitMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiAtomicRepositoryImplV1;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiQueryRepositoryImplV1;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiTxnRepositoryImplV1;
@@ -68,7 +67,10 @@ import com.memecommerce.memeemoji.port.repository.MemeEmojiTxnRepositoryV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiTxnServiceV1;
+import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
+import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
 import com.memecommerce.payment.wiring.export.PaymentExportWiring;
 import com.memecommerce.platform.json.JsonMapperFactory;
@@ -95,10 +97,9 @@ public class MemeEmojiWiring {
       .orElse("memeowhub-catalog-outbox");
   private static volatile String cachedMemeEmojisTableName;
   private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile MemeEmojiFactory cachedMemeFactory;
   private static volatile MemeEmojiApplicationServiceV1 cachedApplicationService;
+  private static volatile CreateMemeEmojiApplicationServiceV1 cachedCreateDraftApplicationService;
   private static volatile ApproveMemeEmojiApplicationServiceV1 cachedApproveApplicationService;
-  private static volatile CreateMemeEmojiApplicationServiceV1 cachedCreateApplicationService;
   private static volatile DeleteMemeEmojiApplicationServiceV1 cachedDeleteApplicationService;
   private static volatile GetMemeEmojiApplicationServiceV1 cachedGetApplicationService;
   private static volatile PatchMemeEmojiApplicationServiceV1 cachedPatchApplicationService;
@@ -106,7 +107,6 @@ public class MemeEmojiWiring {
   private static volatile RefundMemeEmojiApplicationServiceV1 cachedRefundApplicationService;
   private static volatile SubmitMemeEmojiApplicationServiceV1 cachedSubmitApplicationService;
   private static volatile MemeEmojiPolicies cachedMemeEmojiPolicies;
-  private static volatile CreateMemeEmojiDraftPolicy cachedCreateDraftPolicy;
   private static volatile ApproveMemeEmojiDraftPolicy cachedApproveDraftPolicy;
   private static volatile RejectMemeEmojiDraftPolicy cachedRejectDraftPolicy;
   private static volatile CreateMemeEmojiPolicy cachedCreateMemeEmojiPolicy;
@@ -159,15 +159,6 @@ public class MemeEmojiWiring {
     }
   }
 
-  private static MemeEmojiFactory factory() {
-    MemeEmojiFactory local = cachedMemeFactory;
-    if (local != null) return local;
-    synchronized (MemeEmojiWiring.class) {
-      if (cachedMemeFactory == null) cachedMemeFactory = new MemeEmojiFactory();
-      return cachedMemeFactory;
-    }
-  }
-
   private static MemeEmojiValidator validator() {
     MemeEmojiValidator local = cachedValidator;
     if (local != null) return local;
@@ -183,7 +174,6 @@ public class MemeEmojiWiring {
     synchronized (MemeEmojiWiring.class) {
       if (cachedMemeEmojiPolicies == null) {
         cachedMemeEmojiPolicies = new MemeEmojiPoliciesImplV1(
-            createDraftPolicy(),
             approveDraftPolicy(),
             rejectDraftPolicy(),
             createMemeEmojiPolicy(),
@@ -196,16 +186,6 @@ public class MemeEmojiWiring {
             refundMemeEmojiPolicy());
       }
       return cachedMemeEmojiPolicies;
-    }
-  }
-
-  private static CreateMemeEmojiDraftPolicy createDraftPolicy() {
-    if (cachedCreateDraftPolicy != null) return cachedCreateDraftPolicy;
-    synchronized (MemeEmojiWiring.class) {
-      if (cachedCreateDraftPolicy == null) {
-        cachedCreateDraftPolicy = new CreateMemeEmojiDraftPolicyImplV1();
-      }
-      return cachedCreateDraftPolicy;
     }
   }
 
@@ -344,7 +324,7 @@ public class MemeEmojiWiring {
     synchronized (MemeEmojiWiring.class) {
       if (cachedCommandService == null) {
         cachedCommandService = new MemeEmojiCommandServiceImplV1(
-            clock(), factory(), atomicRepository(), txnRepository());
+            clock(), new MemeEmojiFactory(), atomicRepository(), txnRepository());
       }
       return cachedCommandService;
     }
@@ -372,32 +352,6 @@ public class MemeEmojiWiring {
             notificationCommandOutboundPort);
       }
       return cachedNotificationOrchestrator;
-    }
-  }
-
-  private static CreateMemeEmojiApplicationServiceV1 createApplicationService(
-      MemeQueryOutboundPortV1 memeQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
-    if (cachedCreateApplicationService != null) return cachedCreateApplicationService;
-    synchronized (MemeEmojiWiring.class) {
-      if (cachedCreateApplicationService == null) {
-        cachedCreateApplicationService = new CreateMemeEmojiApplicationServiceImplV1(
-            clock(),
-            commandService(),
-            memeEmojiPolicy(),
-            memeQueryOutboundPort,
-            emojiQueryOutboundPort,
-            userQueryOutboundPort,
-            fileOutboundPort,
-            notificationOrchestrator(
-                userQueryOutboundPort, notificationCommandOutboundPort),
-            commerceCatalogOutboxOutboundPort);
-      }
-      return cachedCreateApplicationService;
     }
   }
 
@@ -555,14 +509,7 @@ public class MemeEmojiWiring {
                 EmojiExportWiring.queryOutboundPort(),
                 UserExportWiring.useOutboundPort(ddbClient()),
                 null,
-                null),
-            createApplicationService(
-                MemeWiring.queryOutboundPort(),
-                EmojiExportWiring.queryOutboundPort(),
-                UserExportWiring.useOutboundPort(ddbClient()),
-                FileExportWiring.outboundPort(),
-                null,
-                null),
+                CommerceCatalogOutboxWiring.outboundPort()),
             deleteApplicationService(UserExportWiring.useOutboundPort(ddbClient())),
             getApplicationService(
                 MemeWiring.queryOutboundPort(),
@@ -573,13 +520,13 @@ public class MemeEmojiWiring {
                 EmojiExportWiring.queryOutboundPort(),
                 UserExportWiring.useOutboundPort(ddbClient()),
                 FileExportWiring.outboundPort(),
-                null),
+                CommerceCatalogOutboxWiring.outboundPort()),
             rejectApplicationService(
                 MemeWiring.queryOutboundPort(),
                 EmojiExportWiring.queryOutboundPort(),
                 UserExportWiring.useOutboundPort(ddbClient()),
                 null,
-                null),
+                CommerceCatalogOutboxWiring.outboundPort()),
             submitApplicationService(
                 MemeWiring.queryOutboundPort(),
                 EmojiExportWiring.queryOutboundPort(),
@@ -591,6 +538,26 @@ public class MemeEmojiWiring {
             ));
       }
       return cachedApplicationService;
+    }
+  }
+
+  public static CreateMemeEmojiApplicationServiceV1 createDraftApplicationService() {
+    if (cachedCreateDraftApplicationService != null) return cachedCreateDraftApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedCreateDraftApplicationService == null) {
+        cachedCreateDraftApplicationService = new CreateMemeEmojiApplicationServiceImplV1(
+            commandService(),
+            CommerceCatalogExportWiring.outboundPort(ddbClient()),
+            CommerceCatalogOutboxWiring.outboundPort(),
+            MemeWiring.queryOutboundPort(),
+            EmojiExportWiring.queryOutboundPort(ddbClient()),
+            UserExportWiring.useOutboundPort(ddbClient()),
+            notificationOrchestrator(
+                UserExportWiring.useOutboundPort(ddbClient()),
+                NotificationWiring.commandOutboundPort()),
+            ProfanityFilter.defaultFilter());
+      }
+      return cachedCreateDraftApplicationService;
     }
   }
 

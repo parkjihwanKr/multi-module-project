@@ -44,6 +44,12 @@ public class OrderOutboundPortImplV1 implements OrderOutboundPortV1 {
   }
 
   @Override
+  public boolean hasPurchasedCatalogItem(
+      String orderedSub, String targetItemId, String currentOrderId) {
+    return adapter.hasPurchasedCatalogItem(orderedSub, targetItemId, currentOrderId);
+  }
+
+  @Override
   public long countPaidByTargetIdUntil(String targetId, Instant paidUntil) {
     return adapter.countPaidByTargetIdUntil(targetId, paidUntil);
   }

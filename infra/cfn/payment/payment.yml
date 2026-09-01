@@ -12,13 +12,9 @@ Parameters:
     Description: "Environment name used for stage and naming (dev|prod)"
     Default: "dev"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   ArtifactBucket:
     Type: String
@@ -119,7 +115,7 @@ Conditions:
 
 Resources:
 
-  # Payment entity 湲곗?
+  # Payment entity
   # - PK  : id
   # - GSI : paymentKeyIdIndex (paymentKeyId)
   PaymentsTable:
@@ -149,7 +145,7 @@ Resources:
             ReadCapacityUnits: 1
             WriteCapacityUnits: 1
 
-  # PaymentOutbox entity 湲곗?
+  # PaymentOutbox entity
   # - PK  : id
   # - GSI : orderIdIndex (orderId)
   # - DDB Stream ?ъ슜
@@ -316,6 +312,14 @@ Resources:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}/index/*"
 
+              # Payment outbox consumer grants and updates emoji/meme-emoji ownership.
+              - Sid: PaymentEmojiItemEntitlementWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-${DeployEnv}"
+
         # SQS access
         - PolicyName: payment-sqs
           PolicyDocument:
@@ -354,20 +358,20 @@ Resources:
         AllowOrigins:
           - !Ref CorsAllowedOrigin
 
-  PaymentJwtAuthorizer:
+  PaymentSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref PaymentHttpApi
-      Name: !Sub "payment-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "payment-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
-
-  # Stage for HTTP API
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
   PaymentHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -388,6 +392,8 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ENV_TABLE: !Ref PaymentsTable
@@ -412,12 +418,27 @@ Resources:
           CORS_ALLOW_METHODS: "POST,OPTIONS"
           CORS_ALLOW_HEADERS: "Content-Type,Authorization,Idempotency-Key"
 
+  # API Gateway는 SnapStart snapshot이 완료된 published version(alias)을 호출한다.
+  ConfirmOrderPaymentFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ConfirmOrderPaymentFn
+      Description: !Sub "confirm-payment-${ArtifactKey}"
+
+  ConfirmOrderPaymentFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ConfirmOrderPaymentFn
+      FunctionVersion: !GetAtt ConfirmOrderPaymentFnVersion.Version
+      Name: live
+
   ConfirmOrderPaymentIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PaymentHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !GetAtt ConfirmOrderPaymentFn.Arn
+      # AWS::Lambda::Alias는 Arn 속성을 노출하지 않으며, Ref가 Alias ARN을 반환한다.
+      IntegrationUri: !Ref ConfirmOrderPaymentFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteConfirmOrderPayment:
@@ -425,8 +446,8 @@ Resources:
     Properties:
       ApiId: !Ref PaymentHttpApi
       RouteKey: "POST /v1/payments/confirm"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PaymentJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PaymentSessionAuthorizer
       Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
 
   RouteConfirmOrderPaymentFromCustomDomain:
@@ -434,8 +455,8 @@ Resources:
     Properties:
       ApiId: !Ref PaymentHttpApi
       RouteKey: "POST /confirm"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PaymentJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PaymentSessionAuthorizer
       Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
 
   PaymentApiMapping:
@@ -450,11 +471,19 @@ Resources:
       Stage: !Ref PaymentHttpStage
       ApiMappingKey: v1/payments
 
+  PermissionSessionAuthorizerFromPaymentApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/authorizers/${PaymentSessionAuthorizer}"
+
   ConfirmOrderPaymentPermission:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ConfirmOrderPaymentFn
+      FunctionName: !Ref ConfirmOrderPaymentFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/v1/payments/confirm"
 
@@ -462,7 +491,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ConfirmOrderPaymentFn
+      FunctionName: !Ref ConfirmOrderPaymentFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/confirm"
 
@@ -480,6 +509,8 @@ Resources:
         S3Key: !Ref EventArtifactKey
       MemorySize: 2048
       Timeout: 30
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ENV_TABLE: !Ref PaymentsTable
@@ -491,6 +522,19 @@ Resources:
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
+  PaymentOutboxStreamFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PaymentOutboxStreamFn
+      Description: !Sub "payment-outbox-stream-${EventArtifactKey}"
+
+  PaymentOutboxStreamFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PaymentOutboxStreamFn
+      FunctionVersion: !GetAtt PaymentOutboxStreamFnVersion.Version
+      Name: live
+
   # Event source mapping for DynamoDB Stream
   PaymentOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -498,7 +542,7 @@ Resources:
       BatchSize: 10
       StartingPosition: LATEST
       EventSourceArn: !GetAtt PaymentsOutboxTable.StreamArn
-      FunctionName: !Ref PaymentOutboxStreamFn
+      FunctionName: !Ref PaymentOutboxStreamFnAlias
       Enabled: true
       MaximumRetryAttempts: 3
 
@@ -515,6 +559,8 @@ Resources:
         S3Key: !Ref EventArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: 60
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ENV_TABLE: !Ref PaymentsTable
@@ -523,15 +569,31 @@ Resources:
           PAYMENT_TABLE_NAME: !Ref PaymentsTable
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
           PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  PaymentOutboxConsumerFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PaymentOutboxConsumerFn
+      Description: !Sub "payment-outbox-consumer-${EventArtifactKey}"
+
+  PaymentOutboxConsumerFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PaymentOutboxConsumerFn
+      FunctionVersion: !GetAtt PaymentOutboxConsumerFnVersion.Version
+      Name: live
 
   # SQS event source mapping for consumer
   PaymentOutboxConsumerEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       EventSourceArn: !GetAtt PaymentOutboxQueue.Arn
-      FunctionName: !Ref PaymentOutboxConsumerFn
+      FunctionName: !Ref PaymentOutboxConsumerFnAlias
       BatchSize: 10
       Enabled: true
       FunctionResponseTypes:

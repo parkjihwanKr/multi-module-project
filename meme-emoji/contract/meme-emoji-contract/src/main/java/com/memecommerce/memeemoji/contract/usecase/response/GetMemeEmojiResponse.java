@@ -17,7 +17,7 @@ public class GetMemeEmojiResponse {
   private final String details;
   private final String memeName;
   private final String emojiName;
-  private final String ownerSub;
+  private final String ownerNickname;
   private final String emojiIllustrator;
   private final BigDecimal price;
   private final BigDecimal fee;
@@ -28,7 +28,7 @@ public class GetMemeEmojiResponse {
   @Builder
   private GetMemeEmojiResponse(
       String id, String name, String description, String details,
-      String memeName, String emojiName, String ownerSub, String emojiIllustrator,
+      String memeName, String emojiName, String ownerNickname, String emojiIllustrator,
       BigDecimal amount, BigDecimal price, BigDecimal fee,
       Instant createdAt, Instant updatedAt, MemeEmojiPackStatus status){
     this.id = id;
@@ -37,7 +37,7 @@ public class GetMemeEmojiResponse {
     this.details = details;
     this.memeName = memeName;
     this.emojiName = emojiName;
-    this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.emojiIllustrator = emojiIllustrator;
     this.price = price;
     this.fee = fee;
@@ -46,7 +46,8 @@ public class GetMemeEmojiResponse {
     this.status = status.getCode();
   }
 
-  public static GetMemeEmojiResponse from(MemeEmojiPack memeEmojiPack, String memeName, String emojiName){
+  public static GetMemeEmojiResponse from(
+      MemeEmojiPack memeEmojiPack, String memeName, String emojiName, String ownerNickname) {
     return GetMemeEmojiResponse.builder()
         .id(memeEmojiPack.getId())
         .name(memeEmojiPack.getName())
@@ -54,7 +55,7 @@ public class GetMemeEmojiResponse {
         .details(memeEmojiPack.getDetails())
         .memeName(memeName)
         .emojiName(emojiName)
-        .ownerSub(memeEmojiPack.getOwnerSub())
+        .ownerNickname(ownerNickname)
         .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
         .price(memeEmojiPack.getPrice())
         .fee(memeEmojiPack.getFee())

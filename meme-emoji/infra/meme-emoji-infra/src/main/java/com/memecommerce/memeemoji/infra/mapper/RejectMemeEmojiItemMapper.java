@@ -35,6 +35,7 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
     values.put(MemeEmojiDdbExpressions.valueCancelReason(), stringAttr(reason.getCode()));
     values.put(MemeEmojiDdbExpressions.valueFalse(), boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueTrue(), boolAttr(true));
+    values.put(MemeEmojiDdbExpressions.valueNullType(), stringAttr("NULL"));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), instantAttr(updatedAt));
     values.put(MemeEmojiDdbExpressions.valueVerInc(), numberAttr(1));
     return values;

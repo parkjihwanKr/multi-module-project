@@ -16,7 +16,7 @@ import com.memecommerce.file.api.dto.RegisterUploadedFilesResponseDto;
 import com.memecommerce.file.port.create.service.FileCommandServiceV1;
 import com.memecommerce.file.port.create.usecase.command.CreateFileCommand;
 import com.memecommerce.file.wiring.create.CreateFileWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;

@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.item.entitlement.domain.entity;
 
 import java.time.Instant;
+import java.util.List;
 
 public final class EmojiItemEntitlement {
   public static final String USER_SUB_KEY_DELIMITER = "#";
@@ -21,6 +22,9 @@ public final class EmojiItemEntitlement {
   private final String name;
   private final String description;
   private final String primaryImageKey;
+  private final String emojiItemCoverImageKey;
+  private final List<String> emojiItemImageKeyList;
+  private final Boolean isDerivative;
   private final String ownerSub;
   private final String ownerNickname;
 
@@ -38,7 +42,8 @@ public final class EmojiItemEntitlement {
   private EmojiItemEntitlement(String id, String userSub, EmojiItemEntitlementType itemType,
       String itemId, String entitlementId, String orderId, String paymentId,
       EmojiItemEntitlementStatus status, String name, String description, String primaryImageKey,
-      String ownerSub, String ownerNickname, Instant purchasedAt, Instant refundRequestedAt,
+      String emojiItemCoverImageKey, List<String> emojiItemImageKeyList,
+      Boolean isDerivative, String ownerSub, String ownerNickname, Instant purchasedAt, Instant refundRequestedAt,
       Instant refundedAt, String purchaseIdempotencyKey, String refundIdempotencyKey,
       Instant createdAt, Instant updatedAt, Long ver) {
     this.id = id;
@@ -52,6 +57,9 @@ public final class EmojiItemEntitlement {
     this.name = name;
     this.description = description;
     this.primaryImageKey = primaryImageKey;
+    this.emojiItemCoverImageKey = emojiItemCoverImageKey;
+    this.emojiItemImageKeyList = emojiItemImageKeyList == null ? List.of() : List.copyOf(emojiItemImageKeyList);
+    this.isDerivative = isDerivative;
     this.ownerSub = ownerSub;
     this.ownerNickname = ownerNickname;
     this.purchasedAt = purchasedAt;
@@ -95,6 +103,9 @@ public final class EmojiItemEntitlement {
   public String getName() { return name; }
   public String getDescription() { return description; }
   public String getPrimaryImageKey() { return primaryImageKey; }
+  public String getEmojiItemCoverImageKey() { return emojiItemCoverImageKey; }
+  public List<String> getEmojiItemImageKeyList() { return emojiItemImageKeyList; }
+  public Boolean getIsDerivative() { return isDerivative; }
   public String getOwnerSub() { return ownerSub; }
   public String getOwnerNickname() { return ownerNickname; }
   public Instant getPurchasedAt() { return purchasedAt; }
@@ -123,6 +134,9 @@ public final class EmojiItemEntitlement {
         .name(name)
         .description(description)
         .primaryImageKey(primaryImageKey)
+        .emojiItemCoverImageKey(emojiItemCoverImageKey)
+        .emojiItemImageKeyList(emojiItemImageKeyList)
+        .isDerivative(isDerivative)
         .ownerSub(ownerSub)
         .ownerNickname(ownerNickname)
         .purchasedAt(purchasedAt)
@@ -147,6 +161,9 @@ public final class EmojiItemEntitlement {
     private String name;
     private String description;
     private String primaryImageKey;
+    private String emojiItemCoverImageKey;
+    private List<String> emojiItemImageKeyList;
+    private Boolean isDerivative;
     private String ownerSub;
     private String ownerNickname;
     private Instant purchasedAt;
@@ -172,6 +189,9 @@ public final class EmojiItemEntitlement {
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder primaryImageKey(String v) { this.primaryImageKey = v; return this; }
+    public Builder emojiItemCoverImageKey(String v) { this.emojiItemCoverImageKey = v; return this; }
+    public Builder emojiItemImageKeyList(List<String> v) { this.emojiItemImageKeyList = v; return this; }
+    public Builder isDerivative(Boolean v) { this.isDerivative = v; return this; }
     public Builder ownerSub(String v) { this.ownerSub = v; return this; }
     public Builder ownerNickname(String v) { this.ownerNickname = v; return this; }
     public Builder purchasedAt(Instant v) { this.purchasedAt = v; return this; }
@@ -202,6 +222,9 @@ public final class EmojiItemEntitlement {
           name,
           description,
           primaryImageKey,
+          emojiItemCoverImageKey,
+          emojiItemImageKeyList,
+          isDerivative,
           ownerSub,
           ownerNickname,
           purchasedAt,

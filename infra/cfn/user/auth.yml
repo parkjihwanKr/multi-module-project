@@ -449,6 +449,13 @@ Resources:
         - ALLOW_REFRESH_TOKEN_AUTH
         - ALLOW_USER_SRP_AUTH
         - ALLOW_USER_PASSWORD_AUTH
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 7
+      TokenValidityUnits:
+        AccessToken: days
+        IdToken: days
+        RefreshToken: days
 
   # Cognito -> Lambda invoke permission
   # 2) Trigger 연결이 실제로 동작하려면 Lambda permission 도 필요

@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":file:port:file-port")
     implementation project(":file:infra:file-ddb-infra")
     implementation project(":file:port:file-port")
 }

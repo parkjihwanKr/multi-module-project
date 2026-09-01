@@ -59,9 +59,13 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
 
     // 5) 최종 상세 응답을 반환
     commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, memeEmojiPack.getId());
+    String ownerNickname = memeEmojiPack.getOwnerNickname();
+    if (ownerNickname == null || ownerNickname.isBlank()) {
+      ownerNickname = userQueryOutboundPort.getNickname(memeEmojiPack.getOwnerSub());
+    }
     return GetMemeEmojiResponse.from(
         memeEmojiPack, memeEmojiTargetSnapshot.getMemeSnapshot().getName(),
-        memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName());
+        memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName(), ownerNickname);
   }
 
   @Override

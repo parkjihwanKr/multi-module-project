@@ -45,7 +45,11 @@ public class GetMemeListHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
     long t0 = System.nanoTime();
     try{
-      // 2) QueryStringParameters ?�싱 (cursor 기반)
+      if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
+        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+      }
+
+      // 2) QueryStringParameters
       String cursor = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.CURSOR));
       int size = PageRequest.parseIntOrClamp(
           httpRequest.queryParam(PageQueryParamNames.SIZE),
@@ -55,9 +59,17 @@ public class GetMemeListHandler
 
       String status = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.STATUS));
       String orderBy = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.ORDER));
+      Boolean allowDerivative = optionalBoolean(httpRequest.queryParam("allowDerivative"), "allowDerivative");
+      Boolean allowCommercialUse = optionalBoolean(
+          httpRequest.queryParam("allowCommercialUse"), "allowCommercialUse");
 
       GetMemeListRequest memeRequest =
-          MemeApiConverter.toGetListRequest(status, orderBy, PageRequest.of(size, cursor));
+          MemeApiConverter.toGetListRequest(
+              status,
+              orderBy,
+              PageRequest.of(size, cursor),
+              allowDerivative,
+              allowCommercialUse);
       PageResult<GetMemeListResponse> filteredMemePageResult
           = memeApplicationService.findList(memeRequest);
       StandardResponse<PageResult<GetMemeListResponse>> payload
@@ -70,7 +82,21 @@ public class GetMemeListHandler
     } catch (Exception e) {
       log.error("failed to get meme list", e);
       return ApiErrorResponses.serverError(
-          "INTERNAL_SERVER_ERROR", "�?목록 조회 �??�류가 발생?�습?�다.", t0);
+          "INTERNAL_SERVER_ERROR", "밈 목록 조회 오류가 발생했습니다.", t0);
     }
+  }
+
+  private static Boolean optionalBoolean(String value, String fieldName) {
+    String normalized = PageRequest.trimToNull(value);
+    if (normalized == null) {
+      return null;
+    }
+    if ("true".equalsIgnoreCase(normalized)) {
+      return true;
+    }
+    if ("false".equalsIgnoreCase(normalized)) {
+      return false;
+    }
+    throw new IllegalArgumentException(fieldName + "은 true 또는 false여야 합니다.");
   }
 }

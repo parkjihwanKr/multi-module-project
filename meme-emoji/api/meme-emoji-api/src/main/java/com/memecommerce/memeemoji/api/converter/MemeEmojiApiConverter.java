@@ -7,8 +7,8 @@ import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.PatchImageDecision
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.RefundOneDto;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiFinalImageRequest;
@@ -19,18 +19,12 @@ import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalR
 import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import java.util.List;
-import java.util.stream.Stream;
 
 public class MemeEmojiApiConverter {
   public static CreateMemeEmojiDraftRequest toCreateDraftRequest(
-      String sub, MemeEmojiRequestDto.CreateDraftOneDto dto) {
+      String sub, String ownerNickname, MemeEmojiRequestDto.CreateDraftDto dto) {
     return CreateMemeEmojiDraftRequest.of(
-        sub, dto.getMemeId(), dto.getEmojiId(),
-        dto.getName(), dto.getDescription(),
-        dto.getDetails(), dto.getPrice(),
-        dto.getSaleStartAt(), dto.getSaleEndAt(),
-        dto.getTags(), dto.getSearchable(),
-        toImageRequests(dto.getCoverImage(), dto.getImageOneDtoList()));
+        dto.getEmojiPackId(), dto.getMemeId(), sub, ownerNickname, dto.getDescription());
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {
@@ -91,16 +85,6 @@ public class MemeEmojiApiConverter {
 
   private static List<ImageOneRequest> toImageRequests(List<ImageOneDto> imageOneDtoList) {
     return imageOneDtoList.stream().map(MemeEmojiApiConverter::toImageRequest).toList();
-  }
-
-  private static List<ImageOneRequest> toImageRequests(
-      ImageOneDto coverImage, List<ImageOneDto> imageOneDtoList) {
-    if (coverImage == null) {
-      return List.of();
-    }
-    return Stream.concat(Stream.of(coverImage), imageOneDtoList == null ? Stream.empty() : imageOneDtoList.stream())
-        .map(MemeEmojiApiConverter::toImageRequest)
-        .toList();
   }
 
   private static ImageOneRequest toImageRequest(ImageOneDto imageOneDto) {

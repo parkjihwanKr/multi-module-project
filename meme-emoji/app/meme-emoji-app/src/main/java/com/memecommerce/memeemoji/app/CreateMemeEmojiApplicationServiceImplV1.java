@@ -1,143 +1,88 @@
 package com.memecommerce.memeemoji.app;
 
+import com.memecommerce.commerce.catalog.port.export.service.CommerceCatalogQueryOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
-import com.memecommerce.common.contract.response.UseCaseSupport;
-import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.commerce.catalog.port.export.usecase.query.GetCommerceCatalogQuery;
+import com.memecommerce.commerce.catalog.port.export.usecase.snapshot.CommerceCatalogSnapshot;
+import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
-import com.memecommerce.file.port.export.service.FileOutboundPortV1;
-import com.memecommerce.file.port.export.snapshot.FileSnapshot;
-import com.memecommerce.file.port.export.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
-import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.response.CreateMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
-import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftCommand;
-import com.memecommerce.memeemoji.port.usecase.constants.MemeEmojiPackConstants;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
-import java.time.Clock;
-import java.time.Instant;
-import java.util.UUID;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import java.time.Instant;
 
 @RequiredArgsConstructor
 public class CreateMemeEmojiApplicationServiceImplV1
     implements CreateMemeEmojiApplicationServiceV1 {
 
-  private final Clock clock;
+  private static final String EMOJI_SOURCE_TYPE = "EMOJI";
+
   private final MemeEmojiCommandServiceV1 memeEmojiCommandService;
-  private final MemeEmojiPolicies policies;
+  private final CommerceCatalogQueryOutboundPortV1 commerceCatalogQueryOutboundPort;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final FileOutboundPortV1 fileOutboundPort;
   private final MemeEmojiNotificationOrchestrator memeEmojiNotificationOrchestrator;
-  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
+  private final ProfanityFilter profanityFilter;
 
   @Override
   public CreateMemeEmojiDraftResponse createDraft(CreateMemeEmojiDraftRequest request) {
-    // 1) 요청자 및 연결 대상 스냅샷 조회
-    UserIdentitySnapshot userIdentitySnapshot =
-        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    // 1) 이모지 팩 카탈로그 존재 여부 확인
+    CommerceCatalogSnapshot emojiPackCatalog = commerceCatalogQueryOutboundPort.getSnapshotByTarget(
+        GetCommerceCatalogQuery.of(request.getEmojiPackId(), EMOJI_SOURCE_TYPE));
+
+    // 2) 밈 존재 여부 확인
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(request.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot =
-        emojiQueryOutboundPort.getSnapshotById(request.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getSnapshotById(request.getEmojiPackId());
 
-    // 2) 생성 정책 검증
-    Instant now = getNow();
-    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(userIdentitySnapshot.getRole());
-    policies.createDraft().validateCanCreateDraft(
-        isAdmin,
-        emojiPackSnapshot.isDerivative(),
-        request,
-        now);
+    // 3) 요청자와 이모지 팩 소유 일러스트레이터의 권한을 확인한다.
+    UserIdentitySnapshot requester = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    UserIdentitySnapshot illustrator =
+        userQueryOutboundPort.getIdentitySnapshot(emojiPackCatalog.getOwnerSub());
 
-    // 3) 초안 생성 요청 조립
-    String memeEmojiPackId = generateId();
-    List<FileSnapshot> fileSnapshots = fileOutboundPort.createMemeEmojiFile(
-        CreateMemeEmojiImageCommand.of(
-            userIdentitySnapshot.getSub(),
-            memeEmojiPackId,
-            request.getImageRequests().stream()
-                .map(imageRequest -> CreateMemeEmojiImageCommand.FileItem.of(
-                    imageRequest.getSize(),
-                    imageRequest.getMimeType(),
-                    imageRequest.getFileKey(),
-                    imageRequest.getOriginalFilename(),
-                    imageRequest.getIsPrimary()))
-                .toList()));
-    String emojiIllustrator =
-        userQueryOutboundPort.getNickname(emojiPackSnapshot.getOwnerSub());
-    String catalogPayloadToJson =
-        commerceCatalogOutboxOutboundPort.serialize(
-            SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
-                memeEmojiPackId,
-                request.getName(),
-                request.getDescription(),
-                request.getPrice().toPlainString(),
-                null,
-                null,
-                userIdentitySnapshot.getSub(),
-                userIdentitySnapshot.getNickname(),
-                null,
-                request.getTags().stream().map(CatalogTag::getCode).toList(),
-                request.getSearchable(),
-                MemeEmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
-                MemeEmojiPackStatus.REVIEW_PENDING.getCode(),
-                UseCaseSupport.isoInstant(now),
-                UseCaseSupport.isoInstant(request.getSaleStartAt()),
-                UseCaseSupport.isoInstant(request.getSaleEndAt())),
-                request.getImageRequests().stream().map(imageRequest -> imageRequest.getFileKey()).toList()));
+    // 4) 비속어 확인
+    validateNoProfanity(request.getDescription(), "description");
 
-    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+    // 5) 밈모지 생성
+    String memeEmojiId = commerceCatalogOutboxOutboundPort.generateId();
+    String catalogPayload = commerceCatalogOutboxOutboundPort.serialize(
+        SerializeProductCatalogCommand.ofMemeEmojiDraft(
+            memeEmojiId, emojiPackCatalog.getName(), request.getDescription(), request.getSub(),
+            userQueryOutboundPort.getNickname(request.getSub()), java.util.List.of(), "REVIEW_PENDING",
+            Instant.now().toString()));
+    var created = memeEmojiCommandService.createDraft(CreateMemeEmojiDraftCommand.of(
+        request.getSub(),
+        request.getMemeId(),
+        request.getEmojiPackId(),
+        request.getDescription(),
+        request.getOwnerNickname(),
+        illustrator.getNickname(),
+        emojiPackCatalog.getName()), memeEmojiId, catalogPayload);
 
-    CreateMemeEmojiDraftCommand command =
-        CreateMemeEmojiDraftCommand.of(
-            userIdentitySnapshot.getSub(),
-            memeEmojiPackId,
-            memeSnapshot.getId(),
-            emojiPackSnapshot.getId(),
-            emojiIllustrator,
-            request.getName(),
-            request.getDescription(),
-            request.getDetails(),
-            request.getPrice(),
-            MemeEmojiImageRefAssembler.from(fileSnapshots, request.getImageRequests()),
-            now,
-            request.getSaleStartAt(),
-            request.getSaleEndAt(),
-            request.getTags(),
-            request.getSearchable(),
-            MemeEmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
-            catalogOutboxId,
-            catalogPayloadToJson);
-
-    // 4) 초안 생성 및 알림 발송
-    MemeEmojiPack memeEmojiPack = memeEmojiCommandService.createDraft(command);
+    // 6) 일러스트레이터와 관리자에게 초안 승인 요청을 알린다.
     memeEmojiNotificationOrchestrator.sendCreateDraftNotifications(
-        userIdentitySnapshot,
-        memeSnapshot,
-        emojiPackSnapshot,
-        memeEmojiPack);
+        requester, memeSnapshot, emojiPackSnapshot, created);
 
-    return CreateMemeEmojiDraftResponse.from(memeEmojiPack);
+    // 7) 생성 결과 반환
+    return CreateMemeEmojiDraftResponse.from(created);
   }
 
-  private String generateId() {
-    return UUID.randomUUID().toString();
-  }
-
-  private Instant getNow() {
-    return Instant.now(clock);
+  private void validateNoProfanity(String text, String fieldName) {
+    if (profanityFilter.contains(text)) {
+      throw new MemeEmojiCustomException(
+          MemeEmojiExceptionCode.INVALID_ARGUMENT, fieldName + "에 비속어를 포함할 수 없습니다.");
+    }
   }
 }

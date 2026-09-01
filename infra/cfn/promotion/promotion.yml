@@ -8,12 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   PromotionTableName:
     Type: String
     Default: "memeowhub-promotions-dev"
@@ -403,18 +400,20 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  PromotionJwtAuthorizer:
+  PromotionSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref PromotionHttpApi
-      Name: !Sub "promotion-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "promotion-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   PromotionHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -836,8 +835,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "POST /v1/promotions"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRegisterPromotion}"
 
   IntegCheckPromotionRegistrationPeriod:
@@ -853,8 +852,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "GET /v1/promotions/period"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegCheckPromotionRegistrationPeriod}"
 
   IntegGetPromotionSummaryPage:
@@ -885,8 +884,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "GET /v1/promotions/my"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyPromotionPage}"
 
   IntegGetPromotion:
@@ -917,8 +916,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchPromotion}"
 
   IntegApplyPromotion:
@@ -934,8 +933,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}/apply"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegApplyPromotion}"
 
   IntegRejectPromotion:
@@ -951,8 +950,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}/reject"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRejectPromotion}"
 
   IntegRefundPromotion:
@@ -968,8 +967,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}/refund"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRefundPromotion}"
 
   IntegGetPromotionPerformance:
@@ -985,8 +984,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "GET /v1/promotions/{id}/performance"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegGetPromotionPerformance}"
 
   IntegRestorePromotion:
@@ -1002,8 +1001,8 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRestorePromotion}"
 
   IntegSoftDeletePromotion:
@@ -1019,9 +1018,17 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "PATCH /v1/promotions/{id}/soft-delete"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref PromotionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeletePromotion}"
+
+  PermissionSessionAuthorizerFromPromotionApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/authorizers/${PromotionSessionAuthorizer}"
 
   PermInvokeRegisterPromotion:
     Type: AWS::Lambda::Permission

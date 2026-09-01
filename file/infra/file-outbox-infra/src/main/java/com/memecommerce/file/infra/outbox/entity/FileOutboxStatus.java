@@ -5,9 +5,11 @@ import lombok.Getter;
 
 @Getter
 public enum FileOutboxStatus {
+  WAITING_FOR_UPLOAD("WAITING_FOR_UPLOAD"),
   PENDING("PENDING"),
   PROCESSING("PROCESSING"),
   DONE("DONE"),
+  TERMINAL_FAILED("TERMINAL_FAILED"),
   FAILED("FAILED");
 
   private final String code;

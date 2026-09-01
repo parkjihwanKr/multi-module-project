@@ -17,8 +17,13 @@ public class MemeApiConverter {
   }
 
   public static GetMemeListRequest toGetListRequest(
-      String status, String order, PageRequest pageRequest){
-    return GetMemeListRequest.of(status, order, pageRequest);
+      String status,
+      String order,
+      PageRequest pageRequest,
+      Boolean allowDerivative,
+      Boolean allowCommercialUse){
+    return GetMemeListRequest.of(
+        status, order, pageRequest, allowDerivative, allowCommercialUse);
   }
 
   public static PatchMemeRequest toPatchRequest(

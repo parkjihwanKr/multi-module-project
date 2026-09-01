@@ -71,10 +71,50 @@ public class CommerceCatalogConsumerEventServiceImplV1
 
       case "APPROVED" -> {
         projectedCommand = CommerceCatalogCommand.approve(baseCommand);
+        boolean approvalProjected = adapter.approve(projectedCommand);
+        if (approvalProjected) {
+          saleScheduleRegistrationService.register(
+              // Payload id는 validateSourceId에서 Outbox sourceId와 일치함을 확인한 실제 원본 식별자다.
+              command.getSourceType(), catalogCommand.getId(),
+              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+        }
+      }
+
+      // 밈모지의 초안·최종안 검토는 판매 승인과 별개의 상태 전이다.
+      // 이 이벤트에서는 판매 스케줄을 등록하지 않는다.
+      case "DRAFT_APPROVED" -> {
+        projectedCommand = baseCommand.toBuilder().status("REVIEW_PENDING").build();
+        adapter.create(projectedCommand);
+      }
+
+      case "DRAFT_REJECTED" -> {
+        projectedCommand = baseCommand.toBuilder().status("REJECTED").build();
+        adapter.create(projectedCommand);
+      }
+
+      case "FINALS_SUBMITTED" -> {
+        projectedCommand = baseCommand.toBuilder().status("REVIEW_PENDING").build();
+        adapter.update(projectedCommand);
+      }
+
+      case "FINALS_APPROVED" -> {
+        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
         adapter.approve(projectedCommand);
-        saleScheduleRegistrationService.register(
-            command.getSourceType(), command.getSourceId(),
-            Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+      }
+
+      case "FINALS_REJECTED" -> {
+        projectedCommand = CommerceCatalogCommand.reject(baseCommand);
+        adapter.reject(projectedCommand);
+      }
+
+      case "PAYMENT_CONFIRMED" -> {
+        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
+        boolean approvalProjected = adapter.approve(projectedCommand);
+        if (approvalProjected) {
+          saleScheduleRegistrationService.register(
+              command.getSourceType(), catalogCommand.getId(),
+              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+        }
       }
 
       case "REJECTED" -> {
@@ -96,6 +136,10 @@ public class CommerceCatalogConsumerEventServiceImplV1
           throw new CommerceCatalogCustomException(
               CommerceCatalogExceptionCode.UNSUPPORTED_EVENT_TYPE);
     }
+
+    // Projection과 판매 스케줄 등록까지 성공한 메시지만 완료 상태로 전이한다.
+    // 예외가 발생하면 SQS 부분 배치 실패로 반환되어 Outbox는 PENDING 상태로 남는다.
+    adapter.markOutboxProcessed(command.getOutboxId(), Instant.now(clock));
 
     // OpenSearch는 현재 배포에서 검증하지 않으므로 catalog projection 이후 문서를 등록하지 않는다.
     // catalogSearchDocumentIndexOutboundPort.upsert(toSearchDocumentCommand(projectedCommand));

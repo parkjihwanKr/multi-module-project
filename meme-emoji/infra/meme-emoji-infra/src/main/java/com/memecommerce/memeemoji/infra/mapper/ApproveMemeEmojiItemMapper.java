@@ -49,6 +49,7 @@ public final class ApproveMemeEmojiItemMapper extends MemeEmojiItemMapper {
     values.put(MemeEmojiDdbExpressions.valueFalse(), boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueTrue(), boolAttr(true));
     values.put(MemeEmojiDdbExpressions.valueNull(), nullAttr());
+    values.put(MemeEmojiDdbExpressions.valueNullType(), stringAttr("NULL"));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), instantAttr(updatedAt));
     values.put(MemeEmojiDdbExpressions.valueVerInc(), numberAttr(1));
     return values;

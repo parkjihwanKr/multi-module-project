@@ -1,9 +1,8 @@
 package com.memecommerce.order.wiring.event;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.emoji.entitlement.wiring.export.EmojiEntitlementExportWiring;
+import com.memecommerce.emoji.item.entitlement.wiring.consumer.event.EmojiItemEntitlementExportWiring;
 import com.memecommerce.inventory.wiring.outbox.export.InventoryOutboxExportWiring;
-import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.order.app.consumer.event.OrderConsumerEventServiceImplV1;
 import com.memecommerce.order.infra.consumer.event.repository.OrderConsumerEventDdbAdapterV1;
 import com.memecommerce.order.infra.consumer.event.service.OrderConsumerOutboxProcessorServiceImplV1;
@@ -54,8 +53,7 @@ public class OrderConsumerEventWiring {
               InventoryOutboxExportWiring.outboundPort(dynamoDbClient),
               InventoryReservationEventExportWiring.eventOutboundPort(dynamoDbClient),
               PaymentEventExportWiring.eventOutboundPort(dynamoDbClient),
-              EmojiEntitlementExportWiring.commandOutboundPort(dynamoDbClient),
-              MemeEmojiEntitlementExportWiring.outboundPort(dynamoDbClient));
+              EmojiItemEntitlementExportWiring.outboundPort(dynamoDbClient));
       return cachedConsumerEventService;
     }
   }

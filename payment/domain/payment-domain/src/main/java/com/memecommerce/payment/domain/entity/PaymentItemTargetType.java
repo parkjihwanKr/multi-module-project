@@ -26,7 +26,7 @@ public enum PaymentItemTargetType {
   @JsonCreator
   public static PaymentItemTargetType from(String value) {
     if (value == null || value.isBlank()) return PRODUCT;
-    String normalized = value.trim().toUpperCase(Locale.ROOT);
+    String normalized = value.trim().toUpperCase(Locale.ROOT).replace('-', '_');
     for (PaymentItemTargetType type : values()) {
       if (type.code.equals(normalized)) return type;
     }

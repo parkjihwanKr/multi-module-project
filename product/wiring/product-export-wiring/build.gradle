@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":product:wiring:product-crud-wiring")
     implementation project(":platform:aws:ddb")
     implementation project(":product:app:product-app")
     implementation project(":product:infra:product-infra")

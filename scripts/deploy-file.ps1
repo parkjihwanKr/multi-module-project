@@ -8,22 +8,25 @@ param(
   [string]$EnableUploadsPresignSnapStart = "true",
   [int]$UploadsPresignProvisionedConcurrency = 0,
   [ValidateSet("true", "false")]
-  [string]$EnableFileOutboxConsumers = "true"
+  [string]$EnableFileOutboxConsumers = "true",
+  [ValidateSet("true", "false")]
+  [string]$CreateCustomDomainMapping = "true",
+  [string]$ApiCustomDomainName = "api.prod.memeowhub.com"
 )
 
 $ErrorActionPreference = "Stop"
 $repositoryRoot = "C:\Users\user\intellij-workspace\multi-module-project"
 Set-Location "C:\Users\user\intellij-workspace\multi-module-project"
 
-$scope = "manual/$(git rev-parse --short HEAD)"
+$deploymentNonce = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
+$scope = "manual/$(git rev-parse --short HEAD)/$deploymentNonce"
 $httpArtifactKey = "snapshots/lambda/lambda-file-adapters/$scope/lambda-file-adapters.jar"
 $createArtifactKey = "snapshots/lambda/lambda-file-create/$scope/lambda-file-create.jar"
 $eventArtifactKey = "snapshots/lambda/lambda-file-event/$scope/lambda-file-event.jar"
 $stackName = "memeowhub-file-$DeployEnv"
-$authStackName = "memeowhub-auth-$DeployEnv"
+$userStackName = "memeowhub-user-$DeployEnv"
 $mavenRepo = "s3://$ArtifactBucket/snapshots/maven"
 $libVersion = "1.0.0-SNAPSHOT"
-
 function Assert-LastExit([string]$message) {
   if ($LASTEXITCODE -ne 0) {
     throw $message
@@ -55,15 +58,21 @@ $credentials = aws configure export-credentials --profile $Profile --format proc
 Assert-LastExit "Failed to export AWS credentials."
 $env:AWS_ACCESS_KEY_ID = $credentials.AccessKeyId
 $env:AWS_SECRET_ACCESS_KEY = $credentials.SecretAccessKey
-$env:AWS_SESSION_TOKEN = $credentials.SessionToken
+
+$sessionTokenProperty = $credentials.PSObject.Properties["SessionToken"]
+if ($null -ne $sessionTokenProperty -and -not [string]::IsNullOrWhiteSpace($sessionTokenProperty.Value)) {
+  $env:AWS_SESSION_TOKEN = $sessionTokenProperty.Value
+} else {
+  Remove-Item Env:AWS_SESSION_TOKEN -ErrorAction SilentlyContinue
+}
+
 $env:AWS_REGION = $Region
 
 $accountId = aws sts get-caller-identity --region $Region --profile $Profile --query "Account" --output text
 Assert-LastExit "AWS profile validation failed."
 Assert-Value "AccountId" $accountId
 
-$cognitoClientId = Get-StackOutput $authStackName "UserPoolClientId"
-$cognitoUserPoolId = Get-StackOutput $authStackName "UserPoolId"
+$sessionAuthorizerArn = Get-StackOutput $userStackName "SessionAuthorizerArn"
 
 $fileModules = @(
   ":file:api:file-api", ":file:contract:file-contract", ":file:domain:file-domain", ":file:port:file-port",
@@ -84,7 +93,7 @@ for ($start = 0; $start -lt $fileModules.Count; $start += 4) {
   :file:adapters:lambda-file-adapters:shadowJar `
   :file:adapters:lambda-file-create:shadowJar `
   :file:adapters:lambda-file-event:shadowJar `
-  -x test -x javadoc --configuration-cache --parallel -Dorg.gradle.workers.max=2
+  -x test -x javadoc --configuration-cache --parallel --max-workers=2
 Assert-LastExit "File Lambda shadow JAR build failed."
 
 $artifacts = @(
@@ -105,11 +114,7 @@ foreach ($artifact in $artifacts) {
     --query "{Key:Key,Size:ContentLength}" --output table
 }
 
-# 템플릿 검증 및 CFN 배포
-aws cloudformation validate-template `
-  --template-body "file://infra/cfn/file/file.yml" `
-  --region $Region --profile $Profile | Out-Null
-
+# cloudformation deploy가 Change Set 생성 과정에서 템플릿을 검증한다.
 aws cloudformation deploy `
   --stack-name $stackName `
   --template-file "infra/cfn/file/file.yml" `
@@ -127,10 +132,11 @@ aws cloudformation deploy `
     MemorySize="1536" `
     Timeout="30" `
     UsersTableName="memeowhub-users-$DeployEnv" `
-    CognitoClientId=$cognitoClientId `
-    CognitoUserPoolId=$cognitoUserPoolId `
-    CreateCustomDomainMapping="true" `
-    ApiCustomDomainName="api.prod.memeowhub.com" `
+    SessionAuthorizerArn=$sessionAuthorizerArn `
+    CreateCustomDomainMapping=$CreateCustomDomainMapping `
+    ApiCustomDomainName=$ApiCustomDomainName `
     EnableUploadsPresignSnapStart=$EnableUploadsPresignSnapStart `
     UploadsPresignProvisionedConcurrency=$UploadsPresignProvisionedConcurrency `
     EnableFileOutboxConsumers=$EnableFileOutboxConsumers
+
+

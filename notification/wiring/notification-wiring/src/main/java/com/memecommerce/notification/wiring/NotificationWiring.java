@@ -2,11 +2,13 @@ package com.memecommerce.notification.wiring;
 
 import com.memecommerce.notification.app.NotificationApplicationServiceImplV1;
 import com.memecommerce.notification.infra.repository.NotificationAtomicRepositoryImplV1;
+import com.memecommerce.notification.infra.export.NotificationCommandOutboundPortImplV1;
 import com.memecommerce.notification.infra.repository.NotificationQueryRepositoryImplV1;
 import com.memecommerce.notification.infra.service.NotificationCommandServiceImplV1;
 import com.memecommerce.notification.infra.service.NotificationQueryServiceImplV1;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.port.repository.NotificationQueryRepositoryV1;
 import com.memecommerce.notification.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notification.port.service.NotificationQueryServiceV1;
@@ -24,6 +26,7 @@ public final class NotificationWiring {
   private static volatile NotificationQueryRepositoryV1 cachedQueryRepository;
   private static volatile NotificationAtomicRepositoryImplV1 cachedAtomicRepository;
   private static volatile NotificationCommandServiceV1 cachedCommandService;
+  private static volatile NotificationCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile NotificationQueryServiceV1 cachedQueryService;
 
   private NotificationWiring() {}
@@ -69,6 +72,22 @@ public final class NotificationWiring {
         cachedCommandService = new NotificationCommandServiceImplV1(clock(), atomicRepo());
       }
       return cachedCommandService;
+    }
+  }
+
+  /**
+   * 다른 bounded context가 알림을 생성할 때 사용하는 명령 포트다.
+   * NotificationApplicationService를 노출하지 않아 port 계약을 유지한다.
+   */
+  public static NotificationCommandOutboundPortV1 commandOutboundPort() {
+    NotificationCommandOutboundPortV1 local = cachedCommandOutboundPort;
+    if (local != null) return local;
+
+    synchronized (NotificationWiring.class) {
+      if (cachedCommandOutboundPort == null) {
+        cachedCommandOutboundPort = new NotificationCommandOutboundPortImplV1(clock(), atomicRepo());
+      }
+      return cachedCommandOutboundPort;
     }
   }
 

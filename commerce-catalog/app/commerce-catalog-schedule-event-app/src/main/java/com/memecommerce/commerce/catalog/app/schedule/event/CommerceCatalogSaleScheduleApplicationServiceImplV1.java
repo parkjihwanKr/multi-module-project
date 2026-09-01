@@ -31,7 +31,7 @@ public class CommerceCatalogSaleScheduleApplicationServiceImplV1
     switch (request.getSourceType()) {
       case "PRODUCT" -> processProduct(request);
       case "EMOJI" -> processEmoji(request);
-      case "MEME-EMOJI" -> processMemeEmoji(request);
+      case "MEME_EMOJI", "MEME-EMOJI" -> processMemeEmoji(request);
       default ->
         throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.UNSUPPORTED_EVENT_TYPE);
     }
@@ -61,7 +61,7 @@ public class CommerceCatalogSaleScheduleApplicationServiceImplV1
 
     switch (request.getAction()) {
       case "START" ->
-        emojiCommandOutboundPortSupplier.get().patchOnSaleStatus(
+        emojiCommandOutboundPortSupplier.get().patchScheduledOnSaleStatus(
             PatchEmojiPackStatusCommand.of(request.getSourceId(), COMING_SOON, ON_SALE));
       case "END" ->
         emojiCommandOutboundPortSupplier.get().patchSaleEndedStatus(

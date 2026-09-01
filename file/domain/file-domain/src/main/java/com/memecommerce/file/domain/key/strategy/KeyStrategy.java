@@ -131,6 +131,16 @@ public interface KeyStrategy {
     }
   }
 
+  static String uuidWithOriginalFilename(String filename) {
+    String base = filename == null ? "" : filename.trim();
+    int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+    if (slash >= 0) base = base.substring(slash + 1);
+    base = base.replaceAll("[^\\p{L}\\p{N}._() -]", "_").trim();
+    if (base.isBlank()) base = "file";
+    if (base.length() > 180) base = base.substring(0, 180);
+    return UUID.randomUUID() + "_" + base;
+  }
+
   final class EmojiPublicImageKeyStrategy implements KeyStrategy {
     @Override
     public String keyFor(String emojiId, String filename) {
@@ -263,9 +273,12 @@ public interface KeyStrategy {
   final class RoleDocKeyStrategy implements KeyStrategy {
     @Override
     public String keyFor(String pubId, String filename) {
-      String ext = KeyStrategy.extOf(filename);
       return "%s/roles/users/%s/credentials/%s/%s"
-          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(
+              PRIVATE_ROOT,
+              pubId,
+              KeyStrategy.ymPath(),
+              KeyStrategy.uuidWithOriginalFilename(filename));
     }
 
     @Override

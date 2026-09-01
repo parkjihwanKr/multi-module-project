@@ -13,4 +13,5 @@ public final class S3ObjectMeta {
   private String key;
   private String contentType;
   private Long size;
+  private String originalFilename;
 }

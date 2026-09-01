@@ -89,15 +89,16 @@ public class EmojiItemEntitlementAtomicDdbAdapterV1 {
     put(item, EmojiItemEntitlementDdbSchema.FIELD_ENTITLEMENT_ID, idOf(message.orderId()));
     put(item, EmojiItemEntitlementDdbSchema.FIELD_ORDER_ID, message.orderId());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_PAYMENT_ID, message.paymentId());
+    putBoolean(item, EmojiItemEntitlementDdbSchema.FIELD_IS_DERIVATIVE, message.isDerivative());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_STATUS, EmojiItemEntitlementStatus.OWNED.getCode());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_USER_SUB_STATUS,
         EmojiItemEntitlement.userSubStatusOf(message.userSub(), EmojiItemEntitlementStatus.OWNED));
     put(item, EmojiItemEntitlementDdbSchema.FIELD_USER_SUB_STATUS_TYPE,
         EmojiItemEntitlement.userSubStatusTypeOf(message.userSub(), EmojiItemEntitlementStatus.OWNED, type));
-    put(item, EmojiItemEntitlementDdbSchema.FIELD_PURCHASED_AT, Long.toString(now.toEpochMilli()));
+    putNumber(item, EmojiItemEntitlementDdbSchema.FIELD_PURCHASED_AT, now.toEpochMilli());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_PURCHASE_IDEMPOTENCY_KEY, message.idempotencyKey());
-    put(item, EmojiItemEntitlementDdbSchema.FIELD_CREATED_AT, Long.toString(now.toEpochMilli()));
-    put(item, EmojiItemEntitlementDdbSchema.FIELD_UPDATED_AT, Long.toString(now.toEpochMilli()));
+    putNumber(item, EmojiItemEntitlementDdbSchema.FIELD_CREATED_AT, now.toEpochMilli());
+    putNumber(item, EmojiItemEntitlementDdbSchema.FIELD_UPDATED_AT, now.toEpochMilli());
     item.put(EmojiItemEntitlementDdbSchema.FIELD_VER, AttributeValue.fromN("0"));
     return item;
   }
@@ -148,5 +149,11 @@ public class EmojiItemEntitlementAtomicDdbAdapterV1 {
 
   private static String idOf(String orderId) { return ID_PREFIX + orderId; }
   private static void put(Map<String, AttributeValue> item, String name, String value) { item.put(name, s(value)); }
+  private static void putNumber(Map<String, AttributeValue> item, String name, long value) {
+    item.put(name, AttributeValue.fromN(Long.toString(value)));
+  }
+  private static void putBoolean(Map<String, AttributeValue> item, String name, Boolean value) {
+    if (value != null) item.put(name, AttributeValue.fromBool(value));
+  }
   private static AttributeValue s(String value) { return AttributeValue.fromS(value); }
 }

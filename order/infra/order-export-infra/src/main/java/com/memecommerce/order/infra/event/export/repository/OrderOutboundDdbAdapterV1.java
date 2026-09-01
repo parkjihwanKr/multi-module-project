@@ -155,6 +155,51 @@ public class OrderOutboundDdbAdapterV1 {
     return Optional.of(OrderItemMapper.toDomain(item));
   }
 
+  public boolean hasPurchasedCatalogItem(
+      String orderedSub, String targetItemId, String currentOrderId) {
+    validator.validatePurchasedCatalogItemQuery(orderedSub, targetItemId, currentOrderId);
+
+    Map<String, AttributeValue> exclusiveStartKey = null;
+    do {
+      QueryRequest.Builder request =
+          QueryRequest.builder()
+              .tableName(orderTable)
+              .indexName(OrderIndexHint.ORDERED_SUB_TARGET_ID_INDEX)
+              .keyConditionExpression("#orderedSub = :orderedSub AND #targetId = :targetId")
+              .filterExpression(
+                  "#id <> :currentOrderId AND #status IN (:paid, :shipping, :completed, :confirmed)")
+              .expressionAttributeNames(
+                  Map.of(
+                      "#orderedSub", OrderDdbSchema.FIELD_ORDERED_SUB,
+                      "#targetId", OrderDdbSchema.FIELD_TARGET_ID,
+                      "#id", OrderDdbSchema.FIELD_ID,
+                      "#status", OrderDdbSchema.FIELD_STATUS))
+              .expressionAttributeValues(
+                  Map.of(
+                      ":orderedSub", AttributeValue.fromS(orderedSub),
+                      ":targetId", AttributeValue.fromS(targetItemId),
+                      ":currentOrderId", AttributeValue.fromS(currentOrderId),
+                      ":paid", AttributeValue.fromS(OrderStatus.PAID.getCode()),
+                      ":shipping", AttributeValue.fromS(OrderStatus.SHIPPING.getCode()),
+                      ":completed", AttributeValue.fromS(OrderStatus.COMPLETED.getCode()),
+                      ":confirmed", AttributeValue.fromS(OrderStatus.CONFIRMED.getCode())))
+              .select(Select.COUNT)
+              .limit(1);
+
+      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+        request.exclusiveStartKey(exclusiveStartKey);
+      }
+
+      QueryResponse response = dynamoDbClient.query(request.build());
+      if (response.count() > 0) {
+        return true;
+      }
+      exclusiveStartKey = response.lastEvaluatedKey();
+    } while (exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
+
+    return false;
+  }
+
   private Optional<Order> findLatestPaidByTarget(String targetType, String targetId) {
     Map<String, AttributeValue> exclusiveStartKey = null;
     do {

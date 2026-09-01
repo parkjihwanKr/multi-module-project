@@ -16,14 +16,19 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
     item.put(MemeEmojiDdbSchema.FIELD_MEME_ID, stringAttr(memeEmojiPack.getMemeId()));
     item.put(MemeEmojiDdbSchema.FIELD_EMOJI_ID, stringAttr(memeEmojiPack.getEmojiId()));
     item.put(MemeEmojiDdbSchema.FIELD_OWNER_SUB, stringAttr(memeEmojiPack.getOwnerSub()));
+    item.put(MemeEmojiDdbSchema.FIELD_OWNER_NICKNAME, stringAttr(memeEmojiPack.getOwnerNickname()));
     item.put(MemeEmojiDdbSchema.FIELD_EMOJI_ILLUSTRATOR, stringAttr(memeEmojiPack.getEmojiIllustrator()));
     item.put(MemeEmojiDdbSchema.FIELD_NAME, stringAttr(memeEmojiPack.getName()));
     item.put(MemeEmojiDdbSchema.FIELD_DESCRIPTION, stringAttr(memeEmojiPack.getDescription()));
-    item.put(MemeEmojiDdbSchema.FIELD_DETAILS, stringAttr(memeEmojiPack.getDetails()));
-    item.put(
-        MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS,
-        imageRefsAttr(memeEmojiPack.getMemeEmojiImageRefs()));
-    item.put(MemeEmojiDdbSchema.FIELD_PRICE, decimalAttr(memeEmojiPack.getPrice()));
+    if (memeEmojiPack.getMemeEmojiImageRefs() != null
+        && !memeEmojiPack.getMemeEmojiImageRefs().isEmpty()) {
+      item.put(
+          MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS,
+          imageRefsAttr(memeEmojiPack.getMemeEmojiImageRefs()));
+    }
+    if (memeEmojiPack.getPrice() != null) {
+      item.put(MemeEmojiDdbSchema.FIELD_PRICE, decimalAttr(memeEmojiPack.getPrice()));
+    }
     item.put(MemeEmojiDdbSchema.FIELD_FEE, decimalAttr(memeEmojiPack.getFee()));
     item.put(MemeEmojiDdbSchema.FIELD_STATUS, stringAttr(memeEmojiPack.getStatus().getCode()));
     item.put(MemeEmojiDdbSchema.FIELD_PREVIOUS_STATUS,
@@ -34,12 +39,21 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
     item.put(MemeEmojiDdbSchema.FIELD_SEARCHABLE, boolAttr(memeEmojiPack.getSearchable()));
     item.put(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE,
         numberAttr(memeEmojiPack.getSearchBoostScore()));
-    item.put(MemeEmojiDdbSchema.FIELD_SALE_START_AT, instantAttr(memeEmojiPack.getSaleStartAt()));
-    item.put(MemeEmojiDdbSchema.FIELD_SALE_END_AT, instantAttr(memeEmojiPack.getSaleEndAt()));
+    if (memeEmojiPack.getSaleStartAt() != null) {
+      item.put(MemeEmojiDdbSchema.FIELD_SALE_START_AT, instantAttr(memeEmojiPack.getSaleStartAt()));
+    }
+    if (memeEmojiPack.getSaleEndAt() != null) {
+      item.put(MemeEmojiDdbSchema.FIELD_SALE_END_AT, instantAttr(memeEmojiPack.getSaleEndAt()));
+    }
     item.put(MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT, numberAttr(memeEmojiPack.getRequestLimit()));
     item.put(MemeEmojiDdbSchema.FIELD_IS_DELETED, boolAttr(memeEmojiPack.getIsDeleted()));
-    item.put(MemeEmojiDdbSchema.FIELD_CREATED_AT, instantAttr(memeEmojiPack.getCreatedAt()));
-    item.put(MemeEmojiDdbSchema.FIELD_UPDATED_AT, instantAttr(memeEmojiPack.getUpdatedAt()));
+    // StatusCreatedAtIndex의 sort key는 CloudFormation에서 Number로 선언되어 있다.
+    item.put(
+        MemeEmojiDdbSchema.FIELD_CREATED_AT,
+        numberAttr(memeEmojiPack.getCreatedAt().toEpochMilli()));
+    item.put(
+        MemeEmojiDdbSchema.FIELD_UPDATED_AT,
+        numberAttr(memeEmojiPack.getUpdatedAt().toEpochMilli()));
     item.put(MemeEmojiDdbSchema.FIELD_VER, numberAttr(memeEmojiPack.getVer()));
     item.put(MemeEmojiDdbSchema.FIELD_DRAFT_APPROVED_BY_ADMIN, boolAttr(memeEmojiPack.getDraftApprovedByAdmin()));
     item.put(MemeEmojiDdbSchema.FIELD_DRAFT_APPROVED_BY_ILLUSTRATOR, boolAttr(memeEmojiPack.getDraftApprovedByIllustrator()));

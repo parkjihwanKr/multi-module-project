@@ -26,6 +26,30 @@ public final class FileFactory {
         .build();
   }
 
+  public UploadFile fromRoleProof(
+      String userSub,
+      String pubId,
+      S3ObjectMeta meta,
+      String ownerNickname,
+      Instant now) {
+    if (meta == null || meta.getKey() == null || meta.getKey().isBlank()) {
+      throw new IllegalArgumentException("role proof meta 또는 key가 null 입니다.");
+    }
+
+    String fileId = buildFileId("role-doc", now, UUID.randomUUID());
+    return UploadFile.builder()
+        .userSub(userSub)
+        .fileId(fileId)
+        .pubId(pubId)
+        .fileType(FileType.ROLE_DOC)
+        .key(meta.getKey())
+        .contentType(meta.getContentType())
+        .size(meta.getSize())
+        .createdAt(now)
+        .nickname(ownerNickname)
+        .build();
+  }
+
   public UploadFile fromMeta(
       String userSub, String ownerNickname, String fixedType, S3ObjectMeta meta, Instant now) {
     if (meta == null || meta.getKey() == null)

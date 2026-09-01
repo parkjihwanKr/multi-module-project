@@ -9,6 +9,9 @@ public final class PromotionDdbExpressions {
 
   public static final String NAME_ID = PromotionDdbTokens.NAME_ID;
   public static final String NAME_TARGET_ID = PromotionDdbTokens.NAME_TARGET_ID;
+  public static final String NAME_TARGET_STATUS = PromotionDdbTokens.NAME_TARGET_STATUS;
+  public static final String NAME_TARGET_SALE_START_AT = PromotionDdbTokens.NAME_TARGET_SALE_START_AT;
+  public static final String NAME_TARGET_SALE_END_AT = PromotionDdbTokens.NAME_TARGET_SALE_END_AT;
   public static final String NAME_USER_SUB = PromotionDdbTokens.NAME_USER_SUB;
   public static final String NAME_TYPE = PromotionDdbTokens.NAME_TYPE;
   public static final String NAME_STATUS = PromotionDdbTokens.NAME_STATUS;
@@ -31,6 +34,9 @@ public final class PromotionDdbExpressions {
   public static final String NAME_CREATED_AT = PromotionDdbTokens.NAME_CREATED_AT;
 
   public static final String VALUE_TARGET_ID = PromotionDdbTokens.VALUE_TARGET_ID;
+  public static final String VALUE_TARGET_STATUS = PromotionDdbTokens.VALUE_TARGET_STATUS;
+  public static final String VALUE_TARGET_SALE_START_AT = PromotionDdbTokens.VALUE_TARGET_SALE_START_AT;
+  public static final String VALUE_TARGET_SALE_END_AT = PromotionDdbTokens.VALUE_TARGET_SALE_END_AT;
   public static final String VALUE_USER_SUB = PromotionDdbTokens.VALUE_USER_SUB;
   public static final String VALUE_TYPE = PromotionDdbTokens.VALUE_TYPE;
   public static final String VALUE_STATUS = PromotionDdbTokens.VALUE_STATUS;
@@ -199,6 +205,9 @@ public final class PromotionDdbExpressions {
     Map<String, String> names = new LinkedHashMap<>();
     names.put(NAME_ID, PromotionDdbSchema.FIELD_ID);
     names.put(NAME_TARGET_ID, PromotionDdbSchema.FIELD_TARGET_ID);
+    names.put(NAME_TARGET_STATUS, PromotionDdbSchema.FIELD_TARGET_STATUS);
+    names.put(NAME_TARGET_SALE_START_AT, PromotionDdbSchema.FIELD_TARGET_SALE_START_AT);
+    names.put(NAME_TARGET_SALE_END_AT, PromotionDdbSchema.FIELD_TARGET_SALE_END_AT);
     names.put(NAME_USER_SUB, PromotionDdbSchema.FIELD_USER_SUB);
     names.put(NAME_TYPE, PromotionDdbSchema.FIELD_TYPE);
     names.put(NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);

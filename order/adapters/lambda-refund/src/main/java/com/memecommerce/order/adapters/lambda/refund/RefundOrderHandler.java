@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -15,7 +16,7 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.contract.app.RefundOrderApplicationServiceV1;
 import com.memecommerce.order.contract.usecase.response.RefundOrderResponse;
 import com.memecommerce.order.wiring.refund.RefundOrderWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -43,6 +44,12 @@ public class RefundOrderHandler
     var request = new ApiGwV2RequestAdapter(event);
 
     String sub = AuthClaims.extractSub(request);
+    if (sub == null || sub.isBlank()) {
+      return ApiErrorResponses.forbidden(
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+          t0);
+    }
     try {
       String pathOrderId = null;
       if (event.getPathParameters() != null)

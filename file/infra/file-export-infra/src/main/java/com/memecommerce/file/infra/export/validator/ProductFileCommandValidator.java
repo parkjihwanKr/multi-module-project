@@ -218,7 +218,8 @@ public class ProductFileCommandValidator {
           new S3ObjectMeta(
               key,
               contentType,
-              meta.getSize()));
+              meta.getSize(),
+              null));
     }
 
     return List.copyOf(new ArrayList<>(deduplicated.values()));

@@ -6,6 +6,7 @@ import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.domain.validator.PromotionPeriodWindowValidator;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,11 +21,40 @@ public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
   private static final LocalTime REGISTRATION_BLOCK_START_TIME = LocalTime.of(18, 1);
   private static final LocalTime REGISTRATION_BLOCK_END_TIME = LocalTime.of(8, 59);
   private static final long WEEK_DAYS = 7L;
+  private static final LocalTime TARGET_SALE_START_TIME = LocalTime.of(9, 59);
+  private static final LocalTime TARGET_SALE_END_TIME = LocalTime.of(23, 59);
 
   private static Clock clock;
 
   public RegisterPromotionPolicyImplV1(Clock clock){
     this.clock = clock;
+  }
+
+  public void validateTargetSalePeriod(
+      String targetStatus, Instant targetSaleStartAt, Instant targetSaleEndAt) {
+    if (targetStatus == null || targetSaleStartAt == null || targetSaleEndAt == null
+        || !targetSaleStartAt.isBefore(targetSaleEndAt)) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
+    }
+
+    LocalDateTime targetSaleStart = LocalDateTime.ofInstant(targetSaleStartAt, PROMOTION_ZONE);
+    LocalDateTime targetSaleEnd = LocalDateTime.ofInstant(targetSaleEndAt, PROMOTION_ZONE);
+    if (targetSaleStart.getDayOfWeek() != DayOfWeek.MONDAY
+        || !targetSaleStart.toLocalTime().equals(TARGET_SALE_START_TIME)
+        || targetSaleEnd.getDayOfWeek() != DayOfWeek.SUNDAY
+        || !targetSaleEnd.toLocalTime().equals(TARGET_SALE_END_TIME)
+        || !targetSaleEnd.toLocalDate().equals(targetSaleStart.toLocalDate().plusDays(6))) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "대상 상품 판매 기간은 월요일 09:59부터 일요일 23:59까지여야 합니다.");
+    }
+
+    if ("ON_SALE".equals(targetStatus)
+        && Duration.between(clock.instant(), targetSaleEndAt).compareTo(Duration.ofDays(7)) < 0) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "판매 중인 상품은 판매 종료까지 7일 이상 남아 있어야 프로모션을 등록할 수 있습니다.");
+    }
   }
 
   @Override

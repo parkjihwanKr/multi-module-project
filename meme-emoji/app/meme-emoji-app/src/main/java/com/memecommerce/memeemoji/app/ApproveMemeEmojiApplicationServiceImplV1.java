@@ -79,16 +79,11 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(nextStatus)) {
       String ownerNickname = userQueryOutboundPort.getNickname(before.getOwnerSub());
       catalogPayloadToJson = commerceCatalogOutboxOutboundPort.serialize(
-          SerializeProductCatalogCommand.of(
-              before.getId(), before.getName(), before.getDescription(),
-              before.getPrice().toPlainString(), null, null,
-              before.getOwnerSub(), ownerNickname, null,
-              before.getTags().stream().map(CatalogTag::getCode).toList(),
-              before.isSearchable(), before.getSearchBoostScore(),
+          SerializeProductCatalogCommand.ofMemeEmojiDraft(
+              before.getId(), before.getName(), before.getDescription(), before.getOwnerSub(),
+              ownerNickname, before.getTags().stream().map(CatalogTag::getCode).toList(),
               MemeEmojiPackStatus.DRAFT_APPROVED.getCode(),
-              UseCaseSupport.isoInstant(before.getCreatedAt()),
-              UseCaseSupport.isoInstant(before.getSaleStartAt()),
-              UseCaseSupport.isoInstant(before.getSaleEndAt())));
+              UseCaseSupport.isoInstant(before.getCreatedAt())));
       catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
     }
 

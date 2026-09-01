@@ -13,6 +13,7 @@ public interface OrderOutboundPortV1 {
   void putPaymentPendingOutbox(PutPaymentPaymentPendingOrderOutboxCommand command);
   OrderSnapshot putRefundRequestedOutbox(PutRefundRequestedOrderOutboxCommand command);
   OrderSnapshot getById(String id);
+  boolean hasPurchasedCatalogItem(String orderedSub, String targetItemId, String currentOrderId);
   long countPaidByTargetIdUntil(String productId, Instant paidUntil);
   long countPaidByTargetIdOnDate(String productId, LocalDate aggregationDate);
   OrderSummaryHistorySnapshot getSummaryHistorySnapshotBySub(String sub);

@@ -16,7 +16,7 @@ import com.memecommerce.emoji.port.usecase.response.RefundEmojiPackResponse;
 import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.request.HttpHeaders;

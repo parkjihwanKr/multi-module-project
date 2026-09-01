@@ -19,6 +19,8 @@ public final class PaymentOutboxQuery {
   private final String targetType;
   private final String targetId;
   private final String orderId;
+  private final String orderedSub;
+  private final String idempotencyKey;
   private final Long ver;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -27,7 +29,7 @@ public final class PaymentOutboxQuery {
   private PaymentOutboxQuery(
       String id, String eventType, PaymentOutboxStatusPort status,
       String paymentId, String targetType, String targetId,
-      String orderId, Long ver, Instant createdAt, Instant updatedAt){
+      String orderId, String orderedSub, String idempotencyKey, Long ver, Instant createdAt, Instant updatedAt){
     this.id = id;
     this.eventType = eventType;
     this.status = status;
@@ -35,6 +37,8 @@ public final class PaymentOutboxQuery {
     this.targetType = targetType;
     this.targetId = targetId;
     this.orderId = orderId;
+    this.orderedSub = orderedSub;
+    this.idempotencyKey = idempotencyKey;
     this.ver = ver;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -42,7 +46,7 @@ public final class PaymentOutboxQuery {
   public static PaymentOutboxQuery of(
       String id, String eventType, PaymentOutboxStatusPort status,
       String paymentId, String targetType, String targetId,
-      String orderId, Long ver, Instant createdAt, Instant updatedAt) {
+      String orderId, String orderedSub, String idempotencyKey, Long ver, Instant createdAt, Instant updatedAt) {
     return PaymentOutboxQuery.builder()
         .id(id)
         .eventType(eventType)
@@ -51,6 +55,8 @@ public final class PaymentOutboxQuery {
         .targetType(targetType)
         .targetId(targetId)
         .orderId(orderId)
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey)
         .ver(ver)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
@@ -66,6 +72,8 @@ public final class PaymentOutboxQuery {
         result.getTargetType(),
         result.getTargetId(),
         result.getOrderId(),
+        result.getOrderedSub(),
+        result.getIdempotencyKey(),
         result.getVer(),
         result.getCreatedAt(),
         result.getUpdatedAt());

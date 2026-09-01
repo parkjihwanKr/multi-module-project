@@ -27,11 +27,16 @@ public class PromotionApiConverter {
   public static RegisterPromotionRequest toRegisterRequest(String sub, RegisterDto dto){
     Instant startAt = PromotionApiParser.parseInstant(dto.getStartAt());
     Instant endAt = PromotionApiParser.parseInstant(dto.getEndAt());
+    Instant targetSaleStartAt = PromotionApiParser.parseInstant(dto.getTargetSaleStartAt());
+    Instant targetSaleEndAt = PromotionApiParser.parseInstant(dto.getTargetSaleEndAt());
     PromotionApiParser.validatePeriod(startAt, endAt);
     return RegisterPromotionRequest.of(
         sub,
         dto.getTargetType(),
         dto.getTargetId(),
+        dto.getTargetStatus(),
+        targetSaleStartAt,
+        targetSaleEndAt,
         dto.getType(),
         dto.getTitle(),
         dto.getDescription(),

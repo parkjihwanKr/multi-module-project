@@ -23,8 +23,7 @@ function Get-StackOutput {
   return $value
 }
 
-$cognitoClientId = Get-StackOutput "memeowhub-auth-$deployEnv" "UserPoolClientId"
-$cognitoUserPoolId = Get-StackOutput "memeowhub-auth-$deployEnv" "UserPoolId"
+$sessionAuthorizerArn = Get-StackOutput "memeowhub-user-$deployEnv" "SessionAuthorizerArn"
 $commerceCatalogOutboxTableName = Get-StackOutput "memeowhub-commerce-catalog-$deployEnv" "CommerceCatalogOutboxTableName"
 $commerceMetricTableName = Get-StackOutput "memeowhub-commerce-metric-$deployEnv" "CommerceMetricTableName"
 $filesTableName = Get-StackOutput "memeowhub-file-$deployEnv" "FilesTableName"
@@ -54,8 +53,7 @@ aws cloudformation deploy `
     DeployEnv=$deployEnv `
     ArtifactBucket=$artifactBucket `
     ArtifactKey=$artifactKey `
-    CognitoClientId=$cognitoClientId `
-    CognitoUserPoolId=$cognitoUserPoolId `
+    SessionAuthorizerArn=$sessionAuthorizerArn `
     CommerceCatalogOutboxTableName=$commerceCatalogOutboxTableName `
     CommerceMetricTableName=$commerceMetricTableName `
     FilesTableName=$filesTableName

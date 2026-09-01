@@ -142,6 +142,11 @@ public final class SessionWiring {
     }
   }
 
+  public static SessionQueryOutboundPortV1 sessionAuthorizerQueryOutboundPort() {
+    return new SessionQueryOutboundPortImplV1(
+        new SessionRepositoryImplV1(ddbClient(), ENV_TABLE, sessionValidator(), null));
+  }
+
   public static SessionQueryOutboundPortV1 sessionQueryOutboundPort(DynamoDbClient dynamoDbClient){
     return new SessionQueryOutboundPortImplV1(sessionRepository(dynamoDbClient));
   }

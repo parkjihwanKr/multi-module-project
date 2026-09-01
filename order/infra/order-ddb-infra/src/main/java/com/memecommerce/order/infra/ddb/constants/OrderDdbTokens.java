@@ -28,6 +28,7 @@ public final class OrderDdbTokens {
   public static final String NAME_ITEM_OWNER_NICKNAME = "#itemOwnerNickname";
   public static final String NAME_ITEM_COVER_IMAGE_KEY = "#itemCoverImageKey";
   public static final String NAME_ITEM_NAME = "#itemName";
+  public static final String NAME_ITEM_DESCRIPTION = "#itemDescription";
   public static final String NAME_PRICE = "#price";
   public static final String NAME_TOTAL_PRICE = "#totalPrice";
   public static final String NAME_CANCELLED_AT = "#cancelledAt";
@@ -71,6 +72,7 @@ public final class OrderDdbTokens {
   public static final String VALUE_ITEM_OWNER_NICKNAME = ":itemOwnerNickname";
   public static final String VALUE_ITEM_COVER_IMAGE_KEY = ":itemCoverImageKey";
   public static final String VALUE_ITEM_NAME = ":itemName";
+  public static final String VALUE_ITEM_DESCRIPTION = ":itemDescription";
   public static final String VALUE_PRICE = ":price";
   public static final String VALUE_TOTAL_PRICE = ":totalPrice";
   public static final String VALUE_CANCEL = ":cancel";

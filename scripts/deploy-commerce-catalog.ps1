@@ -10,22 +10,13 @@ $deploymentNonce = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
 $scope = "manual/$(git rev-parse --short HEAD)/$deploymentNonce"
 $authStackName = "memeowhub-user-$deployEnv"
 
-$cognitoClientId = aws cloudformation describe-stacks `
+$sessionAuthorizerArn = aws cloudformation describe-stacks `
   --stack-name $authStackName `
   --region $region `
-  --query "Stacks[0].Parameters[?ParameterKey=='CognitoClientId'].ParameterValue | [0]" `
+  --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" `
   --output text
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cognitoClientId) -or $cognitoClientId -eq "None") {
-  throw "CognitoClientId를 조회하지 못했습니다."
-}
-
-$cognitoUserPoolId = aws cloudformation describe-stacks `
-  --stack-name $authStackName `
-  --region $region `
-  --query "Stacks[0].Parameters[?ParameterKey=='CognitoUserPoolId'].ParameterValue | [0]" `
-  --output text
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cognitoUserPoolId) -or $cognitoUserPoolId -eq "None") {
-  throw "CognitoUserPoolId를 조회하지 못했습니다."
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sessionAuthorizerArn) -or $sessionAuthorizerArn -eq "None") {
+  throw "SessionAuthorizerArn을 조회하지 못했습니다."
 }
 
 $artifacts = @(
@@ -132,8 +123,7 @@ $commerceMetricTableName = "memeowhub-commerce-metric-$deployEnv"
 $parameterOverrides = [string[]]@(
   "ApiName=api-commerce-catalog",
   "DeployEnv=$deployEnv",
-  "CognitoClientId=$cognitoClientId",
-  "CognitoUserPoolId=$cognitoUserPoolId",
+  "SessionAuthorizerArn=$sessionAuthorizerArn",
   "CatalogTableName=$catalogTableName",
   "CommerceCatalogOutboxTableName=$commerceCatalogOutboxTableName",
   "CommerceMetricTableName=$commerceMetricTableName",

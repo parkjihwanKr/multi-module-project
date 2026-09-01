@@ -5,6 +5,9 @@ final class PromotionDdbTokens {
 
   static final String NAME_ID = "#id";
   static final String NAME_TARGET_ID = "#targetId";
+  static final String NAME_TARGET_STATUS = "#targetStatus";
+  static final String NAME_TARGET_SALE_START_AT = "#targetSaleStartAt";
+  static final String NAME_TARGET_SALE_END_AT = "#targetSaleEndAt";
   static final String NAME_USER_SUB = "#userSub";
   static final String NAME_TYPE = "#type";
   static final String NAME_STATUS = "#status";
@@ -27,6 +30,9 @@ final class PromotionDdbTokens {
   static final String NAME_CREATED_AT = "#createdAt";
 
   static final String VALUE_TARGET_ID = ":targetId";
+  static final String VALUE_TARGET_STATUS = ":targetStatus";
+  static final String VALUE_TARGET_SALE_START_AT = ":targetSaleStartAt";
+  static final String VALUE_TARGET_SALE_END_AT = ":targetSaleEndAt";
   static final String VALUE_USER_SUB = ":userSub";
   static final String VALUE_TYPE = ":type";
   static final String VALUE_STATUS = ":status";

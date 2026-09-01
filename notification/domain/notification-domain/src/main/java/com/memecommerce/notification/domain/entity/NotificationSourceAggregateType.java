@@ -8,8 +8,7 @@ public enum NotificationSourceAggregateType {
   PRODUCT("Product"),
   ORDER("Order"),
   PROMOTION("Promotion"),
-  EMOJI_ENTITLEMENT("EmojiEntitlement"),
-  MEME_EMOJI_ENTITLEMENT("MemeEmojiEntitlement"),
+  EMOJI_ITEM_ENTITLEMENT("EmojiItemEntitlement"),
   REACTION("REACTION"),;
 
   private final String code;

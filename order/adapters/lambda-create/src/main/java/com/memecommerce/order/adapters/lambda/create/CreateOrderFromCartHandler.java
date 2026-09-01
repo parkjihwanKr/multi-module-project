@@ -16,7 +16,7 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.contract.app.CheckoutOrderApplicationServiceV1;
 import com.memecommerce.order.contract.usecase.response.CreateOrderFromCartResponse;
 import com.memecommerce.order.wiring.create.CreateOrderWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.request.HttpHeaders;

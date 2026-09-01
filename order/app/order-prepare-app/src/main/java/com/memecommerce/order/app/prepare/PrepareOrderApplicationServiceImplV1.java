@@ -39,8 +39,8 @@ public class PrepareOrderApplicationServiceImplV1 implements PrepareOrderApplica
 
   @Override
   public PrepareOrderResponse prepare(PrepareOrderRequest request) {
-    UserSnapshot userSnapshot = resolveUserSnapshot(request);
     ItemTargetSnapshot itemTargetSnapshot = resolveItemTargetSnapshot(request);
+    UserSnapshot userSnapshot = resolveUserSnapshot(request, itemTargetSnapshot);
 
     Optional<Order> existingOrderOpt =
         service.findPendingOrderByTargetIdAndOrderedSub(
@@ -91,8 +91,10 @@ public class PrepareOrderApplicationServiceImplV1 implements PrepareOrderApplica
         userOutboundPort.getNickname(itemTargetSnapshot.getOwnerSub()));
   }
 
-  private UserSnapshot resolveUserSnapshot(PrepareOrderRequest request) {
-    if (Boolean.TRUE.equals(request.getUseProfileShippingInfo())) {
+  private UserSnapshot resolveUserSnapshot(
+      PrepareOrderRequest request, ItemTargetSnapshot itemTargetSnapshot) {
+    if (itemTargetSnapshot.requiresShippingInfo()
+        && Boolean.TRUE.equals(request.getUseProfileShippingInfo())) {
       return userOutboundPort.getUserSnapshot(request.getOrderedSub());
     }
 

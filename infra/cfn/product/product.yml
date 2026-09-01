@@ -37,12 +37,9 @@ Parameters:
   Timeout:
     Type: Number
     Default: 30
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   ProductsTableName:
     Type: String
     Default: "memeowhub-products-dev"
@@ -425,18 +422,20 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  ProductJwtAuthorizer:
+  ProductSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref ProductHttpApi
-      Name: !Sub "product-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "product-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   ProductHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -896,8 +895,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "POST /drafts"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateProduct}"
 
   IntegPatchProduct:
@@ -913,8 +912,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchProduct}"
 
   IntegPatchProductTags:
@@ -930,8 +929,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}/tags"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchProductTags}"
 
   IntegApproveProduct:
@@ -947,8 +946,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}/approve"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegApproveProduct}"
 
   IntegRejectProduct:
@@ -964,8 +963,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}/reject"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegRejectProduct}"
 
   IntegSoftDeleteProduct:
@@ -981,8 +980,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}/soft-delete"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteProduct}"
 
   IntegRestoreProduct:
@@ -998,8 +997,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegRestoreProduct}"
 
   IntegGetProductDetails:
@@ -1030,8 +1029,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "GET /summarized"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegGetSummarizedProducts}"
 
   IntegCheckProductNameAvailability:
@@ -1047,8 +1046,8 @@ Resources:
     Properties:
       ApiId: !Ref ProductHttpApi
       RouteKey: "GET /name/duplicate"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ProductJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ProductSessionAuthorizer
       Target: !Sub "integrations/${IntegCheckProductNameAvailability}"
 
   ProductApiMapping:
@@ -1064,6 +1063,14 @@ Resources:
       ApiMappingKey: v1/products
 
   # 5) Lambda invoke permissions (API Gateway -> Lambda)
+  PermissionSessionAuthorizerFromProductApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/authorizers/${ProductSessionAuthorizer}"
+
   PermInvokeHealthCheckProduct:
     Type: AWS::Lambda::Permission
     Properties:

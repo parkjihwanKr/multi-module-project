@@ -19,7 +19,8 @@ public class PaymentEventOutboundPortImplV1 implements PaymentEventOutboundPortV
   @Override
   public void refund(RefundPaymentEventCommand command) {
     Instant now = Instant.now(clock);
-    String paymentId = orderPaymentId(command.getTargetId());
+    // Payment PK는 ORDER#<orderId>다. targetId는 환불 대상 상품/이모지 ID이므로 결제 조회에 사용하면 안 된다.
+    String paymentId = orderPaymentId(command.getOrderId());
 
     Payment before =
         adapter.findById(paymentId)

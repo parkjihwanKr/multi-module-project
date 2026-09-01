@@ -54,7 +54,7 @@ public class GetMemeHandler
     } catch (Exception e) {
       log.error("failed to get meme list", e);
       return ApiErrorResponses.serverError(
-          "INTERNAL_SERVER_ERROR", "�?목록 조회 �??�류가 발생?�습?�다.", t0);
+          "INTERNAL_SERVER_ERROR", "밈 목록 조회 오류가 발생하였습니다.", t0);
     }
   }
 }

@@ -57,6 +57,7 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FEE = ":fee";
   static final String VALUE_UPDATED_AT = ":updatedAt";
   static final String VALUE_NULL = ":null";
+  static final String VALUE_NULL_TYPE = ":nullType";
   static final String VALUE_FALSE = ":false";
   static final String VALUE_TRUE = ":true";
   static final String VALUE_VER_INC = ":verInc";

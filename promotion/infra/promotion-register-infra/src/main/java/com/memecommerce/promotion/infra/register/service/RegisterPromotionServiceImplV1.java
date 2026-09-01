@@ -21,6 +21,9 @@ public class RegisterPromotionServiceImplV1 implements RegisterPromotionServiceV
         factory.register(
             command.getTargetType(),
             command.getTargetId(),
+            command.getTargetStatus(),
+            command.getTargetSaleStartAt(),
+            command.getTargetSaleEndAt(),
             command.getSub(),
             command.getType(),
             command.getTitle(),

@@ -14,6 +14,8 @@ public final class PaymentOutbox {
   private final String targetType;
   private final String targetId;
   private final String orderId;
+  private final String orderedSub;
+  private final String idempotencyKey;
 
   public String getId() { return id; }
 
@@ -34,13 +36,16 @@ public final class PaymentOutbox {
   public String getTargetId() { return targetId; }
 
   public String getOrderId() { return orderId; }
+  public String getOrderedSub() { return orderedSub; }
+  public String getIdempotencyKey() { return idempotencyKey; }
 
 
   // Command 처리가 없기에, ArgConstructor의 최소 조건을 Entity 안에서 처리
   public PaymentOutbox(
       String id, PaymentOutboxEventType eventType, PaymentOutboxStatus status,
       Instant createdAt, Instant updatedAt, Long ver,
-      String paymentId, String targetType, String targetId, String orderId) {
+      String paymentId, String targetType, String targetId, String orderId,
+      String orderedSub, String idempotencyKey) {
     this.id = id;
     this.eventType = eventType;
     this.status = status;
@@ -51,30 +56,36 @@ public final class PaymentOutbox {
     this.targetType = targetType;
     this.targetId = targetId;
     this.orderId = orderId;
+    this.orderedSub = orderedSub;
+    this.idempotencyKey = idempotencyKey;
   }
 
   public static PaymentOutbox newPaymentConfirmed(
       String paymentId, String targetType, String targetId) {
     return newOutbox(
-        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, targetId);
+        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, targetId, null, null);
   }
 
   public static PaymentOutbox newPaymentConfirmed(
-      String paymentId, String targetType, String targetId, String orderId) {
+      String paymentId, String targetType, String targetId, String orderId,
+      String orderedSub, String idempotencyKey) {
     return newOutbox(
-        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, orderId);
+        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, orderId,
+        orderedSub, idempotencyKey);
   }
 
   public static PaymentOutbox newPaymentRefundRequested(
       String paymentId, String targetType, String targetId) {
     return newOutbox(
-        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, targetId);
+        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, targetId, null, null);
   }
 
   public static PaymentOutbox newPaymentRefundRequested(
-      String paymentId, String targetType, String targetId, String orderId) {
+      String paymentId, String targetType, String targetId, String orderId,
+      String orderedSub, String idempotencyKey) {
     return newOutbox(
-        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, orderId);
+        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, orderId,
+        orderedSub, idempotencyKey);
   }
 
   private static PaymentOutbox newOutbox(
@@ -82,7 +93,7 @@ public final class PaymentOutbox {
       String paymentId,
       String targetType,
       String targetId,
-      String orderId) {
+      String orderId, String orderedSub, String idempotencyKey) {
     Instant now = Instant.now();
     String id = UUID.randomUUID().toString();
 
@@ -96,6 +107,8 @@ public final class PaymentOutbox {
         .targetType(targetType)
         .targetId(targetId)
         .orderId(orderId)
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey)
         .build();
   }
 
@@ -110,6 +123,8 @@ public final class PaymentOutbox {
     private String targetType;
     private String targetId;
     private String orderId;
+    private String orderedSub;
+    private String idempotencyKey;
 
     public Builder id(String v) { this.id = v; return this; }
     public Builder eventType(PaymentOutboxEventType v) { this.eventType = v; return this; }
@@ -121,13 +136,15 @@ public final class PaymentOutbox {
     public Builder targetType(String v) { this.targetType = v; return this; }
     public Builder targetId(String v) { this.targetId = v; return this; }
     public Builder orderId(String v) { this.orderId = v; return this; }
+    public Builder orderedSub(String v) { this.orderedSub = v; return this; }
+    public Builder idempotencyKey(String v) { this.idempotencyKey = v; return this; }
 
     public static Builder builder() { return new Builder(); }
 
     public PaymentOutbox build() {
       return new PaymentOutbox(
           id, eventType, status, createdAt, updatedAt, ver,
-          paymentId, targetType, targetId, orderId
+          paymentId, targetType, targetId, orderId, orderedSub, idempotencyKey
       );
     }
   }

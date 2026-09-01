@@ -10,6 +10,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      event_artifact_key:
+        description: "Uploaded payment outbox event artifact key"
+        value: ${{ jobs.build.outputs.event_artifact_key }}
 
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
+      event_artifact_key: ${{ steps.s3.outputs.event_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -31,6 +35,9 @@ jobs:
       MODULE_DIR: payment/adapters/lambda
       GRADLE_PROJECT: :payment:adapters:lambda-payment-adapters
       ARTIFACT_NAME: payment-adapters-lambda
+      EVENT_MODULE_DIR: payment/adapters/lambda-event
+      EVENT_GRADLE_PROJECT: :payment:adapters:lambda-payment-event
+      EVENT_ARTIFACT_NAME: payment-event-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -68,6 +75,9 @@ jobs:
           test -n "${MODULE_DIR}"
           test -n "${GRADLE_PROJECT}"
           test -n "${ARTIFACT_NAME}"
+          test -n "${EVENT_MODULE_DIR}"
+          test -n "${EVENT_GRADLE_PROJECT}"
+          test -n "${EVENT_ARTIFACT_NAME}"
 
       - name: Grant gradlew executable
         shell: bash
@@ -86,17 +96,19 @@ jobs:
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${VER}/${EVENT_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${EVENT_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build payment adapters fat jar
+      - name: Build payment Lambda fat jars
         shell: bash
         run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew ${GRADLE_PROJECT}:shadowJar ${EVENT_GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Verify payment handlers in jar
         shell: bash
@@ -110,6 +122,12 @@ jobs:
           jar tf "${JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/ConfirmPaymentHandler.class"
           jar tf "${JAR_PATH}" | grep -F "org/hibernate/validator/HibernateValidator.class"
           unzip -p "${JAR_PATH}" META-INF/services/jakarta.validation.spi.ValidationProvider | grep -F "org.hibernate.validator.HibernateValidator"
+          EVENT_JAR_PATH=$(find "${EVENT_MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${EVENT_JAR_PATH}" ]]; then
+            echo "event shadowJar output (*-all.jar) not found in ${EVENT_MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          jar tf "${EVENT_JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/event/PaymentOutboxConsumerHandler.class"
 
       - name: Derive S3 bucket and key
         id: s3
@@ -123,6 +141,7 @@ jobs:
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "event_key=${PREFIX}/${{ steps.repo.outputs.event_lambda_key }}" >> "$GITHUB_OUTPUT"
 
       - name: Upload payment adapters jar
         shell: bash
@@ -134,3 +153,11 @@ jobs:
             exit 1
           fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          EVENT_JAR_PATH=$(find "${EVENT_MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${EVENT_JAR_PATH}" ]]; then
+            echo "event shadowJar output (*-all.jar) not found in ${EVENT_MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          aws s3 cp "${EVENT_JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.event_lambda_key }}"
+          aws s3api head-object --bucket "${{ steps.s3.outputs.bucket }}" --key "${{ steps.s3.outputs.key }}" >/dev/null
+          aws s3api head-object --bucket "${{ steps.s3.outputs.bucket }}" --key "${{ steps.s3.outputs.event_key }}" >/dev/null

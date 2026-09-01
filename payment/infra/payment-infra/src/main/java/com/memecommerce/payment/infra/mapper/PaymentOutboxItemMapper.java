@@ -30,6 +30,8 @@ public abstract class PaymentOutboxItemMapper {
         stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_TYPE),
         stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_ID),
         stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDER_ID),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDERED_SUB),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_IDEMPOTENCY_KEY),
         longValue(item, PaymentOutboxDdbConstants.FIELD_VER),
         instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_CREATED_AT),
         instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_UPDATED_AT));

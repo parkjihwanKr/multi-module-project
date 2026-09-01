@@ -6,6 +6,9 @@ public final class PromotionDdbSchema {
   public static final String FIELD_ID = "id";
   public static final String FIELD_TARGET_TYPE = "targetType";
   public static final String FIELD_TARGET_ID = "targetId";
+  public static final String FIELD_TARGET_STATUS = "targetStatus";
+  public static final String FIELD_TARGET_SALE_START_AT = "targetSaleStartAt";
+  public static final String FIELD_TARGET_SALE_END_AT = "targetSaleEndAt";
   public static final String FIELD_USER_SUB = "userSub";
   public static final String FIELD_TYPE = "type";
   public static final String FIELD_STATUS = "status";

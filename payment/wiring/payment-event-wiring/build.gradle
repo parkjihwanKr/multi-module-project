@@ -10,10 +10,12 @@ dependencies {
     implementation project(":payment:wiring:payment-wiring")
     implementation project(":payment:wiring:payment-export-wiring")
     implementation project(":payment:domain:payment-domain")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-export-wiring")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
-    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
+    implementation project(":emoji-item-entitlement:wiring:emoji-item-entitlement-export-wiring")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

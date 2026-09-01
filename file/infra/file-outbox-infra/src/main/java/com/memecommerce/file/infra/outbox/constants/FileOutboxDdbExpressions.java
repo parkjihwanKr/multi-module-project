@@ -56,6 +56,21 @@ public final class FileOutboxDdbExpressions {
         + FileOutboxDdbTokens.VALUE_LAST_ERROR_MESSAGE;
   }
 
+  public static String updateFailed() {
+    return "SET "
+        + FileOutboxDdbTokens.NAME_STATUS
+        + " = "
+        + FileOutboxDdbTokens.VALUE_FAILED
+        + ", "
+        + FileOutboxDdbTokens.NAME_ATTEMPTS
+        + " = "
+        + FileOutboxDdbTokens.VALUE_ATTEMPTS
+        + ", "
+        + FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE
+        + " = "
+        + FileOutboxDdbTokens.VALUE_LAST_ERROR_MESSAGE;
+  }
+
   public static String filterClaimableByNow() {
     return "("
         + FileOutboxDdbTokens.NAME_STATUS
@@ -91,6 +106,16 @@ public final class FileOutboxDdbExpressions {
     names.put(FileOutboxDdbTokens.NAME_STATUS, FileOutboxDdbSchema.FIELD_STATUS);
     names.put(FileOutboxDdbTokens.NAME_ATTEMPTS, FileOutboxDdbSchema.FIELD_ATTEMPTS);
     names.put(FileOutboxDdbTokens.NAME_NEXT_RETRY_AT, FileOutboxDdbSchema.FIELD_NEXT_RETRY_AT);
+    names.put(
+        FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE,
+        FileOutboxDdbSchema.FIELD_LAST_ERROR_MESSAGE);
+    return names;
+  }
+
+  public static Map<String, String> namesForFailed() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(FileOutboxDdbTokens.NAME_STATUS, FileOutboxDdbSchema.FIELD_STATUS);
+    names.put(FileOutboxDdbTokens.NAME_ATTEMPTS, FileOutboxDdbSchema.FIELD_ATTEMPTS);
     names.put(
         FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE,
         FileOutboxDdbSchema.FIELD_LAST_ERROR_MESSAGE);

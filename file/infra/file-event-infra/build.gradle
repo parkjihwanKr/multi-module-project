@@ -1,5 +1,7 @@
 dependencies {
     implementation project(":file:infra:file-ddb-infra")
+    implementation project(":file:domain:file-domain")
+    implementation project(":file:port:file-port")
     implementation project(":file:port:file-event-port")
     implementation project(":file:infra:file-outbox-infra")
     implementation project(":file:infra:file-infra")

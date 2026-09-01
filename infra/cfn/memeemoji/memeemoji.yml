@@ -17,17 +17,29 @@ Parameters:
     Type: String
     Description: "Lambda artifact key"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito User Pool app client ID for the meme-emoji HTTP API"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito User Pool ID for the meme-emoji HTTP API"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   CommerceCatalogOutboxTableName:
     Type: String
     Description: "Existing Commerce Catalog outbox table name"
+
+  CommerceCatalogTableName:
+    Type: String
+    Description: "Existing Commerce Catalog table name used to validate the selected emoji pack"
+
+  EmojisTableName:
+    Type: String
+    Description: "Existing emoji table name used to validate the selected emoji pack"
+
+  UsersTableName:
+    Type: String
+    Description: "Existing user table name used to resolve meme and emoji-pack owners"
+
+  CommerceMetricTableName:
+    Type: String
+    Description: "Existing commerce metric table used to record meme-emoji views"
 
   Runtime:
     Type: String
@@ -60,9 +72,22 @@ Parameters:
       - "true"
       - "false"
 
+  ApiCustomDomainName:
+    Type: String
+    Default: "api.prod.memeowhub.com"
+    Description: "Existing shared API Gateway custom domain name"
+
+  CreateApiMapping:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+
 Conditions:
   IsDev: !Equals [!Ref DeployEnv, dev]
   UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
+  UseApiMapping: !Equals [!Ref CreateApiMapping, "true"]
 
 Resources:
   # 1) meme-emoji BC 전용 저장소
@@ -156,6 +181,24 @@ Resources:
                   - !GetAtt MemeEmojiTable.Arn
                   - !Sub "${MemeEmojiTable.Arn}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+              - Sid: MemeEmojiDraftReferenceRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+              - Sid: CommerceMetricWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
 
   MemeEmojiHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -163,8 +206,10 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
       CorsConfiguration:
+        # 인증 쿠키를 포함하는 브라우저 요청은 와일드카드 Origin을 사용할 수 없다.
+        AllowCredentials: true
         AllowOrigins:
-          - "*"
+          - "https://memeowhub.com"
         AllowHeaders:
           - authorization
           - content-type
@@ -188,23 +233,23 @@ Resources:
       DefaultRouteSettings:
         DetailedMetricsEnabled: true
 
-  MemeEmojiJwtAuthorizer:
+  MemeEmojiSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      Name: !Sub "memeowhub-meme-emoji-jwt-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "memeowhub-meme-emoji-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
-  # 2) meme-emoji Lambda 함수들
-  #   2-1) 현재 함수명은 "memeowhub-" prefix 없이 "<action>-meme-emoji-...-adapters-${DeployEnv}" 규칙을 사용
-  #   2-2) CloudFormation은 create/update 과정에서 대상 함수에 대해 lambda:GetFunction 을 수행하므로 deploy role 권한 패턴과 이름 규칙이 반드시 맞아야 함
-  #   2-3) 이번 stack create fail 원인도 바로 이 함수명 규칙과 gitAction-CFN role 정책 불일치였음
+  # Meme-emoji Lambda functions.
+  # Keep every logical resource ID on its own regular LF-terminated line.
   CreateMemeEmojiDraftFunction:
     Type: AWS::Lambda::Function
     Properties:
@@ -223,7 +268,15 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+          CORS_ALLOW_METHODS: "GET,POST,PATCH,DELETE,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization,X-Idempotency-Key"
 
   GetMemeEmojiFunction:
     Type: AWS::Lambda::Function
@@ -244,6 +297,22 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+          CORS_ALLOW_METHODS: "GET,POST,PATCH,DELETE,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization,X-Idempotency-Key"
+
+  CreateMemeEmojiDraftIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateMemeEmojiDraftFunction.Arn
+      PayloadFormatVersion: "2.0"
 
   GetSummarizedMemeEmojiPageFunction:
     Type: AWS::Lambda::Function
@@ -264,6 +333,14 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
+          CORS_ORIGIN: https://memeowhub.com
+          CORS_ALLOW_CREDENTIALS: "true"
+          CORS_ALLOW_METHODS: "GET,POST,PATCH,DELETE,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization,X-Idempotency-Key"
 
   PatchMemeEmojiFunction:
     Type: AWS::Lambda::Function
@@ -284,6 +361,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   CreateMemeEmojiFinalFunction:
     Type: AWS::Lambda::Function
@@ -304,6 +385,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   ApproveMemeEmojiDraftFunction:
     Type: AWS::Lambda::Function
@@ -324,6 +409,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   RejectMemeEmojiDraftFunction:
     Type: AWS::Lambda::Function
@@ -344,6 +433,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   ApproveMemeEmojiFinalFunction:
     Type: AWS::Lambda::Function
@@ -364,6 +457,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   RejectMemeEmojiFinalFunction:
     Type: AWS::Lambda::Function
@@ -384,6 +481,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   SoftDeleteMemeEmojiFunction:
     Type: AWS::Lambda::Function
@@ -404,6 +505,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   RestoreMemeEmojiFunction:
     Type: AWS::Lambda::Function
@@ -424,6 +529,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   RefundMemeEmojiFunction:
     Type: AWS::Lambda::Function
@@ -444,14 +553,10 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
-
-  CreateMemeEmojiDraftIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref MemeEmojiHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !GetAtt CreateMemeEmojiDraftFunction.Arn
-      PayloadFormatVersion: "2.0"
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          MEMES_TABLE: "memeowhub-meme"
+          EMOJIS_TABLE: !Ref EmojisTableName
+          USERS_TABLE: !Ref UsersTableName
 
   GetMemeEmojiIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -542,114 +647,130 @@ Resources:
       PayloadFormatVersion: "2.0"
 
   # 3) meme-emoji API Route
-  #   3) meme-emoji API는 Cognito JWT authorizer를 사용한다.
+  #   3) meme-emoji 보호 API는 공용 세션 Authorizer를 사용한다.
   CreateMemeEmojiDraftRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "POST /v1/meme-emojis/drafts"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "POST /drafts"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
+      Target: !Sub "integrations/${CreateMemeEmojiDraftIntegration}"
+
+  OptionsMemeEmojiRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+      AuthorizationType: NONE
       Target: !Sub "integrations/${CreateMemeEmojiDraftIntegration}"
 
   GetMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "GET /v1/meme-emojis/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "GET /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${GetMemeEmojiIntegration}"
 
   GetSummarizedMemeEmojiPageRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "GET /v1/meme-emojis/summarized"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "GET /summarized"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${GetSummarizedMemeEmojiPageIntegration}"
 
   PatchMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${PatchMemeEmojiIntegration}"
 
   CreateMemeEmojiFinalRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}/finals"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}/finals"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${CreateMemeEmojiFinalIntegration}"
 
   ApproveMemeEmojiDraftRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/drafts/{id}/approve"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /drafts/{id}/approve"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${ApproveMemeEmojiDraftIntegration}"
 
   RejectMemeEmojiDraftRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/drafts/{id}/reject"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /drafts/{id}/reject"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${RejectMemeEmojiDraftIntegration}"
 
   ApproveMemeEmojiFinalRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}/final"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}/final"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${ApproveMemeEmojiFinalIntegration}"
 
   RejectMemeEmojiFinalRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}/final/reject"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}/final/reject"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${RejectMemeEmojiFinalIntegration}"
 
   SoftDeleteMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "DELETE /v1/meme-emojis/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "DELETE /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${SoftDeleteMemeEmojiIntegration}"
 
   RestoreMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${RestoreMemeEmojiIntegration}"
 
   RefundMemeEmojiRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      RouteKey: "PATCH /v1/meme-emojis/{id}/refund"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MemeEmojiJwtAuthorizer
+      RouteKey: "PATCH /{id}/refund"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeEmojiSessionAuthorizer
       Target: !Sub "integrations/${RefundMemeEmojiIntegration}"
+
+  PermissionSessionAuthorizerFromMemeEmojiApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/authorizers/${MemeEmojiSessionAuthorizer}"
 
   # 4) API Gateway -> Lambda invoke 허용
   #   4-1) Function / Integration / Route가 모두 떠도 Permission 리소스가 없으면 실제 API 호출은 실패
@@ -765,12 +886,12 @@ Resources:
 
   MemeEmojiApiMapping:
     Type: AWS::ApiGatewayV2::ApiMapping
-    Condition: UseCustomDomain
+    Condition: UseApiMapping
     Properties:
       ApiId: !Ref MemeEmojiHttpApi
-      DomainName: !Ref MemeEmojiDomainName
+      DomainName: !Ref ApiCustomDomainName
       Stage: !Ref MemeEmojiHttpApiStage
-      ApiMappingKey: v1
+      ApiMappingKey: v1/meme-emojis
 
   MemeEmojiRoute53Record:
     Type: AWS::Route53::RecordSet

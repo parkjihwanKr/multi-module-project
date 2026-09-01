@@ -290,6 +290,7 @@ public final class OrderDdbExpressions {
         + ", " + OrderDdbTokens.NAME_ITEM_COVER_IMAGE_KEY + "="
         + OrderDdbTokens.VALUE_ITEM_COVER_IMAGE_KEY
         + ", " + OrderDdbTokens.NAME_ITEM_NAME + "=" + OrderDdbTokens.VALUE_ITEM_NAME
+        + ", " + OrderDdbTokens.NAME_ITEM_DESCRIPTION + "=" + OrderDdbTokens.VALUE_ITEM_DESCRIPTION
         + ", " + OrderDdbTokens.NAME_RECIPIENT_NAME + "="
         + OrderDdbTokens.VALUE_RECIPIENT_NAME
         + ", " + OrderDdbTokens.NAME_RECIPIENT_PHONE + "="

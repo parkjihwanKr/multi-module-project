@@ -121,7 +121,8 @@ public class PostFileCommandValidator {
           new S3ObjectMeta(
               key,
               contentType,
-              size));
+              size,
+              null));
     }
 
     if (deduplicated.isEmpty()) {

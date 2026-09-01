@@ -5,11 +5,10 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -23,9 +22,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 /*
  * Lambda name : check-nickname-adapters-${DeployEnv}
- * Route Path  : PATCH /v1/users/{id}?nickname="ddd"
+ * Route Path  : PATCH /v1/users/nickname?nickname="ddd"
  */
-// 테스트 2
 public class CheckNicknameHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
 
@@ -60,14 +58,13 @@ public class CheckNicknameHandler implements RequestHandler<APIGatewayV2HTTPEven
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 3) 닉네임 QueryStringParam 추출
-      String id = GatewayRequestParams.requirePathParam(req, "id");
       String nickname = GatewayRequestParams.queryParamOrEmpty(req, "nickname");
 
       // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
       // 마스킹을 Result 안에서 처리
       CheckNicknameResponse response
           = userApplicationService.checkNickname(
-              UserApiConverter.checkNicknameRequest(sub, id, nickname));
+              UserApiConverter.checkNicknameRequest(sub, nickname));
 
       // 5) 응답(민감정보 최소화)
       StandardResponse<CheckNicknameResponse> payload = StandardResponse.ok(response);

@@ -24,6 +24,7 @@ public class PrepareOrderItemMapper {
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, command.getItemOwnerNickname());
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey());
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_NAME, command.getItemName());
+    putNullableString(item, OrderDdbSchema.FIELD_ITEM_DESCRIPTION, command.getItemDescription());
     item.put(OrderDdbSchema.FIELD_QUANTITY, n(command.getQuantity()));
     item.put(OrderDdbSchema.FIELD_PRICE, n(command.getUnitPrice()));
     item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getTotalPrice()));

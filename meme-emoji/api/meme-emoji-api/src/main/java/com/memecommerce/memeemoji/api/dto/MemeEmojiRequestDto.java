@@ -25,63 +25,14 @@ public class MemeEmojiRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class CreateDraftOneDto {
-
+  public static class CreateDraftDto {
+    @NotBlank(message = "이모지 팩 ID는 필수입니다.")
+    private String emojiPackId;
     @NotBlank(message = "밈 ID는 필수입니다.")
     private String memeId;
-
-    @NotBlank(message = "이모지 ID는 필수입니다.")
-    private String emojiId;
-
-    @NotBlank(message = "밈모지 이름은 필수입니다.")
-    @Size(max = 20, message = "밈모지 이름은 20자 이하여야 합니다.")
-    private String name;
-
+    @NotBlank(message = "밈모지 설명은 필수입니다.")
     @Size(max = 100, message = "밈모지 설명은 100자 이하여야 합니다.")
     private String description;
-
-    @Size(max = 1000, message = "상세 설명은 1000자 이하여야 합니다.")
-    private String details;
-
-    @NotBlank(message = "가격은 필수입니다.")
-    @Pattern(
-        regexp = PRICE_PATTERN,
-        message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
-    )
-    private String price;
-
-    @Size(max = 3, message = "태그는 최대 3개까지 입력할 수 있습니다.")
-    private List<
-        @NotBlank(message = "태그에는 빈 값을 입력할 수 없습니다.")
-        @Size(max = 20, message = "각 태그는 20자 이하여야 합니다.")
-            String> tags;
-
-    @NotNull(message = "검색 노출 여부는 필수입니다.")
-    private Boolean searchable;
-
-    @NotNull(message = "판매 시작일은 필수입니다.")
-    private String saleStartAt;
-
-    @NotNull(message = "판매 종료일은 필수입니다.")
-    private String saleEndAt;
-
-    @Valid
-    @NotNull(message = "커버 이미지는 필수입니다.")
-    private CreateOneDto.ImageOneDto coverImage;
-
-    @Valid
-    @NotNull(message = "이미지 목록은 필수입니다.")
-    @Size(min = 1, max = 10, message = "이미지는 최소 1개, 최대 10개까지 등록할 수 있습니다.")
-    private List<CreateOneDto.ImageOneDto> imageOneDtoList;
-
-    @AssertTrue(message = "대표 이미지는 정확히 1개여야 합니다.")
-    public boolean isValidPrimaryImageCount() {
-      if (coverImage == null || imageOneDtoList == null || imageOneDtoList.isEmpty()) {
-        return true;
-      }
-      return Boolean.TRUE.equals(coverImage.getIsPrimary())
-          && imageOneDtoList.stream().allMatch(image -> image != null && Boolean.FALSE.equals(image.getIsPrimary()));
-    }
   }
 
   @Getter

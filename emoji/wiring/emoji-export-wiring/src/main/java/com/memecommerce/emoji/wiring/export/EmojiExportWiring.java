@@ -5,6 +5,10 @@ import com.memecommerce.emoji.infra.export.repository.EmojiQueryOutboundDdbAdapt
 import com.memecommerce.emoji.infra.export.service.EmojiCommandOutboundPortImplV1;
 import com.memecommerce.emoji.infra.export.service.EmojiQueryOutboundPortImplV1;
 import com.memecommerce.emoji.infra.export.validator.EmojiQueryOutboundValidator;
+import com.memecommerce.emoji.infra.repository.EmojiTxnRepositoryImplV1;
+import com.memecommerce.emoji.infra.service.EmojiTxnServiceImplV1;
+import com.memecommerce.emoji.infra.validator.EmojiValidator;
+import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.port.export.service.EmojiCommandOutboundPortV1;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
@@ -22,6 +26,9 @@ public class EmojiExportWiring {
   private static final String EMOJIS_TABLE =
       Optional.ofNullable(System.getenv("EMOJIS_TABLE"))
           .orElse("memeowhub-emojis");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
+          .orElse("memeowhub-catalog-outbox");
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile EmojiQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile EmojiCommandOutboundPortV1 cachedEmojiCommandOutboundPort;
@@ -50,7 +57,16 @@ public class EmojiExportWiring {
 
       cachedEmojiCommandOutboundPort
           = new EmojiCommandOutboundPortImplV1(
-              commandDdbAdapter(dynamoDbClient), clock());
+              commandDdbAdapter(dynamoDbClient),
+              clock(),
+              new EmojiTxnServiceImplV1(
+                  clock(),
+                  new EmojiFactory(),
+                  new EmojiTxnRepositoryImplV1(
+                      EMOJIS_TABLE,
+                      COMMERCE_CATALOG_OUTBOX_TABLE,
+                      dynamoDbClient,
+                      new EmojiValidator())));
       return cachedEmojiCommandOutboundPort;
     }
   }
@@ -86,7 +102,7 @@ public class EmojiExportWiring {
       if (cachedCommandOutboundDdbAdapter != null) return cachedCommandOutboundDdbAdapter;
 
       cachedCommandOutboundDdbAdapter = new EmojiCommandOutboundDdbAdapterV1(
-          ddbClient(), EMOJIS_TABLE, validator()
+          dynamoDbClient, EMOJIS_TABLE, validator()
       );
       return cachedCommandOutboundDdbAdapter;
     }

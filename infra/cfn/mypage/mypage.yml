@@ -8,10 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-  CognitoUserPoolId:
-    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
@@ -105,16 +104,20 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  MyPageJwtAuthorizer:
+  MyPageSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref MyPageHttpApi
-      Name: !Sub "my-page-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
-      IdentitySource: ["$request.header.Authorization"]
-      JwtConfiguration:
-        Audience: [!Ref CognitoClientId]
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+      Name: !Sub "my-page-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   MyPageHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -158,9 +161,17 @@ Resources:
     Properties:
       ApiId: !Ref MyPageHttpApi
       RouteKey: "GET /v1/my-page"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref MyPageJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MyPageSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyPage}"
+
+  PermissionSessionAuthorizerFromMyPageApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MyPageHttpApi}/authorizers/${MyPageSessionAuthorizer}"
 
   PermInvokeGetMyPage:
     Type: AWS::Lambda::Permission

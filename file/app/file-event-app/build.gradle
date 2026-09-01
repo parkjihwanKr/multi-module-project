@@ -1,4 +1,14 @@
 dependencies {
+    implementation project(":common:domain")
+    implementation project(":file:domain:file-domain")
     implementation project(":file:contract:file-contract")
     implementation project(":file:port:file-event-port")
+
+    implementation project(":notification:port:notification-export")
+    implementation project(":product:port:product-export")
+    implementation project(":user:port:user-export")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":platform:json")
 }

@@ -27,8 +27,8 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: cart/adapters/lambda
-      GRADLE_PROJECT: :cart:adapters:cart-adapters-lambda
-      ARTIFACT_NAME: cart-adapters-lambda
+      GRADLE_PROJECT: :cart:adapters:lambda-cart-adapters
+      ARTIFACT_NAME: lambda-cart-adapters
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:

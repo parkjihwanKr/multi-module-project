@@ -8,21 +8,18 @@ import lombok.Getter;
 @Getter
 public class CheckNicknameRequest {
   private final String sub;
-  private final String id;
   private final String nickname;
 
   @Builder
-  private CheckNicknameRequest(String sub, String id, String nickname) {
+  private CheckNicknameRequest(String sub, String nickname) {
     this.sub = ValidationAssert.requireNonNull("sub", sub);
-    this.id = ValidationAssert.requireNonNull("id", id);
     this.nickname = ValidationAssert.requireNonBlank(
         "nickname", UserInputValidator.normalizeNullableNickname(nickname));
   }
 
-  public static CheckNicknameRequest of(String sub, String id, String nickname) {
+  public static CheckNicknameRequest of(String sub, String nickname) {
     return CheckNicknameRequest.builder()
         .sub(sub)
-        .id(id)
         .nickname(nickname)
         .build();
   }

@@ -93,6 +93,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
                   null,
                   null,
                   null,
+                  null,
                   recipient.getRecipientName(),
                   recipient.getRecipientAddress(),
                   recipient.getRecipientPhoneNumber(),

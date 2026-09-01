@@ -32,10 +32,16 @@ public class RegisterPromotionApplicationServiceImplV1
   public RegisterPromotionResponse register(RegisterPromotionRequest request) {
     userQueryOutboundPort.validateSellerOrAdminOrThrow(request.getSub());
 
+    // 1) 대상 상품 판매 기간 및 판매 중 잔여 기간 검증
+    policy.validateTargetSalePeriod(
+        request.getTargetStatus(), request.getTargetSaleStartAt(), request.getTargetSaleEndAt());
+
+    // 2) 프로모션 기간 중복 등록 수 조회
     int registeredCount =
         queryService.countOverlappingRegistrationPeriod(
             PromotionType.from(request.getType()), request.getStartAt(), request.getEndAt());
 
+    // 3) 프로모션 등록 정책 검증
     policy.validate(
         request.getSub(),
         request.getTargetId(),
@@ -44,10 +50,12 @@ public class RegisterPromotionApplicationServiceImplV1
         PromotionType.from(request.getType()),
         registeredCount);
 
+    // 4) 프로모션 등록
     Promotion promotion = service.register(
         RegisterPromotionCommand.of(
             request.getSub(), PromotionTargetType.from(request.getTargetType()),
-            request.getTargetId(), PromotionType.from(request.getType()),
+            request.getTargetId(), request.getTargetStatus(), request.getTargetSaleStartAt(),
+            request.getTargetSaleEndAt(), PromotionType.from(request.getType()),
             request.getTitle(), request.getDescription(),
             request.getPromotionFee(), request.getStartAt(),
             request.getEndAt()));

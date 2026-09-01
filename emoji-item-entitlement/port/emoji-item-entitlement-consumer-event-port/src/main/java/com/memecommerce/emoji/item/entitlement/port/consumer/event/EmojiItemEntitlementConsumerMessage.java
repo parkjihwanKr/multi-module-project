@@ -10,7 +10,8 @@ public record EmojiItemEntitlementConsumerMessage(
     String itemType,
     String itemId,
     String idempotencyKey,
-    String refundReason
+    String refundReason,
+    Boolean isDerivative
 ) {
   public EmojiItemEntitlementConsumerMessage {
     eventType = ValidationAssert.requireNonBlank("eventType", eventType).trim().toUpperCase();

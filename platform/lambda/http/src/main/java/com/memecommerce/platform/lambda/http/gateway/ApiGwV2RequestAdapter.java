@@ -40,7 +40,14 @@ public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
   @Override
   public Map<String, Object> claims() {
     var ctx = ev.getRequestContext();
-    if (ctx == null || ctx.getAuthorizer() == null || ctx.getAuthorizer().getJwt() == null) {
+    if (ctx == null || ctx.getAuthorizer() == null) {
+      return Collections.emptyMap();
+    }
+    Map<String, Object> lambda = ctx.getAuthorizer().getLambda();
+    if (lambda != null && !lambda.isEmpty()) {
+      return new HashMap<>(lambda);
+    }
+    if (ctx.getAuthorizer().getJwt() == null) {
       return Collections.emptyMap();
     }
     Map<String, ?> raw = ctx.getAuthorizer().getJwt().getClaims();

@@ -12,13 +12,9 @@ Parameters:
     Default: "dev"
     Description: "Environment name"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito User Pool app client ID for JWT validation"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito User Pool ID for JWT validation"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   ArtifactBucket:
     Type: String
@@ -117,6 +113,10 @@ Parameters:
   ReservationOutboxTableName:
     Type: String
     Default: "memeowhub-reservations-outbox-dev"
+
+  EmojiItemEntitlementTableName:
+    Type: String
+    Default: "memeowhub-emoji-item-entitlements-dev"
 
   TossBaseUrl:
     Type: String
@@ -394,6 +394,11 @@ Resources:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}/index/*"
+              - Sid: OrderEmojiItemEntitlementRefund
+                Effect: Allow
+                Action:
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiItemEntitlementTableName}"
         - PolicyName: order-sqs
           PolicyDocument:
             Version: "2012-10-17"
@@ -432,18 +437,20 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  OrderJwtAuthorizer:
+  OrderSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref OrderHttpApi
-      Name: !Sub "order-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "order-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   OrderHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -741,6 +748,9 @@ Resources:
           OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
           REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+          PAYMENT_TABLE_NAME: !Ref PaymentTableName
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentOutboxTableName
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Ref EmojiItemEntitlementTableName
 
   PrepareOrderVersion:
     Type: AWS::Lambda::Version
@@ -890,8 +900,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "POST /prepare"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegPrepareOrder}"
 
   IntegCreateOrderFromCart:
@@ -909,8 +919,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "POST /from-cart"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateOrderFromCart}"
 
   IntegGetOrder:
@@ -928,8 +938,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "GET /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegGetOrder}"
 
   IntegGetMyOrders:
@@ -947,8 +957,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "GET /me"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyOrders}"
 
   IntegGetMyProductOrders:
@@ -966,8 +976,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "GET /summarized"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyProductOrders}"
 
   IntegCancelOrder:
@@ -985,8 +995,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "PATCH /{orderId}/cancel"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegCancelOrder}"
 
   IntegRefundOrder:
@@ -1004,8 +1014,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "PATCH /{orderId}/refund"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegRefundOrder}"
 
   IntegRestoreOrder:
@@ -1023,8 +1033,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "PATCH /{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegRestoreOrder}"
 
   IntegSoftDeleteOrder:
@@ -1042,8 +1052,8 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       RouteKey: "PATCH /{id}/soft-delete"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref OrderJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteOrder}"
 
   OrderApiMapping:
@@ -1057,6 +1067,14 @@ Resources:
       DomainName: !Ref ApiCustomDomainName
       Stage: !Ref OrderHttpStage
       ApiMappingKey: v1/orders
+
+  PermissionSessionAuthorizerFromOrderApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/authorizers/${OrderSessionAuthorizer}"
 
   PermInvokeHealthCheckOrder:
     Type: AWS::Lambda::Permission

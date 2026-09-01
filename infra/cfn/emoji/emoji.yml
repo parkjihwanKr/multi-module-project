@@ -28,13 +28,9 @@ Parameters:
     Type: Number
     Default: 30
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   CommerceCatalogOutboxTableName:
     Type: String
@@ -227,18 +223,20 @@ Resources:
           - OPTIONS
         MaxAge: 86400
 
-  EmojiJwtAuthorizer:
+  EmojiSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref EmojiHttpApi
-      Name: !Sub "emoji-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "emoji-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   EmojiHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -620,8 +618,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "POST /"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateEmoji}"
 
   RouteGetEmoji:
@@ -629,8 +627,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "GET /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegGetEmoji}"
 
   RouteGetSummarizedEmojiList:
@@ -638,8 +636,36 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "GET /summarized"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
+
+  # Custom domain mapping의 base path 자체(/v1/emojis)는 내부 경로가 비어
+  # 명시 GET route와 매칭되지 않는다. 이모지 요약 목록 fallback을 제공한다.
+  RouteDefaultEmojiSummaryList:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "$default"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
+
+  # $default route의 세션 인증 전에 CORS preflight를 처리한다.
+  RouteOptionsEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
+
+  RouteOptionsEmojiRoot:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "OPTIONS /"
+      AuthorizationType: NONE
       Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
 
   RoutePatchEmoji:
@@ -647,8 +673,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchEmoji}"
 
   RoutePatchEmojiImage:
@@ -656,8 +682,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/images/{emojiImageId}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchEmojiImage}"
 
   RouteReplacePrimaryEmojiImage:
@@ -665,8 +691,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/primary-image"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegReplacePrimaryEmojiImage}"
 
   RouteApproveEmoji:
@@ -674,8 +700,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/approve"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegApproveEmoji}"
 
   RouteRestoreEmoji:
@@ -683,8 +709,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegRestoreEmoji}"
 
   RouteSoftDeleteEmoji:
@@ -692,8 +718,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/soft-delete"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteEmoji}"
 
   RouteRefundEmoji:
@@ -701,8 +727,8 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       RouteKey: "PATCH /{id}/refund"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref EmojiJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiSessionAuthorizer
       Target: !Sub "integrations/${IntegRefundEmoji}"
 
   RouteHealthCheckEmoji:
@@ -712,6 +738,14 @@ Resources:
       RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckEmoji}"
+
+  PermissionSessionAuthorizerFromEmojiApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/authorizers/${EmojiSessionAuthorizer}"
 
   PermissionCreateEmoji:
     Type: AWS::Lambda::Permission

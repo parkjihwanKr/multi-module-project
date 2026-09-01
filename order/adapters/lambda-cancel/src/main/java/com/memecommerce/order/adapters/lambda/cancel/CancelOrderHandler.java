@@ -16,7 +16,7 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.contract.app.CancelUnpaidOrderApplicationServiceV1;
 import com.memecommerce.order.contract.usecase.response.CancelOrderResponse;
 import com.memecommerce.order.wiring.cancel.CancelOrderWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;

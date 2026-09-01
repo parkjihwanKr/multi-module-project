@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       artifact_key:
-        description: "S3 key containing deployment jar"
+        description: "S3 key containing HTTP payment Lambda jar"
+        required: true
+      event_artifact_key:
+        description: "S3 key containing payment outbox stream/consumer Lambda jar"
         required: true
       deploy_env:
         description: "Environment"
@@ -17,6 +20,9 @@ on:
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -79,6 +85,7 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-payment-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || github.event.inputs.event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       RUNTIME: java17
@@ -122,6 +129,13 @@ jobs:
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${EVENT_ARTIFACT_KEY:?EVENT_ARTIFACT_KEY is required}"
+      - name: Verify Lambda artifacts exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${ARTIFACT_KEY}" >/dev/null
+          aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${EVENT_ARTIFACT_KEY}" >/dev/null
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -130,6 +144,7 @@ jobs:
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
+            "EventArtifactKey=${EVENT_ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"

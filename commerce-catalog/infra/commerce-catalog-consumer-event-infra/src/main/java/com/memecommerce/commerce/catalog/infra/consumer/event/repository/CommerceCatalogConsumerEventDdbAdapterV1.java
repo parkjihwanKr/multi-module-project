@@ -7,6 +7,8 @@ import com.memecommerce.commerce.catalog.infra.consumer.event.validator.Commerce
 import com.memecommerce.commerce.catalog.infra.ddb.constants.CommerceCatalogDdbExpressions;
 import com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema;
 import com.memecommerce.commerce.catalog.infra.ddb.support.CommerceCatalogRepositorySupport;
+import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogOutboxFields;
+import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogOutboxStatusValue;
 import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.CommerceCatalogCommand;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -22,12 +24,17 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class CommerceCatalogConsumerEventDdbAdapterV1 {
   private final String table;
+  private final String outboxTable;
   private final DynamoDbClient dynamoDbClient;
   private final CommerceCatalogConsumerEventDdbValidator validator;
 
   public CommerceCatalogConsumerEventDdbAdapterV1(
-      String table, DynamoDbClient dynamoDbClient, CommerceCatalogConsumerEventDdbValidator validator) {
+      String table,
+      String outboxTable,
+      DynamoDbClient dynamoDbClient,
+      CommerceCatalogConsumerEventDdbValidator validator) {
     this.table = table;
+    this.outboxTable = outboxTable;
     this.dynamoDbClient = dynamoDbClient;
     this.validator = validator;
   }
@@ -108,9 +115,7 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
   }
 
 
-  public void approve(CommerceCatalogCommand command) {
-    updateStatus(command);
-    if (command == null) {
+  public boolean approve(CommerceCatalogCommand command) {
     validator.requireCommand(command);
 
     try {
@@ -122,15 +127,16 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
               .conditionExpression(CommerceCatalogDdbExpressions.conditionAttributeNotExistsId())
               .expressionAttributeNames(names(CommerceCatalogDdbSchema.FIELD_ID))
               .build());
+      return true;
     } catch (ConditionalCheckFailedException exception) {
-      // 동일 source의 승인 메시지 재전달은 이미 생성된 Catalog로 간주한다.
+      // CREATED projection으로 이미 존재하는 row는 새 승인 상태로 갱신해야 한다.
+      // 기존 구현은 같은 source면 성공으로 간주해 REVIEW_PENDING row를 그대로 남겼다.
       if (isSameSource(getCurrentItem(command), command)) {
-        return;
+        return updateStatus(command);
       }
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.ALREADY_EXISTS);
     } catch (DynamoDbException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
-    }
     }
   }
 
@@ -149,7 +155,37 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
     updateStatus(command);
   }
 
-  private void updateStatus(CommerceCatalogCommand command) {
+  public void markOutboxProcessed(String outboxId, Instant processedAt) {
+    if (outboxId == null || outboxId.isBlank()) {
+      throw new IllegalArgumentException("outboxId must not be blank");
+    }
+    if (processedAt == null) {
+      throw new IllegalArgumentException("processedAt must not be null");
+    }
+
+    try {
+      dynamoDbClient.updateItem(
+          UpdateItemRequest.builder()
+              .tableName(outboxTable)
+              .key(Map.of(
+                  CommerceCatalogOutboxFields.FIELD_ID,
+                  AttributeValue.fromS(outboxId)))
+              .conditionExpression("attribute_exists(#id)")
+              .updateExpression("SET #status = :processed, #updatedAt = :updatedAt")
+              .expressionAttributeNames(Map.of(
+                  "#id", CommerceCatalogOutboxFields.FIELD_ID,
+                  "#status", CommerceCatalogOutboxFields.FIELD_STATUS,
+                  "#updatedAt", CommerceCatalogOutboxFields.FIELD_UPDATED_AT))
+              .expressionAttributeValues(Map.of(
+                  ":processed", AttributeValue.fromS(CommerceCatalogOutboxStatusValue.PROCESSED),
+                  ":updatedAt", AttributeValue.fromS(processedAt.toString())))
+              .build());
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
+  }
+
+  private boolean updateStatus(CommerceCatalogCommand command) {
     validator.requireCommand(command);
 
     try {
@@ -175,9 +211,10 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
               .expressionAttributeValues(CommerceCatalogDdbItemMapper.toStatusValues(command))
               .build()
       );
+      return true;
     } catch (ConditionalCheckFailedException exception) {
       if (isStaleProjection(command)) {
-        return;
+        return false;
       }
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
     } catch (DynamoDbException exception) {

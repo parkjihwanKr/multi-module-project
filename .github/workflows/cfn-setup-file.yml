@@ -90,7 +90,7 @@ jobs:
       ENABLE_FILE_OUTBOX_CONSUMERS: ${{ inputs.enable_file_outbox_consumers || 'true' }}
 
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
-      AUTH_STACK_NAME: memeowhub-auth-dev
+      USER_STACK_NAME: memeowhub-user-${{ inputs.deploy_env || 'dev' }}
       USERS_TABLE_NAME: memeowhub-users-${{ inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
@@ -113,31 +113,24 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
 
-      - name: Resolve Cognito authorizer environment
+      - name: Resolve session authorizer environment
         shell: bash
         run: |
           set -euo pipefail
 
-          AUTH_OUTPUTS="$(aws cloudformation describe-stacks \
-            --stack-name "${AUTH_STACK_NAME}" \
+          USER_OUTPUTS="$(aws cloudformation describe-stacks \
+            --stack-name "${USER_STACK_NAME}" \
             --query 'Stacks[0].Outputs' \
             --output json)"
 
-          COGNITO_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
-          COGNITO_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          SESSION_AUTHORIZER_ARN="$(jq -r '.[] | select(.OutputKey=="SessionAuthorizerArn") | .OutputValue // empty' <<< "${USER_OUTPUTS}")"
 
-          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" ]]; then
-            echo "UserPoolClientId output is missing from ${AUTH_STACK_NAME}"
+          if [[ -z "${SESSION_AUTHORIZER_ARN}" || "${SESSION_AUTHORIZER_ARN}" == "None" ]]; then
+            echo "SessionAuthorizerArn output is missing from ${USER_STACK_NAME}"
             exit 1
           fi
 
-          if [[ -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
-            echo "UserPoolId output is missing from ${AUTH_STACK_NAME}"
-            exit 1
-          fi
-
-          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
-          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
 
       - name: Set file bucket names
         shell: bash
@@ -168,8 +161,7 @@ jobs:
             UsersTableName="${USERS_TABLE_NAME}"
             CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
             ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
-            CognitoClientId="${COGNITO_CLIENT_ID}"
-            CognitoUserPoolId="${COGNITO_USER_POOL_ID}"
+            SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}"
             EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
           )
 

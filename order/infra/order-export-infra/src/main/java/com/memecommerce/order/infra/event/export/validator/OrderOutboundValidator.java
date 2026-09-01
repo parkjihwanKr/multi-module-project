@@ -34,6 +34,13 @@ public class OrderOutboundValidator {
     }
   }
 
+  public void validatePurchasedCatalogItemQuery(
+      String orderedSub, String targetItemId, String currentOrderId) {
+    requireNonBlank(orderedSub);
+    requireNonBlank(targetItemId);
+    requireNonBlank(currentOrderId);
+  }
+
   private void requireCommand(Object command, Instant now) {
     if (command == null) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);

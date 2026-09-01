@@ -18,7 +18,7 @@ import com.memecommerce.emoji.item.entitlement.contract.app.EmojiItemEntitlement
 import com.memecommerce.emoji.item.entitlement.contract.usecase.request.GetEmojiItemEntitlementSummaryPageRequest;
 import com.memecommerce.emoji.item.entitlement.contract.usecase.response.GetEmojiItemEntitlementSummaryPageResponse;
 import com.memecommerce.emoji.item.entitlement.wiring.EmojiItemEntitlementWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 public class GetEmojiItemEntitlementSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final String TYPE_QUERY_PARAM = "type";
+  private static final String IS_DERIVATIVE_QUERY_PARAM = "isDerivative";
   private static final int DEFAULT_PAGE_SIZE = 10;
 
   private final EmojiItemEntitlementApplicationServiceV1 applicationService;
@@ -54,6 +55,10 @@ public class GetEmojiItemEntitlementSummaryPageHandler
         elapsedMillis(startedAtNanos));
 
     try {
+      if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
+        return ApiSuccessResponses.noContents(startedAtNanos, context.getAwsRequestId());
+      }
+
       String sub = AuthClaims.extractSub(request);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
@@ -69,10 +74,14 @@ public class GetEmojiItemEntitlementSummaryPageHandler
           PageRequestDefaults.MIN_SIZE,
           PageRequestDefaults.MAX_SIZE);
       String typeRaw = GatewayRequestParams.queryParamOrEmpty(httpRequest, TYPE_QUERY_PARAM);
+      Boolean isDerivative = optionalBoolean(
+          GatewayRequestParams.queryParamOrEmpty(httpRequest, IS_DERIVATIVE_QUERY_PARAM),
+          IS_DERIVATIVE_QUERY_PARAM);
 
       PageRequest pageRequest = PageRequest.of(size, cursor);
       GetEmojiItemEntitlementSummaryPageRequest appRequest =
-          EmojiItemEntitlementConverter.toGetSummaryPageRequest(pageRequest, sub, typeRaw);
+          EmojiItemEntitlementConverter.toGetSummaryPageRequest(
+              pageRequest, sub, typeRaw, isDerivative);
 
       PageResult<GetEmojiItemEntitlementSummaryPageResponse> responsePage
           = applicationService.getMySummaryPage(appRequest);
@@ -95,6 +104,20 @@ public class GetEmojiItemEntitlementSummaryPageHandler
 
   private static long elapsedMillis(long startedAtNanos) {
     return (System.nanoTime() - startedAtNanos) / 1_000_000;
+  }
+
+  private static Boolean optionalBoolean(String value, String fieldName) {
+    String normalized = PageRequest.trimToNull(value);
+    if (normalized == null) {
+      return null;
+    }
+    if ("true".equalsIgnoreCase(normalized)) {
+      return true;
+    }
+    if ("false".equalsIgnoreCase(normalized)) {
+      return false;
+    }
+    throw new IllegalArgumentException(fieldName + "은 true 또는 false여야 합니다.");
   }
 
 }

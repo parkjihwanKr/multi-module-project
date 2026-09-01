@@ -10,10 +10,8 @@ dependencies {
     implementation project(":reservation:wiring:reservation-event-export-wiring")
     implementation project(":payment:port:payment-event-export")
     implementation project(":payment:wiring:payment-event-export-wiring")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-export-wiring")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
-    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
+    implementation project(":emoji-item-entitlement:wiring:emoji-item-entitlement-export-wiring")
 
     implementation project(":platform:json")
 
@@ -24,4 +22,5 @@ dependencies {
 configurations.configureEach {
     exclude group: "software.amazon.awssdk", module: "apache-client"
     exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

@@ -14,10 +14,6 @@ dependencies {
     implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-export-wiring")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
-    implementation project(":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
 
     implementation project(':platform:aws:sqs')
     implementation project(":platform:json")

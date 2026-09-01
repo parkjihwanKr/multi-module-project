@@ -1,36 +1,42 @@
 package com.memecommerce.file.app;
 
 import com.memecommerce.file.contract.app.FileApplicationServiceV1;
+import com.memecommerce.file.app.converter.FileUploadWorkflowPayloadConverter;
+import com.memecommerce.file.contract.request.PresignUploadsRequest;
+import com.memecommerce.file.contract.response.PresignResponse;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.policy.FileUploadPolicy;
-import com.memecommerce.file.contract.request.PresignUploadsRequest;
-import com.memecommerce.file.contract.response.PresignResponse;
+import com.memecommerce.file.port.service.FileUploadWorkflowPortV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
 import com.memecommerce.file.port.usecase.result.PresignResult;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
 
-  private final UserQueryOutboundPortV1 userOutboundPort;
   private final PresignServiceV1 presignService;
+  private final FileUploadWorkflowPortV1 fileUploadWorkflowPort;
+  private final FileUploadWorkflowPayloadConverter workflowPayloadConverter;
 
   @Override
   public PresignResponse presign(PresignUploadsRequest request) {
-    // 1) S3 업로드를 위한 pubId 찾기
-    String pubId = userOutboundPort.getPubId(request.getSub());
+    // 1) REQUEST authorizer가 검증해 전달한 pubId를 사용한다.
+    String pubId = request.getPubId();
 
     // 2) 알맞는 S3 업로드 형식으로 수정
     List<PresignResponse> items = new ArrayList<>();
+    Map<String, FileUploadWorkflowPayloadConverter.PresignedObject> objectByClientFileId =
+        new LinkedHashMap<>();
     for (PresignUploadsRequest.FileItem f : request.getFiles()) {
       String filename = safe(f.getFilename()); // filename은 이미 non-blank 보장
 
@@ -65,10 +71,30 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
       }
 
       items.add(response);
+      objectByClientFileId.put(
+          f.getClientFileId(),
+          new FileUploadWorkflowPayloadConverter.PresignedObject(
+              response.getKey(), mimeType, f.getSize(), filename));
     }
 
-    // 5) 응답
-    return PresignResponse.batch(items);
+    // 5) 실제 object key와 workflow를 outbox에 저장
+    String uploadIntentId = UUID.randomUUID().toString();
+    String workflowPayload = workflowPayloadConverter.bindActualObjectKeys(
+        request.getWorkflowType(),
+        request.getWorkflowPayload(),
+        request.getSub(),
+        request.getPubId(),
+        request.getNickname(),
+        objectByClientFileId);
+    fileUploadWorkflowPort.createWaitingForUpload(
+        uploadIntentId,
+        request.getSub(),
+        request.getWorkflowType(),
+        workflowPayload,
+        items.stream().map(PresignResponse::getKey).toList());
+
+    // 6) presign URL과 workflow 식별자 응답
+    return PresignResponse.batch(items, uploadIntentId);
   }
 
   private static String safe(String s) {

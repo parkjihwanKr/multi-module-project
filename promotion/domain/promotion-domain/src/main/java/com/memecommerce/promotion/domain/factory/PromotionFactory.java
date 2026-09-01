@@ -13,6 +13,9 @@ public class PromotionFactory {
   public Promotion register(
       PromotionTargetType targetType,
       String targetId,
+      String targetStatus,
+      Instant targetSaleStartAt,
+      Instant targetSaleEndAt,
       String userSub,
       PromotionType type,
       String title,
@@ -26,6 +29,9 @@ public class PromotionFactory {
         .id(generateId())
         .targetType(targetType)
         .targetId(targetId)
+        .targetStatus(targetStatus)
+        .targetSaleStartAt(targetSaleStartAt)
+        .targetSaleEndAt(targetSaleEndAt)
         .userSub(userSub)
         .type(type)
         .status(PromotionStatus.DRAFT_SUBMITTED)

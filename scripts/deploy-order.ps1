@@ -1,3 +1,7 @@
+param(
+  [switch]$ForceRebuild
+)
+
 # 0) 공통 환경
 Set-Location "C:\Users\user\intellij-workspace\multi-module-project"
 $ErrorActionPreference = "Stop"
@@ -6,8 +10,10 @@ $deployEnv = "dev"
 $region = "ap-northeast-2"
 $artifactBucket = "maven-meme-commerce-apne2"
 
-# 매 배포마다 CloudFormation이 새 Lambda 코드를 확실히 인식하도록 새 S3 경로 사용
-$scope = "manual/$(git rev-parse --short HEAD)"
+# 미커밋 수정도 Lambda 코드 변경으로 인식되도록 매 배포마다 새 S3 경로를 사용한다.
+# Git SHA만 사용하면 같은 커밋에서 재배포할 때 CloudFormation이 기존 Code 키를 유지할 수 있다.
+$deploymentNonce = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
+$scope = "manual/$(git rev-parse --short HEAD)/$deploymentNonce"
 
 $artifactKey = "snapshots/lambda/order-adapters-lambda/$scope/order-adapters-lambda.jar"
 $prepareArtifactKey = "snapshots/lambda/lambda-order-prepare/$scope/lambda-order-prepare.jar"
@@ -18,66 +24,56 @@ $refundArtifactKey = "snapshots/lambda/lambda-order-refund/$scope/lambda-order-r
 $streamEventArtifactKey = "snapshots/lambda/lambda-order-stream-event/$scope/lambda-order-stream-event.jar"
 $consumerEventArtifactKey = "snapshots/lambda/lambda-order-consumer-event/$scope/lambda-order-consumer-event.jar"
 
-$authStackName = "memeowhub-auth-$deployEnv"
+$userStackName = "memeowhub-user-$deployEnv"
 
 if ([string]::IsNullOrWhiteSpace($env:TOSS_SECRET_KEY)) {
   throw "TOSS_SECRET_KEY 환경 변수를 설정해야 합니다."
 }
 
-# 1) Cognito 출력값 조회 및 검증
-$cognitoUserPoolId = aws cloudformation describe-stacks `
-  --stack-name $authStackName `
+# 1) 공용 세션 Authorizer 출력값 조회 및 검증
+$sessionAuthorizerArn = aws cloudformation describe-stacks `
+  --stack-name $userStackName `
   --region $region `
-  --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" `
+  --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" `
   --output text
 
-if ($LASTEXITCODE -ne 0) {
-  throw "Cognito UserPoolId 조회에 실패했습니다."
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sessionAuthorizerArn) -or $sessionAuthorizerArn -eq "None") {
+  throw "SessionAuthorizerArn을 조회하지 못했습니다."
 }
 
-$cognitoClientId = aws cloudformation describe-stacks `
-  --stack-name $authStackName `
-  --region $region `
-  --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue" `
-  --output text
-
-if ($LASTEXITCODE -ne 0) {
-  throw "Cognito UserPoolClientId 조회에 실패했습니다."
-}
-
-if ([string]::IsNullOrWhiteSpace($cognitoUserPoolId) -or
-    !$cognitoUserPoolId.StartsWith("$region`_")) {
-  throw "CognitoUserPoolId가 올바르지 않습니다: $cognitoUserPoolId"
-}
-
-if ([string]::IsNullOrWhiteSpace($cognitoClientId)) {
-  throw "CognitoClientId가 비어 있습니다."
-}
-
-Write-Host "CognitoUserPoolId: $cognitoUserPoolId"
-Write-Host "CognitoClientId: $cognitoClientId"
-
-# 2) Lambda fatJar 빌드 — 4개씩
+# 2) Lambda fatJar 빌드 — 4개씩 두 묶음
 # 주의: settings.gradle의 실제 Gradle 프로젝트 별칭을 사용해야 합니다.
-$buildGroups = @(
-  @(
-    ":order:adapters:lambda-order-adapters:shadowJar",
-    ":order:adapters:lambda-order-prepare:shadowJar",
-    ":order:adapters:lambda-order-create:shadowJar",
-    ":order:adapters:lambda-order-query:shadowJar"
-  ),
-  @(
-    ":order:adapters:lambda-order-cancel:shadowJar",
-    ":order:adapters:lambda-order-refund:shadowJar",
-    ":order:adapters:lambda-order-stream-event:shadowJar",
-    ":order:adapters:lambda-order-consumer-event:shadowJar"
-  )
+$shadowJarTasks = @(
+  ":order:adapters:lambda-order-adapters:shadowJar",
+  ":order:adapters:lambda-order-prepare:shadowJar",
+  ":order:adapters:lambda-order-create:shadowJar",
+  ":order:adapters:lambda-order-query:shadowJar",
+  ":order:adapters:lambda-order-cancel:shadowJar",
+  ":order:adapters:lambda-order-refund:shadowJar",
+  ":order:adapters:lambda-order-stream-event:shadowJar",
+  ":order:adapters:lambda-order-consumer-event:shadowJar"
 )
 
-foreach ($buildGroup in $buildGroups) {
-  # commerce-catalog 등 project dependency 변경이 이전 fatJar에 남지 않도록 항상 재빌드한다.
-  & .\gradlew.bat @buildGroup -x test -x javadoc --no-daemon --rerun-tasks
+# Gradle의 입력 변경 감지와 로컬 build/configuration cache를 사용해 변경된 Lambda만 다시 만든다.
+# 의존성/빌드 캐시 이상을 배제해야 할 때만 .\scripts\deploy-order.ps1 -ForceRebuild 를 사용한다.
+$gradleArgs = @(
+  "--parallel",
+  "--max-workers=4",
+  "--build-cache",
+  "--configuration-cache",
+  "--configuration-cache-problems=warn"
+)
+if ($ForceRebuild) {
+  $gradleArgs += "--rerun-tasks"
+}
 
+$shadowJarTaskGroups = @(
+  $shadowJarTasks[0..3],
+  $shadowJarTasks[4..7]
+)
+
+foreach ($shadowJarTaskGroup in $shadowJarTaskGroups) {
+  & .\gradlew.bat @shadowJarTaskGroup @gradleArgs
   if ($LASTEXITCODE -ne 0) {
     throw "Order Lambda shadowJar 빌드에 실패했습니다."
   }
@@ -198,9 +194,9 @@ aws cloudformation deploy `
     CartTableName="memeowhub-carts-$deployEnv" `
     InventoryOutboxTableName="memeowhub-inventory-outbox-$deployEnv" `
     ReservationOutboxTableName="memeowhub-reservations-outbox-$deployEnv" `
+    EmojiItemEntitlementTableName="memeowhub-emoji-item-entitlements-$deployEnv" `
     TossBaseUrl="https://api.tosspayments.com" `
-    CognitoClientId=$cognitoClientId `
-    CognitoUserPoolId=$cognitoUserPoolId `
+    SessionAuthorizerArn=$sessionAuthorizerArn `
     TossSecretKey=$env:TOSS_SECRET_KEY
 
 if ($LASTEXITCODE -ne 0) {

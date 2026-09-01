@@ -4,8 +4,8 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
-    api project(":promotion:api:promotion-api")
+    implementation project(':common:error')
+    implementation project(":promotion:api:promotion-api")
     implementation project(":promotion:wiring:promotion-wiring")
 
     implementation project(":platform:json")
@@ -26,4 +26,5 @@ tasks.named('shadowJar') {
 configurations.configureEach {
     exclude group: "software.amazon.awssdk", module: "apache-client"
     exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

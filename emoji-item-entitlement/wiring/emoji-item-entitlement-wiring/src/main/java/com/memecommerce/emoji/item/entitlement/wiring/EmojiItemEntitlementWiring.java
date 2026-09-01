@@ -7,6 +7,7 @@ import com.memecommerce.emoji.item.entitlement.contract.app.EmojiItemEntitlement
 import com.memecommerce.emoji.item.entitlement.infra.repository.EmojiItemEntitlementQueryRepositoryImplV1;
 import com.memecommerce.emoji.item.entitlement.infra.service.EmojiItemEntitlementQueryServiceImplV1;
 import com.memecommerce.emoji.item.entitlement.port.EmojiItemEntitlementQueryServiceV1;
+import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
@@ -91,7 +92,8 @@ public class EmojiItemEntitlementWiring {
       synchronized (EmojiItemEntitlementWiring.class) {
         local = cachedApplicationService;
         if (local == null) {
-          local = new EmojiItemEntitlementApplicationServiceImplV1(queryService());
+          local = new EmojiItemEntitlementApplicationServiceImplV1(
+              queryService(), EmojiExportWiring.queryOutboundPort());
           cachedApplicationService = local;
         }
       }

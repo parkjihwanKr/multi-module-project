@@ -68,6 +68,30 @@ public final class MemeEmojiCatalogOutboxPutMapper {
         now);
   }
 
+  public static Put buildDraftApprovedMemeEmojiOutboxPut(
+      String tableName, String outboxId, String memeEmojiId, String payload, Instant now) {
+    return buildMemeEmojiOutboxPut(
+        tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.DRAFT_APPROVED, now);
+  }
+
+  public static Put buildDraftRejectedMemeEmojiOutboxPut(
+      String tableName, String outboxId, String memeEmojiId, String payload, Instant now) {
+    return buildMemeEmojiOutboxPut(
+        tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.DRAFT_REJECTED, now);
+  }
+
+  public static Put buildFinalsApprovedMemeEmojiOutboxPut(
+      String tableName, String outboxId, String memeEmojiId, String payload, Instant now) {
+    return buildMemeEmojiOutboxPut(
+        tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.FINALS_APPROVED, now);
+  }
+
+  public static Put buildFinalsRejectedMemeEmojiOutboxPut(
+      String tableName, String outboxId, String memeEmojiId, String payload, Instant now) {
+    return buildMemeEmojiOutboxPut(
+        tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.FINALS_REJECTED, now);
+  }
+
   public static Put buildRejectMemeEmojiOutboxPut(
       String tableName,
       String outboxId,

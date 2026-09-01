@@ -34,7 +34,7 @@ public class MemeWiring {
 
   private static final String MEMES_TABLE =
       Optional.ofNullable(System.getenv("MEMES_TABLE"))
-          .orElse("memeowhub-memes");
+          .orElse("memeowhub-meme");
 
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;

@@ -1,0 +1,5 @@
+dependencies {
+    api project(":common:contract")
+    api project(":common:types")
+    implementation project(':file:domain:file-domain')
+}

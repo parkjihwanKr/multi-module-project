@@ -25,6 +25,7 @@ public final class MemeEmojiPack {
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String emojiIllustrator;
   private final Boolean draftApprovedByAdmin;
   private final Boolean draftApprovedByIllustrator;
@@ -46,7 +47,7 @@ public final class MemeEmojiPack {
       String id, String memeId, String emojiId, String name, String description,
       String details, BigDecimal price, BigDecimal fee, MemeEmojiPackStatus status,
       MemeEmojiPackStatus previousStatus, Instant createdAt, Instant updatedAt, Boolean isDeleted,
-      Instant deletedAt, Long ver, String ownerSub, String emojiIllustrator,
+      Instant deletedAt, Long ver, String ownerSub, String ownerNickname, String emojiIllustrator,
       Boolean draftApprovedByAdmin, Boolean draftApprovedByIllustrator, Boolean draftRejected,
       Boolean finalApprovedByAdmin, Boolean finalApprovedByOwner, Boolean finalRejected,
       MemeEmojiPackCancelReason cancelReason, MemeEmojiPackRefundReason refundReason,
@@ -68,6 +69,7 @@ public final class MemeEmojiPack {
     this.deletedAt = deletedAt;
     this.ver = ver;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.emojiIllustrator = emojiIllustrator;
     this.draftApprovedByAdmin = draftApprovedByAdmin;
     this.draftApprovedByIllustrator = draftApprovedByIllustrator;
@@ -119,6 +121,7 @@ public final class MemeEmojiPack {
         .deletedAt(deletedAt)
         .ver(ver)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .emojiIllustrator(emojiIllustrator)
         .draftApprovedByAdmin(draftApprovedByAdmin)
         .draftApprovedByIllustrator(draftApprovedByIllustrator)
@@ -155,6 +158,7 @@ public final class MemeEmojiPack {
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
+    private String ownerNickname;
     private String emojiIllustrator;
     private Boolean draftApprovedByAdmin;
     private Boolean draftApprovedByIllustrator;
@@ -252,6 +256,11 @@ public final class MemeEmojiPack {
 
     public Builder ownerSub(String value) {
       this.ownerSub = value;
+      return this;
+    }
+
+    public Builder ownerNickname(String value) {
+      this.ownerNickname = value;
       return this;
     }
 
@@ -353,6 +362,7 @@ public final class MemeEmojiPack {
           deletedAt,
           ver,
           ownerSub,
+          ownerNickname,
           emojiIllustrator,
           draftApprovedByAdmin,
           draftApprovedByIllustrator,

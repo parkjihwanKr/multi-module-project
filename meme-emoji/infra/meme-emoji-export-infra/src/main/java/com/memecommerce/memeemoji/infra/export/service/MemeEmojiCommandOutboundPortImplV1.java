@@ -5,6 +5,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiCommandOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
 import com.memecommerce.memeemoji.port.export.usecase.command.PatchMemeEmojiPackStatusCommand;
+import com.memecommerce.memeemoji.port.export.usecase.command.CreateMemeEmojiDraftCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,11 @@ public class MemeEmojiCommandOutboundPortImplV1 implements MemeEmojiCommandOutbo
 
   private final MemeEmojiCommandOutboundDdbAdapterV1 adapter;
   private final Clock clock;
+
+  @Override
+  public void createDraft(CreateMemeEmojiDraftCommand command) {
+    adapter.createDraft(command, Instant.now(clock));
+  }
 
   @Override
   public MemeEmojiPackSnapshot patchOnSaleStatus(PatchMemeEmojiPackStatusCommand command) {

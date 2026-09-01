@@ -128,7 +128,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
         QueryRequest.builder()
             .tableName(table)
             .projectionExpression(MemeEmojiDdbExpressions.projectionSummary())
-            .expressionAttributeNames(MemeEmojiSummaryQueryMapper.expressionAttributeNames())
+            .expressionAttributeNames(MemeEmojiSummaryQueryMapper.expressionAttributeNames(query))
             .scanIndexForward(scanIndexForward)
             .limit(size);
 
@@ -188,7 +188,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .indexName(MemeEmojiDdbSchema.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
-          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())
+          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForOwnerCount())
           .expressionAttributeValues(values)
           .select(Select.COUNT);
 

@@ -13,10 +13,10 @@ import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
-import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.response.CreateMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -34,16 +34,16 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateMemeEmojiDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
+  private final CreateMemeEmojiApplicationServiceV1 memeEmojiApplicationService;
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
   public CreateMemeEmojiDraftHandler() {
-    this(MemeEmojiWiring.applicationService());
+    this(MemeEmojiWiring.createDraftApplicationService());
   }
 
-  public CreateMemeEmojiDraftHandler(MemeEmojiApplicationServiceV1 memeApplicationService){
+  public CreateMemeEmojiDraftHandler(CreateMemeEmojiApplicationServiceV1 memeApplicationService){
     this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
@@ -54,17 +54,26 @@ public class CreateMemeEmojiDraftHandler
 
     var httpRequest = new ApiGwV2RequestAdapter(event);
     try{
+      if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
+        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+      }
+
       // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+      String ownerNickname = AuthClaims.extractNickname(httpRequest);
+      if (ownerNickname == null || ownerNickname.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            "닉네임 인증 정보가 없습니다.", t0);
 
 
       // 3) Body DTO Validation 검증
-      MemeEmojiRequestDto.CreateDraftOneDto dto
-          = OM.readValue(httpRequest.body(), MemeEmojiRequestDto.CreateDraftOneDto.class);
+      MemeEmojiRequestDto.CreateDraftDto dto
+          = OM.readValue(httpRequest.body(), MemeEmojiRequestDto.CreateDraftDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         return ApiErrorResponses.badRequest(
@@ -73,7 +82,7 @@ public class CreateMemeEmojiDraftHandler
       // 4) 이모지 초안 생성 요청
       CreateMemeEmojiDraftResponse response
           = memeEmojiApplicationService.createDraft(
-              MemeEmojiApiConverter.toCreateDraftRequest(sub, dto));
+              MemeEmojiApiConverter.toCreateDraftRequest(sub, ownerNickname, dto));
 
       // 5) 이모지 초안 생성 최종 응답
       StandardResponse<CreateMemeEmojiDraftResponse> payload = StandardResponse.ok(response);
@@ -94,4 +103,3 @@ public class CreateMemeEmojiDraftHandler
     }
   }
 }
-

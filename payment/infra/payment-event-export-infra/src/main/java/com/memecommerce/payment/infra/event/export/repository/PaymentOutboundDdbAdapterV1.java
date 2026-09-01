@@ -135,9 +135,6 @@ public class PaymentOutboundDdbAdapterV1 {
         PaymentOutboundDdbTokens.VALUE_PAYMENT_REFUNDING_STATUS,
         AttributeValue.fromS(PaymentStatus.REFUNDING.getCode()));
     values.put(
-        PaymentOutboundDdbTokens.VALUE_PENDING_STATUS,
-        AttributeValue.fromS(PaymentStatus.PENDING.getCode()));
-    values.put(
         PaymentOutboundDdbTokens.VALUE_SUCCEEDED_STATUS,
         AttributeValue.fromS(PaymentStatus.SUCCEEDED.getCode()));
     values.put(

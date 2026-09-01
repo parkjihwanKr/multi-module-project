@@ -8,10 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-  CognitoUserPoolId:
-    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   CartTableName:
     Type: String
     Default: "memeowhub-carts-dev"
@@ -154,16 +153,20 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  CartJwtAuthorizer:
+  CartSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref CartHttpApi
-      Name: !Sub "cart-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
-      IdentitySource: ["$request.header.Authorization"]
-      JwtConfiguration:
-        Audience: [!Ref CognitoClientId]
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+      Name: !Sub "cart-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   CartHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -261,8 +264,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "POST /v1/carts/items"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CartJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateCartItem}"
 
   IntegGetCartSummaryPage:
@@ -278,8 +281,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "GET /v1/carts/summary"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CartJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegGetCartSummaryPage}"
 
   IntegPatchCartItemQuantity:
@@ -295,8 +298,8 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "PATCH /v1/carts/items/{id}/quantity"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CartJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchCartItemQuantity}"
 
   IntegDeleteCartItem:
@@ -312,9 +315,17 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "DELETE /v1/carts/items"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CartJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegDeleteCartItem}"
+
+  PermissionSessionAuthorizerFromCartApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/authorizers/${CartSessionAuthorizer}"
 
   PermInvokeCreateCartItem:
     Type: AWS::Lambda::Permission

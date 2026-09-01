@@ -14,6 +14,7 @@ public interface UserQueryOutboundPortV1 {
   String isAllowedRoleAndGetNickname(String sub);
   String getPubId(String sub);
   UserFileIdentitySnapshot getUserFileIdentitySnapshot(String sub);
+  UserFileIdentitySnapshot validateRoleApplicationOrThrow(String sub, String requestedRole);
   UserIdentitySnapshot getIdentitySnapshot(String sub);
   void validAdminRole(String sub);
   String getNickname(String sub);

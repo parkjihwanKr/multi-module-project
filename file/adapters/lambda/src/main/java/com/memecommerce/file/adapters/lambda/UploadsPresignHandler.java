@@ -14,13 +14,12 @@ import com.memecommerce.file.api.dto.FileRequestDto;
 import com.memecommerce.file.contract.app.FileApplicationServiceV1;
 import com.memecommerce.file.contract.response.PresignResponse;
 import com.memecommerce.file.wiring.FileWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +36,7 @@ public class UploadsPresignHandler
 
   public UploadsPresignHandler() {
     this(
-        FileWiring.fileApplicationService(UserExportWiring.useOutboundPort()),
+        FileWiring.fileApplicationService(),
         JsonMapperFactory.defaultMapper());
   }
 
@@ -61,7 +60,11 @@ public class UploadsPresignHandler
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
       String sub = AuthClaims.extractSub(req);
-      if (sub == null || sub.isBlank()) {
+      String pubId = AuthClaims.extractPubId(req);
+      String nickname = AuthClaims.extractNickname(req);
+      if (sub == null || sub.isBlank()
+          || pubId == null || pubId.isBlank()
+          || nickname == null || nickname.isBlank()) {
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
@@ -80,7 +83,8 @@ public class UploadsPresignHandler
       }
 
       PresignResponse presignResponse =
-          fileApplicationService.presign(FileApiConverter.toPresignUploadsRequest(dto, sub));
+          fileApplicationService.presign(
+              FileApiConverter.toPresignUploadsRequest(dto, sub, pubId, nickname));
 
       StandardResponse<PresignResponse> payload = StandardResponse.ok(presignResponse);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
@@ -133,6 +137,10 @@ public class UploadsPresignHandler
       if (file == null) {
         messages.add("files[" + index + "]는 필수입니다.");
         continue;
+      }
+
+      if (isBlank(file.getClientFileId())) {
+        messages.add("files[" + index + "].clientFileId는 필수입니다.");
       }
 
       if (isBlank(file.getFilename())) {

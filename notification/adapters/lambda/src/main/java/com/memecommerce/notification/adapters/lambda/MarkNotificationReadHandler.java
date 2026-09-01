@@ -15,7 +15,7 @@ import com.memecommerce.notification.api.converter.NotificationApiConverter;
 import com.memecommerce.notification.api.dto.NotificationRequestDto;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.wiring.NotificationWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;

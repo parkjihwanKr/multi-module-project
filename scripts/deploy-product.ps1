@@ -14,7 +14,7 @@ $queryArtifactKey = "snapshots/lambda/lambda-product-query/$scope/lambda-product
 $streamEventArtifactKey = "snapshots/lambda/lambda-product-stream-event/$scope/lambda-product-stream-event.jar"
 $consumerEventArtifactKey = "snapshots/lambda/lambda-product-consumer-event/$scope/lambda-product-consumer-event.jar"
 
-$authStackName = "memeowhub-auth-$deployEnv"
+$userStackName = "memeowhub-user-$deployEnv"
 $inventoryStackName = "memeowhub-inventory-$deployEnv"
 $notificationStackName = "memeowhub-notification-$deployEnv"
 $fileStackName = "memeowhub-file-$deployEnv"
@@ -40,8 +40,7 @@ function Get-StackOutput {
 }
 
 # 1) Resolve dependent-stack values
-$cognitoClientId = Get-StackOutput $authStackName "UserPoolClientId"
-$cognitoUserPoolId = Get-StackOutput $authStackName "UserPoolId"
+$sessionAuthorizerArn = Get-StackOutput $userStackName "SessionAuthorizerArn"
 
 $inventoryTableName = Get-StackOutput $inventoryStackName "InventoryTableName"
 
@@ -150,8 +149,7 @@ aws cloudformation deploy `
     QueryArtifactKey=$queryArtifactKey `
     StreamEventArtifactKey=$streamEventArtifactKey `
     ConsumerEventArtifactKey=$consumerEventArtifactKey `
-    CognitoClientId=$cognitoClientId `
-    CognitoUserPoolId=$cognitoUserPoolId `
+    SessionAuthorizerArn=$sessionAuthorizerArn `
     ProductsTableName=$productsTableName `
     ProductOutboxTableName=$productOutboxTableName `
     InventoryTableName=$inventoryTableName `

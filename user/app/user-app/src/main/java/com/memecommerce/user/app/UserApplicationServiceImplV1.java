@@ -120,8 +120,9 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
   public CheckNicknameResponse checkNickname(CheckNicknameRequest request) {
     User before = userService.get(request.getSub());
 
-    if (before.getNickname().equals(request.getNickname()))
-      throw new UserCustomException(UserExceptionCode.MATCH_NICKNAME);
+    if (before.getNickname().equals(request.getNickname())) {
+      return CheckNicknameResponse.from(request.getNickname());
+    }
 
     if (!userService.isNicknameAvailable(request.getNickname()))
       throw new UserCustomException(UserExceptionCode.DUPLICATE_NICKNAME);

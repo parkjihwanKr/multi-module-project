@@ -20,6 +20,9 @@ public final class PromotionItemMapper {
     putString(item, PromotionDdbSchema.FIELD_ID, promotion.getId());
     putString(item, PromotionDdbSchema.FIELD_TARGET_TYPE, promotion.getTargetType().getCode());
     putString(item, PromotionDdbSchema.FIELD_TARGET_ID, promotion.getTargetId());
+    putString(item, PromotionDdbSchema.FIELD_TARGET_STATUS, promotion.getTargetStatus());
+    putInstant(item, PromotionDdbSchema.FIELD_TARGET_SALE_START_AT, promotion.getTargetSaleStartAt());
+    putInstant(item, PromotionDdbSchema.FIELD_TARGET_SALE_END_AT, promotion.getTargetSaleEndAt());
     putString(item, PromotionDdbSchema.FIELD_USER_SUB, promotion.getUserSub());
     if (promotion.getType() != null) {
       putString(item, PromotionDdbSchema.FIELD_TYPE, promotion.getType().getCode());
@@ -70,6 +73,9 @@ public final class PromotionItemMapper {
         .id(stringValue(item, PromotionDdbSchema.FIELD_ID))
         .targetType(targetTypeValue(item))
         .targetId(targetIdValue(item))
+        .targetStatus(stringValue(item, PromotionDdbSchema.FIELD_TARGET_STATUS))
+        .targetSaleStartAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_TARGET_SALE_START_AT))
+        .targetSaleEndAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_TARGET_SALE_END_AT))
         .userSub(stringValue(item, PromotionDdbSchema.FIELD_USER_SUB))
         .type(typeValue(item, PromotionDdbSchema.FIELD_TYPE))
         .status(statusValue(item, PromotionDdbSchema.FIELD_STATUS))

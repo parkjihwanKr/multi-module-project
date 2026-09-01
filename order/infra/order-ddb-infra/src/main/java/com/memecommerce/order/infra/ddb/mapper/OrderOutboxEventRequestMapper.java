@@ -93,8 +93,39 @@ public final class OrderOutboxEventRequestMapper {
         .updateExpression(updateExpression)
         .conditionExpression(conditionExpression)
         .expressionAttributeNames(names)
-        .expressionAttributeValues(values)
+        .expressionAttributeValues(valuesUsedBy(updateExpression, conditionExpression, values))
         .build();
+  }
+
+  private static Map<String, AttributeValue> valuesUsedBy(
+      String updateExpression, String conditionExpression, Map<String, AttributeValue> values) {
+    String expression = updateExpression + " " + conditionExpression;
+    Map<String, AttributeValue> used = new java.util.HashMap<>();
+    for (Map.Entry<String, AttributeValue> entry : values.entrySet()) {
+      if (containsExpressionToken(expression, entry.getKey())) {
+        used.put(entry.getKey(), entry.getValue());
+      }
+    }
+    return Map.copyOf(used);
+  }
+
+  private static boolean containsExpressionToken(String expression, String token) {
+    int fromIndex = 0;
+    while (fromIndex >= 0) {
+      int index = expression.indexOf(token, fromIndex);
+      if (index < 0) return false;
+
+      int endIndex = index + token.length();
+      if (endIndex == expression.length() || !isExpressionTokenCharacter(expression.charAt(endIndex))) {
+        return true;
+      }
+      fromIndex = endIndex;
+    }
+    return false;
+  }
+
+  private static boolean isExpressionTokenCharacter(char value) {
+    return Character.isLetterOrDigit(value) || value == '_';
   }
 
   private static Map<String, String> expressionAttributeNames(

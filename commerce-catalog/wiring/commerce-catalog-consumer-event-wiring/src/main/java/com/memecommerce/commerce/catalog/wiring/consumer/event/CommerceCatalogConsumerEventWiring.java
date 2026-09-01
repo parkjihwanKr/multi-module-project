@@ -24,6 +24,7 @@ public class CommerceCatalogConsumerEventWiring {
       = Optional.ofNullable(System.getenv("CATALOG_TABLE"))
       .or(() -> Optional.ofNullable(System.getenv("COMMERCE_CATALOG_TABLE")))
       .orElse("memeowhub-commerce-catalog-dev");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE = requiredEnv("COMMERCE_CATALOG_OUTBOX_TABLE");
   private static final String SALE_SCHEDULE_QUEUE_ARN = requiredEnv("COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_ARN");
   private static final String SALE_SCHEDULE_QUEUE_URL = requiredEnv("COMMERCE_CATALOG_SALE_SCHEDULE_QUEUE_URL");
   private static final String SALE_SCHEDULER_ROLE_ARN = requiredEnv("COMMERCE_CATALOG_SCHEDULER_ROLE_ARN");
@@ -57,7 +58,7 @@ public class CommerceCatalogConsumerEventWiring {
     if (local != null) return local;
     synchronized (CommerceCatalogConsumerEventWiring.class) {
       if (cachedAdapter == null) cachedAdapter = new CommerceCatalogConsumerEventDdbAdapterV1(
-          COMMERCE_CATALOG_TABLE, dynamoDbClient, validator()
+          COMMERCE_CATALOG_TABLE, COMMERCE_CATALOG_OUTBOX_TABLE, dynamoDbClient, validator()
       );
       return cachedAdapter;
     }

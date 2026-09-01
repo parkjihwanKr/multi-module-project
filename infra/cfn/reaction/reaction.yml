@@ -8,10 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-  CognitoUserPoolId:
-    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   ReactionTableName:
     Type: String
     Default: "memeowhub-reactions-dev"
@@ -193,16 +192,20 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  ReactionJwtAuthorizer:
+  ReactionSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref ReactionHttpApi
-      Name: !Sub "reaction-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
-      IdentitySource: ["$request.header.Authorization"]
-      JwtConfiguration:
-        Audience: [!Ref CognitoClientId]
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+      Name: !Sub "reaction-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   ReactionHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -304,8 +307,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "POST /v1/reactions"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ReactionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateReaction}"
 
   IntegCancelReaction:
@@ -321,8 +324,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "DELETE /v1/reactions/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref ReactionJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
       Target: !Sub "integrations/${IntegCancelReaction}"
 
   IntegGetReactionSummaryPage:
@@ -339,6 +342,14 @@ Resources:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "GET /v1/reactions/summary"
       Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
+  PermissionSessionAuthorizerFromReactionApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/authorizers/${ReactionSessionAuthorizer}"
 
   PermInvokeCreateReaction:
     Type: AWS::Lambda::Permission

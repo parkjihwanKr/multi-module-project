@@ -22,33 +22,20 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 {
   private final Clock clock;
-  private final MemeEmojiFactory memeEmojiFactory;
+  private final MemeEmojiFactory factory;
   private final MemeEmojiAtomicRepositoryV1 memeEmojiAtomicRepository;
   private final MemeEmojiTxnRepositoryV1 memeEmojiTxnRepository;
 
   @Override
-  public MemeEmojiPack createDraft(CreateMemeEmojiDraftCommand command) {
-    MemeEmojiPack memeEmojiPack = memeEmojiFactory.of(
-        command.getOwnerSub(),
-        command.getMemeEmojiPackId(),
-        command.getMemeId(),
-        command.getEmojiId(),
-        command.getEmojiIllustrator(),
-        command.getName(),
-        command.getDescription(),
-        command.getDetails(),
-        command.getPrice(),
-        command.getMemeEmojiImageRefs(),
-        command.getTags(),
-        command.getSearchable(),
-        command.getSearchBoostScore(),
-        command.getSaleStartAt(),
-        command.getSaleEndAt(),
-        command.getNow());
+  public MemeEmojiPack createDraft(
+      CreateMemeEmojiDraftCommand command, String catalogOutboxId, String catalogPayloadToJson) {
+    Instant now = Instant.now(clock);
+    MemeEmojiPack memeEmojiPack = factory.createInitialDraft(
+        catalogOutboxId, command.getSub(), command.getOwnerNickname(), command.getMemeId(), command.getEmojiPackId(),
+        command.getEmojiIllustrator(), command.getName(),
+        command.getDescription(), now);
 
-    memeEmojiTxnRepository.createDraft(
-        memeEmojiPack, command.getCatalogOutboxId(), command.getCatalogPayloadToJson());
-
+    memeEmojiTxnRepository.createDraft(memeEmojiPack, catalogOutboxId, catalogPayloadToJson);
     return memeEmojiPack;
   }
 

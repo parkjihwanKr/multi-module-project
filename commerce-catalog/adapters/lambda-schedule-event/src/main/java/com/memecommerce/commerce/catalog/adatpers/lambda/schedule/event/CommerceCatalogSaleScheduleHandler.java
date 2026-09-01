@@ -44,7 +44,8 @@ public class CommerceCatalogSaleScheduleHandler implements RequestHandler<SQSEve
         failures.add(new SQSBatchResponse.BatchItemFailure(message.getMessageId()));
         if (context != null && context.getLogger() != null) {
           context.getLogger().log("[CommerceCatalogSaleScheduleHandler] failed messageId="
-              + message.getMessageId() + ", message=" + exception.getMessage());
+              + message.getMessageId() + ", receiveCount=" + receiveCount(message)
+              + ", message=" + exception.getMessage());
         }
       }
     }
@@ -55,5 +56,12 @@ public class CommerceCatalogSaleScheduleHandler implements RequestHandler<SQSEve
     String value = event == null ? null : event.get(field);
     if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
     return value;
+  }
+
+  private static String receiveCount(SQSEvent.SQSMessage message) {
+    if (message.getAttributes() == null) {
+      return "unknown";
+    }
+    return message.getAttributes().getOrDefault("ApproximateReceiveCount", "unknown");
   }
 }

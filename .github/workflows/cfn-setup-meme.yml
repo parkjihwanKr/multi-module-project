@@ -93,6 +93,8 @@ jobs:
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-meme
+      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
+      CREATE_API_MAPPING: "true"
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "false"
@@ -156,19 +158,17 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupMemeDeploy
 
-      - name: Resolve auth stack outputs
+      - name: Resolve session authorizer output
         shell: bash
         run: |
           set -euo pipefail
-          AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
-          COGNITO_CLIENT_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue | [0]" --output text)"
-          COGNITO_USER_POOL_ID="$(aws cloudformation describe-stacks --stack-name "${AUTH_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue | [0]" --output text)"
-          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" || -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
-            echo "Required Cognito outputs are missing from ${AUTH_STACK_NAME}"
+          USER_STACK_NAME="memeowhub-user-${DEPLOY_ENV}"
+          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
+          if [[ -z "${SESSION_AUTHORIZER_ARN}" || "${SESSION_AUTHORIZER_ARN}" == "None" ]]; then
+            echo "SessionAuthorizerArn output is missing from ${USER_STACK_NAME}"
             exit 1
           fi
-          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "${GITHUB_ENV}"
-          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "${GITHUB_ENV}"
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "${GITHUB_ENV}"
 
       # 7) ACM certificate 사전 확인
       - name: Check ACM certificate
@@ -204,14 +204,61 @@ jobs:
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \
+              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              CreateApiMapping="${CREATE_API_MAPPING}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \
               CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
-              CognitoClientId="${COGNITO_CLIENT_ID}" \
-              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
+              SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               UsersTableName="memeowhub-users-${DEPLOY_ENV}"
 
-      # 9) 실패 시 stack 상태 확인
+      # 9) 프론트의 GET /v1/memes 요청이 API mapping과 Lambda integration까지 연결됐는지 확인
+      - name: Verify GET /v1/memes route
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          API_ID="$(aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs[?OutputKey=='MemeHttpApiId'].OutputValue | [0]" \
+            --output text)"
+          if [[ -z "${API_ID}" || "${API_ID}" == "None" ]]; then
+            echo "MemeHttpApiId output is missing from ${STACK_NAME}"
+            exit 1
+          fi
+
+          ROUTE_TARGET="$(aws apigatewayv2 get-routes \
+            --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='GET /'].Target | [0]" \
+            --output text)"
+          if [[ -z "${ROUTE_TARGET}" || "${ROUTE_TARGET}" == "None" ]]; then
+            echo "GET / route is missing. It is required for ${API_CUSTOM_DOMAIN}/v1/memes."
+            exit 1
+          fi
+
+          INTEGRATION_ID="${ROUTE_TARGET#integrations/}"
+          INTEGRATION_URI="$(aws apigatewayv2 get-integration \
+            --api-id "${API_ID}" \
+            --integration-id "${INTEGRATION_ID}" \
+            --query 'IntegrationUri' \
+            --output text)"
+          if [[ "${INTEGRATION_URI}" != *":function:get-memes-adapters-${DEPLOY_ENV}"* ]]; then
+            echo "GET / route does not target get-memes-adapters-${DEPLOY_ENV}: ${INTEGRATION_URI}"
+            exit 1
+          fi
+
+          API_MAPPING_ID="$(aws apigatewayv2 get-api-mappings \
+            --domain-name "${API_CUSTOM_DOMAIN}" \
+            --query "Items[?ApiMappingKey=='v1/memes' && ApiId=='${API_ID}' && Stage=='\$default'].ApiMappingId | [0]" \
+            --output text)"
+          if [[ -z "${API_MAPPING_ID}" || "${API_MAPPING_ID}" == "None" ]]; then
+            echo "API mapping v1/memes is missing from ${API_CUSTOM_DOMAIN}."
+            exit 1
+          fi
+
+          echo "Verified GET ${API_CUSTOM_DOMAIN}/v1/memes -> ${INTEGRATION_URI}"
+
+      # 10) 실패 시 stack 상태 확인
       - name: Print stack status on failure
         if: failure()
         shell: bash
@@ -222,7 +269,7 @@ jobs:
             --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
             --output table || true
 
-      # 10) 실패 시 stack event 확인
+      # 11) 실패 시 stack event 확인
       - name: Print stack events on failure
         if: failure()
         shell: bash
@@ -234,7 +281,7 @@ jobs:
             --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
             --output table || true
 
-      # 11) 성공 시 stack output 확인
+      # 12) 성공 시 stack output 확인
       - name: Print stack outputs
         if: success()
         shell: bash

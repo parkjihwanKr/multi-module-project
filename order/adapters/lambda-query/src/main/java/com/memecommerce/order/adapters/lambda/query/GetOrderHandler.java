@@ -12,7 +12,7 @@ import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.contract.app.GetOrderApplicationServiceV1;
 import com.memecommerce.order.contract.usecase.response.GetOrderResponse;
 import com.memecommerce.order.wiring.query.QueryOrderWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;

@@ -27,6 +27,8 @@ public final class MemeDdbConstants {
   public static final String EXPR_NAME_IS_DELETED = "#isDeleted";
   public static final String EXPR_NAME_DELETED_AT = "#deletedAt";
   public static final String EXPR_STATUS = "#status";
+  public static final String EXPR_NAME_ALLOW_DERIVATIVE = "#allowDerivative";
+  public static final String EXPR_NAME_ALLOW_COMMERCIAL_USE = "#allowCommercialUse";
 
   // 3) Expression value
   public static final String EXPR_VALUE_NAME = ":name";
@@ -39,6 +41,8 @@ public final class MemeDdbConstants {
   public static final String EXPR_VALUE_IS_DELETED = ":isDeleted";
   public static final String EXPR_VALUE_DELETED_AT = ":deletedAt";
   public static final String EXPR_VALUE_STATUS = ":status";
+  public static final String EXPR_VALUE_ALLOW_DERIVATIVE = ":allowDerivative";
+  public static final String EXPR_VALUE_ALLOW_COMMERCIAL_USE = ":allowCommercialUse";
 
   // 4) Condition expression
   public static final String EXPR_CONDITION_ATTRIBUTE_NOT_EXISTS_PK =
@@ -70,7 +74,8 @@ public final class MemeDdbConstants {
       "SET "
           + EXPR_NAME_UPDATED_AT + " = " + EXPR_VALUE_UPDATED_AT + ", "
           + EXPR_NAME_IS_DELETED + " = " + EXPR_VALUE_IS_DELETED + ", "
-          + EXPR_NAME_DELETED_AT + " = " + EXPR_VALUE_DELETED_AT + " "
+          + EXPR_NAME_DELETED_AT + " = " + EXPR_VALUE_DELETED_AT + ", "
+          + EXPR_STATUS + " = " + EXPR_VALUE_STATUS + " "
           + "ADD " + EXPR_NAME_VER + " " + EXPR_VALUE_VER_INC;
 
   public static final String EXPR_UPDATE_RESTORE_MEME =

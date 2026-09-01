@@ -11,7 +11,7 @@ import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.contract.app.DeleteOrderApplicationServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;

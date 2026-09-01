@@ -2,6 +2,7 @@ dependencies {
     implementation project(":emoji-item-entitlement:contract:emoji-item-entitlement-contract")
     implementation project(":emoji-item-entitlement:domain:emoji-item-entitlement-domain")
     implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-port")
+    implementation project(":emoji:port:emoji-export")
 
     implementation project(":common:types")
     implementation project(":common:contract")

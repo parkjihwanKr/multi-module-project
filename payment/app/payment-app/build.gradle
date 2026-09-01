@@ -1,4 +1,7 @@
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     implementation project(":payment:port:payment-port")
     implementation project(":payment:port:payment-gateway-toss")
     implementation project(":payment:contract:payment-contract")
@@ -6,8 +9,10 @@ dependencies {
     implementation project(":order:port:order-export")
     implementation project(":inventory:port:inventory-outbox-export")
     implementation project(":reservation:port:reservation-event-export")
-    implementation project(":emoji-entitlement:port:emoji-entitlement-export")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
     implementation project(":promotion:port:promotion-export")
     api project(":payment:domain:payment-domain")
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

@@ -6,9 +6,11 @@ import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressi
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.filterClaimableByNow;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.namesForClaimableScan;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.namesForFailedAndBackoff;
+import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.namesForFailed;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.namesForId;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.namesForStatus;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.updateFailedAndBackoff;
+import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.updateFailed;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.updateStatus;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.valueAttempts;
 import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressions.valueFailed;
@@ -22,10 +24,12 @@ import static com.memecommerce.file.infra.outbox.constants.FileOutboxDdbExpressi
 import com.memecommerce.file.infra.ddb.schema.FileOutboxDdbSchema;
 import com.memecommerce.file.infra.outbox.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.infra.outbox.entity.FileOutbox;
+import com.memecommerce.file.infra.outbox.entity.FileOutboxEventType;
 import com.memecommerce.file.infra.outbox.entity.FileOutboxReason;
 import com.memecommerce.file.infra.outbox.entity.FileOutboxStatus;
 import com.memecommerce.file.infra.outbox.entity.FileOutboxTarget;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult;
+import com.memecommerce.file.port.service.FileUploadWorkflowPortV1;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,7 +45,7 @@ import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 import software.amazon.awssdk.services.dynamodb.model.ScanResponse;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
-public class FileOutboxRepositoryImplV1 {
+public class FileOutboxRepositoryImplV1 implements FileUploadWorkflowPortV1 {
 
   private final DynamoDbClient dynamoDb;
   private final String tableName;
@@ -69,6 +73,28 @@ public class FileOutboxRepositoryImplV1 {
         .build();
 
     put(outbox);
+  }
+
+  @Override
+  public void createWaitingForUpload(
+      String uploadIntentId,
+      String userSub,
+      String eventType,
+      String workflowPayload,
+      List<String> expectedObjectKeys) {
+    put(
+        FileOutbox.builder()
+            .id(uploadIntentId)
+            .eventType(FileOutboxEventType.from(eventType))
+            .workflowPayload(workflowPayload)
+            .expectedObjectKeys(expectedObjectKeys == null ? List.of() : List.copyOf(expectedObjectKeys))
+            .status(FileOutboxStatus.PENDING)
+            .userSub(userSub)
+            .targets(List.of())
+            .reason(FileOutboxReason.UNKNOWN)
+            .createdAt(Instant.now())
+            .attempts(0L)
+            .build());
   }
 
   public void put(FileOutbox outbox) {
@@ -134,6 +160,13 @@ public class FileOutboxRepositoryImplV1 {
         conditionProcessing());
   }
 
+  public boolean markTerminalFailedIfProcessing(String id) {
+    return updateStatusWithCondition(
+        id,
+        FileOutboxStatus.TERMINAL_FAILED,
+        conditionProcessing());
+  }
+
   public boolean markFailedAndBackoffIfProcessing(
       String id,
       long attempts,
@@ -176,9 +209,12 @@ public class FileOutboxRepositoryImplV1 {
 
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(valueNew(), AttributeValue.fromS(newStatus.name()));
-    values.put(valuePending(), AttributeValue.fromS(FileOutboxStatus.PENDING.name()));
-    values.put(valueFailed(), AttributeValue.fromS(FileOutboxStatus.FAILED.name()));
-    values.put(valueProcessing(), AttributeValue.fromS(FileOutboxStatus.PROCESSING.name()));
+    if (newStatus == FileOutboxStatus.PROCESSING) {
+      values.put(valuePending(), AttributeValue.fromS(FileOutboxStatus.PENDING.name()));
+      values.put(valueFailed(), AttributeValue.fromS(FileOutboxStatus.FAILED.name()));
+    } else {
+      values.put(valueProcessing(), AttributeValue.fromS(FileOutboxStatus.PROCESSING.name()));
+    }
 
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(tableName)
@@ -229,6 +265,12 @@ public class FileOutboxRepositoryImplV1 {
     Map<String, AttributeValue> item = new HashMap<>();
 
     putS(item, FileOutboxDdbSchema.FIELD_ID, outbox.getId());
+    putS(item, FileOutboxDdbSchema.FIELD_EVENT_TYPE,
+        (outbox.getEventType() == null ? FileOutboxEventType.FILE_CLEANUP_REQUESTED : outbox.getEventType()).name());
+    putS(item, FileOutboxDdbSchema.FIELD_WORKFLOW_PAYLOAD, outbox.getWorkflowPayload());
+    item.put(
+        FileOutboxDdbSchema.FIELD_EXPECTED_OBJECT_KEYS,
+        toStringList(outbox.getExpectedObjectKeys()));
     putS(item, FileOutboxDdbSchema.FIELD_STATUS, outbox.getStatus().name());
     putS(item, FileOutboxDdbSchema.FIELD_USER_SUB, outbox.getUserSub());
     item.put(FileOutboxDdbSchema.FIELD_TARGETS, toTargetList(outbox.getTargets()));
@@ -243,6 +285,8 @@ public class FileOutboxRepositoryImplV1 {
     if (item == null || item.isEmpty()) return null;
 
     String id = getS(item, FileOutboxDdbSchema.FIELD_ID);
+    String eventType = getS(item, FileOutboxDdbSchema.FIELD_EVENT_TYPE);
+    String workflowPayload = getS(item, FileOutboxDdbSchema.FIELD_WORKFLOW_PAYLOAD);
     String status = getS(item, FileOutboxDdbSchema.FIELD_STATUS);
     String userSub = getS(item, FileOutboxDdbSchema.FIELD_USER_SUB);
     String reason = getS(item, FileOutboxDdbSchema.FIELD_REASON);
@@ -252,6 +296,9 @@ public class FileOutboxRepositoryImplV1 {
 
     return FileOutbox.builder()
         .id(id)
+        .eventType(FileOutboxEventType.from(eventType))
+        .workflowPayload(workflowPayload)
+        .expectedObjectKeys(getStringList(item, FileOutboxDdbSchema.FIELD_EXPECTED_OBJECT_KEYS))
         .status(FileOutboxStatus.from(status))
         .userSub(userSub)
         .targets(getTargetList(item))
@@ -264,7 +311,11 @@ public class FileOutboxRepositoryImplV1 {
   private static GetFileOutboxResult toResult(FileOutbox outbox) {
     return GetFileOutboxResult.builder()
         .id(outbox.getId())
+        .eventType(outbox.getEventType() == null ? null : outbox.getEventType().name())
         .userSub(outbox.getUserSub())
+        .workflowPayload(outbox.getWorkflowPayload())
+        .expectedObjectKeys(
+            outbox.getExpectedObjectKeys() == null ? List.of() : List.copyOf(outbox.getExpectedObjectKeys()))
         .targets(toResultTargets(outbox.getTargets()))
         .reason(outbox.getReason() == null ? null : outbox.getReason().name())
         .attempts(outbox.getAttempts())
@@ -315,6 +366,54 @@ public class FileOutboxRepositoryImplV1 {
     }
 
     return AttributeValue.fromL(out);
+  }
+
+  public boolean markFailedIfProcessing(String id, long attempts, String message) {
+    if (id == null || id.isBlank()) return false;
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(valueFailed(), AttributeValue.fromS(FileOutboxStatus.FAILED.name()));
+    values.put(valueAttempts(), AttributeValue.fromN(Long.toString(Math.max(0L, attempts))));
+    values.put(valueLastErrorMessage(), AttributeValue.fromS(message == null ? "" : message));
+    values.put(valueProcessing(), AttributeValue.fromS(FileOutboxStatus.PROCESSING.name()));
+
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(tableName)
+        .key(key(id))
+        .updateExpression(updateFailed())
+        .conditionExpression(conditionProcessing())
+        .expressionAttributeNames(namesForFailed())
+        .expressionAttributeValues(values)
+        .build();
+
+    try {
+      dynamoDb.updateItem(request);
+      return true;
+    } catch (ConditionalCheckFailedException ignore) {
+      return false;
+    }
+  }
+
+  private static AttributeValue toStringList(List<String> values) {
+    List<AttributeValue> result = new ArrayList<>();
+    if (values != null) {
+      for (String value : values) {
+        if (value != null && !value.isBlank()) result.add(AttributeValue.fromS(value));
+      }
+    }
+    return AttributeValue.fromL(result);
+  }
+
+  private static List<String> getStringList(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    if (value == null || value.l() == null || value.l().isEmpty()) return List.of();
+    List<String> result = new ArrayList<>();
+    for (AttributeValue attribute : value.l()) {
+      if (attribute != null && attribute.s() != null && !attribute.s().isBlank()) {
+        result.add(attribute.s());
+      }
+    }
+    return List.copyOf(result);
   }
 
   private static List<FileOutboxTarget> getTargetList(Map<String, AttributeValue> item) {

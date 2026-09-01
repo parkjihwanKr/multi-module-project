@@ -1,6 +1,7 @@
 dependencies {
     implementation project(":common:port")
     implementation project(":file:domain:file-domain")
+    implementation project(":file:port:file-port")
     implementation project(":file:port:file-export")
     implementation project(":file:infra:file-export-infra")
     implementation project(":file:infra:file-outbox-infra")
@@ -17,4 +18,5 @@ dependencies {
 configurations.configureEach {
     exclude group: "software.amazon.awssdk", module: "apache-client"
     exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

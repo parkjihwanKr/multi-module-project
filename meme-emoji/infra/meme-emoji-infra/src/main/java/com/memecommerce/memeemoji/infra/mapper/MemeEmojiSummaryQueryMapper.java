@@ -9,8 +9,11 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public final class MemeEmojiSummaryQueryMapper {
   private MemeEmojiSummaryQueryMapper() {}
 
-  public static Map<String, String> expressionAttributeNames() {
-    return MemeEmojiDdbExpressions.namesForSummary();
+  public static Map<String, String> expressionAttributeNames(
+      GetSummarizedMemeEmojiQuery query) {
+    return query.isMine()
+        ? MemeEmojiDdbExpressions.namesForSummary()
+        : MemeEmojiDdbExpressions.namesForPublicSummary();
   }
 
   public static Map<String, AttributeValue> buildMineValues(

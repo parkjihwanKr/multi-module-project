@@ -17,7 +17,7 @@ import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -25,7 +25,8 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.util.Objects;
 
 // Lambda Func name : get-my-commerce-catalog-summary-page-adapters
-// Route Path : GET /v1/commerce-catalogs/my?type="ALL"&category="DIGITAL"&tags="DAILY,GIFT"&status="REVIEW_PENDING"&cursor=xxx&size=20
+// Route Path : GET /v1/commerce-catalogs/my?type="ALL"&category="DIGITAL"&tags="DAILY,GIFT"&status="ON_SALE"&cursor=xxx&size=20
+// status : ON_SALE, COMING_SOON 등 CommerceCatalogStatus 코드
 // type : ALL, PRODUCT, MEME_EMOJI, EMOJI. EMOJI_ITEM 가능
 public class GetCommerceCatalogSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

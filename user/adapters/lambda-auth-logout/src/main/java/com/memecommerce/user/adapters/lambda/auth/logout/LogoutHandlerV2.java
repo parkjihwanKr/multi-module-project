@@ -5,7 +5,8 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.CookieUtils;
+import com.memecommerce.platform.lambda.http.auth.CookieUtils;
+import com.memecommerce.platform.lambda.http.auth.OriginValidator;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
@@ -46,6 +47,10 @@ public final class LogoutHandlerV2
         throw new IllegalArgumentException("event is required");
       }
       var request = new ApiGwV2RequestAdapter(event);
+
+      // 1) 쿠키를 사용하는 요청의 출처를 검증
+      OriginValidator.requireAllowedOrigin(request.headers(), System.getenv("CORS_ORIGIN"));
+
       Map<String, String> cookies = CookieUtils.getCookies(event.getCookies());
       String sessionId = cookies.get(Cookie.SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
@@ -73,6 +78,9 @@ public final class LogoutHandlerV2
                       deleteSessionCookie(logoutResponse),
                       deleteLegacySessionCookie(logoutResponse)));
       return GatewayResponsesV2.toGateway(response);
+    } catch (SecurityException e) {
+      log.warn("Logout forbidden request: {}", e.getMessage());
+      return ApiErrorResponses.forbidden(ErrorCode.FORBIDDEN.getCode(), e.getMessage(), t0);
     } catch (IllegalArgumentException e) {
       log.warn("Logout invalid request: {}", e.getMessage());
       return ApiErrorResponses.badRequest(

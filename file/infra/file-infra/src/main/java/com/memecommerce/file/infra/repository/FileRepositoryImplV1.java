@@ -3,6 +3,7 @@ package com.memecommerce.file.infra.repository;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.infra.command.FileCleanupCommand;
+import com.memecommerce.file.infra.ddb.schema.FileDdbSchema;
 import com.memecommerce.file.infra.ddb.support.FileRepositorySupport;
 import com.memecommerce.file.infra.validator.FileValidator;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult.Target;
@@ -128,8 +129,8 @@ public class FileRepositoryImplV1 {
 
   private static Map<String, AttributeValue> key(String pk, String sk) {
     return Map.of(
-        "pk", AttributeValue.fromS(pk),
-        "sk", AttributeValue.fromS(sk)
+        FileDdbSchema.FIELD_USER_SUB, AttributeValue.fromS(pk),
+        FileDdbSchema.FIELD_FILE_ID, AttributeValue.fromS(sk)
     );
   }
 

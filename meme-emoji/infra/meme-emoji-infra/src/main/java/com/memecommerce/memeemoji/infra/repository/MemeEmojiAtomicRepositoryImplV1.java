@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
@@ -66,8 +68,10 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
 
     try {
       dynamoDbClient.putItem(putItemRequest);
-    }catch (Exception e) {
-      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    } catch (ConditionalCheckFailedException e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.DRAFT_ALREADY_EXISTS);
+    } catch (DynamoDbException e) {
+      throw toDynamoDbException(e);
     }
   }
 
@@ -368,7 +372,8 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .key(key)
             .updateExpression(expression.updateExpression())
             .conditionExpression(expression.conditionExpression())
-            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+                expression.updateExpression(), expression.conditionExpression()))
             .expressionAttributeValues(values)
             .returnValues(ReturnValue.ALL_NEW)
             .build();
@@ -415,7 +420,8 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .key(key)
             .updateExpression(expression.updateExpression())
             .conditionExpression(expression.conditionExpression())
-            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+                expression.updateExpression(), expression.conditionExpression()))
             .expressionAttributeValues(values)
             .returnValues(ReturnValue.ALL_NEW)
             .build();
@@ -429,6 +435,22 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
 
   private MemeEmojiPack toDomain(UpdateItemResponse response) {
     return MemeEmojiRecordMapper.toDomain(response.attributes());
+  }
+
+  private static MemeEmojiCustomException toDynamoDbException(DynamoDbException exception) {
+    String awsErrorCode =
+        exception.awsErrorDetails() == null ? null : exception.awsErrorDetails().errorCode();
+    MemeEmojiExceptionCode exceptionCode = switch (awsErrorCode == null ? "" : awsErrorCode) {
+      case "AccessDeniedException" -> MemeEmojiExceptionCode.DYNAMODB_ACCESS_DENIED;
+      case "ValidationException" -> MemeEmojiExceptionCode.DYNAMODB_VALIDATION_FAILED;
+      case "ResourceNotFoundException" -> MemeEmojiExceptionCode.DYNAMODB_RESOURCE_NOT_FOUND;
+      default -> MemeEmojiExceptionCode.DYNAMODB_PROCESSING_FAILED;
+    };
+    String detail = exception.getMessage();
+    String message = detail == null || detail.isBlank()
+        ? exceptionCode.getMessage()
+        : exceptionCode.getMessage() + " 원인: " + detail;
+    return new MemeEmojiCustomException(exceptionCode, message, exception);
   }
 
 }

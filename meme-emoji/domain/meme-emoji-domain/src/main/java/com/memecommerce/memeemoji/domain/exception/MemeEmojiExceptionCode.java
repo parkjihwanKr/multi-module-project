@@ -122,6 +122,32 @@ public enum MemeEmojiExceptionCode {
       "MEME-EMOJI-023",
       "밈모지가 이미 환불된 상태입니다."
   ),
+
+  DRAFT_ALREADY_EXISTS(
+      DomainHttpStatus.CONFLICT.getValue(),
+      "MEME-EMOJI-024",
+      "이미 등록된 밈모지 초안입니다."),
+
+  DYNAMODB_ACCESS_DENIED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-025",
+      "밈모지 DynamoDB 접근 권한이 없습니다."),
+
+  DYNAMODB_VALIDATION_FAILED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-026",
+      "밈모지 DynamoDB 요청 형식이 올바르지 않습니다."),
+
+  DYNAMODB_RESOURCE_NOT_FOUND(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-027",
+      "밈모지 DynamoDB 테이블을 찾을 수 없습니다."),
+
+  DYNAMODB_PROCESSING_FAILED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-028",
+      "밈모지 DynamoDB 처리에 실패했습니다."
+  ),
   ;
 
   private final int status;

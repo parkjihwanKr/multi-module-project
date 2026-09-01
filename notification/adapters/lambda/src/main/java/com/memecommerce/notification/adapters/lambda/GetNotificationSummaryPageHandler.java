@@ -14,7 +14,7 @@ import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.notification.wiring.NotificationWiring;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.response.GetNotificationResponseV2;
 import com.memecommerce.notification.api.converter.NotificationApiConverter;

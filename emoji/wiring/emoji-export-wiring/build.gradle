@@ -1,8 +1,10 @@
 dependencies {
+    implementation project(":emoji:infra:emoji-infra")
     implementation project(":platform:aws:ddb")
     implementation project(":emoji:domain:emoji-domain")
     implementation project(":emoji:app:emoji-app")
     implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji:port:emoji-port")
     implementation project(":emoji:infra:emoji-export-infra")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

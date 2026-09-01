@@ -19,6 +19,7 @@ import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResul
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import java.time.Instant;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
@@ -66,6 +67,8 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
               .build());
     } catch (TransactionCanceledException tce) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.DYNAMODB_PROCESSING_FAILED);
     }
   }
 
@@ -112,7 +115,7 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
                       MemeEmojiTxnRequestMapper.buildApproveMemeEmojiDraftUpdate(
                           memeEmojiTable, command, now)).build(),
                   TransactWriteItem.builder().put(
-                      MemeEmojiCatalogOutboxPutMapper.buildPatchMemeEmojiOutboxPut(
+                      MemeEmojiCatalogOutboxPutMapper.buildDraftApprovedMemeEmojiOutboxPut(
                           commerceCatalogOutboxTable,
                           command.getCatalogOutboxId(),
                           command.getId(),
@@ -145,7 +148,7 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
                       MemeEmojiTxnRequestMapper.buildRejectMemeEmojiDraftUpdate(
                           memeEmojiTable, command, now)).build(),
                   TransactWriteItem.builder().put(
-                      MemeEmojiCatalogOutboxPutMapper.buildPatchMemeEmojiOutboxPut(
+                      MemeEmojiCatalogOutboxPutMapper.buildDraftRejectedMemeEmojiOutboxPut(
                           commerceCatalogOutboxTable,
                           command.getCatalogOutboxId(),
                           command.getId(),
@@ -180,7 +183,7 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
                       MemeEmojiTxnRequestMapper.buildApproveMemeEmojiFinalUpdate(
                           memeEmojiTable, command, now)).build(),
                   TransactWriteItem.builder().put(
-                      MemeEmojiCatalogOutboxPutMapper.buildPatchMemeEmojiOutboxPut(
+                      MemeEmojiCatalogOutboxPutMapper.buildFinalsApprovedMemeEmojiOutboxPut(
                           commerceCatalogOutboxTable,
                           command.getCatalogOutboxId(),
                           command.getId(),
@@ -213,7 +216,7 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
                       MemeEmojiTxnRequestMapper.buildRejectMemeEmojiFinalUpdate(
                           memeEmojiTable, command, now)).build(),
                   TransactWriteItem.builder().put(
-                      MemeEmojiCatalogOutboxPutMapper.buildRejectMemeEmojiOutboxPut(
+                      MemeEmojiCatalogOutboxPutMapper.buildFinalsRejectedMemeEmojiOutboxPut(
                           commerceCatalogOutboxTable,
                           command.getCatalogOutboxId(),
                           command.getId(),

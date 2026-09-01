@@ -68,6 +68,35 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   }
 
   @Override
+  public void createTarget(Payment payment) {
+    validator.validCreate(payment);
+
+    Put putPayment = Put.builder()
+        .tableName(paymentTable)
+        .item(toPaymentItem(payment))
+        .conditionExpression(PaymentDdbExpressions.CONDITION_ID_NOT_EXISTS)
+        .expressionAttributeNames(Map.of(PaymentDdbTokens.NAME_ID, PaymentDdbSchema.FIELD_ID))
+        .build();
+
+    PaymentOutbox outbox = PaymentOutbox.newPaymentConfirmed(
+        payment.getId(), payment.getItemTargetType().getCode(), payment.getTargetItemId(),
+        payment.getTargetId(), payment.getSub(), payment.getPaymentIntentId());
+
+    Put putOutbox = Put.builder()
+        .tableName(outboxTable)
+        .item(toOutboxItem(outbox))
+        .conditionExpression(PaymentOutboxDdbConstants.CONDITION_ID_NOT_EXISTS)
+        .expressionAttributeNames(Map.of(PaymentOutboxDdbConstants.NAME_ID,
+            PaymentOutboxDdbConstants.FIELD_ID))
+        .build();
+
+    dynamoDbClient.transactWriteItems(TransactWriteItemsRequest.builder()
+        .transactItems(TransactWriteItem.builder().put(putPayment).build(),
+            TransactWriteItem.builder().put(putOutbox).build())
+        .build());
+  }
+
+  @Override
   public void confirmSync(Payment payment) {
     validator.validConfirmSync(payment);
 
@@ -88,9 +117,9 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
         ))
         .build();
 
-    PaymentOutbox outbox =
-        PaymentOutbox.newPaymentConfirmed(
-            payment.getId(), payment.getItemTargetType().getCode(), payment.getTargetItemId(), payment.getTargetId());
+    PaymentOutbox outbox = PaymentOutbox.newPaymentConfirmed(
+        payment.getId(), payment.getItemTargetType().getCode(), payment.getTargetItemId(),
+        payment.getTargetId(), payment.getSub(), payment.getPaymentIntentId());
 
     Put putOutbox = Put.builder()
         .tableName(outboxTable)
@@ -131,36 +160,15 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
         .expressionAttributeValues(Map.of(
             PaymentDdbTokens.VALUE_NEXT_STATUS, s(PaymentStatus.SUCCEEDED.name()),
             PaymentDdbTokens.VALUE_PENDING_STATUS, s(PaymentStatus.PENDING.name()),
+            PaymentDdbTokens.VALUE_SUCCEEDED_STATUS, s(PaymentStatus.SUCCEEDED.name()),
             PaymentDdbTokens.VALUE_NOW, n(now.toEpochMilli()),
             PaymentDdbTokens.VALUE_VER_INCREMENT, n(1L)
         ))
         .build();
 
-    Update updateOutbox = Update.builder()
-        .tableName(outboxTable)
-        .key(pkOutbox(outboxId))
-        .updateExpression(PaymentOutboxDdbConstants.UPDATE_STATUS_ONLY)
-        .conditionExpression(PaymentOutboxDdbConstants.CONDITION_PENDING_EXISTS)
-        .expressionAttributeNames(Map.of(
-            PaymentOutboxDdbConstants.NAME_ID, PaymentOutboxDdbConstants.FIELD_ID,
-            PaymentOutboxDdbConstants.NAME_STATUS, PaymentOutboxDdbConstants.FIELD_STATUS,
-            PaymentOutboxDdbConstants.NAME_UPDATED_AT, PaymentOutboxDdbConstants.FIELD_UPDATED_AT,
-            PaymentOutboxDdbConstants.NAME_VER, PaymentOutboxDdbConstants.FIELD_VER
-        ))
-        .expressionAttributeValues(Map.of(
-            PaymentOutboxDdbConstants.VALUE_TO_STATUS, s(PaymentOutboxStatus.DONE.getCode()),
-            PaymentOutboxDdbConstants.VALUE_EXPECTED_STATUS, s(PaymentOutboxStatus.PENDING.getCode()),
-            PaymentOutboxDdbConstants.VALUE_NOW, n(now.toEpochMilli()),
-            PaymentOutboxDdbConstants.VALUE_VER_INCREMENT, n(1L)
-        ))
-        .build();
-
     try {
       TransactWriteItemsRequest req = TransactWriteItemsRequest.builder()
-          .transactItems(
-              TransactWriteItem.builder().update(updatePayment).build(),
-              TransactWriteItem.builder().update(updateOutbox).build()
-          )
+          .transactItems(TransactWriteItem.builder().update(updatePayment).build())
           .build();
 
       dynamoDbClient.transactWriteItems(req);
@@ -311,6 +319,8 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     m.put(PaymentOutboxDdbConstants.FIELD_TARGET_TYPE, s(o.getTargetType()));
     m.put(PaymentOutboxDdbConstants.FIELD_TARGET_ID, s(o.getTargetId()));
     m.put(PaymentOutboxDdbConstants.FIELD_ORDER_ID, s(o.getOrderId()));
+    if (!isBlank(o.getOrderedSub())) m.put(PaymentOutboxDdbConstants.FIELD_ORDERED_SUB, s(o.getOrderedSub()));
+    if (!isBlank(o.getIdempotencyKey())) m.put(PaymentOutboxDdbConstants.FIELD_IDEMPOTENCY_KEY, s(o.getIdempotencyKey()));
     return m;
   }
 

@@ -1,12 +1,10 @@
 package com.memecommerce.order.app.consumer.event;
 
-import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
-import com.memecommerce.emoji.entitlement.export.usecase.command.CreateRefundingEmojiEntitlementOutboxCommand;
+import com.memecommerce.emoji.item.entitlement.port.EmojiItemEntitlementCommandOutboundPortV1;
+import com.memecommerce.emoji.item.entitlement.port.usecase.command.MarkRefundingEmojiItemEntitlementCommand;
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.command.RefundInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
-import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementOutboundPortV1;
-import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateRefundingMemeEmojiEntitlementOutboxCommand;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerEventServiceV1;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerOutboxProcessorServiceV1;
 import com.memecommerce.order.port.consumer.event.usecase.command.ConsumeOrderOutboxCommand;
@@ -39,8 +37,7 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
   private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
   private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
   private final PaymentEventOutboundPortV1 paymentEventOutboundPort;
-  private final EmojiEntitlementCommandOutboundPortV1 emojiEntitlementCommandOutboundPort;
-  private final MemeEmojiEntitlementOutboundPortV1 memeEmojiEntitlementCommandOutboundPort;
+  private final EmojiItemEntitlementCommandOutboundPortV1 emojiItemEntitlementCommandOutboundPort;
 
   @Override
   public void consume(ConsumeOrderOutboxCommand cmd) {
@@ -135,24 +132,16 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
     }
 
     if (TARGET_TYPE_EMOJI.equals(targetType)) {
-      emojiEntitlementCommandOutboundPort.createRefundingOutbox(
-          CreateRefundingEmojiEntitlementOutboxCommand.of(
-              messageResult.getOrderId(),
-              messageResult.getTargetId(),
-              messageResult.getOrderedSub(),
-              messageResult.getReasonCode(),
-              idempotencyKey));
+      emojiItemEntitlementCommandOutboundPort.markRefundingItem(
+          new MarkRefundingEmojiItemEntitlementCommand(messageResult.getOrderId(),
+              messageResult.getOrderedSub(), targetType, idempotencyKey, messageResult.getReasonCode()));
       return;
     }
 
     if (TARGET_TYPE_MEME_EMOJI.equals(targetType)) {
-      memeEmojiEntitlementCommandOutboundPort.createRefundingOutbox(
-          CreateRefundingMemeEmojiEntitlementOutboxCommand.of(
-              messageResult.getOrderId(),
-              messageResult.getTargetId(),
-              messageResult.getOrderedSub(),
-              messageResult.getReasonCode(),
-              idempotencyKey));
+      emojiItemEntitlementCommandOutboundPort.markRefundingItem(
+          new MarkRefundingEmojiItemEntitlementCommand(messageResult.getOrderId(),
+              messageResult.getOrderedSub(), targetType, idempotencyKey, messageResult.getReasonCode()));
       return;
     }
 

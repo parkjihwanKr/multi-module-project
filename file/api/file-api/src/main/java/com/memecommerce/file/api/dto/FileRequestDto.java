@@ -17,6 +17,12 @@ public class FileRequestDto {
   @NoArgsConstructor
   @AllArgsConstructor
   public static class PresignDto {
+    @NotBlank(message = "workflowType은 필수입니다.")
+    private String workflowType;
+
+    @NotBlank(message = "workflowPayload는 필수입니다.")
+    private String workflowPayload;
+
     @Valid
     @NotNull(message = "files는 필수입니다.")
     @Size(min = 1, max = 10, message = "files는 1~10개여야 합니다.")
@@ -28,6 +34,9 @@ public class FileRequestDto {
   @NoArgsConstructor
   @AllArgsConstructor
   public static class PresignFileDto {
+
+    @NotBlank(message = "clientFileId는 필수입니다.")
+    private String clientFileId;
 
     @NotBlank(message = "filename은 필수입니다.")
     private String filename;

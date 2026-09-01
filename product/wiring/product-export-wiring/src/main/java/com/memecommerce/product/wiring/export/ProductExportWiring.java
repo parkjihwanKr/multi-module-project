@@ -19,6 +19,12 @@ public class ProductExportWiring {
 
   private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
       .orElse("memeowhub-products");
+  private static final String PRODUCT_OUTBOX_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
+      .orElse("memeowhub-products-outbox");
+  private static final String INVENTORY_TABLE = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
+      .orElse("memeowhub-inventory");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE = Optional.ofNullable(
+      System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE")).orElse("memeowhub-commerce-catalog-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
@@ -43,7 +49,12 @@ public class ProductExportWiring {
     synchronized (ProductExportWiring.class) {
       if (cachedAdapter != null) return cachedAdapter;
       cachedAdapter = new ProductSnapshotDdbOutboundAdapterImplV1(
-          dynamoDbClient, PRODUCT_TABLE, outboundValidator());
+          dynamoDbClient,
+          PRODUCT_TABLE,
+          PRODUCT_OUTBOX_TABLE,
+          INVENTORY_TABLE,
+          COMMERCE_CATALOG_OUTBOX_TABLE,
+          outboundValidator());
       return cachedAdapter;
     }
   }

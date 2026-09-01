@@ -274,56 +274,52 @@ public final class MemeEmojiDdbExpressions {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_DRAFT_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE
-        + " AND " + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_DRAFT_REJECTED)
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN);
   }
 
   public static String conditionDraftApproveByIllustrator() {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_DRAFT_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE
-        + " AND " + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ILLUSTRATOR + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_DRAFT_REJECTED)
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ILLUSTRATOR);
   }
 
   public static String conditionDraftReject() {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_DRAFT_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_DRAFT_REJECTED);
   }
 
   public static String conditionFinalApproveByAdmin() {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_FINAL_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE
-        + " AND " + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_FINAL_REJECTED)
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN);
   }
 
   public static String conditionFinalApproveByOwner() {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_FINAL_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE
-        + " AND " + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_OWNER + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_FINAL_REJECTED)
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_OWNER);
   }
 
   public static String conditionFinalReject() {
     return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
         + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " = "
         + MemeEmojiDdbTokens.VALUE_FROM_STATUS
-        + " AND " + MemeEmojiDdbTokens.NAME_FINAL_REJECTED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + " AND " + undecided(MemeEmojiDdbTokens.NAME_FINAL_REJECTED);
+  }
+
+  private static String undecided(String fieldName) {
+    return "(attribute_not_exists(" + fieldName + ") OR attribute_type(" + fieldName
+        + ", " + MemeEmojiDdbTokens.VALUE_NULL_TYPE + ") OR " + fieldName + " = "
+        + MemeEmojiDdbTokens.VALUE_FALSE + ")";
   }
 
   public static Map<String, String> namesForSummary() {
@@ -340,6 +336,21 @@ public final class MemeEmojiDdbExpressions {
     names.put(MemeEmojiDdbTokens.NAME_OWNER_SUB, MemeEmojiDdbSchema.FIELD_OWNER_SUB);
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
     names.put(MemeEmojiDdbTokens.NAME_CREATED_AT, MemeEmojiDdbSchema.FIELD_CREATED_AT);
+    names.put(MemeEmojiDdbTokens.NAME_IS_DELETED, MemeEmojiDdbSchema.FIELD_IS_DELETED);
+    return names;
+  }
+
+  /** StatusCreatedAtIndex 공개 조회에는 ownerSub 별칭이 사용되지 않는다. */
+  public static Map<String, String> namesForPublicSummary() {
+    Map<String, String> names = new LinkedHashMap<>(namesForSummary());
+    names.remove(MemeEmojiDdbTokens.NAME_OWNER_SUB);
+    return names;
+  }
+
+  /** OwnerSubCreatedAtIndex 카운트에 실제로 사용되는 별칭만 제공한다. */
+  public static Map<String, String> namesForOwnerCount() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(MemeEmojiDdbTokens.NAME_OWNER_SUB, MemeEmojiDdbSchema.FIELD_OWNER_SUB);
     names.put(MemeEmojiDdbTokens.NAME_IS_DELETED, MemeEmojiDdbSchema.FIELD_IS_DELETED);
     return names;
   }
@@ -472,7 +483,7 @@ public final class MemeEmojiDdbExpressions {
     return names;
   }
 
-  public static Map<String, String> namesForApproveRejectCommon() {
+  public static Map<String, String> namesForApproveReject(String... expressions) {
     Map<String, String> names = new LinkedHashMap<>();
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
     names.put(MemeEmojiDdbTokens.NAME_UPDATED_AT, MemeEmojiDdbSchema.FIELD_UPDATED_AT);
@@ -501,7 +512,17 @@ public final class MemeEmojiDdbExpressions {
     );
     names.put(MemeEmojiDdbTokens.NAME_FINAL_REJECTED, MemeEmojiDdbSchema.FIELD_FINAL_REJECTED);
     names.put(MemeEmojiDdbTokens.NAME_REQUEST_LIMIT, MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT);
+    names.entrySet().removeIf(entry -> !containsAlias(entry.getKey(), expressions));
     return names;
+  }
+
+  private static boolean containsAlias(String alias, String... expressions) {
+    for (String expression : expressions) {
+      if (expression != null && expression.contains(alias)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public static String valueOwnerSub() {
@@ -578,6 +599,10 @@ public final class MemeEmojiDdbExpressions {
 
   public static String valueNull() {
     return MemeEmojiDdbTokens.VALUE_NULL;
+  }
+
+  public static String valueNullType() {
+    return MemeEmojiDdbTokens.VALUE_NULL_TYPE;
   }
 
   public static String valueFalse() {

@@ -9,6 +9,31 @@ import java.time.Instant;
 import java.util.List;
 
 public class MemeEmojiFactory {
+  public MemeEmojiPack createInitialDraft(
+      String memeEmojiPackId, String ownerSub, String memeId, String emojiPackId,
+      String emojiIllustrator, String name, String description, Instant now) {
+    return createInitialDraft(
+        memeEmojiPackId, ownerSub, ownerSub, memeId, emojiPackId, emojiIllustrator, name,
+        description, now);
+  }
+
+  public MemeEmojiPack createInitialDraft(
+      String memeEmojiPackId, String ownerSub, String ownerNickname, String memeId,
+      String emojiPackId, String emojiIllustrator, String name, String description, Instant now) {
+    return MemeEmojiPack.builder()
+        .id(memeEmojiPackId).ownerSub(ownerSub).ownerNickname(ownerNickname)
+        .memeId(memeId).emojiId(emojiPackId)
+        .emojiIllustrator(emojiIllustrator).name(name).description(description)
+        .price(null).fee(null).status(MemeEmojiPackStatus.REVIEW_PENDING).previousStatus(null)
+        .createdAt(now).updatedAt(now).isDeleted(false).deletedAt(null).ver(1L)
+        .draftApprovedByAdmin(false).draftApprovedByIllustrator(false).draftRejected(false)
+        .finalApprovedByAdmin(false).finalApprovedByOwner(false).finalRejected(false)
+        .cancelReason(null).refundReason(null).memeEmojiImageRefs(List.of()).tags(List.of())
+        // 초안 단계에서는 판매 일정을 정하지 않는다. 필드 타입만 Instant로 유지한다.
+        .searchable(false).searchBoostScore(0L).saleStartAt(null).saleEndAt(null)
+        .requestLimit(1).build();
+  }
+
   public MemeEmojiPack of(
       String ownerSub,
       String memeEmojiPackId,

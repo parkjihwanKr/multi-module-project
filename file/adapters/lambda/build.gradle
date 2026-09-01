@@ -6,9 +6,6 @@ plugins {
 dependencies {
     api project(":file:api:file-api")
     implementation project(":file:wiring:file-wiring")
-    implementation project(":user:port:user-export")
-    implementation project(':user:wiring:user-export-wiring')
-
     // JsonMapperFactory DI
     implementation project(":common:error")
     api project(':platform:json')
@@ -26,4 +23,6 @@ dependencies {
 configurations.configureEach {
     exclude group: 'software.amazon.awssdk', module: 'apache-client'
     exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    // APIGatewayV2HTTPEvent 경로에서는 Joda-Time event 모델을 사용하지 않는다.
+    exclude group: 'joda-time', module: 'joda-time'
 }

@@ -12,12 +12,14 @@ import com.memecommerce.emoji.infra.ddb.support.EmojiRepositorySupport;
 import com.memecommerce.emoji.infra.export.validator.EmojiQueryOutboundValidator;
 import com.memecommerce.emoji.port.export.usecase.command.PatchEmojiPackStatusCommand;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
@@ -35,22 +37,38 @@ public class EmojiCommandOutboundDdbAdapterV1 {
   }
 
   public EmojiPack patchStatus(PatchEmojiPackStatusCommand command, Instant now) {
+    return patchStatus(command, now, List.of(EmojiPackStatus.from(command.getPreviousStatus())));
+  }
+
+  /**
+   * 승인 이전에 만들어진 이모지는 원본 상태가 ACTIVE로 남아 있을 수 있다.
+   * 판매 시작 스케줄만 이 과거 상태까지 허용하고, 그 외 상태 전이는 기존 규칙을 유지한다.
+   */
+  public EmojiPack patchScheduledOnSaleStatus(PatchEmojiPackStatusCommand command, Instant now) {
+    return patchStatus(command, now, List.of(EmojiPackStatus.COMING_SOON, EmojiPackStatus.ACTIVE));
+  }
+
+  private EmojiPack patchStatus(
+      PatchEmojiPackStatusCommand command, Instant now, List<EmojiPackStatus> expectedStatuses) {
     validator.requireNonBlank("id", command.getId());
     validator.requireNonBlank("previousStatus", command.getPreviousStatus());
     validator.requireNonBlank("nextStatus", command.getNextStatus());
     validator.requireNonNull("now", now);
 
-    EmojiPackStatus previousStatus = EmojiPackStatus.from(command.getPreviousStatus());
     EmojiPackStatus nextStatus = EmojiPackStatus.from(command.getNextStatus());
-    if (!previousStatus.canTransitTo(nextStatus)) {
+    if (expectedStatuses.stream().anyMatch(status -> !status.canTransitTo(nextStatus))) {
       throw new EmojiCustomException(EmojiExceptionCode.NOT_ALLOW_UPDATE_STATUS);
     }
+
+    String expectedStatusExpression = expectedStatuses.size() == 1
+        ? EmojiDdbTokens.NAME_STATUS + " = :expectedStatus0"
+        : EmojiDdbTokens.NAME_STATUS + " IN (:expectedStatus0, :expectedStatus1)";
 
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(table)
         .key(EmojiRepositorySupport.pk(command.getId()))
         .conditionExpression(EmojiDdbExpressions.conditionExistsId()
-            + " AND " + EmojiDdbTokens.NAME_STATUS + " = :expectedStatus")
+            + " AND " + expectedStatusExpression)
         .updateExpression("SET " + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
             + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = " + EmojiDdbTokens.VALUE_UPDATED_AT
             + " ADD " + EmojiDdbTokens.NAME_VER + " " + EmojiDdbTokens.VALUE_ONE)
@@ -59,21 +77,44 @@ public class EmojiCommandOutboundDdbAdapterV1 {
             EmojiDdbTokens.NAME_STATUS, EmojiDdbSchema.FIELD_STATUS,
             EmojiDdbTokens.NAME_UPDATED_AT, EmojiDdbSchema.FIELD_UPDATED_AT,
             EmojiDdbTokens.NAME_VER, EmojiDdbSchema.FIELD_VER))
-        .expressionAttributeValues(Map.of(
-            ":expectedStatus", AttributeValue.fromS(previousStatus.getCode()),
-            EmojiDdbTokens.VALUE_STATUS, AttributeValue.fromS(nextStatus.getCode()),
-            EmojiDdbTokens.VALUE_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())),
-            EmojiDdbTokens.VALUE_ONE, AttributeValue.fromN("1")))
+        .expressionAttributeValues(statusValues(expectedStatuses, nextStatus, now))
         .returnValues(ReturnValue.ALL_NEW)
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
     try {
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
       return EmojiItemMapper.toDomain(response.attributes());
     } catch (ConditionalCheckFailedException e) {
+      // SQS at-least-once delivery: 이전 시도에서 상태 전환만 성공한 경우는 멱등 성공으로 처리한다.
+      if (isAlreadyAtStatus(e.item(), nextStatus)) {
+        return EmojiItemMapper.toDomain(e.item());
+      }
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException e) {
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
+  }
+
+  private static Map<String, AttributeValue> statusValues(
+      List<EmojiPackStatus> expectedStatuses, EmojiPackStatus nextStatus, Instant now) {
+    Map<String, AttributeValue> values = new java.util.LinkedHashMap<>();
+    for (int index = 0; index < expectedStatuses.size(); index++) {
+      values.put(":expectedStatus" + index,
+          AttributeValue.fromS(expectedStatuses.get(index).getCode()));
+    }
+    values.put(EmojiDdbTokens.VALUE_STATUS, AttributeValue.fromS(nextStatus.getCode()));
+    values.put(EmojiDdbTokens.VALUE_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    values.put(EmojiDdbTokens.VALUE_ONE, AttributeValue.fromN("1"));
+    return values;
+  }
+
+  private static boolean isAlreadyAtStatus(
+      Map<String, AttributeValue> item, EmojiPackStatus expectedStatus) {
+    if (item == null || item.isEmpty()) {
+      return false;
+    }
+    AttributeValue status = item.get(EmojiDdbSchema.FIELD_STATUS);
+    return status != null && expectedStatus.getCode().equals(status.s());
   }
 }

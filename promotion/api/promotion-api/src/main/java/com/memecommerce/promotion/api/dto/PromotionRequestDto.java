@@ -27,6 +27,18 @@ public class PromotionRequestDto {
     @Size(max = 64, message = "프로모션 대상 ID는 64자 이하여야 합니다.")
     private String targetId;
 
+    @NotBlank(message = "대상 상품 판매 상태는 필수입니다.")
+    @Pattern(regexp = "^(ON_SALE|COMING_SOON)$", message = "대상 상품 판매 상태는 ON_SALE 또는 COMING_SOON이어야 합니다.")
+    private String targetStatus;
+
+    @NotBlank(message = "대상 상품 판매 시작 일시는 필수입니다.")
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "대상 상품 판매 시작 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String targetSaleStartAt;
+
+    @NotBlank(message = "대상 상품 판매 종료 일시는 필수입니다.")
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "대상 상품 판매 종료 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String targetSaleEndAt;
+
     @NotBlank(message = "프로모션 타입은 필수입니다.")
     @Size(max = 32, message = "프로모션 타입은 32자 이하여야 합니다.")
     private String type;

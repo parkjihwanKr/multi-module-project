@@ -9,9 +9,11 @@ dependencies {
     api project(':platform:json')
 
     implementation project(":platform:lambda:ddb")
+    implementation project(":platform:aws:ddb")
 }
 
 configurations.configureEach {
     exclude group: "software.amazon.awssdk", module: "apache-client"
     exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

@@ -10,6 +10,9 @@ import lombok.Getter;
 public class FileOutbox {
 
   private final String id;
+  private final FileOutboxEventType eventType;
+  private final String workflowPayload;
+  private final List<String> expectedObjectKeys;
   private final FileOutboxStatus status;
   private final String userSub;
   private final List<FileOutboxTarget> targets;

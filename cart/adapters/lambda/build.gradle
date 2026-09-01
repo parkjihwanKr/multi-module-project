@@ -4,8 +4,8 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
-    api project(":cart:api:cart-api")
+    implementation project(':common:error')
+    implementation project(":cart:api:cart-api")
     implementation project(":cart:port:cart-port")
     implementation project(":cart:wiring:cart-wiring")
 
@@ -13,9 +13,15 @@ dependencies {
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
     implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
     implementation 'org.glassfish.expressly:expressly:5.0.0'
 }
 
 tasks.named('shadowJar') { mergeServiceFiles() }
+
+// Lambda에서는 URLConnection HTTP client만 사용한다.
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
+}

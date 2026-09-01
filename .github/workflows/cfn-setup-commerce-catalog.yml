@@ -106,8 +106,7 @@ jobs:
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       SCHEDULE_EVENT_ARTIFACT_KEY: ${{ inputs.schedule_event_artifact_key || github.event.inputs.schedule_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
-      COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+      USER_STACK_NAME: memeowhub-user-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       API_NAME: api-commerce-catalog
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       CREATE_CUSTOM_DOMAIN_MAPPING: "true"
@@ -143,6 +142,16 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupCommerceCatalogDeploy
+      - name: Resolve session authorizer environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
+          if [[ -z "${SESSION_AUTHORIZER_ARN}" || "${SESSION_AUTHORIZER_ARN}" == "None" ]]; then
+            echo "SessionAuthorizerArn output is missing from ${USER_STACK_NAME}"
+            exit 1
+          fi
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "${GITHUB_ENV}"
       - name: Resolve commerce metric stack output
         shell: bash
         run: |
@@ -169,8 +178,7 @@ jobs:
           : "${CATALOG_TABLE_NAME:?CATALOG_TABLE_NAME is required}"
           : "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME:?COMMERCE_CATALOG_OUTBOX_TABLE_NAME is required}"
           : "${COMMERCE_METRIC_TABLE_NAME:?COMMERCE_METRIC_TABLE_NAME is required}"
-          : "${COGNITO_CLIENT_ID:?COGNITO_CLIENT_ID is required}"
-          : "${COGNITO_USER_POOL_ID:?COGNITO_USER_POOL_ID is required}"
+          : "${SESSION_AUTHORIZER_ARN:?SESSION_AUTHORIZER_ARN is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -184,8 +192,7 @@ jobs:
               "ApiName=${API_NAME}" \
               "ApiCustomDomainName=${API_CUSTOM_DOMAIN}" \
               "CreateCustomDomainMapping=${CREATE_CUSTOM_DOMAIN_MAPPING}" \
-              "CognitoClientId=${COGNITO_CLIENT_ID}" \
-              "CognitoUserPoolId=${COGNITO_USER_POOL_ID}" \
+              "SessionAuthorizerArn=${SESSION_AUTHORIZER_ARN}" \
               "DeployEnv=${DEPLOY_ENV}" \
               "CatalogTableName=${CATALOG_TABLE_NAME}" \
               "CommerceCatalogOutboxTableName=${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \

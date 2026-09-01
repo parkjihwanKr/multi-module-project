@@ -48,7 +48,8 @@ public class PrepareOrderRequest {
     }
 
     this.overwriteExisting = overwriteExisting;
-    this.useProfileShippingInfo = useProfileShippingInfo;
+    this.useProfileShippingInfo =
+        ValidationAssert.requireNonNull("useProfileShippingInfo", useProfileShippingInfo);
 
     if (!"PRODUCT".equals(this.targetType)) {
       this.recipientName = OrderContractAssert.trimToNull(recipientName);
