@@ -65,3 +65,7 @@ file-prod.json
 
 # 각 도메인의 세부 명세서
 /emoji/AGENTS.md
+
+.codex/
+codex/cache/
+.codex-cache/
