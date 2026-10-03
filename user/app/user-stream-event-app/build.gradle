@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":user:port:user-stream-event-port")
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-port")
+    implementation project(":user:port:cognito-port")
+    implementation project(":user:domain:user-domain")
+
+    implementation project(":file:port:file-export")
+}
