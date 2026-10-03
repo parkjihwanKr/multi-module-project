@@ -1,0 +1,415 @@
+> Task :common:contract:compileJava UP-TO-DATE
+> Task :common:contract:processResources NO-SOURCE
+> Task :common:contract:classes UP-TO-DATE
+> Task :common:contract:jar UP-TO-DATE
+> Task :common:domain:compileJava UP-TO-DATE
+> Task :common:domain:processResources NO-SOURCE
+> Task :common:domain:classes UP-TO-DATE
+> Task :common:domain:jar UP-TO-DATE
+> Task :common:error:compileJava UP-TO-DATE
+> Task :common:error:processResources NO-SOURCE
+> Task :common:error:classes UP-TO-DATE
+> Task :common:error:jar UP-TO-DATE
+> Task :common:types:compileJava UP-TO-DATE
+> Task :common:types:processResources NO-SOURCE
+> Task :common:types:classes UP-TO-DATE
+> Task :common:types:jar
+> Task :common:utils:compileJava UP-TO-DATE
+> Task :common:utils:processResources NO-SOURCE
+> Task :common:utils:classes UP-TO-DATE
+> Task :common:utils:jar UP-TO-DATE
+> Task :file:contract:file-contract:compileJava UP-TO-DATE
+> Task :file:domain:file-domain:compileJava UP-TO-DATE
+> Task :file:port:file-port:compileJava UP-TO-DATE
+> Task :file:app:file-app:compileJava
+> Task :file:app:file-app:processResources NO-SOURCE
+> Task :file:app:file-app:classes
+> Task :file:app:file-app:compileTestJava
+> Task :file:app:file-app:processTestResources NO-SOURCE
+> Task :file:app:file-app:testClasses
+> Task :file:contract:file-contract:processResources NO-SOURCE
+> Task :file:contract:file-contract:classes UP-TO-DATE
+> Task :file:contract:file-contract:jar UP-TO-DATE
+> Task :file:domain:file-domain:processResources NO-SOURCE
+> Task :file:domain:file-domain:classes UP-TO-DATE
+> Task :file:domain:file-domain:jar UP-TO-DATE
+> Task :file:port:file-port:processResources NO-SOURCE
+> Task :file:port:file-port:classes UP-TO-DATE
+> Task :file:port:file-port:jar UP-TO-DATE
+> Task :file:app:file-app:test
+> Task :platform:json:compileJava UP-TO-DATE
+> Task :platform:json:processResources NO-SOURCE
+> Task :platform:json:classes UP-TO-DATE
+> Task :platform:json:jar UP-TO-DATE
+> Task :commerce-catalog-outbox:contract:commerce-catalog-outbox-contract:compileJava UP-TO-DATE
+> Task :commerce-catalog-outbox:contract:commerce-catalog-outbox-contract:processResources NO-SOURCE
+> Task :commerce-catalog-outbox:contract:commerce-catalog-outbox-contract:classes UP-TO-DATE
+> Task :commerce-catalog-outbox:contract:commerce-catalog-outbox-contract:jar UP-TO-DATE
+> Task :emoji:domain:emoji-domain:compileJava UP-TO-DATE
+> Task :emoji:domain:emoji-domain:processResources NO-SOURCE
+> Task :emoji:domain:emoji-domain:classes UP-TO-DATE
+> Task :emoji:domain:emoji-domain:jar UP-TO-DATE
+> Task :platform:aws:ddb-codec:compileJava UP-TO-DATE
+> Task :emoji:infra:emoji-ddb-infra:compileJava UP-TO-DATE
+> Task :emoji:infra:emoji-ddb-infra:processResources NO-SOURCE
+> Task :emoji:infra:emoji-ddb-infra:classes UP-TO-DATE
+> Task :emoji:infra:emoji-ddb-infra:jar UP-TO-DATE
+> Task :emoji:port:emoji-port:compileJava UP-TO-DATE
+> Task :emoji:infra:emoji-infra:compileJava UP-TO-DATE
+> Task :emoji:port:emoji-export:compileJava UP-TO-DATE
+> Task :emoji:infra:emoji-export-infra:compileJava UP-TO-DATE
+> Task :emoji:infra:emoji-export-infra:processResources NO-SOURCE
+> Task :emoji:infra:emoji-export-infra:classes UP-TO-DATE
+> Task :emoji:infra:emoji-export-infra:jar UP-TO-DATE
+> Task :emoji:infra:emoji-infra:processResources NO-SOURCE
+> Task :emoji:infra:emoji-infra:classes UP-TO-DATE
+> Task :emoji:infra:emoji-infra:jar UP-TO-DATE
+> Task :emoji:port:emoji-export:processResources NO-SOURCE
+> Task :emoji:port:emoji-export:classes UP-TO-DATE
+> Task :emoji:port:emoji-export:jar UP-TO-DATE
+> Task :emoji:port:emoji-port:processResources NO-SOURCE
+> Task :emoji:port:emoji-port:classes UP-TO-DATE
+> Task :emoji:port:emoji-port:jar UP-TO-DATE
+> Task :file:port:file-event-port:compileJava UP-TO-DATE
+> Task :inventory:port:inventory-export:compileJava UP-TO-DATE
+> Task :meme-emoji:domain:meme-emoji-domain:compileJava UP-TO-DATE
+> Task :meme-emoji:contract:meme-emoji-contract:compileJava UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-export:compileJava UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-port:compileJava UP-TO-DATE
+> Task :notification:domain:notification-domain:compileJava UP-TO-DATE
+> Task :notification:port:notification-export:compileJava UP-TO-DATE
+> Task :notification:port:notification-port:compileJava UP-TO-DATE
+> Task :product:contract:product-contract:compileJava UP-TO-DATE
+> Task :product:domain:product-domain:compileJava UP-TO-DATE
+> Task :product:port:product-crud-port:compileJava UP-TO-DATE
+> Task :product:port:product-export:compileJava UP-TO-DATE
+> Task :promotion:domain:promotion-domain:compileJava UP-TO-DATE
+> Task :promotion:port:promotion-export:compileJava UP-TO-DATE
+> Task :user:port:user-export:compileJava UP-TO-DATE
+> Task :file:app:file-event-app:compileJava UP-TO-DATE
+> Task :file:app:file-event-app:processResources NO-SOURCE
+> Task :file:app:file-event-app:classes UP-TO-DATE
+> Task :product:infra:product-ddb:compileJava UP-TO-DATE
+> Task :product:infra:product-export-infra:compileJava UP-TO-DATE
+> Task :file:app:file-event-app:compileTestJava
+> Task :file:app:file-event-app:processTestResources NO-SOURCE
+> Task :file:app:file-event-app:testClasses
+> Task :file:port:file-event-port:processResources NO-SOURCE
+> Task :file:port:file-event-port:classes UP-TO-DATE
+> Task :file:port:file-event-port:jar UP-TO-DATE
+> Task :inventory:port:inventory-export:processResources NO-SOURCE
+> Task :inventory:port:inventory-export:classes UP-TO-DATE
+> Task :inventory:port:inventory-export:jar
+> Task :meme-emoji:contract:meme-emoji-contract:processResources NO-SOURCE
+> Task :meme-emoji:contract:meme-emoji-contract:classes UP-TO-DATE
+> Task :meme-emoji:contract:meme-emoji-contract:jar UP-TO-DATE
+> Task :meme-emoji:domain:meme-emoji-domain:processResources NO-SOURCE
+> Task :meme-emoji:domain:meme-emoji-domain:classes UP-TO-DATE
+> Task :meme-emoji:domain:meme-emoji-domain:jar UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-export:processResources NO-SOURCE
+> Task :meme-emoji:port:meme-emoji-export:classes UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-export:jar UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-port:processResources NO-SOURCE
+> Task :meme-emoji:port:meme-emoji-port:classes UP-TO-DATE
+> Task :meme-emoji:port:meme-emoji-port:jar UP-TO-DATE
+> Task :notification:domain:notification-domain:processResources NO-SOURCE
+> Task :notification:domain:notification-domain:classes UP-TO-DATE
+> Task :notification:domain:notification-domain:jar UP-TO-DATE
+> Task :notification:port:notification-export:processResources NO-SOURCE
+> Task :notification:port:notification-export:classes UP-TO-DATE
+> Task :notification:port:notification-export:jar UP-TO-DATE
+> Task :notification:port:notification-port:processResources NO-SOURCE
+> Task :notification:port:notification-port:classes UP-TO-DATE
+> Task :notification:port:notification-port:jar UP-TO-DATE
+> Task :platform:aws:ddb-codec:processResources NO-SOURCE
+> Task :platform:aws:ddb-codec:classes UP-TO-DATE
+> Task :platform:aws:ddb-codec:jar UP-TO-DATE
+> Task :product:contract:product-contract:processResources NO-SOURCE
+> Task :product:contract:product-contract:classes UP-TO-DATE
+> Task :product:contract:product-contract:jar
+> Task :product:domain:product-domain:processResources NO-SOURCE
+> Task :product:domain:product-domain:classes UP-TO-DATE
+> Task :product:domain:product-domain:jar UP-TO-DATE
+> Task :product:infra:product-ddb:processResources NO-SOURCE
+> Task :product:infra:product-ddb:classes UP-TO-DATE
+> Task :product:infra:product-ddb:jar UP-TO-DATE
+> Task :product:infra:product-export-infra:processResources NO-SOURCE
+> Task :product:infra:product-export-infra:classes UP-TO-DATE
+> Task :product:infra:product-export-infra:jar
+> Task :product:port:product-crud-port:processResources NO-SOURCE
+> Task :product:port:product-crud-port:classes UP-TO-DATE
+> Task :product:port:product-crud-port:jar UP-TO-DATE
+> Task :product:port:product-export:processResources NO-SOURCE
+> Task :product:port:product-export:classes UP-TO-DATE
+> Task :product:port:product-export:jar
+> Task :promotion:domain:promotion-domain:processResources NO-SOURCE
+> Task :promotion:domain:promotion-domain:classes UP-TO-DATE
+> Task :promotion:domain:promotion-domain:jar UP-TO-DATE
+> Task :promotion:port:promotion-export:processResources NO-SOURCE
+> Task :promotion:port:promotion-export:classes UP-TO-DATE
+> Task :promotion:port:promotion-export:jar UP-TO-DATE
+> Task :user:port:user-export:processResources NO-SOURCE
+> Task :user:port:user-export:classes UP-TO-DATE
+> Task :user:port:user-export:jar UP-TO-DATE
+> Task :file:app:file-event-app:test
+> Task :common:port:compileJava UP-TO-DATE
+> Task :emoji:api:compileJava NO-SOURCE
+> Task :commerce-catalog-outbox:port:commerce-catalog-outbox-port:compileJava UP-TO-DATE
+> Task :commerce-metric:port:commerce-metric-export:compileJava UP-TO-DATE
+> Task :file:port:file-export:compileJava UP-TO-DATE
+> Task :payment:port:payment-export:compileJava UP-TO-DATE
+> Task :emoji:app:emoji-app:compileJava UP-TO-DATE
+> Task :platform:aws:ddb:compileJava UP-TO-DATE
+> Task :emoji:wiring:emoji-export-wiring:compileJava UP-TO-DATE
+> Task :file:infra:file-ddb-infra:compileJava UP-TO-DATE
+> Task :platform:aws:s3:compileJava UP-TO-DATE
+> Task :file:infra:file-infra:compileJava UP-TO-DATE
+> Task :file:infra:file-outbox-infra:compileJava UP-TO-DATE
+> Task :platform:aws:sqs:compileJava UP-TO-DATE
+> Task :file:infra:file-event-infra:compileJava UP-TO-DATE
+> Task :inventory:domain:inventory-domain:compileJava
+> Task :inventory:infra:inventory-export-infra:compileJava
+> Task :inventory:wiring:inventory-export-wiring:compileJava UP-TO-DATE
+> Task :meme-emoji:infra:meme-emoji-ddb-infra:compileJava UP-TO-DATE
+> Task :meme-emoji:infra:meme-emoji-infra:compileJava UP-TO-DATE
+> Task :meme-emoji:infra:meme-emoji-export-infra:compileJava UP-TO-DATE
+> Task :meme-emoji:wiring:meme-emoji-export-wiring:compileJava UP-TO-DATE
+> Task :notification:app:notification-app:compileJava UP-TO-DATE
+> Task :notification:infra:notification-ddb-infra:compileJava UP-TO-DATE
+> Task :notification:infra:notification-infra:compileJava UP-TO-DATE
+> Task :notification:wiring:notification-wiring:compileJava UP-TO-DATE
+> Task :product:port:product-port:compileJava UP-TO-DATE
+> Task :product:port:product-query-port:compileJava UP-TO-DATE
+> Task :product:app:product-app:compileJava UP-TO-DATE
+> Task :product:infra:product-infra:compileJava UP-TO-DATE
+> Task :file:infra:file-export-infra:compileJava UP-TO-DATE
+> Task :file:wiring:file-export-wiring:compileJava UP-TO-DATE
+> Task :product:app:product-crud-app:compileJava UP-TO-DATE
+> Task :product:infra:product-crud-infra:compileJava UP-TO-DATE
+> Task :user:contract:user-contract:compileJava UP-TO-DATE
+> Task :user:domain:user-domain:compileJava UP-TO-DATE
+> Task :user:contract:auth-contract:compileJava UP-TO-DATE
+> Task :user:port:user-port:compileJava UP-TO-DATE
+> Task :user:infra:user-ddb:compileJava UP-TO-DATE
+> Task :user:infra:user-export-infra:compileJava UP-TO-DATE
+> Task :user:wiring:user-export-wiring:compileJava UP-TO-DATE
+> Task :product:wiring:product-crud-wiring:compileJava UP-TO-DATE
+> Task :product:wiring:product-export-wiring:compileJava UP-TO-DATE
+> Task :promotion:infra:promotion-ddb-infra:compileJava UP-TO-DATE
+> Task :platform:aws:scheduler:compileJava UP-TO-DATE
+> Task :promotion:port:promotion-port:compileJava UP-TO-DATE
+> Task :promotion:infra:promotion-infra:compileJava UP-TO-DATE
+> Task :promotion:port:promotion-register-port:compileJava UP-TO-DATE
+> Task :promotion:infra:promotion-register-infra:compileJava UP-TO-DATE
+> Task :promotion:infra:promotion-export-infra:compileJava UP-TO-DATE
+> Task :promotion:wiring:promotion-export-wiring:compileJava UP-TO-DATE
+> Task :file:wiring:file-event-wiring:compileJava
+> Task :cart:domain:cart-domain:compileJava UP-TO-DATE
+> Task :cart:port:cart-export:compileJava UP-TO-DATE
+> Task :commerce-catalog:domain:commerce-catalog-domain:compileJava UP-TO-DATE
+> Task :commerce-catalog:port:commerce-catalog-export:compileJava
+> Task :order:contract:order-contract:compileJava
+
+> Task :order:domain:order-domain:compileJava
+Note: C:\Users\user\intellij-workspace\multi-module-project\order\domain\order-domain\src\main\java\com\memecommerce\order\domain\factory\OrderFactory.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :order:port:order-prepare-port:compileJava
+> Task :reservation:domain:reservation-domain:compileJava
+> Task :reservation:port:reservation-export:compileJava
+> Task :order:app:order-prepare-app:compileJava
+> Task :order:app:order-prepare-app:processResources NO-SOURCE
+> Task :order:app:order-prepare-app:classes
+> Task :order:app:order-prepare-app:jar
+> Task :cart:domain:cart-domain:processResources NO-SOURCE
+> Task :cart:domain:cart-domain:classes UP-TO-DATE
+> Task :cart:domain:cart-domain:jar UP-TO-DATE
+> Task :cart:port:cart-export:processResources NO-SOURCE
+> Task :cart:port:cart-export:classes UP-TO-DATE
+> Task :cart:port:cart-export:jar UP-TO-DATE
+> Task :commerce-catalog:domain:commerce-catalog-domain:processResources NO-SOURCE
+> Task :commerce-catalog:domain:commerce-catalog-domain:classes UP-TO-DATE
+> Task :commerce-catalog:domain:commerce-catalog-domain:jar UP-TO-DATE
+> Task :commerce-catalog:port:commerce-catalog-export:processResources NO-SOURCE
+> Task :commerce-catalog:port:commerce-catalog-export:classes
+> Task :commerce-catalog:port:commerce-catalog-export:jar UP-TO-DATE
+> Task :order:app:order-prepare-app:compileTestJava
+> Task :order:app:order-prepare-app:processTestResources NO-SOURCE
+> Task :order:app:order-prepare-app:testClasses
+> Task :order:contract:order-contract:processResources NO-SOURCE
+> Task :order:contract:order-contract:classes
+> Task :order:contract:order-contract:jar
+> Task :order:domain:order-domain:processResources NO-SOURCE
+> Task :order:domain:order-domain:classes
+> Task :order:domain:order-domain:jar
+> Task :order:port:order-prepare-port:processResources NO-SOURCE
+> Task :order:port:order-prepare-port:classes
+> Task :order:port:order-prepare-port:jar UP-TO-DATE
+> Task :reservation:domain:reservation-domain:processResources NO-SOURCE
+> Task :reservation:domain:reservation-domain:classes
+> Task :reservation:domain:reservation-domain:jar
+> Task :reservation:port:reservation-export:processResources NO-SOURCE
+> Task :reservation:port:reservation-export:classes
+> Task :reservation:port:reservation-export:jar UP-TO-DATE
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :order:app:order-prepare-app:test
+
+> Task :order:infra:order-ddb-infra:compileJava
+Note: C:\Users\user\intellij-workspace\multi-module-project\order\infra\order-ddb-infra\src\main\java\com\memecommerce\order\infra\ddb\mapper\OrderItemMapper.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :order:infra:order-ddb-infra:processResources NO-SOURCE
+> Task :order:infra:order-ddb-infra:classes
+> Task :order:infra:order-ddb-infra:jar
+> Task :order:infra:order-ddb-infra:compileTestJava
+> Task :order:infra:order-ddb-infra:processTestResources NO-SOURCE
+> Task :order:infra:order-ddb-infra:testClasses
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :order:infra:order-ddb-infra:test
+> Task :common:api:compileJava UP-TO-DATE
+> Task :common:api:processResources NO-SOURCE
+> Task :common:api:classes UP-TO-DATE
+> Task :common:api:jar UP-TO-DATE
+> Task :platform:idempotency:compileJava UP-TO-DATE
+> Task :platform:idempotency:processResources NO-SOURCE
+> Task :platform:idempotency:classes UP-TO-DATE
+> Task :platform:idempotency:jar UP-TO-DATE
+> Task :cart:infra:cart-ddb-infra:compileJava UP-TO-DATE
+> Task :cart:infra:cart-ddb-infra:processResources NO-SOURCE
+> Task :cart:infra:cart-ddb-infra:classes UP-TO-DATE
+> Task :cart:infra:cart-ddb-infra:jar UP-TO-DATE
+> Task :cart:infra:cart-export-infra:compileJava UP-TO-DATE
+> Task :cart:infra:cart-export-infra:processResources NO-SOURCE
+> Task :cart:infra:cart-export-infra:classes UP-TO-DATE
+> Task :cart:infra:cart-export-infra:jar UP-TO-DATE
+> Task :cart:wiring:cart-export-wiring:compileJava UP-TO-DATE
+> Task :cart:wiring:cart-export-wiring:processResources NO-SOURCE
+> Task :cart:wiring:cart-export-wiring:classes UP-TO-DATE
+> Task :cart:wiring:cart-export-wiring:jar UP-TO-DATE
+> Task :commerce-catalog:infra:commerce-catalog-export-infra:compileJava
+> Task :commerce-catalog:infra:commerce-catalog-export-infra:processResources NO-SOURCE
+> Task :commerce-catalog:infra:commerce-catalog-export-infra:classes
+> Task :commerce-catalog:infra:commerce-catalog-export-infra:jar UP-TO-DATE
+> Task :commerce-catalog:wiring:commerce-catalog-export-wiring:compileJava UP-TO-DATE
+> Task :commerce-catalog:wiring:commerce-catalog-export-wiring:processResources NO-SOURCE
+> Task :commerce-catalog:wiring:commerce-catalog-export-wiring:classes UP-TO-DATE
+> Task :commerce-catalog:wiring:commerce-catalog-export-wiring:jar UP-TO-DATE
+> Task :inventory:domain:inventory-domain:processResources NO-SOURCE
+> Task :inventory:domain:inventory-domain:classes
+> Task :inventory:domain:inventory-domain:jar
+> Task :inventory:infra:inventory-export-infra:processResources NO-SOURCE
+> Task :inventory:infra:inventory-export-infra:classes
+> Task :inventory:infra:inventory-export-infra:jar
+> Task :inventory:port:inventory-outbox-export:compileJava UP-TO-DATE
+> Task :inventory:port:inventory-outbox-export:processResources NO-SOURCE
+> Task :inventory:port:inventory-outbox-export:classes UP-TO-DATE
+> Task :inventory:port:inventory-outbox-export:jar UP-TO-DATE
+> Task :inventory:wiring:inventory-export-wiring:processResources NO-SOURCE
+> Task :inventory:wiring:inventory-export-wiring:classes UP-TO-DATE
+> Task :inventory:wiring:inventory-export-wiring:jar UP-TO-DATE
+> Task :order:api:order-api:compileJava
+> Task :order:infra:order-prepare-infra:compileJava
+> Task :reservation:infra:reservation-export-infra:compileJava
+> Task :reservation:wiring:reservation-export-wiring:compileJava UP-TO-DATE
+> Task :order:wiring:order-prepare-wiring:compileJava
+> Task :platform:lambda:http-contract:compileJava UP-TO-DATE
+> Task :platform:lambda:http:compileJava UP-TO-DATE
+> Task :platform:lambda:http-auth:compileJava UP-TO-DATE
+> Task :reservation:port:reservation-event-export:compileJava UP-TO-DATE
+> Task :order:adapters:lambda-order-prepare:compileJava
+> Task :order:adapters:lambda-order-prepare:processResources NO-SOURCE
+> Task :order:adapters:lambda-order-prepare:classes
+> Task :order:adapters:lambda-order-prepare:compileTestJava
+> Task :order:adapters:lambda-order-prepare:processTestResources NO-SOURCE
+> Task :order:adapters:lambda-order-prepare:testClasses
+> Task :order:api:order-api:processResources NO-SOURCE
+> Task :order:api:order-api:classes
+> Task :order:api:order-api:jar
+> Task :order:infra:order-prepare-infra:processResources NO-SOURCE
+> Task :order:infra:order-prepare-infra:classes
+> Task :order:infra:order-prepare-infra:jar UP-TO-DATE
+> Task :order:wiring:order-prepare-wiring:processResources NO-SOURCE
+> Task :order:wiring:order-prepare-wiring:classes
+> Task :order:wiring:order-prepare-wiring:jar UP-TO-DATE
+> Task :platform:aws:ddb:processResources NO-SOURCE
+> Task :platform:aws:ddb:classes UP-TO-DATE
+> Task :platform:aws:ddb:jar UP-TO-DATE
+> Task :platform:aws:scheduler:processResources NO-SOURCE
+> Task :platform:aws:scheduler:classes UP-TO-DATE
+> Task :platform:aws:scheduler:jar UP-TO-DATE
+> Task :platform:aws:sqs:processResources NO-SOURCE
+> Task :platform:aws:sqs:classes UP-TO-DATE
+> Task :platform:aws:sqs:jar UP-TO-DATE
+> Task :platform:lambda:http:processResources NO-SOURCE
+> Task :platform:lambda:http:classes UP-TO-DATE
+> Task :platform:lambda:http:jar UP-TO-DATE
+> Task :platform:lambda:http-auth:processResources NO-SOURCE
+> Task :platform:lambda:http-auth:classes UP-TO-DATE
+> Task :platform:lambda:http-auth:jar UP-TO-DATE
+> Task :platform:lambda:http-contract:processResources NO-SOURCE
+> Task :platform:lambda:http-contract:classes UP-TO-DATE
+> Task :platform:lambda:http-contract:jar UP-TO-DATE
+> Task :promotion:infra:promotion-ddb-infra:processResources NO-SOURCE
+> Task :promotion:infra:promotion-ddb-infra:classes UP-TO-DATE
+> Task :promotion:infra:promotion-ddb-infra:jar UP-TO-DATE
+> Task :promotion:infra:promotion-export-infra:processResources NO-SOURCE
+> Task :promotion:infra:promotion-export-infra:classes UP-TO-DATE
+> Task :promotion:infra:promotion-export-infra:jar UP-TO-DATE
+> Task :promotion:infra:promotion-infra:processResources NO-SOURCE
+> Task :promotion:infra:promotion-infra:classes UP-TO-DATE
+> Task :promotion:infra:promotion-infra:jar UP-TO-DATE
+> Task :promotion:infra:promotion-register-infra:processResources NO-SOURCE
+> Task :promotion:infra:promotion-register-infra:classes UP-TO-DATE
+> Task :promotion:infra:promotion-register-infra:jar UP-TO-DATE
+> Task :promotion:port:promotion-port:processResources NO-SOURCE
+> Task :promotion:port:promotion-port:classes UP-TO-DATE
+> Task :promotion:port:promotion-port:jar UP-TO-DATE
+> Task :promotion:port:promotion-register-port:processResources NO-SOURCE
+> Task :promotion:port:promotion-register-port:classes UP-TO-DATE
+> Task :promotion:port:promotion-register-port:jar UP-TO-DATE
+> Task :promotion:wiring:promotion-export-wiring:processResources NO-SOURCE
+> Task :promotion:wiring:promotion-export-wiring:classes UP-TO-DATE
+> Task :promotion:wiring:promotion-export-wiring:jar UP-TO-DATE
+> Task :reservation:infra:reservation-export-infra:processResources NO-SOURCE
+> Task :reservation:infra:reservation-export-infra:classes
+> Task :reservation:infra:reservation-export-infra:jar
+> Task :reservation:port:reservation-event-export:processResources NO-SOURCE
+> Task :reservation:port:reservation-event-export:classes UP-TO-DATE
+> Task :reservation:port:reservation-event-export:jar UP-TO-DATE
+> Task :reservation:wiring:reservation-export-wiring:processResources NO-SOURCE
+> Task :reservation:wiring:reservation-export-wiring:classes UP-TO-DATE
+> Task :reservation:wiring:reservation-export-wiring:jar UP-TO-DATE
+> Task :user:contract:auth-contract:processResources NO-SOURCE
+> Task :user:contract:auth-contract:classes UP-TO-DATE
+> Task :user:contract:auth-contract:jar UP-TO-DATE
+> Task :user:contract:user-contract:processResources NO-SOURCE
+> Task :user:contract:user-contract:classes UP-TO-DATE
+> Task :user:contract:user-contract:jar UP-TO-DATE
+> Task :user:domain:user-domain:processResources NO-SOURCE
+> Task :user:domain:user-domain:classes UP-TO-DATE
+> Task :user:domain:user-domain:jar UP-TO-DATE
+> Task :user:infra:user-ddb:processResources NO-SOURCE
+> Task :user:infra:user-ddb:classes UP-TO-DATE
+> Task :user:infra:user-ddb:jar UP-TO-DATE
+> Task :user:infra:user-export-infra:processResources NO-SOURCE
+> Task :user:infra:user-export-infra:classes UP-TO-DATE
+> Task :user:infra:user-export-infra:jar UP-TO-DATE
+> Task :user:port:user-port:processResources NO-SOURCE
+> Task :user:port:user-port:classes UP-TO-DATE
+> Task :user:port:user-port:jar UP-TO-DATE
+> Task :user:wiring:user-export-wiring:processResources NO-SOURCE
+> Task :user:wiring:user-export-wiring:classes UP-TO-DATE
+> Task :user:wiring:user-export-wiring:jar UP-TO-DATE
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :order:adapters:lambda-order-prepare:test
+
+[Incubating] Problems report is available at: file:///C:/Users/user/intellij-workspace/multi-module-project/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 20s
+210 actionable tasks: 42 executed, 168 up-to-date

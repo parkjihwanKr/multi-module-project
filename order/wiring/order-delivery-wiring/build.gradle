@@ -1,0 +1,7 @@
+dependencies {
+  implementation project(':platform:aws:ddb')
+  implementation project(':platform:json')
+  implementation project(':order:port:order-delivery-port')
+  implementation project(':order:infra:order-delivery-infra')
+  implementation 'software.amazon.awssdk:dynamodb'
+}
