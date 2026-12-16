@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Shared non-secret CloudFormation settings for one deployment environment
+
+Parameters:
+  JavaRuntime:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(java[0-9]+)?$'
+  ApiCustomDomainName:
+    Type: String
+    Default: ''
+  CorsAllowedOrigin:
+    Type: String
+    Default: ''
+  TossBaseUrl:
+    Type: String
+    Default: ''
+
+Mappings:
+  SharedDefaults:
+    Values:
+      JavaRuntime: java17
+      ApiCustomDomainName: api.prod.memeowhub.com
+      CorsAllowedOrigin: https://memeowhub.com
+      TossBaseUrl: https://api.tosspayments.com
+
+Conditions:
+  HasJavaRuntime: !Not [!Equals [!Ref JavaRuntime, '']]
+  HasApiCustomDomainName: !Not [!Equals [!Ref ApiCustomDomainName, '']]
+  HasCorsAllowedOrigin: !Not [!Equals [!Ref CorsAllowedOrigin, '']]
+  HasTossBaseUrl: !Not [!Equals [!Ref TossBaseUrl, '']]
+
+Resources:
+  # An Outputs-only template needs one resource. A handle alone does not wait.
+  StackHandle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+Outputs:
+  JavaRuntime:
+    Value: !If [HasJavaRuntime, !Ref JavaRuntime, !FindInMap [SharedDefaults, Values, JavaRuntime]]
+  ApiCustomDomainName:
+    Value: !If [HasApiCustomDomainName, !Ref ApiCustomDomainName, !FindInMap [SharedDefaults, Values, ApiCustomDomainName]]
+  CorsAllowedOrigin:
+    Value: !If [HasCorsAllowedOrigin, !Ref CorsAllowedOrigin, !FindInMap [SharedDefaults, Values, CorsAllowedOrigin]]
+  TossBaseUrl:
+    Value: !If [HasTossBaseUrl, !Ref TossBaseUrl, !FindInMap [SharedDefaults, Values, TossBaseUrl]]

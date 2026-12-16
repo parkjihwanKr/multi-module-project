@@ -68,25 +68,27 @@ public class PostFileService {
     if (!deleteFileKeys.isEmpty()) {
       List<UploadFile> oldFiles = adapter.findAllByUserAndKeys(userSub, deleteFileKeys);
 
-      List<String> oldKeys = oldFiles == null
-          ? List.of()
-          : oldFiles.stream()
-              .map(UploadFile::getKey)
-              .filter(key -> key != null && !key.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldKeys =
+          oldFiles == null
+              ? List.of()
+              : oldFiles.stream()
+                  .map(UploadFile::getKey)
+                  .filter(key -> key != null && !key.isBlank())
+                  .distinct()
+                  .toList();
 
       if (!oldKeys.isEmpty()) {
         objectStorage.deleteAllBatch(publicBucket, oldKeys);
       }
 
-      List<String> oldFileIds = oldFiles == null
-          ? List.of()
-          : oldFiles.stream()
-              .map(UploadFile::getFileId)
-              .filter(fileId -> fileId != null && !fileId.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldFileIds =
+          oldFiles == null
+              ? List.of()
+              : oldFiles.stream()
+                  .map(UploadFile::getFileId)
+                  .filter(fileId -> fileId != null && !fileId.isBlank())
+                  .distinct()
+                  .toList();
 
       if (!oldFileIds.isEmpty()) {
         adapter.deleteAll(userSub, oldFileIds);
@@ -99,10 +101,7 @@ public class PostFileService {
     }
 
     return createPostImageFiles(
-        CreatePostImageFilesCommand.of(
-            cleaned,
-            userSub,
-            command.getNickname().trim()));
+        CreatePostImageFilesCommand.of(cleaned, userSub, command.getNickname().trim()));
   }
 
   public void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command) {
@@ -116,10 +115,7 @@ public class PostFileService {
     }
 
     outboxRepository.put(
-        CreateFileCleanupOutboxCommand.of(
-            command.getUserSub(),
-            targets,
-            Instant.now(clock)));
+        CreateFileCleanupOutboxCommand.of(command.getUserSub(), targets, Instant.now(clock)));
   }
 
   private static String buildFileId(String type, Instant ts, UUID uuid) {

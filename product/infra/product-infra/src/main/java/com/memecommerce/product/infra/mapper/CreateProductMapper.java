@@ -25,26 +25,14 @@ public final class CreateProductMapper extends ProductItemMapper {
         product.getCategory() == null ? nullAttr() : stringAttr(product.getCategory().getCode()));
     item.put(
         ProductDdbSchema.FIELD_COLOR,
-        product.getColor() == null ? nullAttr() : stringAttr(product.getColor().getCode()));
+        stringListAttr(product.getColor().stream().map(value -> value.getCode()).toList()));
     item.put(
         ProductDdbSchema.FIELD_SIZE,
-        product.getSize() == null ? nullAttr() : stringAttr(product.getSize().getCode()));
-    item.put(
-        ProductDdbSchema.FIELD_TAGS,
-        productTagListAttr(product.getTags()));
-    item.put(
-        ProductDdbSchema.FIELD_SEARCHABLE,
-        boolAttr(product.isSearchable()));
-    item.put(
-        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
-        product.getSearchBoostScore() == null ? nullAttr() : numberAttr(product.getSearchBoostScore()));
+        stringListAttr(product.getSize().stream().map(value -> value.getCode()).toList()));
+    item.put(ProductDdbSchema.FIELD_TAGS, productTagListAttr(product.getTags()));
     item.put(ProductDdbSchema.FIELD_STATUS, stringAttr(product.getStatus().getCode()));
-    item.put(
-        ProductDdbSchema.FIELD_CREATED_AT,
-        instantEpochMillisAttr(product.getCreatedAt()));
-    item.put(
-        ProductDdbSchema.FIELD_UPDATED_AT,
-        instantEpochMillisAttr(product.getUpdatedAt()));
+    item.put(ProductDdbSchema.FIELD_CREATED_AT, instantEpochMillisAttr(product.getCreatedAt()));
+    item.put(ProductDdbSchema.FIELD_UPDATED_AT, instantEpochMillisAttr(product.getUpdatedAt()));
     item.put(
         ProductDdbSchema.FIELD_SALE_START_AT,
         product.getSaleStartAt() == null
@@ -55,21 +43,19 @@ public final class CreateProductMapper extends ProductItemMapper {
         product.getSaleEndAt() == null
             ? nullAttr()
             : instantEpochMillisAttr(product.getSaleEndAt()));
-    item.put(
-        ProductDdbSchema.FIELD_CERT_VISIBILITY,
-        boolAttr(product.isCertVisibility()));
+    item.put(ProductDdbSchema.FIELD_CERT_VISIBILITY, boolAttr(product.isCertVisibility()));
     item.put(
         ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
         product.getCoverImageKey() == null ? nullAttr() : stringAttr(product.getCoverImageKey()));
-    item.put(
-        ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
-        stringListAttr(product.getImageKeyList()));
+    item.put(ProductDdbSchema.FIELD_IMAGE_KEY_LIST, stringListAttr(product.getImageKeyList()));
     item.put(
         ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST,
         stringListAttr(product.getCertificateKeyList()));
     item.put(
         ProductDdbSchema.FIELD_STATUS_CREATED_AT,
-        product.getStatusCreatedAt() == null ? nullAttr() : stringAttr(product.getStatusCreatedAt()));
+        product.getStatusCreatedAt() == null
+            ? nullAttr()
+            : stringAttr(product.getStatusCreatedAt()));
     item.put(
         ProductDdbSchema.FIELD_PREVIOUS_STATUS,
         product.getPreviousStatus() == null
@@ -85,8 +71,7 @@ public final class CreateProductMapper extends ProductItemMapper {
   }
 
   private static AttributeValue productTagListAttr(
-      java.util.List<com.memecommerce.common.domain.catalog.CatalogTag> tags
-  ) {
+      java.util.List<com.memecommerce.common.domain.catalog.CatalogTag> tags) {
     java.util.List<AttributeValue> values = new java.util.ArrayList<>();
     if (tags != null) {
       for (com.memecommerce.common.domain.catalog.CatalogTag tag : tags) {

@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.ddb.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackRefundReason;
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.Map;
@@ -12,6 +12,10 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
 
   public static MemeEmojiPack toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
+    // A null under the new name records that the rejection was cleared.
+    String rejectionField = item.containsKey(MemeEmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON)
+        ? MemeEmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON
+        : MemeEmojiDdbSchema.LEGACY_FIELD_CANCEL_REASON;
     return MemeEmojiPack.builder()
         .id(MemeEmojiItemMapper.stringValue(item, MemeEmojiDdbSchema.FIELD_ID))
         .memeId(MemeEmojiItemMapper.stringValue(item, MemeEmojiDdbSchema.FIELD_MEME_ID))
@@ -39,8 +43,8 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .finalApprovedByAdmin(MemeEmojiItemMapper.nullableBoolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_ADMIN))
         .finalApprovedByOwner(MemeEmojiItemMapper.nullableBoolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_OWNER))
         .finalRejected(MemeEmojiItemMapper.nullableBoolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_REJECTED))
-        .cancelReason(MemeEmojiPackCancelReason.fromCode(
-            MemeEmojiItemMapper.stringValue(item, MemeEmojiDdbSchema.FIELD_CANCEL_REASON)))
+        .commissionRejectReason(MemeEmojiPackCommissionRejectReason.fromCode(
+            MemeEmojiItemMapper.stringValue(item, rejectionField)))
         .refundReason(MemeEmojiPackRefundReason.fromCode(
             MemeEmojiItemMapper.stringValue(item, MemeEmojiDdbSchema.FIELD_REFUND_REASON)))
         .tags(MemeEmojiItemMapper.tagsValue(item, MemeEmojiDdbSchema.FIELD_TAGS))

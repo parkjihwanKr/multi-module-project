@@ -13,8 +13,8 @@ public final class SerializeProductCatalogCommand {
   private final String description;
   private final String price;
   private final String category;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final List<String> certificatesToString;
   private final boolean certVisibility;
   private final String ownerSub;
@@ -35,8 +35,8 @@ public final class SerializeProductCatalogCommand {
       String name,
       String description,
       String price, String category,
-      String color,
-      String size, List<String> certificatesToString, boolean certVisibility,
+      List<String> color,
+      List<String> size, List<String> certificatesToString, boolean certVisibility,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -56,8 +56,8 @@ public final class SerializeProductCatalogCommand {
     boolean memeEmojiDraft = this.status.startsWith("DRAFT_") || "REVIEW_PENDING".equals(this.status);
     this.price = memeEmojiDraft ? normalizeBlankToNull(price) : requireText("price", price);
     this.category = normalizeBlankToNull(category);
-    this.color = normalizeBlankToNull(color);
-    this.size = normalizeBlankToNull(size);
+    this.color = (color == null ? List.of() : List.copyOf(color));
+    this.size = (size == null ? List.of() : List.copyOf(size));
     this.certificatesToString = normalizeList(certificatesToString);
     this.certVisibility = certVisibility;
     this.ownerSub = requireText("ownerSub", ownerSub);
@@ -77,8 +77,8 @@ public final class SerializeProductCatalogCommand {
       String name,
       String description,
       String price, String category,
-      String color,
-      String size, List<String> certificatesToString, boolean certVisibility,
+      List<String> color,
+      List<String> size, List<String> certificatesToString, boolean certVisibility,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,

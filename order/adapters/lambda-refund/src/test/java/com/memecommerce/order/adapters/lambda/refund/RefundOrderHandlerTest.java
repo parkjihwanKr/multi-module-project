@@ -57,7 +57,7 @@ class RefundOrderHandlerTest {
   @Test
   void refund_missingSub_returnsForbiddenWithoutCallingService() {
     APIGatewayV2HTTPResponse result =
-        handler.handleRequest(event(null, Map.of("orderId", "order-1"), validBody()), context);
+        handler.handleRequest(event(null, Map.of("id", "order-1"), validBody()), context);
 
     assertEquals(403, result.getStatusCode());
     verify(applicationService, never()).refund(any());
@@ -76,7 +76,7 @@ class RefundOrderHandlerTest {
   void refund_invalidDto_returnsBadRequestWithoutCallingService() {
     APIGatewayV2HTTPResponse result =
         handler.handleRequest(
-            event("user-1", Map.of("orderId", "order-1"), "{\"targetType\":\"PRODUCT\"}"), context);
+            event("user-1", Map.of("id", "order-1"), "{\"targetType\":\"PRODUCT\"}"), context);
 
     assertEquals(400, result.getStatusCode());
     verify(applicationService, never()).refund(any());
@@ -97,7 +97,7 @@ class RefundOrderHandlerTest {
   }
 
   private APIGatewayV2HTTPEvent validEvent() {
-    return event("user-1", Map.of("orderId", "order-1"), validBody());
+    return event("user-1", Map.of("id", "order-1"), validBody());
   }
 
   private APIGatewayV2HTTPEvent event(String sub, Map<String, String> pathParameters, String body) {

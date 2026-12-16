@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(':settlement:wiring:settlement-wiring')
     implementation project(":file:port:file-port")
     implementation project(":file:app:file-app")
     implementation project(":file:infra:file-s3-infra")
@@ -10,10 +11,4 @@ dependencies {
     implementation project(":platform:aws:ddb")
     implementation project(":platform:json")
     implementation "software.amazon.awssdk:dynamodb"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

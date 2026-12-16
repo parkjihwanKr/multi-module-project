@@ -1,5 +1,6 @@
 package com.memecommerce.commerce.catalog.port.usecase.command;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.contract.ValidationAssert;
 import java.util.List;
 import lombok.Builder;
@@ -18,8 +19,8 @@ public final class CommerceCatalogCommand {
   private final String name;
   private final String description;
   private final String price;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final String ownerSub;
   private final String ownerNickname;
   private final String coverImageKey;
@@ -40,8 +41,8 @@ public final class CommerceCatalogCommand {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -57,11 +58,13 @@ public final class CommerceCatalogCommand {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sourceType = ValidationAssert.requireNonBlank("sourceType", sourceType);
     this.catalogType = ValidationAssert.requireNonBlank("catalogType", catalogType);
+    ContentTextAssert.requireTitle("이름", name);
     this.name = ValidationAssert.requireNonBlank("name", name);
+    ContentTextAssert.requireDescription("설명", description);
     this.description = ValidationAssert.normalizeBlankToNull(description);
     this.price = ValidationAssert.requireNonBlank("price", price);
-    this.color = ValidationAssert.normalizeBlankToNull(color);
-    this.size = ValidationAssert.normalizeBlankToNull(size);
+    this.color = (color == null ? List.of() : List.copyOf(color));
+    this.size = (size == null ? List.of() : List.copyOf(size));
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.ownerNickname = ValidationAssert.requireNonBlank("ownerNickname", ownerNickname);
     this.coverImageKey = ValidationAssert.normalizeBlankToNull(coverImageKey);
@@ -85,8 +88,8 @@ public final class CommerceCatalogCommand {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -127,8 +130,8 @@ public final class CommerceCatalogCommand {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String coverImageKey,
       List<String> tags,
       boolean searchable,

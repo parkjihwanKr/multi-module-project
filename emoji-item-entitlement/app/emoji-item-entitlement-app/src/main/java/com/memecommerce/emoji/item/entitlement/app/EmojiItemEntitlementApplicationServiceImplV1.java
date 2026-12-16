@@ -4,7 +4,9 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.item.entitlement.contract.app.EmojiItemEntitlementApplicationServiceV1;
 import com.memecommerce.emoji.item.entitlement.contract.usecase.request.GetEmojiItemEntitlementSummaryPageRequest;
 import com.memecommerce.emoji.item.entitlement.contract.usecase.response.GetEmojiItemEntitlementSummaryPageResponse;
+import com.memecommerce.emoji.item.entitlement.contract.usecase.response.GetEmojiItemEntitlementSummaryPageResponse.ReactionImage;
 import com.memecommerce.emoji.item.entitlement.domain.entity.EmojiItemEntitlement;
+import com.memecommerce.emoji.item.entitlement.domain.entity.EmojiItemEntitlementType;
 import com.memecommerce.emoji.item.entitlement.port.EmojiItemEntitlementQueryServiceV1;
 import com.memecommerce.emoji.item.entitlement.port.usecase.query.EmojiItemEntitlementFilter;
 import com.memecommerce.emoji.item.entitlement.port.usecase.query.GetEmojiItemEntitlementSummaryPageQuery;
@@ -37,6 +39,9 @@ public class EmojiItemEntitlementApplicationServiceImplV1
       emojiItemPage = filterByDerivative(emojiItemPage, request.getIsDerivative());
     }
 
+    Map<String, EmojiPackSnapshot> reactionPacks = toPortType(request.getType()) == EmojiItemEntitlementFilter.EMOJI
+        ? getEmojiPacks(emojiItemPage) : Map.of();
+
     return emojiItemPage.mapItems(
         entitlement ->
             GetEmojiItemEntitlementSummaryPageResponse.of(
@@ -53,11 +58,28 @@ public class EmojiItemEntitlementApplicationServiceImplV1
                 entitlement.getPrimaryImageKey(),
                 entitlement.getEmojiItemCoverImageKey(),
                 entitlement.getEmojiItemImageKeyList(),
+                reactionImages(entitlement.getItemId() == null ? null : reactionPacks.get(entitlement.getItemId())),
                 entitlement.getOwnerSub(),
                 entitlement.getOwnerNickname(),
                 entitlement.getPurchasedAt(),
                 entitlement.getRefundRequestedAt(),
                 entitlement.getRefundedAt()));
+  }
+
+  private Map<String, EmojiPackSnapshot> getEmojiPacks(PageResult<EmojiItemEntitlement> page) {
+    Set<String> ids = page.getItems().stream()
+        .filter(item -> item.getItemType() == EmojiItemEntitlementType.EMOJI)
+        .map(EmojiItemEntitlement::getItemId)
+        .filter(id -> id != null && !id.isBlank())
+        .collect(java.util.stream.Collectors.toSet());
+    return ids.isEmpty() ? Map.of() : emojiQueryOutboundPort.getByIds(ids);
+  }
+
+  private static List<ReactionImage> reactionImages(EmojiPackSnapshot pack) {
+    if (pack == null || pack.getReactionImages() == null) return List.of();
+    return pack.getReactionImages().stream()
+        .map(image -> new ReactionImage(image.getId(), image.getImageKey()))
+        .toList();
   }
 
   private static EmojiItemEntitlementFilter toPortType(String type) {

@@ -11,17 +11,13 @@ public class DeleteProductRequest {
   private final boolean flags;
 
   @Builder
-  private DeleteProductRequest(String id, String userSub, boolean flags){
+  private DeleteProductRequest(String id, String userSub, boolean flags) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.flags = flags;
   }
 
-  public static DeleteProductRequest of(String id, String userSub, boolean flags){
-    return DeleteProductRequest.builder()
-        .id(id)
-        .userSub(userSub)
-        .flags(flags)
-        .build();
+  public static DeleteProductRequest of(String id, String userSub, boolean flags) {
+    return DeleteProductRequest.builder().id(id).userSub(userSub).flags(flags).build();
   }
 }

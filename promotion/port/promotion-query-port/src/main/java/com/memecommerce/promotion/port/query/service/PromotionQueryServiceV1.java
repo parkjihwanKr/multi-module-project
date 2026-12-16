@@ -23,4 +23,6 @@ public interface PromotionQueryServiceV1 {
   List<Promotion> getHardDeleteTargets(Instant now);
   List<Promotion> getMyList(String sub);
   int countOverlappingRegistrationPeriod(PromotionType type, Instant startAt, Instant endAt);
+  int countOverlappingRegistrationPeriod(Instant startAt, Instant endAt);
+  List<Promotion> getOverlappingRegistrationPeriods(Instant startAt, Instant endAt);
 }

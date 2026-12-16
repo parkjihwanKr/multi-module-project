@@ -8,7 +8,7 @@ public class PaymentRequestSupport {
 
   public static void allowCurrency(String currency) {
     if (!"KRW".equals(currency)) {
-      throw new IllegalArgumentException("Unsupported currency: " + currency);
+      throw new IllegalArgumentException("지원하지 않는 통화입니다: " + currency);
     }
   }
 

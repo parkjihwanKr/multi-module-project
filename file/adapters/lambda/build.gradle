@@ -4,6 +4,23 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(":notification:port:notification-port")
+    testImplementation project(":notification:port:notification-export")
+    testImplementation project(":emoji:port:emoji-export")
+    testImplementation project(":meme-emoji:port:meme-emoji-export")
+    testImplementation project(":meme-emoji:port:meme-emoji-port")
+    testImplementation project(":user:port:user-export")
+    testImplementation project(":promotion:port:promotion-export")
+    testImplementation project(":file:port:file-port")
+    testImplementation project(":file:app:file-app")
+    testImplementation project(":file:app:file-event-app")
+    testImplementation project(":file:port:file-event-port")
+    testImplementation project(":product:infra:product-export-infra")
+    testImplementation project(":product:port:product-export")
+    testImplementation project(":inventory:infra:inventory-export-infra")
+    testImplementation project(":inventory:port:inventory-export")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
     api project(":file:api:file-api")
     implementation project(":file:wiring:file-wiring")
     // JsonMapperFactory DI
@@ -21,8 +38,8 @@ dependencies {
 // S3/DynamoDB SDK가 선택 의존성으로 가져오는 Apache/Netty 클라이언트는
 // 실제 사용되지 않지만 shadowJar에는 포함되므로, 배포 산출물에서 제외한다.
 configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
     // APIGatewayV2HTTPEvent 경로에서는 Joda-Time event 모델을 사용하지 않는다.
     exclude group: 'joda-time', module: 'joda-time'
 }
+
+tasks.named('test') { useJUnitPlatform() }

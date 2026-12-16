@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Shared general purpose bucket and CDN for public JSON manifests
+Parameters:
+  DeployEnv:
+    Type: String
+    AllowedValues: [dev, prod]
+  BucketName:
+    Type: String
+  CreateBucket:
+    Type: String
+    AllowedValues: ["true", "false"]
+Conditions:
+  NeedsBucket: !Equals [!Ref CreateBucket, "true"]
+Resources:
+  PublicJsonBucket:
+    Type: AWS::S3::Bucket
+    Condition: NeedsBucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Purpose
+          Value: public-json
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+  PublicJsonOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "public-json-${AWS::Region}-${DeployEnv}"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  PublicJsonDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2
+        Origins:
+          - Id: public-json
+            DomainName: !If
+              - NeedsBucket
+              - !GetAtt PublicJsonBucket.RegionalDomainName
+              - !Sub "${BucketName}.s3.${AWS::Region}.${AWS::URLSuffix}"
+            S3OriginConfig: {}
+            OriginAccessControlId: !GetAtt PublicJsonOac.Id
+        DefaultCacheBehavior:
+          TargetOriginId: public-json
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+Outputs:
+  PublicJsonBucketName:
+    Value: !Ref BucketName
+  PublicJsonBaseUrl:
+    Value: !Sub "https://${PublicJsonDistribution.DomainName}"
+  PublicJsonDistributionArn:
+    Value: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PublicJsonDistribution}"
+  PromotionManifestKey:
+    Value: promotion/main-banner-promotion.json
+  MemeSnapshotKey:
+    Value: meme/meme.json
+  CommerceCatalogPrefix:
+    Value: commerce-catalog/
+  MyPagePrefix:
+    Value: my-page/

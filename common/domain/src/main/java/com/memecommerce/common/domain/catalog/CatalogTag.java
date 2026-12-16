@@ -6,20 +6,21 @@ import java.util.Locale;
 import java.util.Objects;
 
 public enum CatalogTag {
-  DAILY("DAILY", "데일리"),
-  HOODIE("HOODIE", "후드"),
-  TOP("TOP", "상의"),
-  BOTTOM("BOTTOM", "하의"),
-  OUTER("OUTER", "아우터"),
-  SHOES("SHOES", "신발"),
-  BAG("BAG", "가방"),
-  ACCESSORY("ACCESSORY", "액세서리"),
-  DIGITAL("DIGITAL", "디지털"),
-  INTERIOR("INTERIOR", "인테리어"),
-  GIFT("GIFT", "선물"),
-  LIMITED("LIMITED", "한정판"),
-  POPULAR("POPULAR", "인기"),
-  NEW("NEW", "신상품"),
+  DAILY("DAILY", "데일리", Kind.LEGACY_USAGE),
+  FASHION("FASHION", "패션", Kind.LEGACY_PRODUCT_TYPE),
+  HOODIE("HOODIE", "후드", Kind.LEGACY_PRODUCT_TYPE),
+  TOP("TOP", "상의", Kind.LEGACY_PRODUCT_TYPE),
+  BOTTOM("BOTTOM", "하의", Kind.LEGACY_PRODUCT_TYPE),
+  OUTER("OUTER", "아우터", Kind.LEGACY_PRODUCT_TYPE),
+  SHOES("SHOES", "신발", Kind.LEGACY_PRODUCT_TYPE),
+  BAG("BAG", "가방", Kind.LEGACY_PRODUCT_TYPE),
+  ACCESSORY("ACCESSORY", "액세서리", Kind.LEGACY_PRODUCT_TYPE),
+  DIGITAL("DIGITAL", "디지털", Kind.SYSTEM),
+  INTERIOR("INTERIOR", "인테리어", Kind.LEGACY_PRODUCT_TYPE),
+  GIFT("GIFT", "선물", Kind.LEGACY_USAGE),
+  LIMITED("LIMITED", "한정판", Kind.LEGACY_MERCHANDISING),
+  POPULAR("POPULAR", "인기", Kind.LEGACY_MERCHANDISING),
+  NEW("NEW", "신상품", Kind.LEGACY_MERCHANDISING),
   CUTE("CUTE", "귀여운"),
   LOVELY("LOVELY", "사랑스러운"),
   COZY("COZY", "포근한"),
@@ -51,12 +52,44 @@ public enum CatalogTag {
   ENERGETIC("ENERGETIC", "에너지 넘치는"),
   HUMOROUS("HUMOROUS", "유머러스한");
 
+  // 기존 코드의 저장·조회 호환성을 유지하면서 새 분위기 선택 목록을 분리한다.
+  public enum Kind {
+    MOOD, SYSTEM, LEGACY_PRODUCT_TYPE, LEGACY_USAGE, LEGACY_MERCHANDISING
+  }
+
+  private final Kind kind;
   private final String code;
   private final String label;
 
   CatalogTag(String code, String label) {
+    this(code, label, Kind.MOOD);
+  }
+
+  CatalogTag(String code, String label, Kind kind) {
     this.code = code;
     this.label = label;
+    this.kind = kind;
+  }
+
+  public Kind getKind() {
+    return kind;
+  }
+
+  public boolean isMoodTag() {
+    return kind == Kind.MOOD;
+  }
+
+  public boolean isSystemTag() {
+    return kind == Kind.SYSTEM;
+  }
+
+  public boolean isLegacyTag() {
+    return kind != Kind.MOOD && kind != Kind.SYSTEM;
+  }
+
+  // 사용자 분위기 선택용. fromCode/listOf는 기존 입력을 계속 허용한다.
+  public static List<CatalogTag> moodTags() {
+    return Arrays.stream(values()).filter(CatalogTag::isMoodTag).toList();
   }
 
   public String getCode() {

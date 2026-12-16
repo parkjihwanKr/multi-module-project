@@ -10,24 +10,24 @@ public class RejectMemeEmojiDraftRequest {
   private final String sub;
   private final String id;
   private final String reason;
-  private final String cancelReasonDetails;
+  private final String rejectReasonDetails;
 
   @Builder
-  private RejectMemeEmojiDraftRequest(String sub, String id, String reason, String cancelReasonDetails){
+  private RejectMemeEmojiDraftRequest(String sub, String id, String reason, String rejectReasonDetails){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.reason = ValidationAssert.requireNonBlank("reason", reason);
-    this.cancelReasonDetails
-        = ValidationAssert.requireNonNull("cancelReasonDetails", cancelReasonDetails);
+    this.rejectReasonDetails
+        = ValidationAssert.requireNonNull("rejectReasonDetails", rejectReasonDetails);
   }
 
   public static RejectMemeEmojiDraftRequest of(
-      String sub, String id, String reason, String cancelReasonDetails){
+      String sub, String id, String reason, String rejectReasonDetails){
     return RejectMemeEmojiDraftRequest.builder()
         .sub(sub)
         .id(id)
         .reason(reason)
-        .cancelReasonDetails(cancelReasonDetails)
+        .rejectReasonDetails(rejectReasonDetails)
         .build();
   }
 }

@@ -7,7 +7,8 @@ import com.memecommerce.product.port.query.usecase.result.GetProductSummaryResul
 
 public interface ProductQueryServiceV1 {
   void assertNameNotDuplicated(String name);
+
   Product getById(String id);
-  PageResult<GetProductSummaryResult> getSummaryPage(
-      GetProductSummaryPageQuery query);
+
+  PageResult<GetProductSummaryResult> getSummaryPage(GetProductSummaryPageQuery query);
 }

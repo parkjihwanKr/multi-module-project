@@ -13,21 +13,13 @@ public class PatchProductTagsResponse {
   private final Instant updatedAt;
 
   @Builder
-  private PatchProductTagsResponse(
-      String id,
-      List<String> productTags,
-      Instant updatedAt) {
+  private PatchProductTagsResponse(String id, List<String> productTags, Instant updatedAt) {
     this.id = id;
     this.productTags = productTags == null ? List.of() : List.copyOf(productTags);
     this.updatedAt = updatedAt;
   }
 
-  public static PatchProductTagsResponse of(
-      String id, List<String> tags, Instant updatedAt){
-    return PatchProductTagsResponse.builder()
-        .id(id)
-        .productTags(tags)
-        .updatedAt(updatedAt)
-        .build();
+  public static PatchProductTagsResponse of(String id, List<String> tags, Instant updatedAt) {
+    return PatchProductTagsResponse.builder().id(id).productTags(tags).updatedAt(updatedAt).build();
   }
 }

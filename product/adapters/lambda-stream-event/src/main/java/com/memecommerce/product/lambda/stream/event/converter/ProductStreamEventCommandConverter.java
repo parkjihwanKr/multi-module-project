@@ -49,16 +49,17 @@ public final class ProductStreamEventCommandConverter {
         continue;
       }
 
-      messages.add(ProductStreamEventQueueMessage.of(
-          TYPE_PRODUCT_OUTBOX,
-          eventType,
-          outboxId,
-          productId,
-          userSub,
-          productName,
-          ownerNickname,
-          catalogOutboxId,
-          catalogPayloadJson));
+      messages.add(
+          ProductStreamEventQueueMessage.of(
+              TYPE_PRODUCT_OUTBOX,
+              eventType,
+              outboxId,
+              productId,
+              userSub,
+              productName,
+              ownerNickname,
+              catalogOutboxId,
+              catalogPayloadJson));
     }
 
     return messages.isEmpty()
@@ -79,8 +80,10 @@ public final class ProductStreamEventCommandConverter {
     if (event == null || event.getRecords() == null) return List.of();
     List<Map<String, AttributeValue>> images = new ArrayList<>();
     for (DynamodbEvent.DynamodbStreamRecord record : event.getRecords()) {
-      if (record != null && "INSERT".equals(record.getEventName())
-          && record.getDynamodb() != null && record.getDynamodb().getNewImage() != null) {
+      if (record != null
+          && "INSERT".equals(record.getEventName())
+          && record.getDynamodb() != null
+          && record.getDynamodb().getNewImage() != null) {
         images.add(record.getDynamodb().getNewImage());
       }
     }

@@ -32,7 +32,8 @@ class PromotionOutboundDdbAdapterV1Test {
     PromotionOutboundDdbAdapterV1 adapter = new PromotionOutboundDdbAdapterV1(dynamoDbClient, "promotion");
 
     adapter.submitFinalImage(SubmitPromotionFinalImageCommand.forFinalsPending("promotion-1",
-        new PromotionImageCommand("file-1", "bucket", "image/key.png", "image/png", 100L, now)), now);
+        new PromotionImageCommand("file-1", "bucket", "image/key.png", "image/png", 100L, now),
+        new PromotionImageCommand("file-2", "bucket", "image/mobile.webp", "image/webp", 50L, now)), now);
 
     UpdateItemRequest request = captured.get();
     assertEquals("attribute_exists(#id) AND #status = :finalsPending", request.conditionExpression());
@@ -49,5 +50,12 @@ class PromotionOutboundDdbAdapterV1Test {
     assertEquals("image/png", imageRef.get("contentType").s());
     assertEquals("100", imageRef.get("size").n());
     assertEquals("PENDING", imageRef.get("status").s());
+    var mobile = request.expressionAttributeValues().get(":mobileImageRef").m();
+    assertEquals("file-2", mobile.get("fileId").s());
+    assertEquals("image/mobile.webp", mobile.get("key").s());
+    assertEquals("image/webp", mobile.get("contentType").s());
+    assertEquals("50", mobile.get("size").n());
+    assertTrue(!mobile.get("primary").bool());
+    assertTrue(request.updateExpression().contains("#mobileImageRef = :mobileImageRef"));
   }
 }

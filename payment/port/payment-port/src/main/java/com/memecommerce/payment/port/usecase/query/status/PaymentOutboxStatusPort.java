@@ -7,12 +7,12 @@ public enum PaymentOutboxStatusPort {
   PROCESSED("PROCESSED"),
   PROCESSING("PROCESSING"),
   DONE("DONE"),
-  FAILED("FAILED"),;
+  FAILED("FAILED"),
+  ;
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
-  PaymentOutboxStatusPort(String code){
+  PaymentOutboxStatusPort(String code) {
     this.code = code;
   }
 }

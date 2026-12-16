@@ -1,99 +1,89 @@
 package com.memecommerce.promotion.wiring.export;
 
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
+import com.memecommerce.promotion.domain.factory.PromotionFactory;
 import com.memecommerce.promotion.infra.export.repository.PromotionOutboundDdbAdapterV1;
 import com.memecommerce.promotion.infra.export.repository.PromotionOutboxOutboundDdbAdapterV1;
+import com.memecommerce.promotion.infra.export.service.PromotionCommandOutboundPortImplV1;
 import com.memecommerce.promotion.infra.export.service.PromotionOutboxOutboundPortImplV1;
 import com.memecommerce.promotion.infra.export.service.PromotionQueryOutboundPortImplV1;
+import com.memecommerce.promotion.infra.register.repository.RegisterPromotionTxnDdbAdapterV1;
+import com.memecommerce.promotion.infra.register.validator.RegisterPromotionValidator;
+import com.memecommerce.promotion.infra.repository.PromotionTxnDdbAdapterV1;
+import com.memecommerce.promotion.infra.validator.PromotionValidator;
+import com.memecommerce.promotion.port.export.service.PromotionCommandOutboundPortV1;
 import com.memecommerce.promotion.port.export.service.PromotionOutboxOutboundPortV1;
 import com.memecommerce.promotion.port.export.service.PromotionQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PromotionExportWiring {
-  private PromotionExportWiring(){}
+  private PromotionExportWiring() {}
+
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static final String PROMOTION_TABLE =
-      Optional.ofNullable(System.getenv("PROMOTION_TABLE"))
-          .orElse("memeowhub-promotions");
+      Optional.ofNullable(System.getenv("PROMOTION_TABLE")).orElse("memeowhub-promotions");
   private static final String PROMOTION_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("PROMOTION_OUTBOX_TABLE"))
           .orElse("memeowhub-promotions-outbox");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile PromotionQueryOutboundPortV1 cachedOutboundPort;
-  private static volatile PromotionOutboundDdbAdapterV1 cachedAdapter;
-  private static volatile PromotionOutboxOutboundPortV1 cachedOutboxOutboundPort;
-  private static volatile PromotionOutboxOutboundDdbAdapterV1 cachedOutboxAdapter;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(PromotionExportWiring.class);
+  private static final LazyWiring<PromotionCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(PromotionExportWiring.class);
+  private static final LazyWiring<PromotionOutboundDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(PromotionExportWiring.class);
+  private static final LazyWiring<PromotionOutboxOutboundPortV1> cachedOutboxOutboundPort =
+      new LazyWiring<>(PromotionExportWiring.class);
+  private static final LazyWiring<PromotionOutboxOutboundDdbAdapterV1> cachedOutboxAdapter =
+      new LazyWiring<>(PromotionExportWiring.class);
 
   private static Clock clock() {
     return UTC_CLOCK;
   }
-  public static PromotionQueryOutboundPortV1 outboundPort(){
-    PromotionQueryOutboundPortV1 local = cachedOutboundPort;
-    if (local != null) return local;
 
-    synchronized (PromotionExportWiring.class) {
-      if (cachedOutboundPort == null) {
-        cachedOutboundPort = new PromotionQueryOutboundPortImplV1(adapter(ddbClient()));
-      }
-      return cachedOutboundPort;
-    }
-  }
-
-  public static PromotionQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient){
+  public static PromotionQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
     return new PromotionQueryOutboundPortImplV1(adapter(dynamoDbClient));
   }
 
-  public static PromotionOutboxOutboundPortV1 outboxOutboundPort(){
-    PromotionOutboxOutboundPortV1 local = cachedOutboxOutboundPort;
-    if (local != null) return local;
-
-    synchronized (PromotionExportWiring.class) {
-      if (cachedOutboxOutboundPort == null) {
-        cachedOutboxOutboundPort = new PromotionOutboxOutboundPortImplV1(
-            clock(), outboxAdapter(ddbClient()));
-      }
-      return cachedOutboxOutboundPort;
-    }
+  public static PromotionCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient) {
+    return cachedCommandOutboundPort.get(
+        () ->
+            new PromotionCommandOutboundPortImplV1(
+                adapter(dynamoDbClient),
+                clock(),
+                new PromotionFactory(),
+                new RegisterPromotionTxnDdbAdapterV1(
+                    dynamoDbClient, PROMOTION_TABLE, new RegisterPromotionValidator()),
+                new PromotionTxnDdbAdapterV1(
+                    PROMOTION_TABLE, dynamoDbClient, new PromotionValidator())));
   }
 
-  public static PromotionOutboxOutboundPortV1 outboxOutboundPort(DynamoDbClient dynamoDbClient){
-    return new PromotionOutboxOutboundPortImplV1(
-            clock(), outboxAdapter(dynamoDbClient));
+  public static PromotionOutboxOutboundPortV1 outboxOutboundPort() {
+    return cachedOutboxOutboundPort.get(
+        () -> new PromotionOutboxOutboundPortImplV1(clock(), outboxAdapter(ddbClient())));
   }
 
-  private static PromotionOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient){
-    PromotionOutboundDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return cachedAdapter;
+  public static PromotionOutboxOutboundPortV1 outboxOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new PromotionOutboxOutboundPortImplV1(clock(), outboxAdapter(dynamoDbClient));
+  }
 
-    synchronized (PromotionExportWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter = new PromotionOutboundDdbAdapterV1(dynamoDbClient, PROMOTION_TABLE);
-      }
-      return cachedAdapter;
-    }
+  private static PromotionOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
+    return cachedAdapter.get(
+        () -> new PromotionOutboundDdbAdapterV1(dynamoDbClient, PROMOTION_TABLE));
   }
 
   private static PromotionOutboxOutboundDdbAdapterV1 outboxAdapter(DynamoDbClient dynamoDbClient) {
-    PromotionOutboxOutboundDdbAdapterV1 local = cachedOutboxAdapter;
-    if (local != null) return cachedOutboxAdapter;
-
-    synchronized (PromotionExportWiring.class) {
-      if (cachedOutboxAdapter == null) {
-        cachedOutboxAdapter = new PromotionOutboxOutboundDdbAdapterV1(
-            dynamoDbClient, PROMOTION_TABLE, PROMOTION_OUTBOX_TABLE);
-      }
-      return cachedOutboxAdapter;
-    }
+    return cachedOutboxAdapter.get(
+        () ->
+            new PromotionOutboxOutboundDdbAdapterV1(
+                dynamoDbClient, PROMOTION_TABLE, PROMOTION_OUTBOX_TABLE));
   }
 
   private static DynamoDbClient ddbClient() {
@@ -102,31 +92,19 @@ public class PromotionExportWiring {
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PromotionExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {
     return ClientOverrideConfiguration.builder()
         .apiCallAttemptTimeout(Duration.ofMillis(800))
         .apiCallTimeout(Duration.ofSeconds(3))
-        .retryStrategy(
-            StandardRetryStrategy.builder()
-                .maxAttempts(2)
-                .build())
+        .retryStrategy(StandardRetryStrategy.builder().maxAttempts(2).build())
         .build();
   }
 }

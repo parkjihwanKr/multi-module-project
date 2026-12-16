@@ -58,9 +58,6 @@ public final class ProductDraftCreateDdbMapper {
     item.put(ProductDdbSchema.FIELD_COLOR, stringList(command.getColor()));
     item.put(ProductDdbSchema.FIELD_SIZE, stringList(command.getSize()));
     item.put(ProductDdbSchema.FIELD_TAGS, stringList(command.getTags()));
-    item.put(ProductDdbSchema.FIELD_SEARCHABLE, AttributeValue.fromBool(command.isSearchable()));
-    item.put(
-        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, nullableNumber(command.getSearchBoostScore()));
     item.put(ProductDdbSchema.FIELD_STATUS, string(status.getCode()));
     item.put(
         ProductDdbSchema.FIELD_STATUS_CREATED_AT,

@@ -16,11 +16,7 @@ public final class DeleteOwnedProductFilesCommand {
     this.keyList = keyList;
   }
 
-  public static DeleteOwnedProductFilesCommand of(
-      String sub, List<String> keyList) {
-    return DeleteOwnedProductFilesCommand.builder()
-        .sub(sub)
-        .keyList(keyList)
-        .build();
+  public static DeleteOwnedProductFilesCommand of(String sub, List<String> keyList) {
+    return DeleteOwnedProductFilesCommand.builder().sub(sub).keyList(keyList).build();
   }
 }

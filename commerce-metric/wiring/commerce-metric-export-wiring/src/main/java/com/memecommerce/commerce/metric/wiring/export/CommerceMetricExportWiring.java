@@ -7,6 +7,7 @@ import com.memecommerce.commerce.metric.infra.export.service.CommerceMetricComma
 import com.memecommerce.commerce.metric.infra.export.service.CommerceMetricQueryOutboundPortImplV1;
 import com.memecommerce.commerce.metric.port.export.service.CommerceMetricCommandOutboundPortV1;
 import com.memecommerce.commerce.metric.port.export.service.CommerceMetricQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -22,26 +23,20 @@ public final class CommerceMetricExportWiring {
       Optional.ofNullable(System.getenv("COMMERCE_METRIC_TABLE"))
           .orElse("memeowhub-commerce-metric");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile CommerceMetricOutboundDdbAdapterV1 cachedAdapter;
-  private static volatile CommerceMetricCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile CommerceMetricQueryOutboundPortV1 cachedQueryOutboundPort;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(CommerceMetricExportWiring.class);
+  private static final LazyWiring<CommerceMetricOutboundDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(CommerceMetricExportWiring.class);
+  private static final LazyWiring<CommerceMetricCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(CommerceMetricExportWiring.class);
+  private static final LazyWiring<CommerceMetricQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(CommerceMetricExportWiring.class);
 
   private CommerceMetricExportWiring() {}
 
   public static CommerceMetricCommandOutboundPortV1 commandOutboundPort() {
-    CommerceMetricCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (CommerceMetricExportWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new CommerceMetricCommandOutboundPortImplV1(
-            UTC_CLOCK,
-            adapter(ddbClient()));
-      }
-      return cachedCommandOutboundPort;
-    }
+    return cachedCommandOutboundPort.get(
+        () -> new CommerceMetricCommandOutboundPortImplV1(UTC_CLOCK, adapter(ddbClient())));
   }
 
   public static CommerceMetricCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient) {
@@ -51,15 +46,8 @@ public final class CommerceMetricExportWiring {
   }
 
   public static CommerceMetricQueryOutboundPortV1 queryOutboundPort() {
-    CommerceMetricQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (CommerceMetricExportWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CommerceMetricQueryOutboundPortImplV1(adapter(ddbClient()));
-      }
-      return cachedQueryOutboundPort;
-    }
+    return cachedQueryOutboundPort.get(
+        () -> new CommerceMetricQueryOutboundPortImplV1(adapter(ddbClient())));
   }
 
   public static CommerceMetricQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient) {
@@ -70,17 +58,8 @@ public final class CommerceMetricExportWiring {
   }
 
   private static CommerceMetricOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
-    CommerceMetricOutboundDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return local;
-
-    synchronized (CommerceMetricExportWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter = new CommerceMetricOutboundDdbAdapterV1(
-            dynamoDbClient,
-            COMMERCE_METRIC_TABLE);
-      }
-      return cachedAdapter;
-    }
+    return cachedAdapter.get(
+        () -> new CommerceMetricOutboundDdbAdapterV1(dynamoDbClient, COMMERCE_METRIC_TABLE));
   }
 
   private static DynamoDbClient ddbClient() {
@@ -88,21 +67,12 @@ public final class CommerceMetricExportWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CommerceMetricExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

@@ -59,6 +59,17 @@ public final class InventoryReservation {
     return orderId;
   }
 
+  public String getInventoryId() { return productId; }
+  public String getBaseProductId() { return productId == null ? null : productId.split("#", -1)[0]; }
+  public String getTargetItemColor() {
+    String[] parts = productId == null ? new String[0] : productId.split("#", -1);
+    return parts.length == 3 ? parts[1] : null;
+  }
+  public String getTargetItemSize() {
+    String[] parts = productId == null ? new String[0] : productId.split("#", -1);
+    return parts.length == 3 ? parts[2] : null;
+  }
+
   public String getProductId() {
     return productId;
   }

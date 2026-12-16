@@ -10,7 +10,7 @@ import java.util.Map;
 
 public final class FileOutboxConsumeConverter {
 
-  private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
+  private static final ObjectMapper OM = JsonMapperFactory.externalApiMapper();
 
   private FileOutboxConsumeConverter() {}
 
@@ -33,9 +33,10 @@ public final class FileOutboxConsumeConverter {
         throw new IllegalArgumentException("SQS eventType is required");
       }
 
-      Map<String, Object> payload = node.hasNonNull("payload")
-          ? OM.convertValue(node.get("payload"), new TypeReference<Map<String, Object>>() {})
-          : Map.of();
+      Map<String, Object> payload =
+          node.hasNonNull("payload")
+              ? OM.convertValue(node.get("payload"), new TypeReference<Map<String, Object>>() {})
+              : Map.of();
       return FileOutboxQueueMessage.of(outboxId, fileId, eventType, text(node, "reason"), payload);
     } catch (Exception e) {
       throw new IllegalArgumentException("Failed to parse SQS body: " + safeSnippet(body), e);

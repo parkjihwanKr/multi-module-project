@@ -60,7 +60,7 @@ public class GetDailyPerformancePromotionApplicationServiceImplV1
         promotion.getId(),
         promotion.getTargetId(),
         promotion.getTargetType().getCode(),
-        promotion.getTitle(),
+        promotion.getTargetName(),
         GetPromotionPerformanceResponse.PeriodPerformanceResponse.of(
             startedAt,
             endedAt,

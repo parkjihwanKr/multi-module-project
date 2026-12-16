@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2CustomAuthorizerEvent;
 import com.amazonaws.services.lambda.runtime.events.SimpleIAMPolicyResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.auth.CookieUtils;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.usecase.query.GetSessionQuery;
@@ -11,10 +12,12 @@ import com.memecommerce.session.port.usecase.snapshot.SessionAuthorizationSnapsh
 import com.memecommerce.session.wiring.SessionWiring;
 import java.time.Clock;
 import java.util.Map;
+import java.util.logging.Logger;
 
 public final class SessionAuthorizerHandler
     implements RequestHandler<APIGatewayV2CustomAuthorizerEvent, SimpleIAMPolicyResponse> {
 
+  private static final Logger LOG = Logger.getLogger(SessionAuthorizerHandler.class.getName());
   private static final String SESSION_ID_COOKIE = "__Host-sessionId";
   private static final String WEB_SESSION_TYPE = "WEB_PREFIX";
 
@@ -31,32 +34,42 @@ public final class SessionAuthorizerHandler
   }
 
   @Override
-  public SimpleIAMPolicyResponse handleRequest(APIGatewayV2CustomAuthorizerEvent event, Context context) {
+  public SimpleIAMPolicyResponse handleRequest(
+      APIGatewayV2CustomAuthorizerEvent event, Context context) {
     try {
       String sessionId = extractSessionId(event);
       if (sessionId == null) {
         return deny();
       }
 
-      SessionAuthorizationSnapshot session = sessionQueryOutboundPort.findAuthorizationById(
-          GetSessionQuery.of(sessionId, WEB_SESSION_TYPE));
-      validateNotExpired(session);
+      SessionAuthorizationSnapshot session;
+      long started = System.nanoTime();
+      try {
+        session = sessionQueryOutboundPort.findAuthorizationById(
+            GetSessionQuery.of(sessionId, WEB_SESSION_TYPE));
+      } finally {
+        LOG.info("event=session_authorization_lookup requestId="
+            + (event.getRequestContext() == null ? "-" : event.getRequestContext().getRequestId())
+            + " elapsedMs=" + (System.nanoTime() - started) / 1_000_000);
+      }
+      if (session == null) throw new IllegalStateException("Session authorization snapshot is missing");
+      if (!session.getExpiresAt().isAfter(clock.instant())) return deny();
       return SimpleIAMPolicyResponse.builder()
           .withIsAuthorized(true)
-          .withContext(Map.of(
-              "sub", session.getSub(),
-              "role", session.getRole(),
-              "pubId", session.getPubId(),
-              "nickname", session.getNickname()))
+          .withContext(
+              Map.of(
+                  "sub", session.getSub(),
+                  "role", session.getRole(),
+                  "pubId", session.getPubId(),
+                  "nickname", session.getNickname()))
           .build();
-    } catch (RuntimeException e) {
-      return deny();
-    }
-  }
-
-  private void validateNotExpired(SessionAuthorizationSnapshot session) {
-    if (!session.getExpiresAt().isAfter(clock.instant())) {
-      throw new IllegalArgumentException("session is expired");
+    } catch (BusinessException exception) {
+      if (exception.getStatus() < 500) return deny();
+      LOG.severe("event=session_authorizer_unavailable code=" + exception.getErrorCode());
+      throw new IllegalStateException("Session authorization unavailable", exception);
+    } catch (RuntimeException exception) {
+      LOG.severe("event=session_authorizer_unavailable code=UNEXPECTED_FAILURE");
+      throw new IllegalStateException("Session authorization unavailable", exception);
     }
   }
 
@@ -72,9 +85,6 @@ public final class SessionAuthorizerHandler
   }
 
   private static SimpleIAMPolicyResponse deny() {
-    return SimpleIAMPolicyResponse.builder()
-        .withIsAuthorized(false)
-        .withContext(Map.of())
-        .build();
+    return SimpleIAMPolicyResponse.builder().withIsAuthorized(false).withContext(Map.of()).build();
   }
 }

@@ -11,17 +11,15 @@ import java.util.List;
 
 public final class PaymentOutboxConsumeConverter {
 
-  private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
+  private static final ObjectMapper OM = JsonMapperFactory.externalApiMapper();
 
   private PaymentOutboxConsumeConverter() {}
 
   public static ConsumePaymentOutboxRequest toRequest(SQSEvent.SQSMessage record) {
-    if (record == null)
-      throw new IllegalArgumentException("record is required");
+    if (record == null) throw new IllegalArgumentException("record is required");
 
     String body = record.getBody();
-    if (body == null || body.isBlank())
-      throw new IllegalArgumentException("SQS body is blank");
+    if (body == null || body.isBlank()) throw new IllegalArgumentException("SQS body is blank");
 
     ConsumePaymentOutboxEvent evt = parse(body);
     return ConsumePaymentOutboxRequest.of(List.of(evt));
@@ -40,8 +38,7 @@ public final class PaymentOutboxConsumeConverter {
           message.orderedSub(),
           message.idempotencyKey());
     } catch (JsonProcessingException e) {
-      throw new IllegalArgumentException(
-          "Failed to parse SQS body: " + safeSnippet(body), e);
+      throw new IllegalArgumentException("Failed to parse SQS body: " + safeSnippet(body), e);
     }
   }
 

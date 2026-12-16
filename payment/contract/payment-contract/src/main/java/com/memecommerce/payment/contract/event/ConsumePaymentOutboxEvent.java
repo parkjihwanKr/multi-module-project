@@ -21,7 +21,9 @@ public final class ConsumePaymentOutboxEvent {
       String paymentId,
       String targetType,
       String targetId,
-      String orderId, String orderedSub, String idempotencyKey) {
+      String orderId,
+      String orderedSub,
+      String idempotencyKey) {
     this.outboxId = ValidationAssert.requireNonBlank("outboxId", outboxId);
     this.eventType = EventType.from(eventType).getCode();
     this.paymentId = ValidationAssert.requireNonBlank("paymentId", paymentId);

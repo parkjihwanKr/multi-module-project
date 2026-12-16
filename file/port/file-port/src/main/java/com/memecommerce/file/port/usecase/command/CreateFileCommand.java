@@ -7,11 +7,9 @@ import lombok.Getter;
 public class CreateFileCommand {
 
   @Builder
-  public CreateFileCommand() {
+  public CreateFileCommand() {}
 
-  }
-
-  public static CreateFileCommand of(){
+  public static CreateFileCommand of() {
     return CreateFileCommand.builder().build();
   }
 }

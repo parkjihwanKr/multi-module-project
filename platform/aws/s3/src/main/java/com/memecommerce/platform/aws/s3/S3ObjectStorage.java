@@ -1,17 +1,23 @@
 package com.memecommerce.platform.aws.s3;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.common.types.S3ObjectMeta;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.core.exception.SdkException;
+import com.memecommerce.common.api.exception.GlobalValidationAssert;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -21,12 +27,30 @@ public final class S3ObjectStorage implements ObjectStoragePort {
   private final S3Client s3;
 
   public S3ObjectStorage(S3Client s3) {
-    this.s3 = s3;
+    this.s3 = GlobalValidationAssert.requireNonNull("s3", s3);
+  }
+
+  public byte[] readBounded(String objectBucket, String key, int maxBytes) {
+    var request = GetObjectRequest.builder().bucket(objectBucket).key(key).build();
+    try (var stream = s3.getObject(request)) {
+      return stream.readNBytes(maxBytes + 1);
+    } catch (IOException | SdkException exception) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, exception);
+    }
+  }
+
+  public void put(String objectBucket, String key, String contentType, byte[] content) {
+    var request = PutObjectRequest.builder().bucket(objectBucket).key(key).contentType(contentType).build();
+    try {
+      s3.putObject(request, RequestBody.fromBytes(content));
+    } catch (SdkException exception) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, exception);
+    }
   }
 
   @Override
-  public void putAll(String bucket, List<S3ObjectMeta> fileMetas) {
-    requireBucket(bucket);
+  public void putAll(String objectBucket, List<S3ObjectMeta> fileMetas) {
+    requireBucket(objectBucket);
 
     List<String> keys = extractKeys(fileMetas);
     if (keys.isEmpty()) return;
@@ -35,32 +59,21 @@ public final class S3ObjectStorage implements ObjectStoragePort {
       try {
         PutObjectRequest req =
             PutObjectRequest.builder()
-                .bucket(bucket)
+                .bucket(objectBucket)
                 .key(key)
                 .build();
 
         s3.putObject(req, RequestBody.empty());
 
-      } catch (S3Exception e) {
-        throw new IllegalArgumentException(
-            "S3 putObject : bucket=" + bucket
-                + ", key=" + key
-                + ", awsCode=" + safeAwsCode(e)
-                + ", message=" + safeAwsMessage(e),
-            e);
       } catch (Exception e) {
-        throw new IllegalArgumentException(
-            "S3 putObject : bucket=" + bucket
-                + ", key=" + key
-                + ", message=" + e.getMessage(),
-            e);
+        throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
       }
     }
   }
 
   @Override
-  public void putBatch(String bucket, List<String> keys, int chunkSize) {
-    requireBucket(bucket);
+  public void putBatch(String objectBucket, List<String> keys, int chunkSize) {
+    requireBucket(objectBucket);
 
     requireChunkSize(chunkSize);
 
@@ -70,33 +83,32 @@ public final class S3ObjectStorage implements ObjectStoragePort {
     for (int i = 0; i < validKeys.size(); i += chunkSize) {
       List<String> chunk = validKeys.subList(i, Math.min(i + chunkSize, validKeys.size()));
       List<String> failed = new ArrayList<>();
+      Exception firstFailure = null;
 
       for (String key : chunk) {
         try {
           PutObjectRequest req =
               PutObjectRequest.builder()
-                  .bucket(bucket)
+                  .bucket(objectBucket)
                   .key(key)
                   .build();
 
           s3.putObject(req, RequestBody.empty());
         } catch (Exception e) {
           failed.add(key);
+          if (firstFailure == null) firstFailure = e;
         }
       }
 
       if (!failed.isEmpty()) {
-        throw new IllegalArgumentException(
-            "S3 putObject(batch) : bucket=" + bucket
-                + ", failedKeysCount=" + failed.size()
-                + ", failedKeys=" + failed);
+        throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, firstFailure);
       }
     }
   }
 
   @Override
-  public void deleteAll(String bucket, List<String> keys) {
-    requireBucket(bucket);
+  public void deleteAll(String objectBucket, List<String> keys) {
+    requireBucket(objectBucket);
 
     List<String> validKeys = normalizeKeys(keys);
     if (validKeys.isEmpty()) return;
@@ -105,21 +117,17 @@ public final class S3ObjectStorage implements ObjectStoragePort {
       try {
         s3.deleteObject(
             DeleteObjectRequest.builder()
-                .bucket(bucket)
+                .bucket(objectBucket)
                 .key(key)
                 .build());
       } catch (Exception e) {
-        throw new IllegalArgumentException(
-            "S3 deleteObject : bucket=" + bucket
-                + ", key=" + key
-                + ", message=" + e.getMessage(),
-            e);
+        throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
       }
     }
   }
 
-  public void deleteAllBatch(String bucket, List<String> keys) {
-    requireBucket(bucket);
+  public void deleteAllBatch(String objectBucket, List<String> keys) {
+    requireBucket(objectBucket);
 
     List<String> validKeys = normalizeKeys(keys);
     if (validKeys.isEmpty()) return;
@@ -135,24 +143,21 @@ public final class S3ObjectStorage implements ObjectStoragePort {
 
       DeleteObjectsRequest req =
           DeleteObjectsRequest.builder()
-              .bucket(bucket)
+              .bucket(objectBucket)
               .delete(Delete.builder().objects(chunk).build())
               .build();
 
       try {
         s3.deleteObjects(req);
       } catch (Exception e) {
-        throw new IllegalArgumentException(
-            "S3 deleteObjects(batch) ??: bucket=" + bucket
-                + ", message=" + e.getMessage(),
-            e);
+        throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
       }
     }
   }
 
   @Override
-  public boolean exists(String bucket, String key) {
-    requireBucket(bucket);
+  public boolean exists(String objectBucket, String key) {
+    requireBucket(objectBucket);
     if (key == null || key.isBlank()) {
       return false;
     }
@@ -160,7 +165,7 @@ public final class S3ObjectStorage implements ObjectStoragePort {
     try {
       s3.headObject(
           HeadObjectRequest.builder()
-              .bucket(bucket)
+              .bucket(objectBucket)
               .key(key.trim())
               .build());
       return true;
@@ -170,73 +175,85 @@ public final class S3ObjectStorage implements ObjectStoragePort {
       if (e.statusCode() == 404) {
         return false;
       }
-      throw e;
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
+    } catch (SdkException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
     }
   }
 
   @Override
-  public S3ObjectMeta head(String bucket, String key) {
-    requireBucket(bucket);
+  public S3ObjectMeta head(String objectBucket, String key) {
+    requireBucket(objectBucket);
     if (key == null || key.isBlank()) {
-      throw new IllegalArgumentException("key is required");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "key는 필수입니다.");
     }
 
     try {
       var response = s3.headObject(
-          HeadObjectRequest.builder().bucket(bucket).key(key.trim()).build());
+          HeadObjectRequest.builder().bucket(objectBucket).key(key.trim()).build());
       return S3ObjectMeta.builder()
           .key(key.trim())
           .contentType(response.contentType())
           .size(response.contentLength())
           .build();
     } catch (NoSuchKeyException e) {
-      throw new IllegalArgumentException("S3 object does not exist: " + key, e);
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OBJECT_NOT_FOUND, e);
     } catch (S3Exception e) {
       if (e.statusCode() == 404) {
-        throw new IllegalArgumentException("S3 object does not exist: " + key, e);
+        throw new GlobalCustomException(GlobalExceptionCode.S3_OBJECT_NOT_FOUND, e);
       }
-      throw e;
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
+    } catch (SdkException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
     }
   }
 
   @Override
-  public void copy(String bucket, String sourceKey, String targetKey) {
-    requireBucket(bucket);
+  public void copy(String objectBucket, String sourceKey, String targetKey) {
+    requireBucket(objectBucket);
     if (sourceKey == null || sourceKey.isBlank() || targetKey == null || targetKey.isBlank()) {
-      throw new IllegalArgumentException("sourceKey and targetKey are required");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "sourceKey와 targetKey는 필수입니다.");
     }
     String source = sourceKey.trim();
     String target = targetKey.trim();
     if (source.equals(target)) {
       return;
     }
-    s3.copyObject(CopyObjectRequest.builder()
-        .copySource(bucket + "/" + source)
-        .destinationBucket(bucket)
-        .destinationKey(target)
-        .build());
+    try {
+      s3.copyObject(CopyObjectRequest.builder()
+          .copySource(objectBucket + "/" + source)
+          .destinationBucket(objectBucket)
+          .destinationKey(target)
+          .build());
+    } catch (SdkException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
+    }
   }
 
   @Override
-  public void move(String bucket, String sourceKey, String targetKey) {
-    copy(bucket, sourceKey, targetKey);
+  public void move(String objectBucket, String sourceKey, String targetKey) {
+    copy(objectBucket, sourceKey, targetKey);
     String source = sourceKey.trim();
     String target = targetKey.trim();
     if (source.equals(target)) {
       return;
     }
-    s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(source).build());
+    try {
+      s3.deleteObject(DeleteObjectRequest.builder().bucket(objectBucket).key(source).build());
+    } catch (SdkException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.S3_OPERATION_FAILED, e);
+    }
   }
 
-  private static void requireBucket(String bucket) {
-    if (bucket == null || bucket.isBlank()) {
-      throw new IllegalArgumentException("bucket is required");
+  private static void requireBucket(String objectBucket) {
+    if (objectBucket == null || objectBucket.isBlank()) {
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "bucket은 필수입니다.");
     }
   }
 
   private static void requireChunkSize(int chunkSize) {
     if (chunkSize <= 0) {
-      throw new IllegalArgumentException("chunkSize must be > 0");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "chunkSize는 0보다 커야 합니다.");
     }
   }
 
@@ -257,17 +274,4 @@ public final class S3ObjectStorage implements ObjectStoragePort {
         .toList();
   }
 
-  private static String safeAwsCode(S3Exception e) {
-    if (e == null || e.awsErrorDetails() == null) return null;
-
-    return e.awsErrorDetails().errorCode();
-  }
-
-  private static String safeAwsMessage(S3Exception e) {
-    if (e == null || e.awsErrorDetails() == null) {
-      return e == null ? null : e.getMessage();
-    }
-
-    return e.awsErrorDetails().errorMessage();
-  }
 }

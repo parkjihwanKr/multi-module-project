@@ -8,6 +8,7 @@ public enum InventoryReservationStatus {
   HELD("HELD"),
   CONSUMED("CONSUMED"),
   RELEASED("RELEASED"),
+  REFUNDED("REFUNDED"),
   EXPIRED("EXPIRED");
 
   private final String code;
@@ -28,7 +29,7 @@ public enum InventoryReservationStatus {
 
   public static InventoryReservationStatus fromCode(String s){
     Set<InventoryReservationStatus> inventoryReservationStatusSet
-        = Set.of(HELD, CONSUMED, RELEASED, EXPIRED);
+        = Set.of(HELD, CONSUMED, RELEASED, REFUNDED, EXPIRED);
     for (InventoryReservationStatus status : inventoryReservationStatusSet)
       if(status.getCode().equals(s))
         return status;

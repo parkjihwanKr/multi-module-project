@@ -25,10 +25,7 @@ public class GetFileOutboxResult {
     private final String sk;
 
     public static Target of(String pk, String sk) {
-      return Target.builder()
-          .pk(pk)
-          .sk(sk)
-          .build();
+      return Target.builder().pk(pk).sk(sk).build();
     }
   }
 }

@@ -23,35 +23,32 @@ public class PatchPromotionApplicationServiceImplV1 implements PatchPromotionApp
     // 1) 프로모션 조회
     Promotion before = queryService.getById(request.getId());
 
-    // 2) 프로모션 PAYMENT_PENDING 상태가 아니면, 수정 불가 - DRAFT_SUBMITED부터 불가능
-    if (!before.getStatus().equals(PromotionStatus.PAYMENT_PENDING))
+    // 2) 초안 또는 최종안 거절 상태에서만 수정 가능
+    if (!PromotionStatus.isAllowedPatchStatus(before.getStatus())) {
       throw new PromotionCustomException(PromotionExceptionCode.CAN_NOT_UPDATE);
+    }
+    if (!request.getSub().equals(before.getUserSub())) {
+      throw new PromotionCustomException(PromotionExceptionCode.PRODUCT_OWNER_MISMATCH);
+    }
+    if (PromotionStatus.fromCode(request.getStatus()) != before.getStatus()) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "요청 상태는 현재 프로모션 상태와 일치해야 합니다.");
+    }
 
-    // 3) 프로모션 상태 검증
-    PromotionStatus nextStatus = patchStatus(request);
-    PromotionStatus previousStatus =
-        nextStatus != null && nextStatus != before.getStatus()
-            ? before.getStatus()
-            : null;
-
-    // 4) 프로모션 수정 요청
+    // 3) 프로모션 수정 요청
     Promotion after =
         commandService.patch(
-            PatchPromotionCommand.of(
-                before.getUserSub(),
-                before.getId(),
-                nextStatus,
-                null,
-                previousStatus,
+            PatchPromotionCommand.patchDraft(
+                request.getSub(),
+                before,
                 request.getTitle(),
                 request.getDescription(),
                 request.getPromotionFee(),
                 request.getStartAt(),
-                request.getEndAt(),
-                request.getCancelReason(),
-                null));
+                request.getEndAt()));
 
-    // 5) 프로모션 수정 응답
+    // 4) 프로모션 수정 응답
     return toResponse(after);
   }
 
@@ -73,12 +70,6 @@ public class PatchPromotionApplicationServiceImplV1 implements PatchPromotionApp
         PromotionResponseSupport.isoInstant(promotion.getCreatedAt()),
         PromotionResponseSupport.isoInstant(promotion.getUpdatedAt()),
         PromotionResponseSupport.isoInstant(promotion.getDeletedAt()));
-  }
-
-  private PromotionStatus patchStatus(PatchPromotionRequest request) {
-    return request.getStatus() == null
-        ? null
-        : PromotionStatus.fromCode(request.getStatus());
   }
 
   private String statusCode(PromotionStatus status) {

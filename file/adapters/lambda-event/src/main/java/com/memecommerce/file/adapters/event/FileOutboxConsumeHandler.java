@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.file.adapters.event.converter.FileOutboxConsumeConverter;
 import com.memecommerce.file.contract.app.FileEventApplicationServiceV1;
 import com.memecommerce.file.contract.event.FileOutboxQueueMessage;
@@ -13,19 +14,20 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
-  private final FileEventApplicationServiceV1 fileEventApplicationService;
+  private final FileEventApplicationServiceV1 applicationService;
 
   public FileOutboxConsumeHandler() {
     this(FileEventWiring.fileEventApplicationService());
   }
 
-  public FileOutboxConsumeHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
-    if (fileEventApplicationService == null) {
+  public FileOutboxConsumeHandler(FileEventApplicationServiceV1 applicationService) {
+    if (applicationService == null) {
       throw new IllegalArgumentException("fileEventApplicationService is required");
     }
-    this.fileEventApplicationService = fileEventApplicationService;
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -41,10 +43,13 @@ public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBat
 
       try {
         FileOutboxQueueMessage message = FileOutboxConsumeConverter.toMessage(record);
-        fileEventApplicationService.consumeFileOutbox(message);
-      } catch (Exception e) {
+        applicationService.consumeFileOutbox(message);
+      } catch (BusinessException exception) {
         failures.add(new BatchItemFailure(record.getMessageId()));
-        logFailure(context, record.getMessageId(), e);
+        logFailure(context, record.getMessageId(), exception);
+      } catch (Exception exception) {
+        failures.add(new BatchItemFailure(record.getMessageId()));
+        logFailure(context, record.getMessageId(), exception);
       }
     }
 

@@ -13,8 +13,7 @@ public class PatchProductTagsRequest {
   private final List<String> productTags;
 
   @Builder
-  private PatchProductTagsRequest(
-      String id, String sub, String role, List<String> productTags) {
+  private PatchProductTagsRequest(String id, String sub, String role, List<String> productTags) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.role = ValidationAssert.requireNonBlank("role", role);

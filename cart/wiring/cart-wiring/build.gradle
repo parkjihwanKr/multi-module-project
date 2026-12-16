@@ -9,15 +9,8 @@ dependencies {
     implementation project(":cart:infra:cart-infra")
     implementation project(":cart:port:cart-port")
 
-    implementation project(":user:port:user-export")
-    implementation project(":user:wiring:user-export-wiring")
-    implementation project(":product:port:product-export")
-    implementation project(":product:wiring:product-export-wiring")
-    implementation project(":emoji:port:emoji-export")
-    implementation project(":emoji:wiring:emoji-export-wiring")
-    implementation project(":meme-emoji:port:meme-emoji-export")
-    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-export-wiring")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

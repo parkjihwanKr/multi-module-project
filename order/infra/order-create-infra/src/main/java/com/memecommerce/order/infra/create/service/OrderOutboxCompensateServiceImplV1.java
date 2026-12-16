@@ -16,5 +16,4 @@ public class OrderOutboxCompensateServiceImplV1 implements CreateOrderOutboxComp
   public void request(CreateOrderOutboxPrepareCompensateCommand req) {
     adapter.request(req, Instant.now(clock));
   }
-
 }

@@ -27,7 +27,7 @@ class InventoryStockStreamConverterTest {
     var event = new DynamodbEvent(); event.setRecords(List.of(record)); return event;
   }
   private static Map<String, AttributeValue> image(long available, long reserved) {
-    return Map.of("productId", new AttributeValue().withS("p#BLACK#M"),
+    return Map.of("id", new AttributeValue().withS("p#BLACK#M"),
         "availableQty", new AttributeValue().withN(Long.toString(available)),
         "reservedQty", new AttributeValue().withN(Long.toString(reserved)), "updatedAt", new AttributeValue().withN("1000"));
   }

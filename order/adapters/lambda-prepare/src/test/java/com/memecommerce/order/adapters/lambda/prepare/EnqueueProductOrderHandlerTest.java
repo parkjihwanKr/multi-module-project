@@ -18,7 +18,10 @@ class EnqueueProductOrderHandlerTest {
   private static final String KEY = "b6e4b55a-8d5d-4b18-9dcb-99ab9a0da3b0";
   private final ProductOrderQueuePort queue = mock(ProductOrderQueuePort.class);
   private final Context context = mock(Context.class);
-  private final EnqueueProductOrderHandler handler = new EnqueueProductOrderHandler(queue);
+  private final EnqueueProductOrderHandler handler = new EnqueueProductOrderHandler(new com.memecommerce.order.app.prepare.ProductOrderQueueApplicationServiceImplV1(queue,
+        () -> org.mockito.Mockito.mock(com.memecommerce.order.contract.app.PrepareOrderApplicationServiceV1.class),
+        new com.memecommerce.order.infra.prepare.queue.ProductOrderMessageServiceImplV1(
+            com.memecommerce.platform.json.JsonMapperFactory.defaultMapper())));
 
   @Test
   void acceptsOneProductOrderAndReturnsRequestId() {

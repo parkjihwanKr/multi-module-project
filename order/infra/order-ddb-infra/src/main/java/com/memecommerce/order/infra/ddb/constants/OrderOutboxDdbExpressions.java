@@ -8,44 +8,84 @@ public final class OrderOutboxDdbExpressions {
 
   public static final String CONDITION_OUTBOX_PENDING =
       CONDITION_ATTRIBUTE_EXISTS_ID_NAME
-          + " AND " + OrderOutboxDdbTokens.NAME_ST + " = "
+          + " AND "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
           + OrderOutboxDdbTokens.VALUE_PENDING;
 
   public static final String CONDITION_OUTBOX_DONE_ALLOWED =
       CONDITION_ATTRIBUTE_EXISTS_ID_NAME
           + " AND ("
-          + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PROCESSING
-          + " OR " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PENDING
-          + " OR " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PUBLISHED
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PROCESSING
+          + " OR "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PENDING
+          + " OR "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PUBLISHED
           + ")";
 
   public static final String CONDITION_OUTBOX_RETRY_PROCESSING_ALLOWED =
       CONDITION_ATTRIBUTE_EXISTS_ID_NAME
           + " AND ("
-          + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PUBLISHED
-          + " OR " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PENDING
-          + " OR " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_FAILED
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PUBLISHED
+          + " OR "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PENDING
+          + " OR "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_FAILED
           + ")";
 
   public static final String UPDATE_SET_OUTBOX_PUBLISHED =
-      "SET " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PUBLISHED
-          + ", " + OrderOutboxDdbTokens.NAME_UPDATED_AT + " = "
+      "SET "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PUBLISHED
+          + ", "
+          + OrderOutboxDdbTokens.NAME_UPDATED_AT
+          + " = "
           + OrderOutboxDdbTokens.VALUE_NOW;
 
   public static final String UPDATE_SET_OUTBOX_PROCESSING =
-      "SET " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_PROCESSING
-          + ", " + OrderOutboxDdbTokens.NAME_UPDATED_AT + " = "
+      "SET "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_PROCESSING
+          + ", "
+          + OrderOutboxDdbTokens.NAME_UPDATED_AT
+          + " = "
           + OrderOutboxDdbTokens.VALUE_NOW;
 
   public static final String UPDATE_SET_OUTBOX_DONE =
-      "SET " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_DONE
-          + ", " + OrderOutboxDdbTokens.NAME_UPDATED_AT + " = "
+      "SET "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_DONE
+          + ", "
+          + OrderOutboxDdbTokens.NAME_UPDATED_AT
+          + " = "
           + OrderOutboxDdbTokens.VALUE_NOW;
 
   public static final String UPDATE_SET_OUTBOX_FAILED =
-      "SET " + OrderOutboxDdbTokens.NAME_ST + " = " + OrderOutboxDdbTokens.VALUE_FAILED
-          + ", " + OrderOutboxDdbTokens.NAME_LAST_ERROR + " = "
+      "SET "
+          + OrderOutboxDdbTokens.NAME_ST
+          + " = "
+          + OrderOutboxDdbTokens.VALUE_FAILED
+          + ", "
+          + OrderOutboxDdbTokens.NAME_LAST_ERROR
+          + " = "
           + OrderOutboxDdbTokens.VALUE_ERROR
-          + ", " + OrderOutboxDdbTokens.NAME_UPDATED_AT + " = "
+          + ", "
+          + OrderOutboxDdbTokens.NAME_UPDATED_AT
+          + " = "
           + OrderOutboxDdbTokens.VALUE_NOW;
 }

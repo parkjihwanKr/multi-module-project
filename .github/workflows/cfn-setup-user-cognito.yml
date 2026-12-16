@@ -87,7 +87,6 @@ jobs:
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key }}
       POST_AUTHENTICATION_ARTIFACT_KEY: ${{ inputs.post_authentication_artifact_key }}
       TEMPLATE_FILE: "infra/cfn/user/auth.yml"
-      RUNTIME: "java17"
       TRIGGER_MEMORY_SIZE: 512
       TRIGGER_TIMEOUT: 30
       COGNITO_USER_POOL_NAME: "memeowhub-user-pool-${{ inputs.deploy_env }}"
@@ -130,7 +129,6 @@ jobs:
             "ArtifactKey=${ARTIFACT_KEY}"
             "PostConfirmationArtifactKey=${POST_CONFIRMATION_ARTIFACT_KEY}"
             "PostAuthenticationArtifactKey=${POST_AUTHENTICATION_ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "TriggerMemorySize=${TRIGGER_MEMORY_SIZE}"
             "TriggerTimeout=${TRIGGER_TIMEOUT}"
             "CognitoUserPoolName=${COGNITO_USER_POOL_NAME}"
@@ -154,7 +152,7 @@ jobs:
             exit 1
           fi
 
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

@@ -12,20 +12,21 @@ public class MarkRefundPaymentCommand {
   private final Instant now;
   private final String paymentKeyId;
   private final String refundReason;
+  private final Long refundAmount;
 
   @Builder
   private MarkRefundPaymentCommand(
-      String id, long ver, Instant now, String paymentKeyId, String refundReason) {
+      String id, long ver, Instant now, String paymentKeyId, String refundReason, Long refundAmount) {
 
     this.id = id;
     this.ver = ver;
     this.now = now;
     this.paymentKeyId = paymentKeyId;
     this.refundReason = refundReason;
+    this.refundAmount = refundAmount;
   }
 
-  public static MarkRefundPaymentCommand of(
-      String id, long ver, Instant now, String paymentKeyId) {
+  public static MarkRefundPaymentCommand of(String id, long ver, Instant now, String paymentKeyId) {
     return MarkRefundPaymentCommand.builder()
         .id(id)
         .ver(ver)

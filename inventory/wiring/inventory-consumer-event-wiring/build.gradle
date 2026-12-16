@@ -1,9 +1,11 @@
 dependencies {
+    implementation project(":inventory:app:inventory-consumer-event-app")
+    implementation project(":product:port:product-export")
+    implementation project(":product:wiring:product-export-wiring")
     implementation project(":platform:aws:ddb")
     implementation project(":inventory:port:inventory-consumer-event-port")
     implementation project(":inventory:infra:inventory-consumer-event-infra")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

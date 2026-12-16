@@ -20,6 +20,7 @@ import com.memecommerce.file.port.export.usecase.command.product.DeleteOwnedProd
 import com.memecommerce.file.port.export.usecase.command.product.DeleteProductFilesCommand;
 import com.memecommerce.file.port.export.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.export.usecase.command.product.ReplaceProductFilesCommand;
+import com.memecommerce.file.port.export.usecase.command.user.PatchRoleProofFilesOwnerNicknameCommand;
 import com.memecommerce.file.port.export.usecase.command.user.ReplaceRoleProofFilesCommand;
 import com.memecommerce.file.port.export.usecase.command.user.ReplaceUserFileCommand;
 import java.util.List;
@@ -42,6 +43,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   }
 
   @Override
+  public void patchRoleProofFilesOwnerNickname(PatchRoleProofFilesOwnerNicknameCommand command) {
+    roleProofFileService.patchOwnerNickname(command);
+  }
+
+  @Override
   public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
       CreateProductFilesCommand command) {
     // 1) product 파일 생성 처리를 전용 서비스에 위임
@@ -56,8 +62,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   }
 
   @Override
-  public List<StoredFileRef> createProductImageFiles(
-      CreateProductImageFilesCommand command) {
+  public List<StoredFileRef> createProductImageFiles(CreateProductImageFilesCommand command) {
     // 1) product image 생성 처리를 전용 서비스에 위임
     return productFileService.createProductImageFiles(command);
   }
@@ -109,6 +114,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     // 1) meme-emoji image 생성 처리를 전용 서비스에 위임
     return memeEmojiFileService.createMemeEmojiImageFiles(command);
   }
+
   @Override
   public List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command) {
     // 1) meme-emoji image 교체 처리를 전용 서비스에 위임

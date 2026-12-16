@@ -1,6 +1,8 @@
 package com.memecommerce.order.infra.delivery.repository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
@@ -21,7 +23,39 @@ class AutoConfirmCompletedOrderDdbAdapterV1Test {
   private static final Instant NOW = Instant.parse("2026-10-01T00:00:00Z");
 
   @Test
-  void confirm_transitionsOnlyCompletedOrderOlderThanSevenDays_withHistoryAndSummary() {
+  void confirm_leavesCompletedOrderUntouchedOneMillisecondBeforeSevenDays() {
+    Instant completedAt = NOW.minusSeconds(7 * 24 * 60 * 60L).plusMillis(1);
+    assertNoTransition(order(OrderStatus.COMPLETED, completedAt));
+  }
+
+  @Test
+  void confirm_doesNotWriteAgainForAlreadyConfirmedOrder() {
+    assertNoTransition(order(OrderStatus.CONFIRMED, NOW.minusSeconds(7 * 24 * 60 * 60L)));
+  }
+
+  @Test
+  void confirm_leavesOrderInReturnReviewUntouchedAfterSevenDays() {
+    assertNoTransition(order(OrderStatus.COMPLETED, NOW.minusSeconds(8 * 24 * 60 * 60L))
+        .toBuilder().refundReviewKey("refund-review").build());
+  }
+
+  @Test
+  void confirm_leavesRefundingOrderUntouchedAfterSevenDays() {
+    assertNoTransition(order(OrderStatus.REFUNDING, NOW.minusSeconds(8 * 24 * 60 * 60L)));
+  }
+
+  private static void assertNoTransition(Order before) {
+    AtomicReference<TransactWriteItemsRequest> transaction = new AtomicReference<>();
+    var result = new AutoConfirmCompletedOrderDdbAdapterV1(client(before, before, transaction), "orders")
+        .confirm(new AutoConfirmCompletedOrderCommand("order-1"), NOW);
+
+    assertEquals(before.getStatus().getCode(), result.status());
+    assertFalse(result.transitioned());
+    assertNull(transaction.get());
+  }
+
+  @Test
+  void confirm_transitionsCompletedOrderAtExactlySevenDays_withHistoryAndSummary() {
     AtomicReference<TransactWriteItemsRequest> transactionRef = new AtomicReference<>();
     Order completed = order(OrderStatus.COMPLETED, NOW.minusSeconds(7 * 24 * 60 * 60L));
     Order confirmed = order(OrderStatus.CONFIRMED, completed.getCompletedAt());
@@ -37,11 +71,13 @@ class AutoConfirmCompletedOrderDdbAdapterV1Test {
     assertEquals(3, transaction.transactItems().size());
     var orderUpdate = transaction.transactItems().get(0).update();
     assertEquals(
-        "((#status = :completed AND #completedAt <= :cutoff AND #orderType = :product) OR (#status"
-            + " = :paid AND #paidAt <= :cutoff AND #orderType IN (:emoji, :memeEmoji)))",
+        "((#status = :completed AND #completedAt <= :cutoff AND #orderType IN (:product, :lineOrder)) OR (#status"
+            + " = :paid AND #paidAt <= :cutoff AND #orderType IN (:emoji, :memeEmoji))) AND attribute_not_exists(refundReviewKey)",
         orderUpdate.conditionExpression());
     assertEquals("COMPLETED", orderUpdate.expressionAttributeValues().get(":completed").s());
     assertEquals("CONFIRMED", orderUpdate.expressionAttributeValues().get(":confirmed").s());
+    assertEquals(Long.toString(completed.getCompletedAt().toEpochMilli()),
+        orderUpdate.expressionAttributeValues().get(":cutoff").n());
     assertEquals(
         "ORDER_HISTORY_SUMMARY#order-1",
         transaction.transactItems().get(1).update().key().get("id").s());

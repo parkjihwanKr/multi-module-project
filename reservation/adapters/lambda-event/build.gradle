@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
     implementation project(":reservation:port:reservation-port")
     implementation project(":reservation:wiring:reservation-wiring")
 
@@ -12,6 +13,4 @@ dependencies {
 }
 
 configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }

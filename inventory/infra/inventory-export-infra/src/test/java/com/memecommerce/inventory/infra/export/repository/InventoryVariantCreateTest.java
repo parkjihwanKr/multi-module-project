@@ -22,11 +22,12 @@ class InventoryVariantCreateTest {
     var stock = adapter.create(CreateInventoryCommand.of("p", "BLACK", "M", 3), now);
     var request = ArgumentCaptor.forClass(PutItemRequest.class); verify(ddb).putItem(request.capture());
     var item = request.getValue().item();
-    assertEquals("p#BLACK#M", item.get("productId").s());
-    assertEquals("p", item.get("baseProductId").s());
+    assertEquals("p#BLACK#M", item.get("id").s());
+    assertEquals("p", item.get("productId").s());
+    assertFalse(item.containsKey("baseProductId"));
     assertEquals("3", item.get("availableQty").n()); assertEquals("3", item.get("totalQty").n());
     assertEquals("0", item.get("reservedQty").n());
-    assertEquals("attribute_not_exists(productId)", request.getValue().conditionExpression());
+    assertEquals("attribute_not_exists(id)", request.getValue().conditionExpression());
     assertEquals("p#BLACK#M", stock.getInventoryId());
   }
 
@@ -41,7 +42,7 @@ class InventoryVariantCreateTest {
     assertEquals(1L, retry.getAvailableQty()); assertEquals(2L, retry.getReservedQty());
     var get = ArgumentCaptor.forClass(GetItemRequest.class); verify(ddb).getItem(get.capture());
     assertTrue(get.getValue().consistentRead());
-    assertEquals(Map.of("productId", AttributeValue.fromS("p#BLACK#M")), get.getValue().key());
+    assertEquals(Map.of("id", AttributeValue.fromS("p#BLACK#M")), get.getValue().key());
     verify(ddb, never()).updateItem(any(UpdateItemRequest.class));
   }
 

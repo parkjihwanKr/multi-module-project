@@ -11,6 +11,8 @@ dependencies {
 
     implementation project(":cart:port:cart-export")
     implementation project(":cart:wiring:cart-export-wiring")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-export-wiring")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
     implementation project(":user:port:user-export")
     implementation project(":user:wiring:user-export-wiring")
     implementation project(":inventory:port:inventory-outbox-export")

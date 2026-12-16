@@ -15,9 +15,3 @@ dependencies {
     implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
     implementation "org.slf4j:slf4j-simple:1.7.36"
 }
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
-}

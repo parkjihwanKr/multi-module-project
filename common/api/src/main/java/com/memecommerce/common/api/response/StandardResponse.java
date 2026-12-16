@@ -23,6 +23,10 @@ public class StandardResponse<T> {
     return new StandardResponse<>(200, true, data, SUCCESS_MESSAGE);
   }
 
+  public static <T> StandardResponse<T> accepted(T data) {
+    return new StandardResponse<>(202, true, data, SUCCESS_MESSAGE);
+  }
+
   public static StandardResponse<Void> ok() {
     return new StandardResponse<>(200, true, null, SUCCESS_MESSAGE);
   }

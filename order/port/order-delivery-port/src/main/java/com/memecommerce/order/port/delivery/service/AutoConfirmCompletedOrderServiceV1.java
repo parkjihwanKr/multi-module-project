@@ -5,4 +5,6 @@ import com.memecommerce.order.port.delivery.usecase.result.AutoConfirmCompletedO
 
 public interface AutoConfirmCompletedOrderServiceV1 {
   AutoConfirmCompletedOrderResult confirm(AutoConfirmCompletedOrderCommand command);
+
+  void confirmDueProducts();
 }

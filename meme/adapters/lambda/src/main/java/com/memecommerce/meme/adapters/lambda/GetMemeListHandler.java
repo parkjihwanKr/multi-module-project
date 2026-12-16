@@ -4,7 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.pagination.PageQueryParamNames;
@@ -31,58 +31,60 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMemeListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final MemeApplicationServiceV1 memeApplicationService;
+  private final MemeApplicationServiceV1 applicationService;
 
   public GetMemeListHandler() {
     this(MemeWiring.applicationService());
   }
 
-  public GetMemeListHandler(MemeApplicationServiceV1 memeApplicationService){
-    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
+  public GetMemeListHandler(MemeApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService);
   }
+
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-    long t0 = System.nanoTime();
-    try{
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long startedAtNanos = System.nanoTime();
+    try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
-        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+        return ApiSuccessResponses.noContents(
+            startedAtNanos, (context == null ? null : context.getAwsRequestId()));
       }
 
-      // 2) QueryStringParameters
+      // 1) QueryStringParameters
       String cursor = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.CURSOR));
-      int size = PageRequest.parseIntOrClamp(
-          httpRequest.queryParam(PageQueryParamNames.SIZE),
-          PageRequestDefaults.DEFAULT_SIZE,
-          PageRequestDefaults.MIN_SIZE,
-          PageRequestDefaults.MAX_SIZE);
+      int size =
+          PageRequest.parseIntOrClamp(
+              httpRequest.queryParam(PageQueryParamNames.SIZE),
+              PageRequestDefaults.DEFAULT_SIZE,
+              PageRequestDefaults.MIN_SIZE,
+              PageRequestDefaults.MAX_SIZE);
 
       String status = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.STATUS));
       String orderBy = PageRequest.trimToNull(httpRequest.queryParam(PageQueryParamNames.ORDER));
-      Boolean allowDerivative = optionalBoolean(httpRequest.queryParam("allowDerivative"), "allowDerivative");
-      Boolean allowCommercialUse = optionalBoolean(
-          httpRequest.queryParam("allowCommercialUse"), "allowCommercialUse");
+      Boolean allowDerivative =
+          optionalBoolean(httpRequest.queryParam("allowDerivative"), "allowDerivative");
+      Boolean allowCommercialUse =
+          optionalBoolean(httpRequest.queryParam("allowCommercialUse"), "allowCommercialUse");
 
       GetMemeListRequest memeRequest =
           MemeApiConverter.toGetListRequest(
-              status,
-              orderBy,
-              PageRequest.of(size, cursor),
-              allowDerivative,
-              allowCommercialUse);
-      PageResult<GetMemeListResponse> filteredMemePageResult
-          = memeApplicationService.findList(memeRequest);
-      StandardResponse<PageResult<GetMemeListResponse>> payload
-          = StandardResponse.ok(filteredMemePageResult);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BusinessException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
-    } catch (Exception e) {
-      log.error("failed to get meme list", e);
+              status, orderBy, PageRequest.of(size, cursor), allowDerivative, allowCommercialUse);
+      PageResult<GetMemeListResponse> filteredMemePageResult =
+          applicationService.findList(memeRequest);
+      StandardResponse<PageResult<GetMemeListResponse>> payload =
+          StandardResponse.ok(filteredMemePageResult);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      log.error("failed to get meme list", exception);
       return ApiErrorResponses.serverError(
-          "INTERNAL_SERVER_ERROR", "밈 목록 조회 오류가 발생했습니다.", t0);
+          "INTERNAL_SERVER_ERROR", "밈 목록 조회 오류가 발생했습니다.", startedAtNanos);
     }
   }
 

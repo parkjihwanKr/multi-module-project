@@ -17,14 +17,14 @@ dependencies {
     implementation 'org.glassfish.expressly:expressly:5.0.0'
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks.named('shadowJar') {
     mergeServiceFiles()
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

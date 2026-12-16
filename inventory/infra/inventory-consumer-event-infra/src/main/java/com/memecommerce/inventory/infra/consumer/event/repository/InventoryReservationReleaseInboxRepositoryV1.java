@@ -12,7 +12,7 @@ import software.amazon.awssdk.services.dynamodb.model.Update;
 
 /** Reservation BC에서 수신한 재고 반환 이벤트를 정확히 한 번 적용한다. */
 public final class InventoryReservationReleaseInboxRepositoryV1 {
-  private static final String PRODUCT_ID = "productId";
+  private static final String INVENTORY_ID = "id";
   private static final String AVAILABLE_QTY = "availableQty";
   private static final String RESERVED_QTY = "reservedQty";
   private static final String UPDATED_AT = "updatedAt";
@@ -33,13 +33,13 @@ public final class InventoryReservationReleaseInboxRepositoryV1 {
   public boolean releaseIfAbsent(String eventId, String productId, long quantity, Instant now) {
     Update releaseInventory = Update.builder()
         .tableName(inventoryTable)
-        .key(Map.of(PRODUCT_ID, AttributeValue.fromS(productId)))
+        .key(Map.of(INVENTORY_ID, AttributeValue.fromS(productId)))
         .updateExpression(
             "SET #availableQty = #availableQty + :qty, #updatedAt = :now ADD #reservedQty :negativeQty")
-        .conditionExpression("attribute_exists(#productId) AND #reservedQty >= :qty")
+        .conditionExpression("attribute_exists(#id) AND #reservedQty >= :qty")
         .expressionAttributeNames(
             Map.of(
-                "#productId", PRODUCT_ID,
+                "#id", INVENTORY_ID,
                 "#availableQty", AVAILABLE_QTY,
                 "#reservedQty", RESERVED_QTY,
                 "#updatedAt", UPDATED_AT))

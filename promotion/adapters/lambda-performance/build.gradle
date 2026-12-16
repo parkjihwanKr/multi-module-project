@@ -12,10 +12,8 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
 
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
-}
+tasks.named('test') { useJUnitPlatform() }

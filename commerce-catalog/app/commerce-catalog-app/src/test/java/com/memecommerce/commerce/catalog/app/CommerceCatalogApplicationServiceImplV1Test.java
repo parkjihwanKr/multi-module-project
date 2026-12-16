@@ -18,6 +18,15 @@ import org.junit.jupiter.api.Test;
 class CommerceCatalogApplicationServiceImplV1Test {
 
   @Test
+  void policyViolationCatalogCannotBeReadByPublicDetail() {
+    var service = service((type, id) -> { throw new AssertionError("차단 상품의 조회수를 변경하면 안 됩니다."); }, catalog(CommerceCatalogStatus.POLICY_VIOLATION));
+    var failure = org.junit.jupiter.api.Assertions.assertThrows(
+        com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException.class,
+        () -> service.getItem("id"));
+    assertEquals(404, failure.getStatus());
+  }
+
+  @Test
   void incrementsViewCountOnlyForOnSaleCatalog() {
     AtomicInteger incrementCalls = new AtomicInteger();
     CommerceMetricCommandOutboundPortV1 metric = (targetType, targetId) -> {
@@ -47,6 +56,11 @@ class CommerceCatalogApplicationServiceImplV1Test {
       @Override
       public CommerceCatalog getById(String id) {
         return catalog;
+      }
+
+      @Override
+      public boolean checkDuplicateName(String name) {
+        return false;
       }
     };
     return new CommerceCatalogApplicationServiceImplV1(new CatalogPolicies(), metric, queryService);

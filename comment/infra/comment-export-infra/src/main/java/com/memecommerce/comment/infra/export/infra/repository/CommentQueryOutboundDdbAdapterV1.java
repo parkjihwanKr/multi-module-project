@@ -33,6 +33,7 @@ public class CommentQueryOutboundDdbAdapterV1 {
                 GetItemRequest.builder()
                     .tableName(table)
                     .key(CommentRepositorySupport.pk(id))
+                    .consistentRead(true)
                     .build())
             .item();
 

@@ -1,0 +1,368 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Scheduled promotion routing with durable order/payment affinity and drain
+Parameters:
+  EnableLifecycle: {Type: String, Default: 'false', AllowedValues: ['true', 'false']}
+  DeployEnv: {Type: String, AllowedValues: [dev, prod], Default: dev}
+  ArtifactBucket: {Type: String}
+  ArtifactKey: {Type: String}
+  SessionAuthorizerArn: {Type: String}
+  AllowedOrigin: {Type: String, AllowedPattern: 'https://[^/]+'}
+  NormalOrderApiId: {Type: String}
+  BurstOrderApiId: {Type: String}
+  BlueGreenOrderApiId: {Type: String, Default: '', AllowedPattern: '[a-z0-9]*'}
+  NormalPaymentApiId: {Type: String}
+  BurstPaymentApiId: {Type: String}
+  TargetFunctionArns: {Type: CommaDelimitedList}
+  PreparationFunctionArn: {Type: String}
+  PromotionsTableName: {Type: String}
+  AnalysisTableName: {Type: String}
+  OrdersTableName: {Type: String}
+  ProductReceiptsTableName: {Type: String}
+  EmojiReceiptsTableName: {Type: String}
+  PaymentsTableName: {Type: String}
+  PaymentOutboxTableName: {Type: String}
+  EmojiPaymentsTableName: {Type: String}
+  EmojiPaymentOutboxTableName: {Type: String}
+  NormalPaymentOutboxStreamArn: {Type: String, Default: ''}
+  BurstPaymentOutboxStreamArn: {Type: String, Default: ''}
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  HasBlueGreenOrderApi: !Not [!Equals [!Ref BlueGreenOrderApiId, '']]
+  LifecycleEnabled: !Equals [!Ref EnableLifecycle, 'true']
+  HasNormalPaymentStream: !Not [!Equals [!Ref NormalPaymentOutboxStreamArn, '']]
+  HasBurstPaymentStream: !Not [!Equals [!Ref BurstPaymentOutboxStreamArn, '']]
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-time-sale-routing-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  RoutingState:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: id, AttributeType: S}
+        - {AttributeName: kind, AttributeType: S}
+        - {AttributeName: campaignId, AttributeType: S}
+        - {AttributeName: pendingCampaignId, AttributeType: S}
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+      GlobalSecondaryIndexes:
+        - IndexName: PendingWorkIndex
+          KeySchema: [{AttributeName: pendingCampaignId, KeyType: HASH}, {AttributeName: id, KeyType: RANGE}]
+          Projection: {ProjectionType: ALL}
+        - IndexName: KindIndex
+          KeySchema: [{AttributeName: kind, KeyType: HASH}, {AttributeName: id, KeyType: RANGE}]
+          Projection: {ProjectionType: ALL}
+        - IndexName: CampaignIndex
+          KeySchema: [{AttributeName: campaignId, KeyType: HASH}, {AttributeName: id, KeyType: RANGE}]
+          Projection: {ProjectionType: ALL}
+      SSESpecification: {SSEEnabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      Policies:
+        - PolicyName: routing-ledger-and-read-models
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:TransactWriteItems', 'dynamodb:Query']
+                Resource: [!GetAtt RoutingState.Arn, !Sub '${RoutingState.Arn}/index/*']
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:Query']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}/index/*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AnalysisTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductReceiptsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiReceiptsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiPaymentsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/index/*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiPaymentOutboxTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiPaymentOutboxTableName}/index/*'
+              - {Effect: Allow, Action: ['lambda:InvokeFunction', 'lambda:GetFunctionConfiguration'], Resource: !Ref TargetFunctionArns}
+              - {Effect: Allow, Action: 'lambda:InvokeFunction', Resource: !Ref PreparationFunctionArn}
+              - Effect: Allow
+                Action: 'apigateway:GET'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${NormalOrderApiId}/*'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${BurstOrderApiId}/*'
+                  - !If [HasBlueGreenOrderApi, !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${BlueGreenOrderApiId}/*', !Ref 'AWS::NoValue']
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${NormalPaymentApiId}/*'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${BurstPaymentApiId}/*'
+  Controller:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: runtime.controller
+      MemorySize: 512
+      Timeout: 300
+      ReservedConcurrentExecutions: 1
+      Role: !GetAtt RuntimeRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey}
+      Environment:
+        Variables:
+          STATE_TABLE: !Ref RoutingState
+          PROMOTIONS_TABLE: !Ref PromotionsTableName
+          ANALYSIS_TABLE: !Ref AnalysisTableName
+          PREPARATION_FUNCTION: !Ref PreparationFunctionArn
+          BURST_ORDER_API_ID: !Ref BurstOrderApiId
+          BLUE_GREEN_ORDER_API_ID: !Ref BlueGreenOrderApiId
+          BURST_PAYMENT_API_ID: !Ref BurstPaymentApiId
+          NORMAL_PAYMENT_API_ID: !Ref NormalPaymentApiId
+          ORDERS_TABLE: !Ref OrdersTableName
+          PRODUCT_RECEIPTS_TABLE: !Ref ProductReceiptsTableName
+          EMOJI_RECEIPTS_TABLE: !Ref EmojiReceiptsTableName
+          PAYMENTS_TABLE: !Ref PaymentsTableName
+          PAYMENT_OUTBOX_TABLE: !Ref PaymentOutboxTableName
+          EMOJI_PAYMENTS_TABLE: !Ref EmojiPaymentsTableName
+          EMOJI_PAYMENT_OUTBOX_TABLE: !Ref EmojiPaymentOutboxTableName
+  OrderRouter:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: runtime.dispatcher
+      MemorySize: 512
+      Timeout: 35
+      Role: !GetAtt RuntimeRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey}
+      Environment:
+        Variables:
+          SERVICE: order
+          STATE_TABLE: !Ref RoutingState
+          PROMOTIONS_TABLE: !Ref PromotionsTableName
+          NORMAL_API_ID: !Ref NormalOrderApiId
+          BURST_API_ID: !Ref BurstOrderApiId
+          BLUE_GREEN_ORDER_API_ID: !Ref BlueGreenOrderApiId
+  PaymentRouter:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: runtime.dispatcher
+      MemorySize: 512
+      Timeout: 35
+      Role: !GetAtt RuntimeRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey}
+      Environment:
+        Variables:
+          SERVICE: payment
+          ORDERS_TABLE: !Ref OrdersTableName
+          STATE_TABLE: !Ref RoutingState
+          NORMAL_API_ID: !Ref NormalPaymentApiId
+          BURST_API_ID: !Ref BurstPaymentApiId
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: scheduler.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      Policies:
+        - PolicyName: invoke-controller
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: 'lambda:InvokeFunction', Resource: !GetAtt Controller.Arn}
+              - {Effect: Allow, Action: 'sqs:SendMessage', Resource: !GetAtt ScheduleDlq.Arn}
+  ScheduleDlq:
+    Type: AWS::SQS::Queue
+    Properties: {MessageRetentionPeriod: 1209600, SqsManagedSseEnabled: true}
+  ReconcileSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      State: !If [LifecycleEnabled, ENABLED, DISABLED]
+      ScheduleExpression: rate(1 minute)
+      ScheduleExpressionTimezone: Asia/Seoul
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !GetAtt Controller.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        RetryPolicy: {MaximumEventAgeInSeconds: 300, MaximumRetryAttempts: 2}
+        DeadLetterConfig: {Arn: !GetAtt ScheduleDlq.Arn}
+  LifecycleEvents:
+    Type: AWS::Events::Rule
+    Properties:
+      State: !If [LifecycleEnabled, ENABLED, DISABLED]
+      EventPattern:
+        source: [memeowhub.promotion, memeowhub.payment]
+        detail-type: [PromotionChanged, PaymentCompleted]
+      Targets: [{Arn: !GetAtt Controller.Arn, Id: Reconcile, RetryPolicy: {MaximumEventAgeInSeconds: 300, MaximumRetryAttempts: 2}}]
+  EventPermission:
+    Type: AWS::Lambda::Permission
+    Properties: {Action: 'lambda:InvokeFunction', FunctionName: !Ref Controller, Principal: events.amazonaws.com, SourceArn: !GetAtt LifecycleEvents.Arn}
+  PipeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: pipes.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      Policies:
+        - PolicyName: payment-completion-reconciliation
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['dynamodb:DescribeStream', 'dynamodb:GetRecords', 'dynamodb:GetShardIterator']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/stream/*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiPaymentOutboxTableName}/stream/*'
+              - {Effect: Allow, Action: 'dynamodb:ListStreams', Resource: '*'}
+              - {Effect: Allow, Action: 'lambda:InvokeFunction', Resource: !GetAtt Controller.Arn}
+              - {Effect: Allow, Action: 'sqs:SendMessage', Resource: !GetAtt ScheduleDlq.Arn}
+  NormalPaymentCompletionPipe:
+    Type: AWS::Pipes::Pipe
+    Condition: HasNormalPaymentStream
+    Properties:
+      DesiredState: !If [LifecycleEnabled, RUNNING, STOPPED]
+      RoleArn: !GetAtt PipeRole.Arn
+      Source: !Ref NormalPaymentOutboxStreamArn
+      Target: !GetAtt Controller.Arn
+      SourceParameters:
+        FilterCriteria:
+          Filters: [{Pattern: '{"eventName":["INSERT","MODIFY"],"dynamodb":{"NewImage":{"status":{"S":["DONE"]},"eventType":{"S":["PAYMENT_CONFIRMED"]}}}}'}]
+        DynamoDBStreamParameters:
+          StartingPosition: LATEST
+          BatchSize: 10
+          MaximumBatchingWindowInSeconds: 5
+          MaximumRetryAttempts: 3
+          MaximumRecordAgeInSeconds: 300
+          DeadLetterConfig: {Arn: !GetAtt ScheduleDlq.Arn}
+      TargetParameters:
+        LambdaFunctionParameters: {InvocationType: REQUEST_RESPONSE}
+  BurstPaymentCompletionPipe:
+    Type: AWS::Pipes::Pipe
+    Condition: HasBurstPaymentStream
+    Properties:
+      DesiredState: !If [LifecycleEnabled, RUNNING, STOPPED]
+      RoleArn: !GetAtt PipeRole.Arn
+      Source: !Ref BurstPaymentOutboxStreamArn
+      Target: !GetAtt Controller.Arn
+      SourceParameters:
+        FilterCriteria:
+          Filters: [{Pattern: '{"eventName":["INSERT","MODIFY"],"dynamodb":{"NewImage":{"status":{"S":["DONE"]},"eventType":{"S":["PAYMENT_CONFIRMED"]}}}}'}]
+        DynamoDBStreamParameters:
+          StartingPosition: LATEST
+          BatchSize: 10
+          MaximumBatchingWindowInSeconds: 5
+          MaximumRetryAttempts: 3
+          MaximumRecordAgeInSeconds: 300
+          DeadLetterConfig: {Arn: !GetAtt ScheduleDlq.Arn}
+      TargetParameters:
+        LambdaFunctionParameters: {InvocationType: REQUEST_RESPONSE}
+  OrderApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub 'api-order-routing-${DeployEnv}'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowCredentials: true
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [Content-Type, Authorization, Idempotency-Key]
+  OrderStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties: {ApiId: !Ref OrderApi, StageName: !Ref DeployEnv, AutoDeploy: true}
+  OrderAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref OrderApi
+      Name: Session
+      AuthorizerType: REQUEST
+      AuthorizerPayloadFormatVersion: '2.0'
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      IdentitySource: ['$request.header.Cookie']
+      AuthorizerUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SessionAuthorizerArn}/invocations'
+  OrderAuthPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SessionAuthorizerArn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderApi}/authorizers/${OrderAuthorizer}'
+  OrderIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties: {ApiId: !Ref OrderApi, IntegrationType: AWS_PROXY, IntegrationUri: !GetAtt OrderRouter.Arn, PayloadFormatVersion: '2.0', TimeoutInMillis: 30000}
+  OrderRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref OrderApi, RouteKey: '$default', AuthorizationType: CUSTOM, AuthorizerId: !Ref OrderAuthorizer, Target: !Sub 'integrations/${OrderIntegration}'}
+  OrderPermission:
+    Type: AWS::Lambda::Permission
+    Properties: {Action: 'lambda:InvokeFunction', FunctionName: !Ref OrderRouter, Principal: apigateway.amazonaws.com, SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderApi}/*'}
+  OrderOptionsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref OrderApi, RouteKey: 'OPTIONS /{proxy+}', AuthorizationType: NONE, Target: !Sub 'integrations/${OrderIntegration}'}
+  OrderHealthRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref OrderApi, RouteKey: 'GET /health', AuthorizationType: NONE, Target: !Sub 'integrations/${OrderIntegration}'}
+  PaymentApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub 'api-payment-routing-${DeployEnv}'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowCredentials: true
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [Content-Type, Authorization, Idempotency-Key]
+  PaymentStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties: {ApiId: !Ref PaymentApi, StageName: !Ref DeployEnv, AutoDeploy: true}
+  PaymentAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PaymentApi
+      Name: Session
+      AuthorizerType: REQUEST
+      AuthorizerPayloadFormatVersion: '2.0'
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      IdentitySource: ['$request.header.Cookie']
+      AuthorizerUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SessionAuthorizerArn}/invocations'
+  PaymentAuthPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SessionAuthorizerArn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentApi}/authorizers/${PaymentAuthorizer}'
+  PaymentIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties: {ApiId: !Ref PaymentApi, IntegrationType: AWS_PROXY, IntegrationUri: !GetAtt PaymentRouter.Arn, PayloadFormatVersion: '2.0', TimeoutInMillis: 30000}
+  PaymentRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref PaymentApi, RouteKey: 'POST /confirm', AuthorizationType: CUSTOM, AuthorizerId: !Ref PaymentAuthorizer, Target: !Sub 'integrations/${PaymentIntegration}'}
+  BurstPaymentRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref PaymentApi, RouteKey: 'POST /burst/confirm', AuthorizationType: CUSTOM, AuthorizerId: !Ref PaymentAuthorizer, Target: !Sub 'integrations/${PaymentIntegration}'}
+  PaymentPermission:
+    Type: AWS::Lambda::Permission
+    Properties: {Action: 'lambda:InvokeFunction', FunctionName: !Ref PaymentRouter, Principal: apigateway.amazonaws.com, SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentApi}/*'}
+  PaymentOptionsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref PaymentApi, RouteKey: 'OPTIONS /{proxy+}', AuthorizationType: NONE, Target: !Sub 'integrations/${PaymentIntegration}'}
+  PaymentHealthRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref PaymentApi, RouteKey: 'GET /health', AuthorizationType: NONE, Target: !Sub 'integrations/${PaymentIntegration}'}
+Outputs:
+  OrderRoutingApiId: {Value: !Ref OrderApi}
+  PaymentRoutingApiId: {Value: !Ref PaymentApi}
+  RoutingStateTableName: {Value: !Ref RoutingState}
+  ControllerArn: {Value: !GetAtt Controller.Arn}

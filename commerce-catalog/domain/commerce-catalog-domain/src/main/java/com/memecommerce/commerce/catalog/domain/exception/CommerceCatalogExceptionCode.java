@@ -99,9 +99,9 @@ public enum CommerceCatalogExceptionCode {
   ),
 
   SEARCH_FAILED(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
       "COMMERCE-CATALOG-016",
-      null
+      "상품 검색을 처리하지 못했습니다."
   ),
 
   REQUIRED_OBJECTS(
@@ -115,6 +115,18 @@ public enum CommerceCatalogExceptionCode {
       "COMMERCE-CATALOG-018",
       "지원하지 않는 Commerce Catalog 검색 provider입니다."
   ),
+  ADMIN_REQUIRED(
+      DomainHttpStatus.FORBIDDEN.getValue(),
+      "COMMERCE-CATALOG-019",
+      "관리자 권한이 필요합니다."),
+  DDB_PERMANENT_FAILURE(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "COMMERCE-CATALOG-020",
+      "Commerce Catalog 저장소 설정 또는 접근 권한을 확인해야 합니다."),
+  INVALID_STORED_CATALOG(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "COMMERCE-CATALOG-021",
+      "저장된 Commerce Catalog 데이터가 올바르지 않습니다."),
   ;
 
   private final int status;

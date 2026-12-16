@@ -9,7 +9,12 @@ public class CancelPrepareOutboxEvent {
   private final String idempotencyKey;
 
   public CancelPrepareOutboxEvent(
-      String outboxId, String orderId, String targetId, Long quantity, String orderedSub, String idempotencyKey) {
+      String outboxId,
+      String orderId,
+      String targetId,
+      Long quantity,
+      String orderedSub,
+      String idempotencyKey) {
     this.outboxId = outboxId;
     this.orderId = orderId;
     this.targetId = targetId;
@@ -18,10 +23,27 @@ public class CancelPrepareOutboxEvent {
     this.idempotencyKey = idempotencyKey;
   }
 
-  public String getOutboxId() { return outboxId; }
-  public String getOrderId() { return orderId; }
-  public String getTargetId() { return targetId; }
-  public Long getQuantity() { return quantity; }
-  public String getOrderedSub() { return orderedSub; }
-  public String getIdempotencyKey() { return idempotencyKey; }
+  public String getOutboxId() {
+    return outboxId;
+  }
+
+  public String getOrderId() {
+    return orderId;
+  }
+
+  public String getTargetId() {
+    return targetId;
+  }
+
+  public Long getQuantity() {
+    return quantity;
+  }
+
+  public String getOrderedSub() {
+    return orderedSub;
+  }
+
+  public String getIdempotencyKey() {
+    return idempotencyKey;
+  }
 }

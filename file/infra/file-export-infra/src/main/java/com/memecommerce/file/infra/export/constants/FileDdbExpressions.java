@@ -32,11 +32,7 @@ public final class FileDdbExpressions {
   }
 
   public static String filterKeyBeginsWithPrefix() {
-    return "begins_with("
-        + FileDdbTokens.NAME_KEY
-        + ", "
-        + FileDdbTokens.VALUE_PREFIX
-        + ")";
+    return "begins_with(" + FileDdbTokens.NAME_KEY + ", " + FileDdbTokens.VALUE_PREFIX + ")";
   }
 
   public static String filterKeyInFormat() {

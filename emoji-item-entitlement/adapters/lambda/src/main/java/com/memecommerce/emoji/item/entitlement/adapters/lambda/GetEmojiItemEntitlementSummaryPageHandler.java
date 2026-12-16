@@ -4,11 +4,11 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
@@ -42,63 +42,68 @@ public class GetEmojiItemEntitlementSummaryPageHandler
     this(EmojiItemEntitlementWiring.applicationService());
   }
 
-  public GetEmojiItemEntitlementSummaryPageHandler(EmojiItemEntitlementApplicationServiceV1 applicationService) {
+  public GetEmojiItemEntitlementSummaryPageHandler(
+      EmojiItemEntitlementApplicationServiceV1 applicationService) {
     this.applicationService = Objects.requireNonNull(applicationService);
   }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long startedAtNanos = System.nanoTime();
-    GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
-    ApiGwV2RequestAdapter httpRequest = new ApiGwV2RequestAdapter(event);
-    log.info("[GetEmojiItemEntitlementSummaryPage] request adapted. elapsedMs={}",
-        elapsedMillis(startedAtNanos));
-
     try {
+      GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
+      ApiGwV2RequestAdapter httpRequest = new ApiGwV2RequestAdapter(event);
+      log.info(
+          "[GetEmojiItemEntitlementSummaryPage] request adapted. elapsedMs={}",
+          elapsedMillis(startedAtNanos));
+
       if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
-        return ApiSuccessResponses.noContents(startedAtNanos, context.getAwsRequestId());
+        return ApiSuccessResponses.noContents(
+            startedAtNanos, (context == null ? null : context.getAwsRequestId()));
       }
 
       String sub = AuthClaims.extractSub(request);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), startedAtNanos);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
-      String cursor = GatewayRequestParams.queryParamOrEmpty(
-          httpRequest,
-          PageQueryParamNames.CURSOR);
-      int size = PageRequest.parseIntOrClamp(
-          GatewayRequestParams.queryParamOrEmpty(httpRequest, PageQueryParamNames.SIZE),
-          DEFAULT_PAGE_SIZE,
-          PageRequestDefaults.MIN_SIZE,
-          PageRequestDefaults.MAX_SIZE);
+      String cursor =
+          GatewayRequestParams.queryParamOrEmpty(httpRequest, PageQueryParamNames.CURSOR);
+      int size =
+          PageRequest.parseIntOrClamp(
+              GatewayRequestParams.queryParamOrEmpty(httpRequest, PageQueryParamNames.SIZE),
+              DEFAULT_PAGE_SIZE,
+              PageRequestDefaults.MIN_SIZE,
+              PageRequestDefaults.MAX_SIZE);
       String typeRaw = GatewayRequestParams.queryParamOrEmpty(httpRequest, TYPE_QUERY_PARAM);
-      Boolean isDerivative = optionalBoolean(
-          GatewayRequestParams.queryParamOrEmpty(httpRequest, IS_DERIVATIVE_QUERY_PARAM),
-          IS_DERIVATIVE_QUERY_PARAM);
+      Boolean isDerivative =
+          optionalBoolean(
+              GatewayRequestParams.queryParamOrEmpty(httpRequest, IS_DERIVATIVE_QUERY_PARAM),
+              IS_DERIVATIVE_QUERY_PARAM);
 
       PageRequest pageRequest = PageRequest.of(size, cursor);
       GetEmojiItemEntitlementSummaryPageRequest appRequest =
           EmojiItemEntitlementConverter.toGetSummaryPageRequest(
               pageRequest, sub, typeRaw, isDerivative);
 
-      PageResult<GetEmojiItemEntitlementSummaryPageResponse> responsePage
-          = applicationService.getMySummaryPage(appRequest);
+      PageResult<GetEmojiItemEntitlementSummaryPageResponse> responsePage =
+          applicationService.getMySummaryPage(appRequest);
 
-      StandardResponse<PageResult<GetEmojiItemEntitlementSummaryPageResponse>> payload
-          = StandardResponse.ok(responsePage);
-      return ApiSuccessResponses.ok(payload, startedAtNanos, context.getAwsRequestId());
-    } catch (BusinessException be) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
-          be.getErrorCode(),
-          be.getMessage(),
-          startedAtNanos);
-    } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest(ErrorCode.VALID_ERROR.getCode(), e.getMessage(), startedAtNanos);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError(ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), startedAtNanos);
+      StandardResponse<PageResult<GetEmojiItemEntitlementSummaryPageResponse>> payload =
+          StandardResponse.ok(responsePage);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.VALID_ERROR.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 
@@ -119,5 +124,4 @@ public class GetEmojiItemEntitlementSummaryPageHandler
     }
     throw new IllegalArgumentException(fieldName + "은 true 또는 false여야 합니다.");
   }
-
 }

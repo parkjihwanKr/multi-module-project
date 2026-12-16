@@ -7,7 +7,7 @@ import com.memecommerce.reaction.port.usecase.sqs.event.CommentReactionCleanupQu
 
 public final class CommentReactionCleanupConsumeConverter {
 
-  private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
+  private static final ObjectMapper OM = JsonMapperFactory.externalApiMapper();
 
   private CommentReactionCleanupConsumeConverter() {}
 

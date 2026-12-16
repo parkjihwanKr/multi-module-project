@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadAnthropicFirstTimeUse",
+      "Effect": "Allow",
+      "Action": "bedrock:GetUseCaseForModelAccess",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadBedrockServiceQuotas",
+      "Effect": "Allow",
+      "Action": [
+        "servicequotas:ListServiceQuotas",
+        "servicequotas:ListAWSDefaultServiceQuotas"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-2"
+        }
+      }
+    }
+  ]
+}

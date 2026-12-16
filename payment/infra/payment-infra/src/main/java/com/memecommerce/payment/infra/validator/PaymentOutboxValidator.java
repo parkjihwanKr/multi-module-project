@@ -14,16 +14,16 @@ public class PaymentOutboxValidator {
   }
 
   public void validStatusUpdate(
-      PaymentOutboxQuery query, PaymentOutboxStatusPort expected,
-      PaymentOutboxStatusPort toStatus, Instant now) {
-    if (query == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT);
+      PaymentOutboxQuery query,
+      PaymentOutboxStatusPort expected,
+      PaymentOutboxStatusPort toStatus,
+      Instant now) {
+    if (query == null) throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT);
     if (expected == null)
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "expected");
     if (toStatus == null)
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "toStatus");
-    if (now == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "now");
+    if (now == null) throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "now");
     validId(query.getId());
     if (query.getVer() == null)
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "ver");

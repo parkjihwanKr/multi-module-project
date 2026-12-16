@@ -6,6 +6,10 @@ public final class Comment {
 
   private final String id;
   private final String postId;
+  private final String commerceCatalogId;
+  private final Integer rating;
+  private final String moderationStatus;
+  private final String moderationReason;
   private final String parentCommentId;
   private final String rootCommentId;
   private final String userSub;
@@ -19,6 +23,10 @@ public final class Comment {
   private Comment(Builder builder) {
     this.id = builder.id;
     this.postId = builder.postId;
+    this.commerceCatalogId = builder.commerceCatalogId;
+    this.rating = builder.rating;
+    this.moderationStatus = builder.moderationStatus;
+    this.moderationReason = builder.moderationReason;
     this.parentCommentId = builder.parentCommentId;
     this.rootCommentId = builder.rootCommentId;
     this.userSub = builder.userSub;
@@ -41,6 +49,17 @@ public final class Comment {
   public String getPostId() {
     return postId;
   }
+
+  public String getCommerceCatalogId() {
+    return commerceCatalogId;
+  }
+
+  public Integer getRating() {
+    return rating;
+  }
+
+  public String getModerationStatus() { return moderationStatus; }
+  public String getModerationReason() { return moderationReason; }
 
   public String getParentCommentId() {
     return parentCommentId;
@@ -82,6 +101,10 @@ public final class Comment {
     return builder()
         .id(id)
         .postId(postId)
+        .commerceCatalogId(commerceCatalogId)
+        .rating(rating)
+        .moderationStatus(moderationStatus)
+        .moderationReason(moderationReason)
         .parentCommentId(parentCommentId)
         .rootCommentId(rootCommentId)
         .userSub(userSub)
@@ -96,6 +119,10 @@ public final class Comment {
   public static final class Builder {
     private String id;
     private String postId;
+    private String commerceCatalogId;
+    private Integer rating;
+    private String moderationStatus;
+    private String moderationReason;
     private String parentCommentId;
     private String rootCommentId;
     private String userSub;
@@ -115,6 +142,26 @@ public final class Comment {
 
     public Builder postId(String postId) {
       this.postId = postId;
+      return this;
+    }
+
+    public Builder commerceCatalogId(String commerceCatalogId) {
+      this.commerceCatalogId = commerceCatalogId;
+      return this;
+    }
+
+    public Builder rating(Integer rating) {
+      this.rating = rating;
+      return this;
+    }
+
+    public Builder moderationStatus(String moderationStatus) {
+      this.moderationStatus = moderationStatus;
+      return this;
+    }
+
+    public Builder moderationReason(String moderationReason) {
+      this.moderationReason = moderationReason;
       return this;
     }
 

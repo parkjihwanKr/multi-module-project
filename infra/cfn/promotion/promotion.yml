@@ -2,12 +2,31 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "MemeCommerce Promotion - HTTP API + Lambda + DynamoDB + cleanup schedule"
 
 Parameters:
+  TimeSaleRoutingStateTableName:
+    Type: String
+    Default: ''
+  EnableTimeSalePreparation:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+    - 'true'
+    - 'false'
+  InventoryTableName:
+    Type: String
+    Default: memeowhub-inventory-dev
+  CommerceCatalogTableName:
+    Type: String
+    Default: memeowhub-commerce-catalog-dev
   ApiName:
     Type: String
     Default: "api-promotion"
   DeployEnv:
     Type: String
     Default: "dev"
+  DeploymentNonce:
+    Type: String
+    Default: "initial"
+    Description: "Changes for every deployment so each Lambda SnapStart version is republished"
   SessionAuthorizerArn:
     Type: String
     Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
@@ -26,10 +45,15 @@ Parameters:
   ProductsTableName:
     Type: String
     Default: "memeowhub-products-dev"
+    Description: "Optional Product target reference only; Product, Emoji, and Meme Emoji tables are not deployment prerequisites."
   OrdersTableName:
     Type: String
     Default: "memeowhub-orders-dev"
     Description: "Order DynamoDB table name used by promotion performance aggregation"
+  OrdersOutboxTableName:
+    Type: String
+    Default: "memeowhub-orders-outbox"
+    Description: "Order outbox DynamoDB table name used when a promotion payment is prepared"
   CommerceMetricTableName:
     Type: String
     Default: "memeowhub-commerce-metric-dev"
@@ -43,10 +67,16 @@ Parameters:
   NotificationTableName:
     Type: String
     Default: "memeowhub-notifications-dev"
+  NotificationOutboxTableName:
+    Type: String
+    Default: "memeowhub-notification-outbox-dev"
   NotificationOutboxQueueUrl:
     Type: String
     Default: ""
     Description: "Notification outbox queue url required by promotion lambdas"
+  PublicBucketName:
+    Type: String
+    Description: "Shared public JSON bucket containing promotion/main-banner-promotion.json"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing promotion adapters jar"
@@ -59,9 +89,6 @@ Parameters:
   QueryArtifactKey:
     Type: String
     Description: "S3 key containing promotion query adapters jar"
-  RefundArtifactKey:
-    Type: String
-    Description: "S3 key containing promotion refund adapters jar"
   PerformanceArtifactKey:
     Type: String
     Description: "S3 key containing promotion performance adapters jar"
@@ -74,9 +101,6 @@ Parameters:
   ConsumerEventArtifactKey:
     Type: String
     Description: "S3 key containing promotion consumer event adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
     Default: 1536
@@ -89,24 +113,111 @@ Parameters:
   CleanupTimeout:
     Type: Number
     Default: 60
-  TossBaseUrl:
-    Type: String
-    Default: "https://api.tosspayments.com"
   TossSecretKey:
     Type: String
     Default: ""
     NoEcho: true
     Description: "Toss Payments secret key"
+  RefundArtifactKey:
+    Type: String
+    Description: "S3 key containing promotion refund adapters jar"
+  ApiCustomDomainName:
+    Type: String
+    Default: '__shared__'
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/promotions on the shared API custom domain"
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedPerformanceArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${PerformanceArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedQueryArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${QueryArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedRegisterArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${RegisterArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedScheduleArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ScheduleArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  HasTimeSaleRoutingTable: !Not [!Equals [!Ref TimeSaleRoutingStateTableName, '']]
+  UsePaidLambdaCapacity: !Not [!Equals [!Ref DeployEnv, "dev"]]
+  UseTimeSalePreparation: !Equals [!Ref EnableTimeSalePreparation, "true"]
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedPerformanceArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedPerformanceArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-performance-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${PerformanceArtifactKey}.layer.zip'
+
+  PackagedQueryArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedQueryArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-query-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${QueryArtifactKey}.layer.zip'
+
+  PackagedRegisterArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedRegisterArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-register-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${RegisterArtifactKey}.layer.zip'
+
+  PackagedScheduleArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedScheduleArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-schedule-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ScheduleArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-promotion-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
   PromotionsTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref PromotionTableName
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 1
-        WriteCapacityUnits: 1
+      BillingMode: !If [HasTimeSaleRoutingTable, PAY_PER_REQUEST, PROVISIONED]
+      ProvisionedThroughput: !If
+        - HasTimeSaleRoutingTable
+        - !Ref AWS::NoValue
+        - ReadCapacityUnits: 1
+          WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -132,9 +243,11 @@ Resources:
               KeyType: HASH
           Projection:
             ProjectionType: ALL
-          ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+          ProvisionedThroughput: !If
+            - HasTimeSaleRoutingTable
+            - !Ref AWS::NoValue
+            - ReadCapacityUnits: 1
+              WriteCapacityUnits: 1
         - IndexName: UserSubCreatedAtIndex
           KeySchema:
             - AttributeName: userSub
@@ -143,9 +256,11 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-          ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+          ProvisionedThroughput: !If
+            - HasTimeSaleRoutingTable
+            - !Ref AWS::NoValue
+            - ReadCapacityUnits: 1
+              WriteCapacityUnits: 1
         - IndexName: StatusStartAtIndex
           KeySchema:
             - AttributeName: status
@@ -154,9 +269,11 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-          ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+          ProvisionedThroughput: !If
+            - HasTimeSaleRoutingTable
+            - !Ref AWS::NoValue
+            - ReadCapacityUnits: 1
+              WriteCapacityUnits: 1
         - IndexName: UpdatedAtIndex
           KeySchema:
             - AttributeName: status
@@ -165,9 +282,11 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-          ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+          ProvisionedThroughput: !If
+            - HasTimeSaleRoutingTable
+            - !Ref AWS::NoValue
+            - ReadCapacityUnits: 1
+              WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
@@ -240,6 +359,22 @@ Resources:
       ContentBasedDeduplication: false
       VisibilityTimeout: 180
       MessageRetentionPeriod: 1209600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PromotionOutboxDlq.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: promotion
+
+  PromotionOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-promotion-outbox-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      MessageRetentionPeriod: 1209600
       Tags:
         - Key: Project
           Value: memecommerce
@@ -299,6 +434,8 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersOutboxTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
@@ -307,6 +444,7 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
         - PolicyName: promotion-lambda-sqs
           PolicyDocument:
             Version: "2012-10-17"
@@ -337,6 +475,15 @@ Resources:
                   - sqs:GetQueueUrl
                 Resource:
                   - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-notification-*"
+        - PolicyName: promotion-banner-manifest-write
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteCurrentPromotionBannerManifest
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${PublicBucketName}/promotion/main-banner-promotion.json"
         - PolicyName: promotion-outbox-stream-read
           PolicyDocument:
             Version: "2012-10-17"
@@ -357,7 +504,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - scheduler:CreateSchedule
-                Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/promotion/*"
+                Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/promotion-${DeployEnv}/*"
               - Effect: Allow
                 Action:
                   - iam:PassRole
@@ -365,8 +512,10 @@ Resources:
 
   PromotionScheduleGroup:
     Type: AWS::Scheduler::ScheduleGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
-      Name: promotion
+      Name: !Sub "promotion-${DeployEnv}"
 
   PromotionSchedulerInvokeRole:
     Type: AWS::IAM::Role
@@ -391,14 +540,32 @@ Resources:
                   - lambda:InvokeFunction
                 Resource:
                   - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}"
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}:*"
                   - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:cleanup-promotion-adapters-${DeployEnv}"
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:cleanup-promotion-adapters-${DeployEnv}:*"
                   - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-daily-promotion-performance-adapters-${DeployEnv}"
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-daily-promotion-performance-adapters-${DeployEnv}:*"
 
   PromotionHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        AllowHeaders:
+          - authorization
+          - content-type
+          - idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
 
   PromotionSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
@@ -426,9 +593,12 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "register-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.register.RegisterPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedRegisterArtifactKey, [!Ref PackagedRegisterArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref RegisterArtifactKey
@@ -436,23 +606,28 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          INVENTORY_TABLE: !Ref InventoryTableName
           PROMOTION_TABLE: !Ref PromotionsTable
           USERS_TABLE: !Ref UsersTableName
           PRODUCTS_TABLE: !Ref ProductsTableName
           ENV_TABLE: !Ref PaymentTableName
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   CheckPromotionRegistrationPeriodFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "check-promotion-registration-period-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.query.CheckPromotionRegistrationPeriodHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref QueryArtifactKey
@@ -467,16 +642,46 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  GetPromotionMonthlyScheduleFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-promotion-monthly-schedule-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.promotion.adapters.lambda.query.GetPromotionMonthlyScheduleHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref QueryArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   GetPromotionSummaryPageFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-promotion-summary-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.query.GetPromotionSummaryPageHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref QueryArtifactKey
@@ -491,16 +696,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   GetMyPromotionPageFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-promotion-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.query.GetMyPromotionPageHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref QueryArtifactKey
@@ -515,16 +723,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   GetPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.query.GetPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref QueryArtifactKey
@@ -539,16 +750,20 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   PatchPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.PatchPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -563,16 +778,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   ApplyPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "apply-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.ApplyPromotionHandler::handleRequest"
+      FunctionName: !Sub "approve-promotion-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.promotion.adapters.lambda.ApprovePromotionDraftHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -587,16 +805,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
-  RejectPromotionFn:
+  ApproveRequesterPromotionFinalFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "reject-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.RejectPromotionHandler::handleRequest"
+      FunctionName: !Sub "approve-requester-promotion-final-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.promotion.adapters.lambda.ApproveRequestPromotionFinalHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -611,19 +832,22 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
-  RefundPromotionFn:
+  ApprovePromotionFinalFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "refund-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.refund.RefundPromotionHandler::handleRequest"
+      FunctionName: !Sub "approve-promotion-final-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Handler: "com.memecommerce.promotion.adapters.lambda.ApprovePromotionFinalHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref RefundArtifactKey
+        S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -635,16 +859,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   ProcessPromotionScheduleFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "process-promotion-schedule-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.schedule.ProcessPromotionScheduleHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedScheduleArtifactKey, [!Ref PackagedScheduleArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ScheduleArtifactKey
@@ -653,6 +880,7 @@ Resources:
       Environment:
         Variables:
           PROMOTION_TABLE: !Ref PromotionsTable
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PRODUCTS_TABLE: !Ref ProductsTableName
           ORDERS_TABLE: !Ref OrdersTableName
           COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
@@ -661,9 +889,12 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "process-daily-promotion-performance-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.performance.ProcessDailyPromotionPerformanceHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedPerformanceArtifactKey, [!Ref PackagedPerformanceArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref PerformanceArtifactKey
@@ -680,9 +911,12 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-promotion-performance-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.performance.GetPromotionPerformanceHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedPerformanceArtifactKey, [!Ref PackagedPerformanceArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref PerformanceArtifactKey
@@ -700,9 +934,12 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.RestorePromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -717,16 +954,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   SoftDeletePromotionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.SoftDeletePromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -741,16 +981,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   CleanupPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "cleanup-promotion-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommerce.promotion.adapters.lambda.schedule.CleanupPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedScheduleArtifactKey, [!Ref PackagedScheduleArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ScheduleArtifactKey
@@ -765,16 +1008,19 @@ Resources:
           ENV_OUT_BOX: !Ref PaymentOutboxTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
   PromotionOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "promotion-outbox-stream-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommer.promotion.adapters.lambda.stream.PromotionOutboxStreamHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref StreamEventArtifactKey
@@ -790,9 +1036,12 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "promotion-outbox-consumer-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      SnapStart:
+        ApplyOn: PublishedVersions
       Handler: "com.memecommer.promotion.adapters.lambda.consumer.PromotionOutboxConsumerHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ConsumerEventArtifactKey
@@ -804,11 +1053,244 @@ Resources:
           PROMOTION_OUTBOX_TABLE: !Ref PromotionOutboxTable
           PROMOTION_OUTBOX_QUEUE_URL: !Ref PromotionOutboxQueue
 
+  RegisterPromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RegisterPromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  RegisterPromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref RegisterPromotionFn
+      FunctionVersion: !GetAtt RegisterPromotionFnVersion.Version
+      Name: live
+
+  CheckPromotionRegistrationPeriodFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CheckPromotionRegistrationPeriodFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  CheckPromotionRegistrationPeriodFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref CheckPromotionRegistrationPeriodFn
+      FunctionVersion: !GetAtt CheckPromotionRegistrationPeriodFnVersion.Version
+      Name: live
+
+  GetPromotionMonthlyScheduleFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetPromotionMonthlyScheduleFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  GetPromotionMonthlyScheduleFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref GetPromotionMonthlyScheduleFn
+      FunctionVersion: !GetAtt GetPromotionMonthlyScheduleFnVersion.Version
+      Name: live
+
+  GetPromotionSummaryPageFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetPromotionSummaryPageFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  GetPromotionSummaryPageFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref GetPromotionSummaryPageFn
+      FunctionVersion: !GetAtt GetPromotionSummaryPageFnVersion.Version
+      Name: live
+
+  GetMyPromotionPageFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyPromotionPageFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  GetMyPromotionPageFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref GetMyPromotionPageFn
+      FunctionVersion: !GetAtt GetMyPromotionPageFnVersion.Version
+      Name: live
+
+  GetPromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetPromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  GetPromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref GetPromotionFn
+      FunctionVersion: !GetAtt GetPromotionFnVersion.Version
+      Name: live
+
+  PatchPromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PatchPromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  PatchPromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PatchPromotionFn
+      FunctionVersion: !GetAtt PatchPromotionFnVersion.Version
+      Name: live
+
+  ApplyPromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ApplyPromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  ApplyPromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ApplyPromotionFn
+      FunctionVersion: !GetAtt ApplyPromotionFnVersion.Version
+      Name: live
+
+  ApproveRequesterPromotionFinalFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ApproveRequesterPromotionFinalFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  ApproveRequesterPromotionFinalFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ApproveRequesterPromotionFinalFn
+      FunctionVersion: !GetAtt ApproveRequesterPromotionFinalFnVersion.Version
+      Name: live
+
+  ApprovePromotionFinalFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ApprovePromotionFinalFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  ApprovePromotionFinalFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ApprovePromotionFinalFn
+      FunctionVersion: !GetAtt ApprovePromotionFinalFnVersion.Version
+      Name: live
+
+  ProcessPromotionScheduleFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ProcessPromotionScheduleFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  ProcessPromotionScheduleFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ProcessPromotionScheduleFn
+      FunctionVersion: !GetAtt ProcessPromotionScheduleFnVersion.Version
+      Name: live
+
+  ProcessDailyPromotionPerformanceFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ProcessDailyPromotionPerformanceFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  ProcessDailyPromotionPerformanceFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ProcessDailyPromotionPerformanceFn
+      FunctionVersion: !GetAtt ProcessDailyPromotionPerformanceFnVersion.Version
+      Name: live
+
+  GetPromotionPerformanceFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetPromotionPerformanceFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  GetPromotionPerformanceFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref GetPromotionPerformanceFn
+      FunctionVersion: !GetAtt GetPromotionPerformanceFnVersion.Version
+      Name: live
+
+  RestorePromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RestorePromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  RestorePromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref RestorePromotionFn
+      FunctionVersion: !GetAtt RestorePromotionFnVersion.Version
+      Name: live
+
+  SoftDeletePromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SoftDeletePromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  SoftDeletePromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref SoftDeletePromotionFn
+      FunctionVersion: !GetAtt SoftDeletePromotionFnVersion.Version
+      Name: live
+
+  CleanupPromotionFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CleanupPromotionFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  CleanupPromotionFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref CleanupPromotionFn
+      FunctionVersion: !GetAtt CleanupPromotionFnVersion.Version
+      Name: live
+
+  PromotionOutboxStreamFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PromotionOutboxStreamFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  PromotionOutboxStreamFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PromotionOutboxStreamFn
+      FunctionVersion: !GetAtt PromotionOutboxStreamFnVersion.Version
+      Name: live
+
+  PromotionOutboxConsumerFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PromotionOutboxConsumerFn
+      Description: !Sub "snapstart-${DeploymentNonce}"
+
+  PromotionOutboxConsumerFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PromotionOutboxConsumerFn
+      FunctionVersion: !GetAtt PromotionOutboxConsumerFnVersion.Version
+      Name: live
   PromotionOutboxStreamEventSource:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       EventSourceArn: !GetAtt PromotionOutboxTable.StreamArn
-      FunctionName: !Ref PromotionOutboxStreamFn
+      FunctionName: !Ref PromotionOutboxStreamFnAlias
       StartingPosition: LATEST
       BatchSize: 10
       MaximumBatchingWindowInSeconds: 1
@@ -817,7 +1299,7 @@ Resources:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       EventSourceArn: !GetAtt PromotionOutboxQueue.Arn
-      FunctionName: !Ref PromotionOutboxConsumerFn
+      FunctionName: !Ref PromotionOutboxConsumerFnAlias
       BatchSize: 10
       FunctionResponseTypes:
         - ReportBatchItemFailures
@@ -827,14 +1309,16 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RegisterPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref RegisterPromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteRegisterPromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "POST /v1/promotions"
+      RouteKey: "POST /"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRegisterPromotion}"
@@ -844,31 +1328,54 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckPromotionRegistrationPeriodFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref CheckPromotionRegistrationPeriodFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteCheckPromotionRegistrationPeriod:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "GET /v1/promotions/period"
+      RouteKey: "GET /period"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegCheckPromotionRegistrationPeriod}"
+
+  IntegGetPromotionMonthlySchedule:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref GetPromotionMonthlyScheduleFnAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPromotionMonthlySchedule:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /calendar"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PromotionSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetPromotionMonthlySchedule}"
 
   IntegGetPromotionSummaryPage:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionSummaryPageFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref GetPromotionSummaryPageFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetPromotionSummaryPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "GET /v1/promotions"
+      RouteKey: "GET /"
       Target: !Sub "integrations/${IntegGetPromotionSummaryPage}"
 
   IntegGetMyPromotionPage:
@@ -876,14 +1383,16 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyPromotionPageFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref GetMyPromotionPageFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetMyPromotionPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "GET /v1/promotions/my"
+      RouteKey: "GET /my"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyPromotionPage}"
@@ -893,14 +1402,16 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref GetPromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetPromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "GET /v1/promotions/{id}"
+      RouteKey: "GET /{id}"
       Target: !Sub "integrations/${IntegGetPromotion}"
 
   IntegPatchPromotion:
@@ -908,14 +1419,16 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref PatchPromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RoutePatchPromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}"
+      RouteKey: "PATCH /{id}"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchPromotion}"
@@ -925,65 +1438,73 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApplyPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref ApplyPromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteApplyPromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/apply"
+      RouteKey: "PATCH /{id}/approve"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegApplyPromotion}"
 
-  IntegRejectPromotion:
+  IntegApproveRequesterPromotionFinal:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref ApproveRequesterPromotionFinalFnAlias
       PayloadFormatVersion: "2.0"
 
-  RouteRejectPromotion:
+  RouteApproveRequesterPromotionFinal:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/reject"
+      RouteKey: "PATCH /{id}/approve-requester-final"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
-      Target: !Sub "integrations/${IntegRejectPromotion}"
+      Target: !Sub "integrations/${IntegApproveRequesterPromotionFinal}"
 
-  IntegRefundPromotion:
+  IntegApprovePromotionFinal:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RefundPromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref ApprovePromotionFinalFnAlias
       PayloadFormatVersion: "2.0"
 
-  RouteRefundPromotion:
+  RouteApprovePromotionFinal:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/refund"
+      RouteKey: "PATCH /{id}/approve-final"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
-      Target: !Sub "integrations/${IntegRefundPromotion}"
+      Target: !Sub "integrations/${IntegApprovePromotionFinal}"
 
   IntegGetPromotionPerformance:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionPerformanceFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref GetPromotionPerformanceFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetPromotionPerformance:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "GET /v1/promotions/{id}/performance"
+      RouteKey: "GET /{id}/performance"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegGetPromotionPerformance}"
@@ -993,14 +1514,16 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestorePromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref RestorePromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteRestorePromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/restore"
+      RouteKey: "PATCH /{id}/restore"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegRestorePromotion}"
@@ -1010,17 +1533,32 @@ Resources:
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeletePromotionFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FunctionAliasArn}/invocations"
+        - FunctionAliasArn: !Ref SoftDeletePromotionFnAlias
       PayloadFormatVersion: "2.0"
 
   RouteSoftDeletePromotion:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/soft-delete"
+      RouteKey: "PATCH /{id}/soft-delete"
       AuthorizationType: CUSTOM
       AuthorizerId: !Ref PromotionSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeletePromotion}"
+
+  PromotionApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - PromotionHttpStage
+      # /v1/promotions 도메인 매핑의 루트 GET 요청은 요약 조회 Lambda로 연결한다.
+      - RouteGetPromotionSummaryPage
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
+      Stage: !Ref PromotionHttpStage
+      ApiMappingKey: v1/promotions
 
   PermissionSessionAuthorizerFromPromotionApi:
     Type: AWS::Lambda::Permission
@@ -1034,7 +1572,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RegisterPromotionFn
+      FunctionName: !Ref RegisterPromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1042,7 +1580,15 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref CheckPromotionRegistrationPeriodFn
+      FunctionName: !Ref CheckPromotionRegistrationPeriodFnAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeGetPromotionMonthlySchedule:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPromotionMonthlyScheduleFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1050,7 +1596,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetPromotionSummaryPageFn
+      FunctionName: !Ref GetPromotionSummaryPageFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1058,7 +1604,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetMyPromotionPageFn
+      FunctionName: !Ref GetMyPromotionPageFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1066,7 +1612,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetPromotionFn
+      FunctionName: !Ref GetPromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1074,7 +1620,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref PatchPromotionFn
+      FunctionName: !Ref PatchPromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1082,23 +1628,23 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ApplyPromotionFn
+      FunctionName: !Ref ApplyPromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
-  PermInvokeRejectPromotion:
+  PermInvokeApproveRequesterPromotionFinal:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RejectPromotionFn
+      FunctionName: !Ref ApproveRequesterPromotionFinalFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
-  PermInvokeRefundPromotion:
+  PermInvokeApprovePromotionFinal:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RefundPromotionFn
+      FunctionName: !Ref ApprovePromotionFinalFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1106,7 +1652,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetPromotionPerformanceFn
+      FunctionName: !Ref GetPromotionPerformanceFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1114,7 +1660,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RestorePromotionFn
+      FunctionName: !Ref RestorePromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1122,7 +1668,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref SoftDeletePromotionFn
+      FunctionName: !Ref SoftDeletePromotionFnAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -1138,7 +1684,7 @@ Resources:
         Mode: "OFF"
       State: ENABLED
       Target:
-        Arn: !GetAtt CleanupPromotionFn.Arn
+        Arn: !Ref CleanupPromotionFnAlias
         RoleArn: !GetAtt PromotionSchedulerInvokeRole.Arn
         Input: "{}"
 
@@ -1154,9 +1700,229 @@ Resources:
         Mode: "OFF"
       State: ENABLED
       Target:
-        Arn: !GetAtt ProcessPromotionScheduleFn.Arn
+        Arn: !Ref ProcessPromotionScheduleFnAlias
         RoleArn: !GetAtt PromotionSchedulerInvokeRole.Arn
         Input: '{"process":"DUE_PROMOTION_SCHEDULE"}'
+
+  PromotionAnalysisTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName:
+        Fn::Sub: memeowhub-promotion-analysis-${DeployEnv}
+      BillingMode: !If [HasTimeSaleRoutingTable, PAY_PER_REQUEST, PROVISIONED]
+      ProvisionedThroughput: !If
+        - HasTimeSaleRoutingTable
+        - !Ref AWS::NoValue
+        - ReadCapacityUnits: 1
+          WriteCapacityUnits: 1
+      AttributeDefinitions:
+      - AttributeName: promotionId
+        AttributeType: S
+      - AttributeName: preparationStatus
+        AttributeType: S
+      - AttributeName: startAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: promotionId
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: PreparationStatusStartAtIndex
+        KeySchema:
+        - AttributeName: preparationStatus
+          KeyType: HASH
+        - AttributeName: startAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput: !If
+          - HasTimeSaleRoutingTable
+          - !Ref AWS::NoValue
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  TimeSalePreparationRole:
+    Type: AWS::IAM::Role
+    Condition: UseTimeSalePreparation
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: time-sale-atomic-allocation
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - !If
+            - HasTimeSaleRoutingTable
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TimeSaleRoutingStateTableName}'
+            - !Ref AWS::NoValue
+          - Effect: Allow
+            Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:*
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:Query
+            - dynamodb:ConditionCheckItem
+            Resource:
+            - Fn::GetAtt:
+              - PromotionsTable
+              - Arn
+            - Fn::Sub: ${PromotionsTable.Arn}/index/*
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/CampaignIdPaidAtIndex
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:Query
+            - dynamodb:UpdateItem
+            - dynamodb:PutItem
+            - dynamodb:TransactWriteItems
+            - dynamodb:ConditionCheckItem
+            Resource:
+            - Fn::GetAtt:
+              - PromotionAnalysisTable
+              - Arn
+            - Fn::Sub: ${PromotionAnalysisTable.Arn}/index/*
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-burst-inventory-${DeployEnv}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-burst-products-${DeployEnv}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-burst-commerce-catalog-${DeployEnv}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-burst-order-retries-${DeployEnv}
+          - !If
+            - UsePaidLambdaCapacity
+            - Effect: Allow
+              Action: application-autoscaling:RegisterScalableTarget
+              Resource: '*'
+              Condition:
+                StringEquals:
+                  application-autoscaling:service-namespace: lambda
+                  application-autoscaling:scalable-dimension: lambda:function:ProvisionedConcurrency
+            - !Ref AWS::NoValue
+          - !If
+            - UsePaidLambdaCapacity
+            - Effect: Allow
+              Action:
+              - lambda:GetProvisionedConcurrencyConfig
+              - lambda:PutProvisionedConcurrencyConfig
+              Resource:
+              - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:burst-prepare-product-order-adapters-${DeployEnv}:live
+              - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:burst-confirm-payments-adapters-v2-${DeployEnv}:live
+            - !Ref AWS::NoValue
+  TimeSalePreparationFn:
+    Type: AWS::Lambda::Function
+    Condition: UseTimeSalePreparation
+    Properties:
+      FunctionName:
+        Fn::Sub: prepare-time-sale-promotions-adapters-${DeployEnv}
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      MemorySize: 1536
+      Timeout: 90
+      ReservedConcurrentExecutions: 1
+      Role:
+        Fn::GetAtt:
+        - TimeSalePreparationRole
+        - Arn
+      Handler: com.memecommerce.promotion.adapters.lambda.schedule.PrepareTimeSalePromotionHandler::handleRequest
+      Layers: !If [UsePackagedScheduleArtifactKey, [!Ref PackagedScheduleArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ScheduleArtifactKey
+      Environment:
+        Variables:
+          PROMOTION_TABLE:
+            Ref: PromotionsTable
+          PRODUCTS_TABLE:
+            Ref: ProductsTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          INVENTORY_TABLE:
+            Ref: InventoryTableName
+          PROMOTION_ANALYSIS_TABLE:
+            Ref: PromotionAnalysisTable
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          BURST_PRODUCTS_TABLE:
+            Fn::Sub: memeowhub-burst-products-${DeployEnv}
+          BURST_COMMERCE_CATALOG_TABLE:
+            Fn::Sub: memeowhub-burst-commerce-catalog-${DeployEnv}
+          BURST_INVENTORY_TABLE:
+            Fn::Sub: memeowhub-burst-inventory-${DeployEnv}
+          ORDER_RETRY_TABLE:
+            Fn::Sub: memeowhub-burst-order-retries-${DeployEnv}
+          BURST_PC_ENABLED: !If [UsePaidLambdaCapacity, "true", "false"]
+          BURST_PREWARM_FUNCTIONS: !Sub burst-prepare-product-order-adapters-${DeployEnv},burst-confirm-payments-adapters-v2-${DeployEnv}
+          BURST_BASELINE_PC: '1'
+          TIME_SALE_ROUTING_TABLE: !Ref TimeSaleRoutingStateTableName
+          BURST_MIN_PC: '100'
+          BURST_MAX_PC: '200'
+  TimeSalePreparationRule:
+    Type: AWS::Events::Rule
+    Condition: UseTimeSalePreparation
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Arn:
+          Fn::GetAtt:
+          - TimeSalePreparationFn
+          - Arn
+        Id: TimeSalePreparation
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+          MaximumEventAgeInSeconds: 300
+  TimeSalePreparationPermission:
+    Type: AWS::Lambda::Permission
+    Condition: UseTimeSalePreparation
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: TimeSalePreparationFn
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - TimeSalePreparationRule
+        - Arn
+  TimeSalePreparationInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Condition: UseTimeSalePreparation
+    Properties:
+      FunctionName:
+        Ref: TimeSalePreparationFn
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 300
+  TimeSaleRegisterStockReadPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: time-sale-stock-read
+      Roles:
+      - Ref: PromotionLambdaRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: dynamodb:GetItem
+          Resource:
+            Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}
 
 Outputs:
   PromotionApiId:
@@ -1183,6 +1949,9 @@ Outputs:
   PromotionOutboxQueueArn:
     Description: "Promotion outbox queue ARN"
     Value: !GetAtt PromotionOutboxQueue.Arn
+  PromotionOutboxDlqName:
+    Description: "Promotion outbox dead letter queue name"
+    Value: !GetAtt PromotionOutboxDlq.QueueName
   CleanupPromotionFunctionName:
     Description: "Promotion cleanup Lambda function name"
     Value: !Ref CleanupPromotionFn
@@ -1191,10 +1960,10 @@ Outputs:
     Value: !Ref CheckPromotionRegistrationPeriodFn
   CleanupPromotionScheduleArn:
     Description: "Promotion cleanup scheduler ARN"
-    Value: !GetAtt PromotionCleanupSchedule.Arn
+    Value: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${PromotionScheduleGroup}/promotion-cleanup-fixed-${DeployEnv}"
   PromotionDueScheduleArn:
     Description: "Promotion due scheduler ARN"
-    Value: !GetAtt PromotionDueSchedule.Arn
+    Value: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${PromotionScheduleGroup}/promotion-due-schedule-weekly-${DeployEnv}"
   ProcessPromotionScheduleFunctionName:
     Description: "EventBridge Scheduler target Lambda function name"
     Value: !Ref ProcessPromotionScheduleFn

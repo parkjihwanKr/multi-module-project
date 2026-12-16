@@ -5,6 +5,7 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
+import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.infra.export.repository.FileDdbOutboundAdapterImplV1;
 import com.memecommerce.file.infra.export.supoort.FileOutboxTargetUtils;
@@ -21,9 +22,9 @@ import com.memecommerce.file.port.export.usecase.command.product.EnqueueProductF
 import com.memecommerce.file.port.export.usecase.command.product.ReplaceProductFilesCommand;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,8 +32,8 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -49,8 +50,7 @@ public class ProductFileService {
   private final FileOutboxRepositoryImplV1 outboxRepository;
 
   public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
-      CreateProductFilesCommand command
-  ) {
+      CreateProductFilesCommand command) {
     long startedAt = System.nanoTime();
     validator.validateCreateProductFiles(command);
 
@@ -65,9 +65,14 @@ public class ProductFileService {
     List<S3ObjectMeta> registeredImages = List.of();
 
     if (certificates != null && !certificates.isEmpty()) {
-      registeredCertificates = moveProductObjects(
-          loadObjectMetas(certificates, privateBucket, ownerPubId, productId, false),
-          privateBucket, ownerPubId, productId, command.getProductName(), false);
+      registeredCertificates =
+          moveProductObjects(
+              loadObjectMetas(certificates, privateBucket, ownerPubId, productId, false),
+              privateBucket,
+              ownerPubId,
+              productId,
+              command.getProductName(),
+              false);
       List<StoredFileRef> certRefs =
           createProductCertificateFiles(
               CreateProductCertificateFilesCommand.of(
@@ -81,29 +86,36 @@ public class ProductFileService {
     }
 
     if (images != null && !images.isEmpty()) {
-      registeredImages = moveProductObjects(
-          loadObjectMetas(images, publicBucket, ownerPubId, productId, true),
-          publicBucket, ownerPubId, productId, command.getProductName(), true);
+      registeredImages =
+          moveProductObjects(
+              loadObjectMetas(images, publicBucket, ownerPubId, productId, true),
+              publicBucket,
+              ownerPubId,
+              productId,
+              command.getProductName(),
+              true);
       List<StoredFileRef> imageRefs =
           createProductImageFiles(
               CreateProductImageFilesCommand.of(
-                  registeredImages,
-                  publicBucket,
-                  userSub,
-                  ownerPubId));
+                  registeredImages, publicBucket, userSub, ownerPubId));
 
       collectFileIds(imageRefs, createdSkList);
     }
 
     if (createdSkList.isEmpty()) {
-      log.info("product_file_registration elapsedMs={} productId={} files=0",
-          elapsedMillis(startedAt), productId);
+      log.info(
+          "product_file_registration elapsedMs={} productId={} files=0",
+          elapsedMillis(startedAt),
+          productId);
       return EnqueueProductFileCleanupCommand.of(userSub);
     }
 
     List<String> createdPkList = Collections.nCopies(createdSkList.size(), userSub);
-    log.info("product_file_registration elapsedMs={} productId={} files={}",
-        elapsedMillis(startedAt), productId, createdSkList.size());
+    log.info(
+        "product_file_registration elapsedMs={} productId={} files={}",
+        elapsedMillis(startedAt),
+        productId,
+        createdSkList.size());
     return EnqueueProductFileCleanupCommand.of(
         userSub,
         createdPkList,
@@ -114,8 +126,7 @@ public class ProductFileService {
   }
 
   public EnqueueProductFileCleanupCommand replaceProductFilesWithCleanupHandle(
-      ReplaceProductFilesCommand command
-  ) {
+      ReplaceProductFilesCommand command) {
     validator.validateReplaceProductFiles(command);
 
     final List<S3ObjectMeta> certificates = command.getCertificates();
@@ -167,8 +178,7 @@ public class ProductFileService {
   }
 
   public List<StoredFileRef> createProductCertificateFiles(
-      CreateProductCertificateFilesCommand command
-  ) {
+      CreateProductCertificateFilesCommand command) {
     List<S3ObjectMeta> cleaned =
         validator.validateCreateProductCertificateFiles(command, privateBucket);
 
@@ -177,21 +187,18 @@ public class ProductFileService {
         command.getUserSub().trim(),
         command.getPubId().trim(),
         FileConstant.PRODUCT_CERT,
-        command.getBucketName());
+        command.getPrivateBucket());
   }
 
-  public List<StoredFileRef> createProductImageFiles(
-      CreateProductImageFilesCommand command
-  ) {
-    List<S3ObjectMeta> cleaned =
-        validator.validateCreateProductImageFiles(command, publicBucket);
+  public List<StoredFileRef> createProductImageFiles(CreateProductImageFilesCommand command) {
+    List<S3ObjectMeta> cleaned = validator.validateCreateProductImageFiles(command, publicBucket);
 
     return createProductFiles(
         cleaned,
         command.getUserSub().trim(),
         command.getPubId().trim(),
         FileConstant.PRODUCT_IMAGE,
-        command.getBucketName());
+        command.getPublicBucket());
   }
 
   public void deleteProductFiles(DeleteProductFilesCommand command) {
@@ -216,9 +223,7 @@ public class ProductFileService {
     adapter.deleteAllByPkAndSk(pkList, skList);
   }
 
-  public void enqueueProductFileCleanupOutbox(
-      EnqueueProductFileCleanupCommand cleanupHandle
-  ) {
+  public void enqueueProductFileCleanupOutbox(EnqueueProductFileCleanupCommand cleanupHandle) {
     if (cleanupHandle == null || cleanupHandle.isEmpty()) {
       return;
     }
@@ -226,19 +231,14 @@ public class ProductFileService {
     validator.validateEnqueueProductFileCleanup(cleanupHandle);
 
     List<FileOutboxTarget> targets =
-        FileOutboxTargetUtils.toTargets(
-            cleanupHandle.getPkList(),
-            cleanupHandle.getSkList());
+        FileOutboxTargetUtils.toTargets(cleanupHandle.getPkList(), cleanupHandle.getSkList());
 
     if (targets.isEmpty()) {
       return;
     }
 
     outboxRepository.put(
-        CreateFileCleanupOutboxCommand.of(
-            cleanupHandle.getUserSub(),
-            targets,
-            Instant.now(clock)));
+        CreateFileCleanupOutboxCommand.of(cleanupHandle.getUserSub(), targets, Instant.now(clock)));
   }
 
   public void deleteOwnedProductFilesByKeys(DeleteOwnedProductFilesCommand command) {
@@ -262,11 +262,7 @@ public class ProductFileService {
     }
 
     List<String> fileIds =
-        files.stream()
-            .map(UploadFile::getFileId)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
+        files.stream().map(UploadFile::getFileId).filter(Objects::nonNull).distinct().toList();
 
     if (!fileIds.isEmpty()) {
       adapter.deleteAll(sub, fileIds);
@@ -274,13 +270,9 @@ public class ProductFileService {
   }
 
   private List<StoredFileRef> createProductFiles(
-      List<S3ObjectMeta> cleaned,
-      String userSub,
-      String pubId,
-      String fixedType,
-      String bucket
-  ) {
-    List<UploadFile> uploadFileList = toUploadFiles(userSub, pubId, fixedType, bucket, cleaned);
+      List<S3ObjectMeta> cleaned, String userSub, String pubId, String fixedType,
+      String productAssetBucket) {
+    List<UploadFile> uploadFileList = toUploadFiles(userSub, pubId, fixedType, productAssetBucket, cleaned);
 
     adapter.putAll(uploadFileList);
 
@@ -318,7 +310,7 @@ public class ProductFileService {
   }
 
   private List<UploadFile> toUploadFiles(
-      String userSub, String pubId, String type, String bucket, List<S3ObjectMeta> metas) {
+      String userSub, String pubId, String type, String productAssetBucket, List<S3ObjectMeta> metas) {
     Instant now = Instant.now(clock);
     List<UploadFile> uploadFileList = new ArrayList<>(metas.size());
 
@@ -331,7 +323,7 @@ public class ProductFileService {
               fileId,
               meta.getKey(),
               pubId,
-              bucket,
+              productAssetBucket,
               null,
               meta.getContentType(),
               meta.getSize(),
@@ -342,59 +334,63 @@ public class ProductFileService {
   }
 
   private List<S3ObjectMeta> loadObjectMetas(
-      List<S3ObjectMeta> metas, String bucket, String ownerPubId, String productId, boolean image
-  ) {
-    String temporaryPrefix = bucket.equals(publicBucket)
-        ? "public/users/" + ownerPubId + "/products/"
-        : "private/certs/users/" + ownerPubId + "/products/";
+      List<S3ObjectMeta> metas, String productAssetBucket, String ownerPubId, String productId,
+      boolean image) {
+    String temporaryPrefix =
+        productAssetBucket.equals(publicBucket)
+            ? "public/users/" + ownerPubId + "/products/"
+            : "private/certs/users/" + ownerPubId + "/products/";
     String finalPrefix = finalKeyPrefix(ownerPubId, productId, image);
-    List<String> keys = metas.stream()
-        .filter(Objects::nonNull)
-        .map(S3ObjectMeta::getKey)
-        .filter(Objects::nonNull)
-        .map(String::trim)
-        .filter(key -> !key.isBlank())
-        .toList();
+    List<String> keys =
+        metas.stream()
+            .filter(Objects::nonNull)
+            .map(S3ObjectMeta::getKey)
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(key -> !key.isBlank())
+            .toList();
 
     for (String key : keys) {
       if (!key.startsWith(temporaryPrefix) || key.startsWith(finalPrefix)) {
         if (!key.startsWith(finalPrefix)) {
-          throw new IllegalArgumentException("product upload key does not belong to the requester");
+          throw FileCustomException.invalidArgument(
+              "product upload key does not belong to the requester");
         }
       }
     }
-    return parallelMap(keys, key -> objectStorage.head(bucket, key));
+    return parallelMap(keys, key -> objectStorage.head(productAssetBucket, key));
   }
 
   private List<S3ObjectMeta> loadObjectMetas(
-      List<S3ObjectMeta> metas, String bucket, String ownerPubId
-  ) {
-    String keyPrefix = bucket.equals(publicBucket)
-        ? "public/users/" + ownerPubId + "/products/"
-        : "private/certs/users/" + ownerPubId + "/products/";
-    List<String> keys = metas.stream()
-        .filter(Objects::nonNull)
-        .map(S3ObjectMeta::getKey)
-        .filter(Objects::nonNull)
-        .map(String::trim)
-        .filter(key -> !key.isBlank())
-        .toList();
+      List<S3ObjectMeta> metas, String productAssetBucket, String ownerPubId) {
+    String keyPrefix =
+        productAssetBucket.equals(publicBucket)
+            ? "public/users/" + ownerPubId + "/products/"
+            : "private/certs/users/" + ownerPubId + "/products/";
+    List<String> keys =
+        metas.stream()
+            .filter(Objects::nonNull)
+            .map(S3ObjectMeta::getKey)
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(key -> !key.isBlank())
+            .toList();
     for (String key : keys) {
       if (!key.startsWith(keyPrefix)) {
-        throw new IllegalArgumentException("product upload key does not belong to the requester");
+        throw FileCustomException.invalidArgument(
+            "product upload key does not belong to the requester");
       }
     }
-    return parallelMap(keys, key -> objectStorage.head(bucket, key));
+    return parallelMap(keys, key -> objectStorage.head(productAssetBucket, key));
   }
 
   private List<S3ObjectMeta> moveProductObjects(
       List<S3ObjectMeta> metas,
-      String bucket,
+      String productAssetBucket,
       String ownerPubId,
       String productId,
       String productName,
-      boolean image
-  ) {
+      boolean image) {
     List<S3ObjectMeta> moved = new ArrayList<>();
     List<MoveTarget> pendingMoves = new ArrayList<>();
     String ymPath = YearMonth.now(ZoneOffset.UTC).toString().replace('-', '/');
@@ -406,23 +402,29 @@ public class ProductFileService {
         continue;
       }
       String filename = baseName + "_" + (index + 1) + extension(meta.getKey());
-      String target = image
-          ? "public/users/%s/products/%s/images/%s/%s".formatted(ownerPubId, productId, ymPath, filename)
-          : "private/certs/users/%s/products/%s/%s/%s".formatted(ownerPubId, productId, ymPath, filename);
+      String target =
+          image
+              ? "public/users/%s/products/%s/images/%s/%s"
+                  .formatted(ownerPubId, productId, ymPath, filename)
+              : "private/certs/users/%s/products/%s/%s/%s"
+                  .formatted(ownerPubId, productId, ymPath, filename);
       pendingMoves.add(new MoveTarget(meta.getKey(), target));
-      moved.add(S3ObjectMeta.builder()
-          .key(target)
-          .contentType(meta.getContentType())
-          .size(meta.getSize())
-          .build());
+      moved.add(
+          S3ObjectMeta.builder()
+              .key(target)
+              .contentType(meta.getContentType())
+              .size(meta.getSize())
+              .build());
     }
-    parallelMap(pendingMoves, move -> {
-      objectStorage.copy(bucket, move.sourceKey(), move.targetKey());
-      return move;
-    });
+    parallelMap(
+        pendingMoves,
+        move -> {
+          objectStorage.copy(productAssetBucket, move.sourceKey(), move.targetKey());
+          return move;
+        });
     if (!pendingMoves.isEmpty()) {
       objectStorage.deleteAllBatch(
-          bucket, pendingMoves.stream().map(MoveTarget::sourceKey).toList());
+          productAssetBucket, pendingMoves.stream().map(MoveTarget::sourceKey).toList());
     }
     return moved;
   }
@@ -433,18 +435,21 @@ public class ProductFileService {
         : "private/certs/users/%s/products/%s/".formatted(ownerPubId, productId);
   }
 
-  private static <T, R> List<R> parallelMap(List<T> values, java.util.function.Function<T, R> action) {
+  private static <T, R> List<R> parallelMap(
+      List<T> values, java.util.function.Function<T, R> action) {
     List<R> result = new ArrayList<>(values.size());
     for (int start = 0; start < values.size(); start += MAX_S3_CONCURRENCY) {
       int end = Math.min(start + MAX_S3_CONCURRENCY, values.size());
-      List<CompletableFuture<R>> futures = values.subList(start, end).stream()
-          .map(value -> CompletableFuture.supplyAsync(() -> action.apply(value)))
-          .toList();
+      List<CompletableFuture<R>> futures =
+          values.subList(start, end).stream()
+              .map(value -> CompletableFuture.supplyAsync(() -> action.apply(value)))
+              .toList();
       for (CompletableFuture<R> future : futures) {
         try {
           result.add(future.join());
         } catch (CompletionException exception) {
-          throw new IllegalArgumentException("S3 product file operation failed", exception.getCause());
+          throw FileCustomException.invalidArgument(
+              "S3 product file operation failed", exception.getCause());
         }
       }
     }
@@ -462,8 +467,7 @@ public class ProductFileService {
   }
 
   private static String remapCoverKey(
-      String sourceCoverKey, List<S3ObjectMeta> source, List<S3ObjectMeta> moved
-  ) {
+      String sourceCoverKey, List<S3ObjectMeta> source, List<S3ObjectMeta> moved) {
     if (sourceCoverKey == null) return null;
     for (int i = 0; i < source.size() && i < moved.size(); i++) {
       if (sourceCoverKey.equals(source.get(i).getKey())) return moved.get(i).getKey();
@@ -482,8 +486,7 @@ public class ProductFileService {
     return dot < 0 ? "" : key.substring(dot);
   }
 
-  private static void collectFileIds(
-      List<StoredFileRef> refs, List<String> target) {
+  private static void collectFileIds(List<StoredFileRef> refs, List<String> target) {
     if (refs == null || refs.isEmpty()) {
       return;
     }

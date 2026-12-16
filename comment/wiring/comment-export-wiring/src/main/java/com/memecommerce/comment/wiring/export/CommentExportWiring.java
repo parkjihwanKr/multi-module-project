@@ -9,6 +9,7 @@ import com.memecommerce.comment.infra.export.infra.service.CommentQueryOutboundP
 import com.memecommerce.comment.infra.export.infra.validator.CommentOutboundValidator;
 import com.memecommerce.comment.port.export.service.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.service.CommentQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -26,44 +27,35 @@ public class CommentExportWiring {
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-comments");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile CommentQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile CommentCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile CommentQueryOutboundDdbAdapterV1 cachedQueryOutboundDdbAdapter;
-  private static volatile CommentCommandOutboundDdbAdapterV1 cachedCommandOutboundDdbAdapter;
-  private static volatile CommentOutboundValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(CommentExportWiring.class);
+  private static final LazyWiring<CommentQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(CommentExportWiring.class);
+  private static final LazyWiring<CommentCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(CommentExportWiring.class);
+  private static final LazyWiring<CommentQueryOutboundDdbAdapterV1> cachedQueryOutboundDdbAdapter =
+      new LazyWiring<>(CommentExportWiring.class);
+  private static final LazyWiring<CommentCommandOutboundDdbAdapterV1>
+      cachedCommandOutboundDdbAdapter = new LazyWiring<>(CommentExportWiring.class);
+  private static final LazyWiring<CommentOutboundValidator> cachedValidator =
+      new LazyWiring<>(CommentExportWiring.class);
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
-  public static CommentQueryOutboundPortV1 queryOutboundPort(){
-    CommentQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CommentQueryOutboundPortImplV1(queryAdapter(ddbClient()));
-      }
-      return cachedQueryOutboundPort;
-    }
+  public static CommentQueryOutboundPortV1 queryOutboundPort() {
+    return cachedQueryOutboundPort.get(
+        () -> new CommentQueryOutboundPortImplV1(queryAdapter(ddbClient())));
   }
 
   public static CommentQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient){
     return new CommentQueryOutboundPortImplV1(queryAdapter(dynamoDbClient));
   }
 
-
-  public static CommentCommandOutboundPortV1 commandOutboundPort(){
-    CommentCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new CommentCommandOutboundPortImplV1(clock(), commandAdapter(ddbClient()));
-      }
-      return cachedCommandOutboundPort;
-    }
+  public static CommentCommandOutboundPortV1 commandOutboundPort() {
+    return cachedCommandOutboundPort.get(
+        () -> new CommentCommandOutboundPortImplV1(clock(), commandAdapter(ddbClient())));
   }
 
   public static CommentCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient){
@@ -71,41 +63,17 @@ public class CommentExportWiring {
   }
 
   private static CommentQueryOutboundDdbAdapterV1 queryAdapter(DynamoDbClient dynamoDbClient) {
-    CommentQueryOutboundDdbAdapterV1 local = cachedQueryOutboundDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedQueryOutboundDdbAdapter == null) {
-        cachedQueryOutboundDdbAdapter = new CommentQueryOutboundDdbAdapterV1(
-            dynamoDbClient, COMMENT_TABLE, validator());
-      }
-      return cachedQueryOutboundDdbAdapter;
-    }
+    return cachedQueryOutboundDdbAdapter.get(
+        () -> new CommentQueryOutboundDdbAdapterV1(dynamoDbClient, COMMENT_TABLE, validator()));
   }
 
   private static CommentCommandOutboundDdbAdapterV1 commandAdapter(DynamoDbClient dynamoDbClient) {
-    CommentCommandOutboundDdbAdapterV1 local = cachedCommandOutboundDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedCommandOutboundDdbAdapter == null) {
-        cachedCommandOutboundDdbAdapter = new CommentCommandOutboundDdbAdapterV1(
-            dynamoDbClient, COMMENT_TABLE, validator());
-      }
-      return cachedCommandOutboundDdbAdapter;
-    }
+    return cachedCommandOutboundDdbAdapter.get(
+        () -> new CommentCommandOutboundDdbAdapterV1(dynamoDbClient, COMMENT_TABLE, validator()));
   }
 
-  private static CommentOutboundValidator validator(){
-    CommentOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new CommentOutboundValidator();
-      }
-      return cachedValidator;
-    }
+  private static CommentOutboundValidator validator() {
+    return cachedValidator.get(() -> new CommentOutboundValidator());
   }
 
   private static DynamoDbClient ddbClient() {
@@ -113,21 +81,12 @@ public class CommentExportWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CommentExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

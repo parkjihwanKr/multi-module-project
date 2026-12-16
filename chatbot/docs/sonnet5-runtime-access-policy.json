@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeSubscribedSonnet5InSeoul",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:ap-northeast-2::foundation-model/anthropic.claude-sonnet-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-2"
+        }
+      }
+    },
+    {
+      "Sid": "ReadAnthropicFirstTimeUse",
+      "Effect": "Allow",
+      "Action": "bedrock:GetUseCaseForModelAccess",
+      "Resource": "*"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+dependencies {
+  implementation project(':platform:aws:autoscaling')
+  implementation project(':platform:aws:ddb')
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
+  implementation project(":platform:json")
+  implementation project(":order:port:order-burst-prepare-port")
+  implementation project(":order:infra:order-ddb-infra")
+  implementation "software.amazon.awssdk:dynamodb"
+}
+tasks.named('test') { useJUnitPlatform() }

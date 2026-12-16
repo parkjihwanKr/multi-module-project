@@ -17,10 +17,14 @@ public class RefundPromotionProviderCommand {
 
   @Builder
   public RefundPromotionProviderCommand(
-      String promotionId, String paymentKey, String cancelReason, String provider,
-      BigDecimal cancelAmount, Long taxFreeAmount, String idempotencyKey) {
-    if (idempotencyKey != null)
-      ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+      String promotionId,
+      String paymentKey,
+      String cancelReason,
+      String provider,
+      BigDecimal cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey) {
+    if (idempotencyKey != null) ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
 
     this.promotionId = promotionId;
     this.paymentKey = paymentKey;
@@ -32,8 +36,13 @@ public class RefundPromotionProviderCommand {
   }
 
   public static RefundPromotionProviderCommand of(
-      String promotionId, String paymentKey, String cancelReason, String provider,
-      BigDecimal cancelAmount, Long taxFreeAmount, String idempotencyKey){
+      String promotionId,
+      String paymentKey,
+      String cancelReason,
+      String provider,
+      BigDecimal cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey) {
     return RefundPromotionProviderCommand.builder()
         .promotionId(promotionId)
         .paymentKey(paymentKey)

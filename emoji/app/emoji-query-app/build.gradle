@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":emoji:port:emoji-query-port")
+    implementation project(":commerce-metric:port:commerce-metric-export")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+}
+
+tasks.named('test') { useJUnitPlatform() }

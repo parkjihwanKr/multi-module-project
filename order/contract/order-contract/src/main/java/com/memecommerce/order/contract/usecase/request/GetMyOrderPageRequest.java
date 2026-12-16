@@ -3,9 +3,7 @@ package com.memecommerce.order.contract.usecase.request;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.order.contract.support.OrderContractAssert;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -37,31 +35,15 @@ public class GetMyOrderPageRequest {
   }
 
   private static List<String> orderTypesOf(String rawType) {
-    if (rawType == null || rawType.isBlank()) {
+    String normalizedType = OrderContractAssert.normalizeCodeOrNull(rawType);
+    if (normalizedType == null || "ALL".equals(normalizedType)) {
       return null;
     }
 
-    return switch (rawType.trim().toUpperCase(Locale.ROOT).replace('-', '_')) {
-      case "PRODUCT" -> List.of("PRODUCT");
-      case "EMOJI" -> List.of("EMOJI");
-      case "MEME_EMOJI" -> List.of("MEME_EMOJI");
-      case "EMOJI_ITEM" -> List.of("EMOJI", "MEME_EMOJI");
-      default -> splitTypes(rawType);
-    };
-  }
+    if ("EMOJI_ITEM".equals(normalizedType)) {
+      return List.of("EMOJI", "MEME_EMOJI");
+    }
 
-  private static List<String> splitTypes(String rawType) {
-    String[] parts = rawType.split(",");
-    List<String> result = new ArrayList<>();
-    for (String part : parts) {
-      String normalized = OrderContractAssert.normalizeCodeOrNull(part);
-      if (normalized != null) {
-        result.add(normalized);
-      }
-    }
-    if (result.isEmpty()) {
-      throw new IllegalArgumentException("type must not be blank");
-    }
-    return List.copyOf(result);
+    return List.of(normalizedType);
   }
 }

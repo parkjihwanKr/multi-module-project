@@ -2,6 +2,5 @@ dependencies {
     implementation project(':inventory:domain:inventory-domain')
     implementation project(':inventory:port:inventory-outbox-export')
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }

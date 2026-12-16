@@ -19,7 +19,7 @@ class InventoryFailedDraftCleanupTest {
   private final InventoryCommandOutboundAdapterV1 adapter = new InventoryCommandOutboundAdapterV1(ddb, "inventory", new InventoryOutboundValidator());
 
   @Test void scansEveryPageAndDeletesOnlyMatchingProductAndUpload() {
-    var cursor = Map.of("productId", AttributeValue.fromS("cursor"));
+    var cursor = Map.of("id", AttributeValue.fromS("cursor"));
     when(ddb.scan(any(ScanRequest.class))).thenReturn(
         ScanResponse.builder().lastEvaluatedKey(cursor).build(),
         ScanResponse.builder().items(List.of(stock("p#BLACK#M"), stock("p#BLACK#L"))).build());
@@ -29,9 +29,10 @@ class InventoryFailedDraftCleanupTest {
     assertEquals("p", scans.getValue().expressionAttributeValues().get(":product").s());
     assertEquals("upload", scans.getValue().expressionAttributeValues().get(":source").s());
     assertTrue(scans.getValue().consistentRead());
+    assertEquals("productId = :product AND sourceOutboxId = :source", scans.getValue().filterExpression());
     var deletes = ArgumentCaptor.forClass(DeleteItemRequest.class); verify(ddb, times(2)).deleteItem(deletes.capture());
     assertEquals(List.of("p#BLACK#M", "p#BLACK#L"), deletes.getAllValues().stream()
-        .map(request -> request.key().get("productId").s()).toList());
+        .map(request -> request.key().get("id").s()).toList());
     assertTrue(deletes.getValue().conditionExpression().contains("reservedQty = :zero"));
     assertEquals("upload", deletes.getValue().expressionAttributeValues().get(":source").s());
   }
@@ -58,6 +59,6 @@ class InventoryFailedDraftCleanupTest {
         CreateInventoryCommand.forFileWorkflow("p", "BLACK", "M", 3, "other"), Instant.now()));
   }
   private static Map<String, AttributeValue> stock(String id) {
-    return Map.of("productId", AttributeValue.fromS(id));
+    return Map.of("id", AttributeValue.fromS(id));
   }
 }

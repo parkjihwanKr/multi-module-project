@@ -1,5 +1,6 @@
 package com.memecommerce.product.infra.consumer.event.repository;
 
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,8 +28,7 @@ public class ProductConsumerEventDdbAdapterV1 {
   private final String productOutboxTable;
 
   public ProductConsumerEventDdbAdapterV1(
-      DynamoDbClient dynamoDbClient,
-      String productOutboxTable) {
+      DynamoDbClient dynamoDbClient, String productOutboxTable) {
     this.dynamoDbClient = Objects.requireNonNull(dynamoDbClient);
     this.productOutboxTable = requireText("productOutboxTable", productOutboxTable);
   }
@@ -46,7 +46,8 @@ public class ProductConsumerEventDdbAdapterV1 {
                   "SET #status = :processing, #updatedAt = :updatedAt, #lastError = :empty "
                       + "ADD #retryCount :one")
               .conditionExpression(
-                  "attribute_exists(#id) AND (#status = :pending OR (#status = :failed AND #retryCount < :maxRetryCount))")
+                  "attribute_exists(#id) AND (#status = :pending OR (#status = :failed AND"
+                      + " #retryCount < :maxRetryCount))")
               .expressionAttributeNames(processingAttributeNames())
               .expressionAttributeValues(
                   Map.of(
@@ -126,9 +127,10 @@ public class ProductConsumerEventDdbAdapterV1 {
   }
 
   private static String normalizeError(String errorMessage) {
-    String normalized = errorMessage == null || errorMessage.isBlank()
-        ? "Product consumer event failed"
-        : errorMessage;
+    String normalized =
+        errorMessage == null || errorMessage.isBlank()
+            ? "Product consumer event failed"
+            : errorMessage;
     if (normalized.length() <= MAX_ERROR_LENGTH) {
       return normalized;
     }
@@ -137,7 +139,7 @@ public class ProductConsumerEventDdbAdapterV1 {
 
   private static String requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " must not be blank");
+      throw ProductCustomException.invalidArgument(fieldName + " must not be blank");
     }
     return value;
   }

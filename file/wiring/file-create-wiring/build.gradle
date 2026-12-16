@@ -3,13 +3,6 @@ dependencies {
     implementation project(":file:infra:file-create-infra")
 
     implementation project(":platform:aws:ddb")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }
 

@@ -9,10 +9,17 @@ import java.util.UUID;
 
 public class ProductFactoryV2 {
 
-  public Product of(String userSub, String ownerNickname, String name,
-      String description, BigDecimal price, String coverImageKey,
-      List<String> imageKeyList, List<String> certificateKeyList,
-      Instant now, boolean isCertificateVisible) {
+  public Product of(
+      String userSub,
+      String ownerNickname,
+      String name,
+      String description,
+      BigDecimal price,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      Instant now,
+      boolean isCertificateVisible) {
     return Product.builder()
         .id(UUID.randomUUID().toString())
         .userSub(userSub)

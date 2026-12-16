@@ -53,6 +53,9 @@ public class CommerceCatalogSaleScheduleApplicationServiceImplV1
           CommerceCatalogExceptionCode.UNSUPPORTED_EVENT_TYPE);
     }
     patchCatalogStatus(request.getAction(), catalogCommand);
+    if ("START".equals(request.getAction())) {
+      productCommandOutboundPortSupplier.get().synchronizeStockStatus(request.getSourceId());
+    }
   }
 
   private void processEmoji(ProcessCommerceCatalogSaleScheduleRequest request) {

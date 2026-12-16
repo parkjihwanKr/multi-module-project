@@ -14,8 +14,12 @@ public class RefundTargetPaymentCommand {
 
   @Builder
   public RefundTargetPaymentCommand(
-      String id, long expectedVer, String targetType, String targetId,
-      String cancelReason, String idempotencyKey) {
+      String id,
+      long expectedVer,
+      String targetType,
+      String targetId,
+      String cancelReason,
+      String idempotencyKey) {
     this.id = id;
     this.expectedVer = expectedVer;
     this.targetType = targetType;
@@ -25,8 +29,12 @@ public class RefundTargetPaymentCommand {
   }
 
   public static RefundTargetPaymentCommand of(
-      String id, long expectedVer, String targetType, String targetId,
-      String cancelReason, String idempotencyKey) {
+      String id,
+      long expectedVer,
+      String targetType,
+      String targetId,
+      String cancelReason,
+      String idempotencyKey) {
     return RefundTargetPaymentCommand.builder()
         .id(id)
         .expectedVer(expectedVer)

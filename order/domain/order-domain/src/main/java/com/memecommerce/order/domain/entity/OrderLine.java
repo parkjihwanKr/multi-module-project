@@ -15,6 +15,7 @@ public final class OrderLine {
   private final BigDecimal totalPrice;
   private final String cartItemId;
   private final String reservationId;
+  private final String sellerId;
 
   private OrderLine(Builder builder) {
     this.targetType = Objects.requireNonNull(builder.targetType, "targetType");
@@ -34,6 +35,7 @@ public final class OrderLine {
       throw new IllegalArgumentException("색상·사이즈는 실물 상품에만 지정할 수 있습니다.");
     this.cartItemId = builder.cartItemId;
     this.reservationId = builder.reservationId;
+    this.sellerId = builder.sellerId;
   }
 
   public static Builder builder() {
@@ -76,6 +78,10 @@ public final class OrderLine {
     return cartItemId;
   }
 
+  public String getSellerId() {
+    return sellerId;
+  }
+
   public String getReservationId() {
     return reservationId;
   }
@@ -90,6 +96,7 @@ public final class OrderLine {
     private BigDecimal totalPrice;
     private String cartItemId;
     private String reservationId;
+    private String sellerId;
 
     public Builder targetType(OrderType value) {
       this.targetType = value;
@@ -133,6 +140,11 @@ public final class OrderLine {
 
     public Builder reservationId(String value) {
       this.reservationId = value;
+      return this;
+    }
+
+    public Builder sellerId(String value) {
+      this.sellerId = value;
       return this;
     }
 

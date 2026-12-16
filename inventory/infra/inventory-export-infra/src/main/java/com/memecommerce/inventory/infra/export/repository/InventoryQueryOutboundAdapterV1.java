@@ -13,7 +13,7 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 
 public class InventoryQueryOutboundAdapterV1 {
-  public static final String FIELD_PRODUCT_ID = "productId";
+  public static final String FIELD_ID = "id";
   public static final String FIELD_AVAILABLE_QTY = "availableQty";
   public static final String FIELD_RESERVED_QTY = "reservedQty";
   public static final String FIELD_TOTAL_QTY = "totalQty";
@@ -37,7 +37,7 @@ public class InventoryQueryOutboundAdapterV1 {
 
     GetItemResponse res = ddb.getItem(GetItemRequest.builder()
         .tableName(table)
-        .key(Map.of(FIELD_PRODUCT_ID, AttributeValue.fromS(productId)))
+        .key(Map.of(FIELD_ID, AttributeValue.fromS(productId)))
         .consistentRead(true)
         .build());
 
@@ -52,7 +52,7 @@ public class InventoryQueryOutboundAdapterV1 {
       throw new InventoryCustomException(InventoryExceptionCode.NOT_FOUND);
     }
 
-    String productId = stringValue(attrs, FIELD_PRODUCT_ID);
+    String productId = stringValue(attrs, FIELD_ID);
     Long availableQty = longValue(attrs, FIELD_AVAILABLE_QTY);
 
     if (productId == null || productId.isBlank() || availableQty == null) {

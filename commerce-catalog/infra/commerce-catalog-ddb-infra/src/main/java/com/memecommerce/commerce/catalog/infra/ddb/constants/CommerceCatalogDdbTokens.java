@@ -16,6 +16,7 @@ public final class CommerceCatalogDdbTokens {
   public static final String NAME_OWNER_NICKNAME = "#ownerNickname";
   public static final String NAME_OWNER_EMOJI_ITEM_KEY = "#ownerEmojiItemKey";
   public static final String NAME_NAME = "#name";
+  public static final String NAME_SEARCH_NAME_KEY = "#searchNameKey";
   public static final String NAME_DESCRIPTION = "#description";
   public static final String NAME_CATEGORY = "#category";
   public static final String NAME_COLOR = "#color";
@@ -45,6 +46,7 @@ public final class CommerceCatalogDdbTokens {
   public static final String VALUE_OWNER_EMOJI_ITEM_KEY = ":ownerEmojiItemKey";
   public static final String VALUE_EXPECTED_STATUS = ":expectedStatus";
   public static final String VALUE_NAME = ":name";
+  public static final String VALUE_SEARCH_NAME_KEY = ":searchNameKey";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_CATEGORY = ":category";
   public static final String VALUE_COLOR = ":color";

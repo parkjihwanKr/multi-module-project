@@ -14,8 +14,3 @@ dependencies {
     implementation project(":platform:lambda:ddb")
     implementation project(":platform:aws:sqs")
 }
-
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-}

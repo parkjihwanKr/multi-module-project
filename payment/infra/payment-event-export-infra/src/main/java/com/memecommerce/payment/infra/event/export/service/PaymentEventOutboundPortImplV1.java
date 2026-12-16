@@ -23,16 +23,17 @@ public class PaymentEventOutboundPortImplV1 implements PaymentEventOutboundPortV
     String paymentId = orderPaymentId(command.getOrderId());
 
     Payment before =
-        adapter.findById(paymentId)
+        adapter
+            .findById(paymentId)
             .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
+    if (command.getIdempotencyKey().equals(before.getPaymentIntentId())
+        && (before.getStatus() == com.memecommerce.payment.domain.entity.PaymentStatus.REFUNDING
+            || before.getStatus() == com.memecommerce.payment.domain.entity.PaymentStatus.REFUNDED)) return;
     adapter.markRefundingAndPutOutbox(
-        MarkRefundPaymentCommand.of(
-            paymentId,
-            before.getVer(),
-            now,
-            command.getIdempotencyKey(),
-            command.getReasonCode()));
+        MarkRefundPaymentCommand.builder().id(paymentId).ver(before.getVer()).now(now)
+            .paymentKeyId(command.getIdempotencyKey()).refundReason(command.getReasonCode())
+            .refundAmount(command.getRefundAmount()).build());
   }
 
   private static String orderPaymentId(String orderId) {

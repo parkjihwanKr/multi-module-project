@@ -6,6 +6,8 @@ dependencies {
     implementation project(":product:domain:product-domain")
 
     implementation project(":user:port:user-export")
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":inventory:wiring:inventory-export-wiring")
     implementation project(":user:wiring:user-export-wiring")
     implementation project(":product:wiring:product-query-infra-wiring")
     implementation project(":commerce-metric:port:commerce-metric-export")
@@ -14,6 +16,5 @@ dependencies {
     implementation project(":platform:aws:ddb")
     implementation project(":common:utils")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }

@@ -8,7 +8,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class PaymentRepositorySupport {
-  private PaymentRepositorySupport(){}
+  private PaymentRepositorySupport() {}
 
   public static String requireTable(String table) {
     if (table == null || table.isBlank())
@@ -18,8 +18,7 @@ public class PaymentRepositorySupport {
   }
 
   public static DynamoDbClient requireDynamoDbClient(DynamoDbClient dynamoDbClient) {
-    if (dynamoDbClient == null)
-      throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
+    if (dynamoDbClient == null) throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
     return dynamoDbClient;
   }
 

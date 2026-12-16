@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":order:wiring:order-wiring")
+    implementation project(":order:infra:order-ddb-infra")
     implementation project(":platform:aws:ddb")
     implementation project(":order:contract:order-contract")
     implementation project(":order:app:order-cancel-app")
@@ -8,18 +10,14 @@ dependencies {
     implementation project(":order:port:order-query-port")
     implementation project(":order:wiring:order-query-wiring")
 
-    implementation project(":user:port:user-export")
-    implementation project(":user:wiring:user-export-wiring")
     implementation project(":inventory:port:inventory-outbox-export")
     implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
+    implementation project(":notification:wiring:notification-export-wiring")
+    implementation project(":notification:port:notification-export")
+    implementation project(":order:port:order-refund-port")
+    implementation project(":order:wiring:order-refund-wiring")
 
     implementation "software.amazon.awssdk:dynamodb"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

@@ -1,19 +1,13 @@
 package com.memecommerce.payment.wiring.export;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecommerce.payment.infra.export.repository.PaymentDdbAdapterV1;
 import com.memecommerce.payment.infra.export.service.PaymentOutboundPortImplV1;
 import com.memecommerce.payment.infra.export.validator.PaymentOutboundValidator;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PaymentExportWiring {
@@ -31,11 +25,12 @@ public class PaymentExportWiring {
                       .orElse("memeowhub-payments-outbox"));
   private static final Clock UTC_CLOCK = Clock.systemUTC();
 
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile PaymentOutboundPortV1 cachedPaymentOutboundPort;
-  private static volatile PaymentDdbAdapterV1 cachedAdapter;
-  private static volatile PaymentOutboundValidator cachedValidator;
+  private static final LazyWiring<PaymentOutboundPortV1> cachedPaymentOutboundPort =
+      new LazyWiring<>(PaymentExportWiring.class);
+  private static final LazyWiring<PaymentDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(PaymentExportWiring.class);
+  private static final LazyWiring<PaymentOutboundValidator> cachedValidator =
+      new LazyWiring<>(PaymentExportWiring.class);
 
   private PaymentExportWiring() {}
 
@@ -47,69 +42,35 @@ public class PaymentExportWiring {
     return AwsDdbClients.ddbClient();
   }
 
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) return local;
-
-    synchronized (PaymentExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryStrategy(StandardRetryStrategy.builder().maxAttempts(2).build())
-        .build();
-  }
-
   public static PaymentOutboundPortV1 paymentOutboundPort(DynamoDbClient dynamoDbClient) {
     return new PaymentOutboundPortImplV1(
         clock(),
-        new PaymentDdbAdapterV1(dynamoDbClient, ENV_TABLE, ENV_OUT_BOX, validator()));
+        new PaymentDdbAdapterV1(
+            dynamoDbClient,
+            ENV_TABLE,
+            ENV_OUT_BOX,
+            validator(),
+            System.getenv("BURST_PAYMENTS_TABLE"),
+            System.getenv("BURST_PAYMENTS_OUTBOX_TABLE")));
   }
 
   public static PaymentOutboundPortV1 paymentOutboundPort() {
-    PaymentOutboundPortV1 local = cachedPaymentOutboundPort;
-    if (local != null) return local;
-
-    synchronized (PaymentExportWiring.class) {
-      if (cachedPaymentOutboundPort == null) {
-        cachedPaymentOutboundPort = new PaymentOutboundPortImplV1(clock(), adapter());
-      }
-      return cachedPaymentOutboundPort;
-    }
+    return cachedPaymentOutboundPort.get(() -> new PaymentOutboundPortImplV1(clock(), adapter()));
   }
 
   public static PaymentDdbAdapterV1 adapter() {
-    PaymentDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return local;
-
-    synchronized (PaymentExportWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter = new PaymentDdbAdapterV1(ddbClient(), ENV_TABLE, ENV_OUT_BOX, validator());
-      }
-      return cachedAdapter;
-    }
+    return cachedAdapter.get(
+        () ->
+            new PaymentDdbAdapterV1(
+                ddbClient(),
+                ENV_TABLE,
+                ENV_OUT_BOX,
+                validator(),
+                System.getenv("BURST_PAYMENTS_TABLE"),
+                System.getenv("BURST_PAYMENTS_OUTBOX_TABLE")));
   }
 
   public static PaymentOutboundValidator validator() {
-    PaymentOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (PaymentExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new PaymentOutboundValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new PaymentOutboundValidator());
   }
 }

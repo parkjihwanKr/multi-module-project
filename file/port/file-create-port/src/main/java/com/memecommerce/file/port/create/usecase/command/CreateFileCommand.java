@@ -42,14 +42,7 @@ public final class CreateFileCommand {
       String type,
       String productName) {
     return new CreateFileCommand(
-        sub,
-        pubId,
-        key,
-        originalFilename,
-        mimeType,
-        size,
-        type,
-        productName);
+        sub, pubId, key, originalFilename, mimeType, size, type, productName);
   }
 
   public String getSub() {

@@ -1,18 +1,26 @@
 package com.memecommerce.promotion.contract.usecase.request;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.contract.ValidationAssert;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 public class RegisterPromotionRequest {
+  private final Long salesLimit;
+  private final BigDecimal timeSaleUnitPrice;
 
+  private final java.util.List<com.memecommerce.promotion.domain.entity.TimeSaleStockAllocation> stockAllocations;
   private final String sub;
+  private final String role;
   private final String targetType;      // promotionTargetType
   private final String targetId;
+  private final String targetName;
   private final String targetStatus;
   private final Instant targetSaleStartAt;
   private final Instant targetSaleEndAt;
@@ -22,34 +30,52 @@ public class RegisterPromotionRequest {
   private final BigDecimal promotionFee;
   private final Instant startAt;
   private final Instant endAt;
+  private final ZoneId timeZone;
 
   @Builder
   private RegisterPromotionRequest(
       String sub,
+      String role,
       String targetType,
       String targetId,
+      String targetName,
       String targetStatus,
-      Instant targetSaleStartAt,
-      Instant targetSaleEndAt,
+      String targetSaleStartAt,
+      String targetSaleEndAt,
       String type,
       String title,
       String description,
-      BigDecimal promotionFee,
-      Instant startAt,
-      Instant endAt
+      String promotionFee,
+      String startAt,
+      String endAt,
+      String timeZone,
+      java.util.List<com.memecommerce.promotion.domain.entity.TimeSaleStockAllocation> stockAllocations,
+      String salesLimit, String timeSaleUnitPrice
   ) {
+    if (salesLimit != null && !salesLimit.matches("[1-9][0-9]{0,8}"))
+      throw new IllegalArgumentException("판매 한도는 1~999999999 정수여야 합니다.");
+    if (timeSaleUnitPrice != null && !timeSaleUnitPrice.matches("[1-9][0-9]{0,11}"))
+      throw new IllegalArgumentException("타임세일 판매가는 양의 원 단위 정수여야 합니다.");
+    this.timeSaleUnitPrice = timeSaleUnitPrice == null ? null : new BigDecimal(timeSaleUnitPrice);
+    this.salesLimit = salesLimit == null ? null : Long.valueOf(salesLimit);
+    this.stockAllocations = stockAllocations == null ? java.util.List.of() : java.util.List.copyOf(stockAllocations);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
+    this.role = ValidationAssert.requireNonBlank("role", role);
     this.targetType = targetType;
     this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
+    this.targetName = ValidationAssert.requireNonBlank("targetName", targetName);
     this.targetStatus = validateTargetStatus(targetStatus);
-    this.targetSaleStartAt = ValidationAssert.requireNonNull("targetSaleStartAt", targetSaleStartAt);
-    this.targetSaleEndAt = ValidationAssert.requireNonNull("targetSaleEndAt", targetSaleEndAt);
+    this.targetSaleStartAt = parseInstant("targetSaleStartAt", targetSaleStartAt);
+    this.targetSaleEndAt = parseInstant("targetSaleEndAt", targetSaleEndAt);
     this.type = type;
+    ContentTextAssert.requireTitle("제목", title);
     this.title = ValidationAssert.trimToNull(title);
+    ContentTextAssert.requireDescription("설명", description);
     this.description = ValidationAssert.trimToNull(description);
-    this.promotionFee = ValidationAssert.requireNonNull("promotionFee", promotionFee);
-    this.startAt = ValidationAssert.requireNonNull("startAt", startAt);
-    this.endAt = ValidationAssert.requireNonNull("endAt", endAt);
+    this.promotionFee = parseBigDecimal("promotionFee", promotionFee);
+    this.startAt = parseInstant("startAt", startAt);
+    this.endAt = parseInstant("endAt", endAt);
+    this.timeZone = parseTimeZone(timeZone);
 
     ValidationAssert.requireTrue(
         this.promotionFee.signum() >= 0,
@@ -70,22 +96,27 @@ public class RegisterPromotionRequest {
 
   public static RegisterPromotionRequest of(
       String sub,
+      String role,
       String targetType,
       String targetId,
+      String targetName,
       String targetStatus,
-      Instant targetSaleStartAt,
-      Instant targetSaleEndAt,
+      String targetSaleStartAt,
+      String targetSaleEndAt,
       String type,
       String title,
       String description,
-      BigDecimal promotionFee,
-      Instant startAt,
-      Instant endAt
+      String promotionFee,
+      String startAt,
+      String endAt,
+      String timeZone
   ) {
     return RegisterPromotionRequest.builder()
         .sub(sub)
+        .role(role)
         .targetType(targetType)
         .targetId(targetId)
+        .targetName(targetName)
         .targetStatus(targetStatus)
         .targetSaleStartAt(targetSaleStartAt)
         .targetSaleEndAt(targetSaleEndAt)
@@ -95,6 +126,7 @@ public class RegisterPromotionRequest {
         .promotionFee(promotionFee)
         .startAt(startAt)
         .endAt(endAt)
+        .timeZone(timeZone)
         .build();
   }
 
@@ -105,4 +137,29 @@ public class RegisterPromotionRequest {
         "targetStatus는 ON_SALE 또는 COMING_SOON만 사용할 수 있습니다.");
     return normalized;
   }
+
+  private static Instant parseInstant(String fieldName, String value) {
+    try {
+      return Instant.parse(ValidationAssert.requireNonBlank(fieldName, value).trim());
+    } catch (DateTimeParseException e) {
+      throw new IllegalArgumentException(fieldName + "은 ISO-8601 Instant 형식이어야 합니다.", e);
+    }
+  }
+
+  private static BigDecimal parseBigDecimal(String fieldName, String value) {
+    try {
+      return new BigDecimal(ValidationAssert.requireNonBlank(fieldName, value).trim());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException(fieldName + "은 숫자 형식이어야 합니다.", e);
+    }
+  }
+
+  private static ZoneId parseTimeZone(String value) {
+    try {
+      return ZoneId.of(ValidationAssert.requireNonBlank("timeZone", value).trim());
+    } catch (RuntimeException e) {
+      throw new IllegalArgumentException("timeZone은 IANA 시간대여야 합니다.", e);
+    }
+  }
+
 }

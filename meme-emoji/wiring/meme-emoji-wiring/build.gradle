@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(':settlement:wiring:settlement-wiring')
     implementation project(":common:utils")
     implementation project(":platform:aws:ddb")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
@@ -27,7 +28,6 @@ dependencies {
     implementation project(":commerce-metric:wiring:commerce-metric-export-wiring")
 
     implementation project(":platform:json")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

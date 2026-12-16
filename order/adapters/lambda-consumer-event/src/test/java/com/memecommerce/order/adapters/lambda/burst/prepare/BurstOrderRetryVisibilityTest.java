@@ -1,0 +1,37 @@
+package com.memecommerce.order.adapters.lambda.burst.prepare;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.memecommerce.common.contract.retry.RetryDeferredException;
+import com.memecommerce.order.contract.app.BurstPrepareProductOrderApplicationServiceV1;
+import java.time.*;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.ChangeMessageVisibilityRequest;
+
+class BurstOrderRetryVisibilityTest {
+  @Test void persistedJitterDefersFirstFailureAndKeepsFollowingFifoMessageUnacknowledged() {
+    var now = Instant.parse("2026-10-12T00:00:00Z");
+    var app = mock(BurstPrepareProductOrderApplicationServiceV1.class);
+    var sqs = mock(SqsClient.class);
+    var context = mock(Context.class);
+    when(context.getRemainingTimeInMillis()).thenReturn(30000);
+    doThrow(new RetryDeferredException(now.plusSeconds(12))).when(app).consume(any());
+    var handler = new ConsumeBurstProductOrderQueueHandler(app, sqs, "queue", Clock.fixed(now, ZoneOffset.UTC));
+    var first = new SQSEvent.SQSMessage(); first.setMessageId("1"); first.setReceiptHandle("receipt"); first.setBody("{}");
+    var second = new SQSEvent.SQSMessage(); second.setMessageId("2"); second.setBody("{}");
+    var event = new SQSEvent(); event.setRecords(List.of(first, second));
+    var response = handler.handleRequest(event, context);
+    assertEquals(List.of("1", "2"), response.getBatchItemFailures().stream().map(f -> f.getItemIdentifier()).toList());
+    var changed = ArgumentCaptor.forClass(ChangeMessageVisibilityRequest.class);
+    verify(sqs).changeMessageVisibility(changed.capture());
+    assertEquals(12, changed.getValue().visibilityTimeout());
+    assertEquals("receipt", changed.getValue().receiptHandle());
+    verify(app, times(1)).consume(any());
+  }
+}

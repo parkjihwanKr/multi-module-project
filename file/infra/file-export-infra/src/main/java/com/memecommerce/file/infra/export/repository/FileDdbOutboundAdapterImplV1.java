@@ -3,16 +3,16 @@ package com.memecommerce.file.infra.export.repository;
 import static com.memecommerce.file.infra.ddb.mapper.FileItemMapper.pk;
 import static com.memecommerce.file.infra.ddb.mapper.FileItemMapper.s;
 import static com.memecommerce.file.infra.ddb.mapper.FileItemMapper.toDomain;
+import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.filterKeyBeginsWithPrefix;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.keyConditionPk;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.keyConditionPkAndSkBeginsWith;
-import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.namesForPkAndSk;
-import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valuePk;
-import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valueSkPrefix;
-import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.filterKeyBeginsWithPrefix;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.keyConditionPubId;
+import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.namesForPkAndSk;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.namesForPubIdAndKey;
+import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valuePk;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valuePrefix;
 import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valuePubId;
+import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.valueSkPrefix;
 
 import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
@@ -59,9 +59,10 @@ public class FileDdbOutboundAdapterImplV1 {
     List<WriteRequest> writes = new ArrayList<>();
     for (UploadFile item : newItems) {
       if (item == null) continue;
-      writes.add(WriteRequest.builder()
-          .putRequest(PutRequest.builder().item(FileItemMapper.toItem(item)).build())
-          .build());
+      writes.add(
+          WriteRequest.builder()
+              .putRequest(PutRequest.builder().item(FileItemMapper.toItem(item)).build())
+              .build());
 
       if (writes.size() == FileDdbSchema.BATCH_WRITE_SIZE) {
         batchWrite(writes);
@@ -80,12 +81,13 @@ public class FileDdbOutboundAdapterImplV1 {
       return List.of();
     }
 
-    QueryRequest.Builder builder = QueryRequest.builder()
-        .tableName(table)
-        .expressionAttributeNames(namesForPkAndSk())
-        .expressionAttributeValues(Map.of(valuePk(), s(trimmedUserSub)))
-        .consistentRead(false)
-        .scanIndexForward(false);
+    QueryRequest.Builder builder =
+        QueryRequest.builder()
+            .tableName(table)
+            .expressionAttributeNames(namesForPkAndSk())
+            .expressionAttributeValues(Map.of(valuePk(), s(trimmedUserSub)))
+            .consistentRead(false)
+            .scanIndexForward(false);
 
     String trimmedFileType = validator.trimToNull(fileType);
     if (trimmedFileType == null) {
@@ -126,19 +128,18 @@ public class FileDdbOutboundAdapterImplV1 {
     expressionValues.put(valuePk(), s(userSub));
     expressionValues.putAll(values);
 
-    QueryRequest request = QueryRequest.builder()
-        .tableName(table)
-        .keyConditionExpression(keyConditionPk())
-        .filterExpression(String.format(
-            FileDdbExpressions.filterKeyInFormat(),
-            in))
-        .expressionAttributeNames(merge(
-            Map.of(FileDdbTokens.NAME_PK,
-                FileDdbSchema.FIELD_USER_SUB),
-            FileDdbExpressions.namesForKeyFilter()))
-        .expressionAttributeValues(expressionValues)
-        .consistentRead(false)
-        .build();
+    QueryRequest request =
+        QueryRequest.builder()
+            .tableName(table)
+            .keyConditionExpression(keyConditionPk())
+            .filterExpression(String.format(FileDdbExpressions.filterKeyInFormat(), in))
+            .expressionAttributeNames(
+                merge(
+                    Map.of(FileDdbTokens.NAME_PK, FileDdbSchema.FIELD_USER_SUB),
+                    FileDdbExpressions.namesForKeyFilter()))
+            .expressionAttributeValues(expressionValues)
+            .consistentRead(false)
+            .build();
 
     return queryAll(request);
   }
@@ -171,29 +172,28 @@ public class FileDdbOutboundAdapterImplV1 {
       return Optional.empty();
     }
 
-    String prefix = KeyStrategy.defaultFor(FileType.EMOJI_DRAFT_IMAGE, null)
-        .prefixFor(trimmedPubId);
+    String prefix =
+        KeyStrategy.defaultFor(FileType.EMOJI_DRAFT_IMAGE, null).prefixFor(trimmedPubId);
 
-    QueryRequest request = QueryRequest.builder()
-        .tableName(table)
-        .indexName(FileDdbSchema.PUB_ID_CREATED_AT_INDEX)
-        .keyConditionExpression(keyConditionPubId())
-        .filterExpression(filterKeyBeginsWithPrefix())
-        .expressionAttributeNames(namesForPubIdAndKey())
-        .expressionAttributeValues(
-            Map.of(
-                valuePubId(), s(trimmedPubId),
-                valuePrefix(), s(prefix)))
-        .scanIndexForward(false)
-        .consistentRead(false)
-        .build();
+    QueryRequest request =
+        QueryRequest.builder()
+            .tableName(table)
+            .indexName(FileDdbSchema.PUB_ID_CREATED_AT_INDEX)
+            .keyConditionExpression(keyConditionPubId())
+            .filterExpression(filterKeyBeginsWithPrefix())
+            .expressionAttributeNames(namesForPubIdAndKey())
+            .expressionAttributeValues(
+                Map.of(
+                    valuePubId(), s(trimmedPubId),
+                    valuePrefix(), s(prefix)))
+            .scanIndexForward(false)
+            .consistentRead(false)
+            .build();
 
     Map<String, AttributeValue> lastEvaluatedKey = null;
 
     do {
-      QueryRequest pageRequest = request.toBuilder()
-          .exclusiveStartKey(lastEvaluatedKey)
-          .build();
+      QueryRequest pageRequest = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
 
       QueryResponse response = dynamoDbClient.query(pageRequest);
 
@@ -226,12 +226,11 @@ public class FileDdbOutboundAdapterImplV1 {
       }
       if (keys.isEmpty()) continue;
 
-      BatchGetItemResponse response = dynamoDbClient.batchGetItem(
-          BatchGetItemRequest.builder()
-              .requestItems(Map.of(
-                  table,
-                  KeysAndAttributes.builder().keys(keys).build()))
-              .build());
+      BatchGetItemResponse response =
+          dynamoDbClient.batchGetItem(
+              BatchGetItemRequest.builder()
+                  .requestItems(Map.of(table, KeysAndAttributes.builder().keys(keys).build()))
+                  .build());
 
       response.responses().getOrDefault(table, List.of()).stream()
           .map(item -> toDomain(item))
@@ -263,24 +262,22 @@ public class FileDdbOutboundAdapterImplV1 {
 
   private WriteRequest deleteWrite(String userSub, String fileId) {
     return WriteRequest.builder()
-        .deleteRequest(DeleteRequest.builder()
-            .key(FileItemMapper.pk(userSub, fileId))
-            .build())
+        .deleteRequest(DeleteRequest.builder().key(FileItemMapper.pk(userSub, fileId)).build())
         .build();
   }
 
   private void batchWrite(List<WriteRequest> writes) {
-    BatchWriteItemResponse response = dynamoDbClient.batchWriteItem(
-        BatchWriteItemRequest.builder()
-            .requestItems(Map.of(table, List.copyOf(writes)))
-            .build());
+    BatchWriteItemResponse response =
+        dynamoDbClient.batchWriteItem(
+            BatchWriteItemRequest.builder()
+                .requestItems(Map.of(table, List.copyOf(writes)))
+                .build());
 
     Map<String, List<WriteRequest>> unprocessed = response.unprocessedItems();
     while (unprocessed != null && !unprocessed.isEmpty()) {
-      response = dynamoDbClient.batchWriteItem(
-          BatchWriteItemRequest.builder()
-              .requestItems(unprocessed)
-              .build());
+      response =
+          dynamoDbClient.batchWriteItem(
+              BatchWriteItemRequest.builder().requestItems(unprocessed).build());
       unprocessed = response.unprocessedItems();
     }
   }
@@ -290,15 +287,11 @@ public class FileDdbOutboundAdapterImplV1 {
     Map<String, AttributeValue> lastEvaluatedKey = null;
 
     do {
-      QueryRequest pageRequest = request.toBuilder()
-          .exclusiveStartKey(lastEvaluatedKey)
-          .build();
+      QueryRequest pageRequest = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
 
       QueryResponse response = dynamoDbClient.query(pageRequest);
 
-      response.items().stream()
-          .map(item -> toDomain(item))
-          .forEach(out::add);
+      response.items().stream().map(item -> toDomain(item)).forEach(out::add);
 
       lastEvaluatedKey = response.lastEvaluatedKey();
     } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
@@ -306,13 +299,10 @@ public class FileDdbOutboundAdapterImplV1 {
     return out;
   }
 
-  private static Map<String, String> merge(
-      Map<String, String> first,
-      Map<String, String> second) {
+  private static Map<String, String> merge(Map<String, String> first, Map<String, String> second) {
     Map<String, String> result = new HashMap<>();
     result.putAll(first);
     result.putAll(second);
     return result;
   }
-
 }

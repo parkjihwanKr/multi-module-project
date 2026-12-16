@@ -27,6 +27,7 @@ public final class EmojiDdbSchema {
   public static final String FIELD_SEARCHABLE = "searchable";
   public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String FIELD_REJECT_REASON = "rejectReason";
+  public static final String FIELD_COMMISSION_REJECT_REASON = "commissionRejectReason";
   public static final String FIELD_REFUND_REASON = "refundReason";
 
   // 2) EmojiImageRef fields

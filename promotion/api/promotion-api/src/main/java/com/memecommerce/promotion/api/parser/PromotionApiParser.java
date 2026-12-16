@@ -2,6 +2,7 @@ package com.memecommerce.promotion.api.parser;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
@@ -26,6 +27,15 @@ public final class PromotionApiParser {
     try {
       return new BigDecimal(value.trim());
     } catch (NumberFormatException e) {
+      throw new IllegalArgumentException();
+    }
+  }
+
+  public static ZoneId parseTimeZone(String value) {
+    if (value == null || value.isBlank()) return null;
+    try {
+      return ZoneId.of(value.trim());
+    } catch (RuntimeException e) {
       throw new IllegalArgumentException();
     }
   }

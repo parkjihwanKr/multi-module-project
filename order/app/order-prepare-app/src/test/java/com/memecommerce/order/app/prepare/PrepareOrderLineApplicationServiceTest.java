@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.memecommerce.cart.port.export.service.CartOutboundPortV1;
-import com.memecommerce.cart.port.export.snapshot.CartSnapshot;
 import com.memecommerce.commerce.catalog.port.export.service.CommerceCatalogQueryOutboundPortV1;
 import com.memecommerce.commerce.catalog.port.export.usecase.query.GetCommerceCatalogQuery;
 import com.memecommerce.commerce.catalog.port.export.usecase.snapshot.CommerceCatalogSnapshot;
@@ -13,6 +11,10 @@ import com.memecommerce.order.app.prepare.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.contract.usecase.request.PrepareOrderLineRequest;
 import com.memecommerce.order.contract.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.infra.ddb.mapper.OrderLinesCommandMapper;
+import com.memecommerce.order.port.usecase.command.PrepareOrderLinesCommand;
+import java.time.Instant;
 import com.memecommerce.order.domain.entity.OrderLine;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderType;
@@ -34,7 +36,6 @@ class PrepareOrderLineApplicationServiceTest {
   private final CommerceCatalogQueryOutboundPortV1 catalog =
       mock(CommerceCatalogQueryOutboundPortV1.class);
   private final PromotionQueryOutboundPortV1 promotions = mock(PromotionQueryOutboundPortV1.class);
-  private final CartOutboundPortV1 carts = mock(CartOutboundPortV1.class);
   private PrepareOrderApplicationServiceImplV1 app;
 
   @BeforeEach
@@ -49,10 +50,9 @@ class PrepareOrderLineApplicationServiceTest {
             () -> null,
             () -> null,
             () -> null,
-            () -> null,
-            carts);
+            () -> null);
     when(orders.getPreparedOrder(any())).thenReturn(Optional.empty());
-    when(orders.prepareLines(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    when(orders.prepareLines(any())).thenAnswer(invocation -> prepared(invocation.getArgument(0)));
     when(catalog.getSnapshotByTarget(any(GetCommerceCatalogQuery.class)))
         .thenAnswer(
             invocation -> {
@@ -87,13 +87,7 @@ class PrepareOrderLineApplicationServiceTest {
   }
 
   @Test
-  void cartCheckoutPreservesBothCartItemIdsInOrderLines() {
-    when(carts.getSnapshot(any()))
-        .thenReturn(
-            List.of(
-                cart("cart-product", "product-a", "PRODUCT"),
-                cart("cart-emoji", "emoji-a", "EMOJI")));
-
+  void cartReferencesArePreservedWithoutCartLookup() {
     app.prepareLine(
         request(
             List.of(
@@ -105,17 +99,6 @@ class PrepareOrderLineApplicationServiceTest {
     assertEquals(
         List.of("cart-product", "cart-emoji"),
         savedOrder().getLines().stream().map(OrderLine::getCartItemId).toList());
-  }
-
-  private static CartSnapshot cart(String cartId, String itemId, String type) {
-    return CartSnapshot.builder()
-        .id(cartId)
-        .itemId(itemId)
-        .itemType(type)
-        .unitPrice("100")
-        .userSub("buyer")
-        .status("ACTIVE")
-        .build();
   }
 
   @Test
@@ -279,9 +262,13 @@ class PrepareOrderLineApplicationServiceTest {
   }
 
   private Order savedOrder() {
-    ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
+    ArgumentCaptor<PrepareOrderLinesCommand> captor = ArgumentCaptor.forClass(PrepareOrderLinesCommand.class);
     verify(orders, atLeastOnce()).prepareLines(captor.capture());
-    return captor.getValue();
+    return prepared(captor.getValue());
+  }
+
+  private static Order prepared(PrepareOrderLinesCommand command) {
+    return new OrderFactory().prepared(OrderLinesCommandMapper.toDraft(command), Instant.parse("2026-10-30T00:00:00Z"));
   }
 
   private static PrepareOrderLineRequest request(List<PrepareOrderLineRequest.Item> items) {

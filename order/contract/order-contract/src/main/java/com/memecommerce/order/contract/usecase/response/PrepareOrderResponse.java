@@ -13,7 +13,7 @@ public class PrepareOrderResponse {
   private final String idempotencyKey;
   private final String targetId;
   private final long quantity;
-  private final BigDecimal totalPrice;
+  private final String totalPrice;
   private final String status;
   private final String prepareMode;
   private final boolean duplicated;
@@ -36,7 +36,7 @@ public class PrepareOrderResponse {
         .idempotencyKey(idempotencyKey)
         .targetId(targetId)
         .quantity(quantity)
-        .totalPrice(totalPrice)
+        .totalPrice(totalPrice == null ? null : totalPrice.toPlainString())
         .status(status)
         .prepareMode(prepareMode)
         .duplicated(duplicated)

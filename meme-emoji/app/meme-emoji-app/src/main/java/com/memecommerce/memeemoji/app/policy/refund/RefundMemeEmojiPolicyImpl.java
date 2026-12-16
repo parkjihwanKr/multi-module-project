@@ -13,7 +13,9 @@ public class RefundMemeEmojiPolicyImpl implements RefundMemeEmojiPolicy {
   private static final Set<MemeEmojiPackStatus> REFUNDABLE_STATUSES =
       Set.of(
           MemeEmojiPackStatus.PAYMENT_CONFIRMED,
+          MemeEmojiPackStatus.PAYMENT_PENDING,
           MemeEmojiPackStatus.FINAL_PENDING,
+          MemeEmojiPackStatus.FINAL_SUBMIT,
           MemeEmojiPackStatus.FINAL_ADMIN_APPROVED,
           MemeEmojiPackStatus.FINAL_OWNER_APPROVED,
           MemeEmojiPackStatus.FINAL_REJECTED);

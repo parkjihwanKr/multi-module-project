@@ -1,0 +1,7 @@
+dependencies {
+    api "software.amazon.awssdk:bedrockruntime"
+    api "software.amazon.awssdk:bedrockagentruntime"
+    api "software.amazon.awssdk:bedrockagent"
+    implementation "software.amazon.awssdk:url-connection-client"
+}
+

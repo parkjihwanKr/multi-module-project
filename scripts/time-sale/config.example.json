@@ -1,0 +1,25 @@
+{
+  "OrderOwnerStack": "memeowhub-order-dev",
+  "PaymentOwnerStack": "memeowhub-payment-dev",
+  "PromotionOwnerStack": "memeowhub-promotion-dev",
+  "Parameters": {
+    "ArtifactBucket": "maven-meme-commerce-apne2",
+    "AllowedOrigin": "https://memeowhub.com",
+    "SessionAuthorizerArn": "REPLACE_WITH_PUBLISHED_AUTHORIZER_ALIAS_ARN",
+    "NormalOrderApiId": "REPLACE_WITH_ORDER_V2_API_ID",
+    "BurstOrderApiId": "REPLACE_WITH_ORDER_V2_API_ID_CONTAINING_BURST_ROUTES",
+    "BlueGreenOrderApiId": "",
+    "NormalPaymentApiId": "REPLACE_WITH_PAYMENT_V2_API_ID",
+    "BurstPaymentApiId": "REPLACE_WITH_PAYMENT_V2_API_ID_CONTAINING_BURST_ROUTES",
+    "PreparationFunctionArn": "REPLACE_WITH_PREPARE_TIME_SALE_FUNCTION_ARN",
+    "PromotionsTableName": "memeowhub-promotions-dev",
+    "AnalysisTableName": "REPLACE_WITH_PROMOTION_ANALYSIS_TABLE",
+    "OrdersTableName": "memeowhub-orders-dev",
+    "ProductReceiptsTableName": "REPLACE_WITH_BURST_PRODUCT_RECEIPTS_TABLE",
+    "EmojiReceiptsTableName": "REPLACE_WITH_BURST_EMOJI_RECEIPTS_TABLE",
+    "PaymentsTableName": "REPLACE_WITH_BURST_PAYMENTS_TABLE",
+    "PaymentOutboxTableName": "REPLACE_WITH_BURST_PAYMENT_OUTBOX_TABLE",
+    "EmojiPaymentsTableName": "memeowhub-payments-dev",
+    "EmojiPaymentOutboxTableName": "memeowhub-payments-outbox-dev"
+  }
+}

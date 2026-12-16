@@ -5,6 +5,7 @@ import com.memecommerce.notification.port.export.usecase.command.CreateNotificat
 import com.memecommerce.product.contract.app.ProductConsumerEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductConsumerEventQueueMessage;
 import com.memecommerce.product.contract.event.ProductEventTypes;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.consumer.event.service.ProductConsumerEventServiceV1;
 import lombok.RequiredArgsConstructor;
 
@@ -14,6 +15,7 @@ public class ProductConsumerEventApplicationServiceImplV1
 
   private final ProductConsumerEventServiceV1 service;
   private final NotificationOutboundPortV1 notificationOutboundPort;
+
   @Override
   public void consume(ProductConsumerEventQueueMessage message) {
     if (message == null || !ProductEventTypes.TYPE_PRODUCT_OUTBOX.equals(message.type())) {
@@ -32,7 +34,6 @@ public class ProductConsumerEventApplicationServiceImplV1
       throw e;
     }
   }
-
 
   private void consumeProcessingMessage(ProductConsumerEventQueueMessage message) {
     switch (message.eventType()) {
@@ -63,15 +64,14 @@ public class ProductConsumerEventApplicationServiceImplV1
                       + "'s product '"
                       + message.productName()
                       + "' was rejected."));
-      default -> throw new IllegalArgumentException(
-          "Unsupported product event type: " + message.eventType());
+      default ->
+          throw ProductCustomException.invalidArgument(
+              "Unsupported product event type: " + message.eventType());
     }
   }
 
   private static CreateNotificationOutboxCommand productStatus(
-      ProductConsumerEventQueueMessage message,
-      String title,
-      String body) {
+      ProductConsumerEventQueueMessage message, String title, String body) {
     return CreateNotificationOutboxCommand.productStatus(
         message.userSub(),
         "system",

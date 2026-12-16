@@ -4,6 +4,7 @@ import com.memecommerce.inventory.infra.outbox.export.adapter.InventoryOutboxOut
 import com.memecommerce.inventory.infra.outbox.export.service.InventoryOutboxOutboundPortImplV1;
 import com.memecommerce.inventory.infra.outbox.export.validator.InventoryValidator;
 import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -14,54 +15,30 @@ public class InventoryOutboxExportWiring {
       Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE_NAME"))
           .or(() -> Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE")))
           .orElse("memeowhub-inventory-outbox-dev");
-  private static volatile InventoryOutboxOutboundPortV1 cachedOutboundPort;
-  private static volatile InventoryOutboxOutboundAdapterV1 cachedAdapter;
-  private static volatile InventoryValidator cachedValidator;
+  private static final LazyWiring<InventoryOutboxOutboundPortV1> cachedOutboundPort =
+      new LazyWiring<>(InventoryOutboxExportWiring.class);
+  private static final LazyWiring<InventoryOutboxOutboundAdapterV1> cachedAdapter =
+      new LazyWiring<>(InventoryOutboxExportWiring.class);
+  private static final LazyWiring<InventoryValidator> cachedValidator =
+      new LazyWiring<>(InventoryOutboxExportWiring.class);
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
   public static InventoryOutboxOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
-    InventoryOutboxOutboundPortV1 local = cachedOutboundPort;
-    if (local != null) {
-      return local;
-    }
-    synchronized (InventoryOutboxExportWiring.class) {
-      if (cachedOutboundPort == null) {
-        cachedOutboundPort = new InventoryOutboxOutboundPortImplV1(
-            clock(), adapter(dynamoDbClient)
-        );
-      }
-      return cachedOutboundPort;
-    }
+    return cachedOutboundPort.get(
+        () -> new InventoryOutboxOutboundPortImplV1(clock(), adapter(dynamoDbClient)));
   }
 
   private static InventoryOutboxOutboundAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
-    InventoryOutboxOutboundAdapterV1 local = cachedAdapter;
-    if (local != null) {
-      return local;
-    }
-    synchronized (InventoryOutboxExportWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter = new InventoryOutboxOutboundAdapterV1(
-            dynamoDbClient, INVENTORY_OUTBOX_TABLE, validator()
-        );
-      }
-      return cachedAdapter;
-    }
+    return cachedAdapter.get(
+        () ->
+            new InventoryOutboxOutboundAdapterV1(
+                dynamoDbClient, INVENTORY_OUTBOX_TABLE, validator()));
   }
 
   private static InventoryValidator validator() {
-    InventoryValidator local = cachedValidator;
-    if (local != null) {
-      return local;
-    }
-    synchronized (InventoryOutboxExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new InventoryValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new InventoryValidator());
   }
 }

@@ -56,7 +56,7 @@ class CompleteProductOrderHandlerTest {
 
   private static APIGatewayV2HTTPEvent event(String idempotencyKey) {
     APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-    event.setPathParameters(Map.of("orderId", "order-1"));
+    event.setPathParameters(Map.of("id", "order-1"));
     event.setHeaders(Map.of("Idempotency-Key", idempotencyKey));
     event.setBody(body());
     return event;

@@ -1,6 +1,7 @@
 package com.memecommerce.user.infra.service;
 
 import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.domain.entity.UserOutbox;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.infra.ddb.factory.UserFactory;
@@ -89,6 +90,14 @@ public class UserServiceImplV1 implements UserServiceV1 {
   public User patch(PatchUserCommand command) {
     Instant now = Instant.now(clock);
     return atomicRepository.patch(command, now);
+  }
+
+  @Override
+  public User patchWithNicknameOutbox(PatchUserCommand command, User before) {
+    Instant now = Instant.now(clock);
+    UserOutbox outbox = UserOutbox.patchNickname(
+        before.getId(), before.getSub(), before.getPubId(), command.getNickname(), now);
+    return atomicRepository.patchWithOutbox(command, outbox, now);
   }
 
   @Override

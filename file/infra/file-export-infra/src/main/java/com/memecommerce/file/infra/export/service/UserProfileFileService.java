@@ -21,8 +21,7 @@ public class UserProfileFileService {
     String sub = command.getSub().trim();
     String ownerNickname = command.getOwnerNickname().trim();
 
-    List<UploadFile> profileFiles =
-        adapter.listByUserAndType(sub, FileConstant.PROFILE_IMAGE);
+    List<UploadFile> profileFiles = adapter.listByUserAndType(sub, FileConstant.PROFILE_IMAGE);
 
     if (profileFiles == null || profileFiles.isEmpty()) {
       return List.of();
@@ -39,12 +38,13 @@ public class UserProfileFileService {
 
     return FileSnapshot.ofList(
         updatedFiles,
-        file -> FileSnapshot.of(
-            file.getFileId(),
-            file.getBucket(),
-            file.getKey(),
-            file.getContentType(),
-            file.getCreatedAt(),
-            file.getSize()));
+        file ->
+            FileSnapshot.of(
+                file.getFileId(),
+                file.getBucket(),
+                file.getKey(),
+                file.getContentType(),
+                file.getCreatedAt(),
+                file.getSize()));
   }
 }

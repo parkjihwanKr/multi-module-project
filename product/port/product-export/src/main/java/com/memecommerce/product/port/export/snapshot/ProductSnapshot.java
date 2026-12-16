@@ -25,8 +25,7 @@ public final class ProductSnapshot {
       BigDecimal price,
       String status,
       String coverImageKey,
-      long currentVer
-  ) {
+      long currentVer) {
     this.id = id;
     this.ownerSub = ownerSub;
     this.name = name;
@@ -45,8 +44,7 @@ public final class ProductSnapshot {
       BigDecimal price,
       String status,
       String coverImageKey,
-      long currentVer
-  ) {
+      long currentVer) {
     return ProductSnapshot.builder()
         .id(id)
         .ownerSub(ownerSub)

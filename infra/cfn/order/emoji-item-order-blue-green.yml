@@ -1,0 +1,202 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Stable authenticated blue-green entry point for emoji or product orders
+Parameters:
+  OrderOperationsTopicArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z0-9-]+:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+$'
+    Description: SNS topic ARN connected to the operations Slack channel
+  DeployEnv: {Type: String, Default: dev}
+  ArtifactBucket: {Type: String}
+  ArtifactKey: {Type: String}
+  AllowedOrigin: {Type: String, AllowedPattern: 'https://[^/]+'}
+  SessionAuthorizerArn: {Type: String}
+  GeneralIntakeArn: {Type: String}
+  GeneralIntakeMode: {Type: String, Default: QUEUED, AllowedValues: [QUEUED, ORDER_LINES]}
+  GeneralStatusArn: {Type: String}
+  GeneralReceiptTable: {Type: String}
+  GreenIntakeArn: {Type: String}
+  GreenStatusArn: {Type: String}
+  GreenReceiptTable: {Type: String}
+  GeneralOrderStackName: {Type: String, Default: ''}
+  BestPracticeStackName: {Type: String, Default: ''}
+  PaymentStackName: {Type: String, Default: ''}
+  Workload: {Type: String, Default: EMOJI, AllowedValues: [EMOJI, PRODUCT]}
+  GeneralPaymentArn: {Type: String, Default: ''}
+  GreenPaymentArn: {Type: String, Default: ''}
+Conditions:
+  UseOrderOperationsTopic: !Not [!Equals [!Ref OrderOperationsTopicArn, '']]
+  ProductWorkload: !Equals [!Ref Workload, PRODUCT]
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-emoji-item-order-blue-green-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  RoutingState:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+  RouterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: RouteEmojiOrders
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt RoutingState.Arn
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${GeneralReceiptTable}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${GreenReceiptTable}'
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!Ref GeneralIntakeArn, !Ref GeneralStatusArn, !Ref GreenIntakeArn, !Ref GreenStatusArn]
+        - !If
+          - ProductWorkload
+          - PolicyName: RouteProductPayments
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: lambda:InvokeFunction
+                  Resource: [!Ref GeneralPaymentArn, !Ref GreenPaymentArn]
+          - !Ref AWS::NoValue
+  Router:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: !If [UsePackagedArtifactKey, bootstrap.handler, router.handler]
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Timeout: 30
+      MemorySize: 512
+      Role: !GetAtt RouterRole.Arn
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey}
+      Environment:
+        Variables:
+          STATE_TABLE: !Ref RoutingState
+          GENERAL_RECEIPTS: !Ref GeneralReceiptTable
+          GREEN_RECEIPTS: !Ref GreenReceiptTable
+          GENERAL_INTAKE: !Ref GeneralIntakeArn
+          GENERAL_INTAKE_MODE: !Ref GeneralIntakeMode
+          GENERAL_STATUS: !Ref GeneralStatusArn
+          GREEN_INTAKE: !Ref GreenIntakeArn
+          GREEN_STATUS: !Ref GreenStatusArn
+          WORKLOAD: !Ref Workload
+          GENERAL_PAYMENT: !If [ProductWorkload, !Ref GeneralPaymentArn, !Ref AWS::NoValue]
+          GREEN_PAYMENT: !If [ProductWorkload, !Ref GreenPaymentArn, !Ref AWS::NoValue]
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, idempotency-key, authorization]
+        ExposeHeaders: [x-blue-green-route]
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties: {ApiId: !Ref Api, StageName: !Ref DeployEnv, AutoDeploy: true}
+  SessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref Api
+      Name: Session
+      AuthorizerType: REQUEST
+      AuthorizerPayloadFormatVersion: '2.0'
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      IdentitySource: ['$request.header.Cookie']
+      AuthorizerUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SessionAuthorizerArn}/invocations'
+  AuthorizerPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SessionAuthorizerArn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/authorizers/${SessionAuthorizer}'
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Router.Arn
+      PayloadFormatVersion: '2.0'
+  IntakeRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: POST /burst/prepare
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref SessionAuthorizer
+      Target: !Sub 'integrations/${Integration}'
+  StatusRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /burst/prepare/queue/{id}
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref SessionAuthorizer
+      Target: !Sub 'integrations/${Integration}'
+  ProductPaymentRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: ProductWorkload
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: POST /burst/prepare/queue/{id}/confirm
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref SessionAuthorizer
+      Target: !Sub 'integrations/${Integration}'
+  RouterPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Router
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/${DeployEnv}/*/burst/prepare*'
+  OrderRouterApiServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderRouterApiServerErrorAlarm"
+      AlarmDescription: Api server error response
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{Name: ApiId, Value: !Ref Api}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+Outputs:
+  OrderApiId:
+    Value: !Ref Api
+  OrderApiBaseUrl:
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${DeployEnv}'
+  RoutingTableName:
+    Value: !Ref RoutingState
+  GreenReceiptTableName:
+    Value: !Ref GreenReceiptTable

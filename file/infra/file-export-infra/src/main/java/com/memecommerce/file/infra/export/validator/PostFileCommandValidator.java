@@ -71,20 +71,17 @@ public class PostFileCommandValidator {
 
     if (pkList == null || pkList.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 정리 대상 pk 목록이 비어 있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "파일 정리 대상 pk 목록이 비어 있습니다.");
     }
 
     if (skList == null || skList.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 정리 대상 sk 목록이 비어 있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "파일 정리 대상 sk 목록이 비어 있습니다.");
     }
 
     if (pkList.size() != skList.size()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
+          FileExceptionCode.INVALID_ARGUMENT, "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
     }
 
     for (String pk : pkList) {
@@ -116,19 +113,11 @@ public class PostFileCommandValidator {
       String contentType = support.trimToNull(meta.getContentType());
       Long size = meta.getSize();
 
-      deduplicated.putIfAbsent(
-          key,
-          new S3ObjectMeta(
-              key,
-              contentType,
-              size,
-              null));
+      deduplicated.putIfAbsent(key, new S3ObjectMeta(key, contentType, size, null));
     }
 
     if (deduplicated.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 리스트가 비어있습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "파일 리스트가 비어있습니다.");
     }
 
     return List.copyOf(new ArrayList<>(deduplicated.values()));
@@ -145,8 +134,7 @@ public class PostFileCommandValidator {
   private static FileCommandValidatorSupport requireSupport(FileCommandValidatorSupport support) {
     if (support == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "FileCommandValidatorSupport는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, "FileCommandValidatorSupport는 필수입니다.");
     }
 
     return support;

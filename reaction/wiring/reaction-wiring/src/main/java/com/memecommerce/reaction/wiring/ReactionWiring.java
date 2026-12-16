@@ -5,6 +5,7 @@ import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.comment.port.export.service.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.wiring.export.CommentExportWiring;
 import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
+import com.memecommerce.emoji.item.entitlement.wiring.consumer.event.EmojiItemEntitlementExportWiring;
 import com.memecommerce.memeemoji.wiring.export.MemeEmojiExportWiring;
 import com.memecommerce.post.port.export.service.PostCommandOutboundPortV1;
 import com.memecommerce.post.wiring.export.PostExportWiring;
@@ -30,6 +31,7 @@ import com.memecommerce.reaction.port.respository.ReactionTxnRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
 import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -55,194 +57,127 @@ public class ReactionWiring {
       Optional.ofNullable(System.getenv("COMMENT_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-comments");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile ReactionFactory cachedFactory;
-  private static volatile ReactionValidator cachedValidator;
-  private static volatile ReactionTxnRepositoryV1 cachedTxnRepository;
-  private static volatile ReactionQueryRepositoryV1 cachedQueryRepository;
-  private static volatile ReactionTxnServiceV1 cachedTxnService;
-  private static volatile ReactionQueryServiceV1 cachedQueryService;
-  private static volatile ReactionCompensateApplicationServiceV1 cachedCompensateApplicationService;
-  private static volatile ReactionCleanupApplicationServiceV1 cachedCleanupApplicationService;
-  private static volatile ReactionPolicies cachedPolicies;
-  private static volatile ReactionApplicationServiceV1 cachedApplicationService;
-  
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionFactory> cachedFactory =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionValidator> cachedValidator =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionTxnRepositoryV1> cachedTxnRepository =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionQueryRepositoryV1> cachedQueryRepository =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionTxnServiceV1> cachedTxnService =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionCompensateApplicationServiceV1>
+      cachedCompensateApplicationService = new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionCleanupApplicationServiceV1>
+      cachedCleanupApplicationService = new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionPolicies> cachedPolicies =
+      new LazyWiring<>(ReactionWiring.class);
+  private static final LazyWiring<ReactionApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(ReactionWiring.class);
+
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
   private static ReactionFactory factory() {
-    ReactionFactory local = cachedFactory;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedFactory == null) {
-        cachedFactory = new ReactionFactory();
-      }
-      return cachedFactory;
-    }
+    return cachedFactory.get(() -> new ReactionFactory());
   }
 
   private static ReactionValidator validator() {
-    ReactionValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new ReactionValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new ReactionValidator());
   }
 
   private static ReactionQueryRepositoryV1 queryRepository(DynamoDbClient dynamoDbClient) {
-    ReactionQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository =
-            new ReactionQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator());
-      }
-      return cachedQueryRepository;
-    }
+    return cachedQueryRepository.get(
+        () -> new ReactionQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator()));
   }
 
   private static ReactionTxnRepositoryV1 txnRepository(DynamoDbClient dynamoDbClient) {
-    ReactionTxnRepositoryV1 local = cachedTxnRepository;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedTxnRepository == null) {
-        cachedTxnRepository =
-            new ReactionTxnRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator());
-      }
-      return cachedTxnRepository;
-    }
+    return cachedTxnRepository.get(
+        () -> new ReactionTxnRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator()));
   }
 
   private static ReactionTxnServiceV1 txnService(DynamoDbClient dynamoDbClient) {
-    ReactionTxnServiceV1 local = cachedTxnService;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedTxnService == null) {
-        cachedTxnService = new ReactionTxnServiceImplV1(clock(), factory(), txnRepository(dynamoDbClient));
-      }
-      return cachedTxnService;
-    }
+    return cachedTxnService.get(
+        () -> new ReactionTxnServiceImplV1(clock(), factory(), txnRepository(dynamoDbClient)));
   }
 
   private static ReactionQueryServiceV1 queryService(DynamoDbClient dynamoDbClient) {
-    ReactionQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new ReactionQueryServiceImplV1(queryRepository(dynamoDbClient));
-      }
-      return cachedQueryService;
-    }
+    return cachedQueryService.get(
+        () -> new ReactionQueryServiceImplV1(queryRepository(dynamoDbClient)));
   }
 
   private static ReactionPolicies policies() {
-    ReactionPolicies local = cachedPolicies;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedPolicies == null) {
-        cachedPolicies =
+    return cachedPolicies.get(
+        () ->
             new ReactionPolicies(
                 new CreateReactionPolicyImplV1(),
                 new CancelReactionPolicyImplV1(),
                 new GetReactionSummaryPagePolicyImplV1(),
-                new PatchReactionPolicyImplV1());
-      }
-      return cachedPolicies;
-    }
+                new PatchReactionPolicyImplV1()));
   }
 
   private static ReactionCompensateApplicationServiceV1 compensateApplicationService(
       PostCommandOutboundPortV1 postCommandOutboundPort,
       CommentCommandOutboundPortV1 commentCommandOutboundPort) {
-    ReactionCompensateApplicationServiceV1 local = cachedCompensateApplicationService;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedCompensateApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedCompensateApplicationService =
-            new ReactionCompensateApplicationServiceImplV1(
-                txnService(dynamoDbClient),
-                PostExportWiring.commandOutboundPort(dynamoDbClient),
-                CommentExportWiring.commandOutboundPort(dynamoDbClient));
-      }
-      return cachedCompensateApplicationService;
-    }
+    return cachedCompensateApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ReactionCompensateApplicationServiceImplV1(
+              txnService(dynamoDbClient),
+              PostExportWiring.commandOutboundPort(dynamoDbClient),
+              CommentExportWiring.commandOutboundPort(dynamoDbClient));
+        });
   }
 
   public static ReactionCleanupApplicationServiceV1 cleanupApplicationService() {
-    ReactionCleanupApplicationServiceV1 local = cachedCleanupApplicationService;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedCleanupApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedCleanupApplicationService =
-            new ReactionCleanupApplicationServiceImplV1(queryService(dynamoDbClient), txnService(dynamoDbClient));
-      }
-      return cachedCleanupApplicationService;
-    }
+    return cachedCleanupApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ReactionCleanupApplicationServiceImplV1(
+              queryService(dynamoDbClient), txnService(dynamoDbClient));
+        });
   }
 
   public static ReactionApplicationServiceV1 applicationService() {
-    ReactionApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedApplicationService =
-            new ReactionApplicationServiceImplV1(
-                policies(),
-                UserExportWiring.useOutboundPort(dynamoDbClient),
-                PostExportWiring.queryOutboundPort(dynamoDbClient),
-                PostExportWiring.commandOutboundPort(dynamoDbClient),
-                CommentExportWiring.queryOutboundPort(dynamoDbClient),
-                CommentExportWiring.commandOutboundPort(dynamoDbClient),
-                MemeEmojiExportWiring.outboundPort(dynamoDbClient),
-                EmojiExportWiring.queryOutboundPort(dynamoDbClient),
-                queryService(dynamoDbClient),
-                txnService(dynamoDbClient),
-                compensateApplicationService(
-                    PostExportWiring.commandOutboundPort(),
-                    CommentExportWiring.commandOutboundPort()));
-      }
-      return cachedApplicationService;
-    }
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ReactionApplicationServiceImplV1(
+              policies(),
+              UserExportWiring.useOutboundPort(dynamoDbClient),
+              PostExportWiring.queryOutboundPort(dynamoDbClient),
+              PostExportWiring.commandOutboundPort(dynamoDbClient),
+              CommentExportWiring.queryOutboundPort(dynamoDbClient),
+              CommentExportWiring.commandOutboundPort(dynamoDbClient),
+              MemeEmojiExportWiring.outboundPort(dynamoDbClient),
+              EmojiExportWiring.queryOutboundPort(dynamoDbClient),
+              EmojiItemEntitlementExportWiring.queryOutboundPort(dynamoDbClient),
+              queryService(dynamoDbClient),
+              txnService(dynamoDbClient),
+              compensateApplicationService(
+                  PostExportWiring.commandOutboundPort(),
+                  CommentExportWiring.commandOutboundPort()));
+        });
   }
+
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (ReactionWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

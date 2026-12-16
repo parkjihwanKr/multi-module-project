@@ -1,5 +1,6 @@
 package com.memecommerce.promotion.port.export.usecase.command;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -52,7 +53,9 @@ public class RegisterPromotionCommand {
     this.targetSaleStartAt = targetSaleStartAt;
     this.targetSaleEndAt = targetSaleEndAt;
     this.type = type;
+    ContentTextAssert.requireTitle("제목", title);
     this.title = title;
+    ContentTextAssert.requireDescription("설명", description);
     this.description = description;
     this.promotionFee = promotionFee;
     this.startAt = startAt;

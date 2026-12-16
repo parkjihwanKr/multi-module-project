@@ -35,8 +35,7 @@ public class GetProductSummaryResponse {
       List<String> imageKeyList,
       String coverImageKey,
       String thumbnailProductImageKey,
-      boolean certVisibility
-  ) {
+      boolean certVisibility) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -63,8 +62,7 @@ public class GetProductSummaryResponse {
       List<String> imageKeyList,
       String coverImageKey,
       String thumbnailProductImageKey,
-      boolean certVisibility
-  ) {
+      boolean certVisibility) {
     return GetProductSummaryResponse.builder()
         .id(id)
         .name(name)
@@ -93,8 +91,7 @@ public class GetProductSummaryResponse {
       List<String> imageKeyList,
       String coverImageKey,
       String thumbnailProductImageKey,
-      boolean certVisibility
-  ) {
+      boolean certVisibility) {
     return GetProductSummaryResponse.builder()
         .id(id)
         .name(name)

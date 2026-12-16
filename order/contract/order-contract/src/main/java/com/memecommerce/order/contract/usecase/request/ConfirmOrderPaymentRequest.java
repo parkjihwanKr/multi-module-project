@@ -74,22 +74,18 @@ public class ConfirmOrderPaymentRequest {
       String paymentKey,
       String currency) {
 
-    // 1) ?⑤벏????명??野꺜筌?
+    // 1) 주문 대상 식별자 검증
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
             () -> ValidationAssert.requireNonBlank("targetType", targetType),
             () -> ValidationAssert.requireNonBlank("targetId", targetId));
 
-    // 2) Payment ?袁⑤굡 野꺜筌?
+    // 2) 결제 식별자와 멱등 키 검증
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),
-            // () -> PaymentAssert.requireProvider("provider", provider),
             () -> ValidationAssert.requireNonBlank("paymentKey", paymentKey));
-            // () -> PaymentAssert.requireCurrency("currency", currency),
-            // () -> PaymentAssert.requirePositiveAmount("amount", amount),
-            // () -> PaymentAssert.requireProductQty("productQty", productQty));
   }
 
   public static ConfirmOrderPaymentRequest of(

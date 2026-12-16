@@ -2,6 +2,7 @@ package com.memecommerce.order.infra.consumer.event.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.infra.consumer.event.repository.OrderConsumerEventDdbAdapterV1;
 import com.memecommerce.order.infra.ddb.mapper.OrderMapAttr;
 import com.memecommerce.order.port.consumer.event.service.OrderConsumerOutboxProcessorServiceV1;
@@ -26,7 +27,7 @@ public class OrderConsumerOutboxProcessorServiceImplV1
   public ConsumeOrderOutboxMessageResult convertToMessageResult(
       OrderOutboxConsumeCommandMessage message) {
     if (message == null) {
-      throw new IllegalArgumentException("message is required");
+      throw OrderCustomException.invalidArgument("message is required");
     }
 
     Map<String, Object> payload = normalizePayload(message.envelope());
@@ -60,6 +61,16 @@ public class OrderConsumerOutboxProcessorServiceImplV1
   @Override
   public boolean tryMarkProcessing(String outboxId) {
     return adapter.tryMarkOutboxProcessing(outboxId, now());
+  }
+
+  @Override
+  public void markExpiryDone(String outboxId) {
+    adapter.markExpiryDone(outboxId, now());
+  }
+
+  @Override
+  public void expireLineOrder(String orderId) {
+    adapter.expireLineOrder(orderId, now());
   }
 
   @Override
@@ -104,7 +115,7 @@ public class OrderConsumerOutboxProcessorServiceImplV1
         }
       }
     } catch (Exception e) {
-      throw new IllegalArgumentException("Failed to parse payload JSON", e);
+      throw OrderCustomException.invalidArgument("Failed to parse payload JSON", e);
     }
     return payload;
   }
@@ -135,7 +146,7 @@ public class OrderConsumerOutboxProcessorServiceImplV1
 
   private String requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " must not be blank");
+      throw OrderCustomException.invalidArgument(fieldName + " must not be blank");
     }
     return value;
   }

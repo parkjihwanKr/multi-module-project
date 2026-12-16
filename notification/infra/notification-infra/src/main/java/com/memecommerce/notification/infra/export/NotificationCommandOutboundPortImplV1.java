@@ -5,12 +5,16 @@ import com.memecommerce.notification.infra.repository.NotificationAtomicReposito
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notification.port.usecase.command.SendEmojiPackCommand;
+import com.memecommerce.notification.port.usecase.command.SendEmojiDraftCommand;
+import com.memecommerce.notification.port.usecase.command.SendMemeEmojiFinalSubmissionCommand;
 import com.memecommerce.notification.port.usecase.command.SendMemeEmojiCommissionCommand;
 import com.memecommerce.notification.port.usecase.command.SendOrderCommand;
 import com.memecommerce.notification.port.usecase.command.SendProductDraftCommand;
 import com.memecommerce.notification.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.notification.port.usecase.command.SendPromotionCommand;
 import com.memecommerce.notification.port.usecase.command.SendPromotionDraftCommand;
+import com.memecommerce.notification.port.usecase.command.SendRoleProofFilesCommand;
+import com.memecommerce.notification.port.usecase.command.SendNotificationCommand;
 import com.memecommerce.notification.port.usecase.snapshot.NotificationSnapshot;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,6 +27,13 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
   private final NotificationAtomicRepositoryImplV1 adapter;
 
   @Override
+  public NotificationSnapshot send(SendNotificationCommand command) {
+    Notification notification = SendNotificationCommand.toNotification(getNow(), command);
+    adapter.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
   public NotificationSnapshot sendMemeEmojiCommission(SendMemeEmojiCommissionCommand command) {
     Notification notification = SendMemeEmojiCommissionCommand.toNotification(getNow(), command);
     adapter.create(notification);
@@ -32,6 +43,28 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
   @Override
   public NotificationSnapshot sendEmojiPack(SendEmojiPackCommand command) {
     Notification notification = SendEmojiPackCommand.toNotification(getNow(), command);
+    adapter.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendEmojiDraft(SendEmojiDraftCommand command) {
+    Notification notification = SendEmojiDraftCommand.toNotification(getNow(), command);
+    adapter.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendRoleProofFiles(SendRoleProofFilesCommand command) {
+    Notification notification = SendRoleProofFilesCommand.toNotification(getNow(), command);
+    adapter.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendMemeEmojiFinalSubmission(
+      SendMemeEmojiFinalSubmissionCommand command) {
+    Notification notification = SendMemeEmojiFinalSubmissionCommand.toNotification(getNow(), command);
     adapter.create(notification);
     return NotificationSnapshot.from(notification);
   }

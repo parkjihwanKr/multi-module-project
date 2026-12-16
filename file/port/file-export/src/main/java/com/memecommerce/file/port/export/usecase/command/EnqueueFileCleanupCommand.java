@@ -12,8 +12,7 @@ public class EnqueueFileCleanupCommand {
   private final List<String> skList;
 
   @Builder
-  private EnqueueFileCleanupCommand(
-      String userSub, List<String> pkList, List<String> skList) {
+  private EnqueueFileCleanupCommand(String userSub, List<String> pkList, List<String> skList) {
     this.userSub = userSub;
     this.pkList = pkList == null ? List.of() : List.copyOf(pkList);
     this.skList = skList == null ? List.of() : List.copyOf(skList);

@@ -1,0 +1,5 @@
+dependencies {
+  implementation project(':settlement:port:settlement-port')
+  implementation 'software.amazon.awssdk:dynamodb'
+  implementation 'software.amazon.awssdk:s3'
+}

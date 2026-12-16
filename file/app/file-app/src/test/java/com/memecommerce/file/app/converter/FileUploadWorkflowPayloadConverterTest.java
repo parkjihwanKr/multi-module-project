@@ -19,6 +19,24 @@ class FileUploadWorkflowPayloadConverterTest {
               "public/actual.png", "image/png", 123L, "original.png"));
 
   @Test
+  void productAndEmojiWorkflowsRejectInvalidContentBeforeCreatingUploadIntent() throws Exception {
+    for (String type : java.util.List.of("PRODUCT_DRAFT_CREATE", "EMOJI_DRAFT_CREATE")) {
+      for (var fields : java.util.List.of(
+          Map.of("name", "bad<script>", "description", "정상 설명"),
+          Map.of("name", "정상 이름", "description", "설명?"),
+          Map.of("name", "정상 이름", "description", "씨-발"))) {
+        String payload = JSON.writeValueAsString(fields);
+        var error = org.junit.jupiter.api.Assertions.assertThrows(
+            com.memecommerce.file.domain.exception.FileCustomException.class,
+            () -> converter.bindActualObjectKeys(type, payload, "user", "pub", "owner", Map.of()));
+        org.junit.jupiter.api.Assertions.assertInstanceOf(IllegalArgumentException.class, error.getCause());
+        org.junit.jupiter.api.Assertions.assertTrue(error.getCause().getMessage().contains("사용할 수")
+            || error.getCause().getMessage().contains("비속어"));
+      }
+    }
+  }
+
+  @Test
   void roleProofFileKeyIsBound() throws Exception {
     Map<String, Object> payload =
         bind(
@@ -40,12 +58,53 @@ class FileUploadWorkflowPayloadConverterTest {
   }
 
   @Test
-  void promotionFinalImageKeyIsBound() throws Exception {
-    Map<String, Object> payload =
-        bind(
-            "PROMOTION_SUBMIT_FINAL_IMAGE",
-            "{\"promotionId\":\"promotion-1\",\"promotionImageClientFileId\":\"file-1\"}");
-    assertEquals("public/actual.png", nested(payload, "promotionImage").get("key"));
+  void archiveWorkflowsBindOnlyTheReservedCoverAndPrivateZip() throws Exception {
+    String zipKey = "private/emoji-archives/pub/set.zip";
+    for (String type : java.util.List.of("EMOJI_DRAFT_CREATE", "SUBMIT_MEME_EMOJI_PACK")) {
+      String coverKey = "EMOJI_DRAFT_CREATE".equals(type) ? "public/users/pub/emojis/drafts/cover.png"
+          : "public/meme-emojis/meme-1/cover.png";
+      var uploads = Map.of(
+          "cover", new FileUploadWorkflowPayloadConverter.PresignedObject(coverKey, "image/png", 20L, "cover.png"),
+          "zip", new FileUploadWorkflowPayloadConverter.PresignedObject(zipKey, "application/zip", 100L, "set.zip"));
+      String request = JSON.writeValueAsString(Map.of(
+          "name", "test", "description", "test description", "memeEmojiId", "meme-1",
+          "coverImageClientFileId", "cover", "archiveClientFileId", "zip"));
+      var payload = JSON.readTree(converter.bindActualObjectKeys(type, request, "user", "pub", "owner", uploads));
+      assertEquals(zipKey, payload.path("archiveKey").asText());
+      assertEquals(coverKey, payload.path("coverImage").path("fileKey").asText());
+      assertEquals(true, payload.path("coverImage").path("isPrimary").asBoolean());
+      assertFalse(payload.has("images"));
+    }
+  }
+
+  @Test
+  void promotionBindsDesktopAndMobileToDifferentUploadedObjects() throws Exception {
+    var pair = Map.of("desktop", new FileUploadWorkflowPayloadConverter.PresignedObject(
+        "public/desktop.png", "image/png", 123L, "desktop.png"),
+        "mobile", new FileUploadWorkflowPayloadConverter.PresignedObject(
+        "public/mobile.webp", "image/webp", 456L, "mobile.webp"));
+    var payload = JSON.readTree(converter.bindActualObjectKeys("PROMOTION_SUBMIT_FINAL_IMAGE",
+        "{\"promotionId\":\"promotion-1\",\"promotionImageClientFileId\":\"desktop\",\"mobilePromotionImageClientFileId\":\"mobile\"}",
+        "user-1", "pub-1", "owner", pair));
+    assertEquals("public/desktop.png", payload.path("promotionImage").path("key").asText());
+    assertEquals("public/mobile.webp", payload.path("mobilePromotionImage").path("key").asText());
+    assertEquals(456L, payload.path("mobilePromotionImage").path("size").asLong());
+    assertEquals("user-1", payload.path("userSub").asText());
+  }
+
+  @Test
+  void promotionRejectsMissingMobileUnknownOrReusedFileIds() {
+    for (String payload : java.util.List.of(
+        "{\"promotionImageClientFileId\":\"file-1\"}",
+        "{\"promotionImageClientFileId\":\"file-1\",\"mobilePromotionImageClientFileId\":\"file-1\"}",
+        "{\"promotionImageClientFileId\":\"file-1\",\"mobilePromotionImageClientFileId\":\"unknown\"}")) {
+      org.junit.jupiter.api.Assertions.assertThrows(
+          com.memecommerce.file.domain.exception.FileCustomException.class,
+          () -> converter.bindActualObjectKeys("PROMOTION_SUBMIT_FINAL_IMAGE", payload,
+              "user", "pub", "owner", Map.of("file-1", objects.get("file-1"),
+                  "file-2", new FileUploadWorkflowPayloadConverter.PresignedObject(
+                      "public/mobile.png", "image/png", 1L, "mobile.png"))));
+    }
   }
 
   @Test

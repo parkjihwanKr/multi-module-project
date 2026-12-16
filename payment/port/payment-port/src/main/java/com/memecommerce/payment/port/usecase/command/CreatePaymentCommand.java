@@ -79,8 +79,7 @@ public class CreatePaymentCommand {
 
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          errors.joinedMessage());
+          PaymentExceptionCode.REQUIRED_FIELDS, errors.joinedMessage());
     }
   }
 

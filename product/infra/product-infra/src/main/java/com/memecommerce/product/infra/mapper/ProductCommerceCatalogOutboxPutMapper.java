@@ -2,6 +2,7 @@ package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogOutboxFields;
 import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogOutboxStatusValue;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -9,8 +10,7 @@ import software.amazon.awssdk.services.dynamodb.model.Put;
 
 public final class ProductCommerceCatalogOutboxPutMapper {
 
-  private ProductCommerceCatalogOutboxPutMapper() {
-  }
+  private ProductCommerceCatalogOutboxPutMapper() {}
 
   public static Put buildPut(
       String tableName,
@@ -28,18 +28,28 @@ public final class ProductCommerceCatalogOutboxPutMapper {
     String occurredAt = now.toString();
     return Put.builder()
         .tableName(tableName)
-        .item(Map.of(
-            CommerceCatalogOutboxFields.FIELD_ID, AttributeValue.fromS(outboxId),
-            CommerceCatalogOutboxFields.FIELD_SOURCE_TYPE, AttributeValue.fromS("PRODUCT"),
-            CommerceCatalogOutboxFields.FIELD_SOURCE_ID, AttributeValue.fromS(productId),
-            CommerceCatalogOutboxFields.FIELD_EVENT_TYPE, AttributeValue.fromS(eventType),
-            CommerceCatalogOutboxFields.FIELD_PAYLOAD, AttributeValue.fromS(payload),
-            CommerceCatalogOutboxFields.FIELD_STATUS,
-            AttributeValue.fromS(CommerceCatalogOutboxStatusValue.PENDING),
-            CommerceCatalogOutboxFields.FIELD_RETRY_COUNT, AttributeValue.fromN("0"),
-            CommerceCatalogOutboxFields.FIELD_CREATED_AT, AttributeValue.fromS(occurredAt),
-            CommerceCatalogOutboxFields.FIELD_UPDATED_AT, AttributeValue.fromS(occurredAt),
-            CommerceCatalogOutboxFields.FIELD_AVAILABLE_AT, AttributeValue.fromS(occurredAt)))
+        .item(
+            Map.of(
+                CommerceCatalogOutboxFields.FIELD_ID,
+                AttributeValue.fromS(outboxId),
+                CommerceCatalogOutboxFields.FIELD_SOURCE_TYPE,
+                AttributeValue.fromS("PRODUCT"),
+                CommerceCatalogOutboxFields.FIELD_SOURCE_ID,
+                AttributeValue.fromS(productId),
+                CommerceCatalogOutboxFields.FIELD_EVENT_TYPE,
+                AttributeValue.fromS(eventType),
+                CommerceCatalogOutboxFields.FIELD_PAYLOAD,
+                AttributeValue.fromS(payload),
+                CommerceCatalogOutboxFields.FIELD_STATUS,
+                AttributeValue.fromS(CommerceCatalogOutboxStatusValue.PENDING),
+                CommerceCatalogOutboxFields.FIELD_RETRY_COUNT,
+                AttributeValue.fromN("0"),
+                CommerceCatalogOutboxFields.FIELD_CREATED_AT,
+                AttributeValue.fromS(occurredAt),
+                CommerceCatalogOutboxFields.FIELD_UPDATED_AT,
+                AttributeValue.fromS(occurredAt),
+                CommerceCatalogOutboxFields.FIELD_AVAILABLE_AT,
+                AttributeValue.fromS(occurredAt)))
         .conditionExpression("attribute_not_exists(#id)")
         .expressionAttributeNames(Map.of("#id", CommerceCatalogOutboxFields.FIELD_ID))
         .build();
@@ -47,7 +57,7 @@ public final class ProductCommerceCatalogOutboxPutMapper {
 
   private static void requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " must not be blank");
+      throw ProductCustomException.invalidArgument(fieldName + " must not be blank");
     }
   }
 }

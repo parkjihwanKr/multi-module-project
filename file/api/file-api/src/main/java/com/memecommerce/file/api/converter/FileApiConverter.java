@@ -17,9 +17,8 @@ public class FileApiConverter {
       throw new IllegalArgumentException("files is required");
     }
 
-    List<PresignUploadsRequest.FileItem> items = dto.getFiles().stream()
-        .map(FileApiConverter::toFileItem)
-        .collect(Collectors.toList());
+    List<PresignUploadsRequest.FileItem> items =
+        dto.getFiles().stream().map(FileApiConverter::toFileItem).collect(Collectors.toList());
 
     return PresignUploadsRequest.builder()
         .sub(sub)
@@ -36,14 +35,21 @@ public class FileApiConverter {
     String type = normalizeBlankToNull(f.getType());
     String productName = normalizeBlankToNull(f.getProductName());
     String productId = normalizeBlankToNull(f.getProductId());
+    String memeEmojiId = normalizeBlankToNull(f.getMemeEmojiId());
 
     return FileItem.of(
-        f.getClientFileId(), f.getFilename(), mimeType, f.getSize(), type, productName, productId);
+        f.getClientFileId(),
+        f.getFilename(),
+        mimeType,
+        f.getSize(),
+        type,
+        productName,
+        productId,
+        memeEmojiId);
   }
 
   public static List<CreateFileCommand> toCreateFileCommands(
-      String sub,
-      RegisterUploadedFilesRequestDto dto) {
+      String sub, RegisterUploadedFilesRequestDto dto) {
     if (dto == null || dto.getFiles() == null || dto.getFiles().isEmpty()) {
       throw new IllegalArgumentException("files is required");
     }
@@ -54,8 +60,7 @@ public class FileApiConverter {
   }
 
   private static CreateFileCommand toCreateFileCommand(
-      String sub,
-      RegisterUploadedFilesRequestDto.FileItemDto file) {
+      String sub, RegisterUploadedFilesRequestDto.FileItemDto file) {
     return CreateFileCommand.of(
         sub,
         file.getPubId(),

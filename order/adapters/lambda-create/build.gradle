@@ -8,11 +8,6 @@ dependencies {
     api project(":order:api:order-api")
     implementation project(":order:wiring:order-create-wiring")
 
-    implementation project(":cart:port:cart-export")
-    implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-outbox-export")
-    implementation project(":reservation:port:reservation-event-export")
-
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
@@ -27,10 +22,4 @@ dependencies {
 
 tasks.named('shadowJar') {
     mergeServiceFiles()
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

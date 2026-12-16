@@ -1,5 +1,5 @@
 dependencies {
-    api platform("software.amazon.awssdk:bom:2.35.0")
+    implementation project(":common:api")
     api project(":platform:aws:scheduler")
     implementation project(":platform:json")
     implementation project(":common:contract")
@@ -11,9 +11,4 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
 }

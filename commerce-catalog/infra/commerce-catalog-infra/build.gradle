@@ -1,4 +1,5 @@
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     api project(':common:error')
     implementation project(':commerce-catalog:port:commerce-catalog-port')
     api project(':commerce-catalog:infra:commerce-catalog-ddb-infra')
@@ -10,3 +11,5 @@ dependencies {
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
 }
+
+tasks.named('test') { useJUnitPlatform() }

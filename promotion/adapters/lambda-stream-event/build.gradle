@@ -4,16 +4,11 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
     implementation project(":promotion:port:promotion-stream-event-port")
     implementation project(":promotion:wiring:promotion-stream-event-wiring")
 
     implementation project(":platform:json")
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

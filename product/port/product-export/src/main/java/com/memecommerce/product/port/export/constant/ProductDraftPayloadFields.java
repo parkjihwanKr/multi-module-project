@@ -21,8 +21,6 @@ public final class ProductDraftPayloadFields {
   public static final String CERTIFICATE_KEY_LIST = "certificateKeyList";
   public static final String CERTIFICATE_VISIBLE = "certificateVisible";
   public static final String IS_CERTIFICATE_VISIBLE = "isCertificateVisible";
-  public static final String SEARCHABLE = "searchable";
-  public static final String SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String SALE_START_AT = "saleStartAt";
   public static final String SALE_END_AT = "saleEndAt";
 }

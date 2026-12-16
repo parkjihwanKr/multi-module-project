@@ -1,0 +1,64 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+
+def repositoryDirectory = projectDir
+
+subprojects { adapter ->
+    if (!adapter.path.contains(':adapters:')) {
+        return
+    }
+
+    adapter.pluginManager.withPlugin('java-library') {
+        def runtime = adapter.configurations.getByName('runtimeClasspath')
+        def isLayerDependency = { component ->
+            component instanceof ModuleComponentIdentifier &&
+                component.group in ['software.amazon.awssdk', 'com.amazonaws']
+        }
+        def layerLibraries = runtime.incoming.artifactView {
+            componentFilter { isLayerDependency(it) }
+        }.files
+        def functionLibraries = runtime.incoming.artifactView {
+            componentFilter { !(it instanceof ProjectComponentIdentifier) && !isLayerDependency(it) }
+        }.files
+        def projectLibraries = runtime.incoming.artifactView {
+            componentFilter { it instanceof ProjectComponentIdentifier }
+        }.files
+
+        def handler = adapter.tasks.register('lambdaHandlerJar', Jar) {
+            archiveFileName = 'handler.jar'
+            destinationDirectory = adapter.layout.buildDirectory.dir('lambda-handler')
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+            from(adapter.sourceSets.main.output)
+        }
+
+        def layer = adapter.tasks.register('lambdaDependencyLayerZip', Zip) {
+            archiveFileName = 'lambda-layered.zip.layer.zip'
+            destinationDirectory = adapter.layout.buildDirectory.dir('distributions')
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+            into('java/lib') { from(layerLibraries) }
+        }
+
+        adapter.tasks.register('layeredLambdaZip', Zip) {
+            dependsOn(layer)
+            archiveFileName = 'lambda-layered.zip'
+            destinationDirectory = adapter.layout.buildDirectory.dir('distributions')
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+            into('lib') {
+                from(handler)
+                from(functionLibraries)
+                from(projectLibraries) {
+                    eachFile { entry ->
+                        def module = entry.file.parentFile.parentFile.parentFile
+                        def modulePath = repositoryDirectory.toPath().relativize(module.toPath()).join('-')
+                        entry.name = "project-${modulePath}-${entry.name}"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,7 @@
 package com.memecommerce.platform.jwt;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
@@ -64,7 +66,7 @@ public final class JwtUtils {
     int m = base64Url.length() % 4;
     if (m == 2) return base64Url + "==";
     if (m == 3) return base64Url + "=";
-    if (m == 1) throw new IllegalArgumentException("Invalid base64url");
+    if (m == 1) throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "Base64URL 형식이 올바르지 않습니다.");
     return base64Url;
   }
 

@@ -12,4 +12,8 @@ public final class AutoConfirmCompletedOrderCommand {
   public String getOrderId() {
     return orderId;
   }
+
+  public static AutoConfirmCompletedOrderCommand of(String orderId) {
+    return new AutoConfirmCompletedOrderCommand(orderId);
+  }
 }

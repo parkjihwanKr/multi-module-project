@@ -5,5 +5,6 @@ import com.memecommerce.file.contract.request.PublishFileOutboxToQueueRequest;
 
 public interface FileEventApplicationServiceV1 {
   void publishFileOutbox(PublishFileOutboxToQueueRequest command);
+
   void consumeFileOutbox(FileOutboxQueueMessage message);
 }

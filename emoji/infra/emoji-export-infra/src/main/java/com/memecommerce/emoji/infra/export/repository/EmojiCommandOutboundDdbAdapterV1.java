@@ -11,6 +11,7 @@ import com.memecommerce.emoji.infra.ddb.schema.EmojiDdbSchema;
 import com.memecommerce.emoji.infra.ddb.support.EmojiRepositorySupport;
 import com.memecommerce.emoji.infra.export.validator.EmojiQueryOutboundValidator;
 import com.memecommerce.emoji.port.export.usecase.command.PatchEmojiPackStatusCommand;
+import com.memecommerce.emoji.port.export.usecase.command.PatchEmojiPackOwnerNicknameCommand;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,8 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
+import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
@@ -46,6 +49,49 @@ public class EmojiCommandOutboundDdbAdapterV1 {
    */
   public EmojiPack patchScheduledOnSaleStatus(PatchEmojiPackStatusCommand command, Instant now) {
     return patchStatus(command, now, List.of(EmojiPackStatus.COMING_SOON, EmojiPackStatus.ACTIVE));
+  }
+
+  public void patchOwnerNickname(PatchEmojiPackOwnerNicknameCommand command, Instant now) {
+    validator.requireNonBlank("ownerSub", command.getOwnerSub());
+    validator.requireNonBlank("ownerNickname", command.getOwnerNickname());
+    validator.requireNonNull("now", now);
+
+    Map<String, AttributeValue> lastEvaluatedKey = null;
+    do {
+      QueryRequest.Builder request = QueryRequest.builder()
+          .tableName(table)
+          .indexName(EmojiDdbSchema.INDEX_OWNER_BY_CREATED_AT)
+          .keyConditionExpression("#ownerSub = :ownerSub")
+          .expressionAttributeNames(Map.of("#ownerSub", EmojiDdbSchema.FIELD_OWNER_SUB))
+          .expressionAttributeValues(Map.of(":ownerSub", AttributeValue.fromS(command.getOwnerSub())));
+      if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
+        request.exclusiveStartKey(lastEvaluatedKey);
+      }
+      QueryResponse page = dynamoDbClient.query(request.build());
+      for (Map<String, AttributeValue> item : page.items()) {
+        AttributeValue id = item.get(EmojiDdbSchema.FIELD_ID);
+        if (id != null && id.s() != null && !id.s().isBlank()) {
+          updateOwnerNickname(id.s(), command.getOwnerNickname(), now);
+        }
+      }
+      lastEvaluatedKey = page.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+  }
+
+  private void updateOwnerNickname(String id, String ownerNickname, Instant now) {
+    dynamoDbClient.updateItem(UpdateItemRequest.builder()
+        .tableName(table)
+        .key(EmojiRepositorySupport.pk(id))
+        .conditionExpression(EmojiDdbExpressions.conditionExistsId())
+        .updateExpression("SET #ownerNickname = :ownerNickname, #updatedAt = :updatedAt")
+        .expressionAttributeNames(Map.of(
+            EmojiDdbTokens.NAME_ID, EmojiDdbSchema.FIELD_ID,
+            "#ownerNickname", EmojiDdbSchema.FIELD_OWNER_NICKNAME,
+            EmojiDdbTokens.NAME_UPDATED_AT, EmojiDdbSchema.FIELD_UPDATED_AT))
+        .expressionAttributeValues(Map.of(
+            ":ownerNickname", AttributeValue.fromS(ownerNickname),
+            EmojiDdbTokens.VALUE_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
+        .build());
   }
 
   private EmojiPack patchStatus(

@@ -31,9 +31,6 @@ public final class CatalogSearchPageSupport {
     }
   }
 
-  public static int resolveOpenSearchFrom(String nextToken) {
-    return resolveOffset(nextToken);
-  }
 
   public static int resolvePage(String nextToken) {
     if (!hasText(nextToken)) {

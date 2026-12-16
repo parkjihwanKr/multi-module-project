@@ -41,9 +41,6 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing my-page adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
     Default: 1536
@@ -51,7 +48,20 @@ Parameters:
     Type: Number
     Default: 30
 
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-mypage-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   MyPageLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -130,9 +140,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.mypage.adapters.lambda.GetMyPageHandler::handleRequest"
       Role: !GetAtt MyPageLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout

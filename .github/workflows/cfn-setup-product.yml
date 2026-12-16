@@ -44,7 +44,7 @@ on:
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       users_table_name:
         description: "Users DynamoDB table name"
         required: false
@@ -56,7 +56,7 @@ on:
       product_outbox_table_name:
         description: "Product outbox DynamoDB table name"
         required: false
-        default: "memeowhub-products-outbox"
+        default: "memeowhub-products-outbox-dev"
       commerce_catalog_outbox_table_name:
         description: "Commerce catalog outbox DynamoDB table name"
         required: false
@@ -68,7 +68,7 @@ on:
       notification_outbox_table_name:
         description: "Notification outbox DynamoDB table name"
         required: false
-        default: "memeowhub-notifications-outbox"
+        default: "memeowhub-notification-outbox-dev"
   workflow_call:
     inputs:
       artifact_bucket:
@@ -118,7 +118,7 @@ on:
       inventory_table_name:
         required: false
         type: string
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       users_table_name:
         required: false
         type: string
@@ -130,7 +130,7 @@ on:
       product_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-products-outbox"
+        default: "memeowhub-products-outbox-dev"
       commerce_catalog_outbox_table_name:
         required: false
         type: string
@@ -142,7 +142,7 @@ on:
       notification_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-notifications-outbox"
+        default: "memeowhub-notification-outbox-dev"
 
 permissions:
   contents: read
@@ -159,6 +159,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/product/product.yml
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -182,7 +183,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          bash scripts/validate-cfn-template.sh "${TEMPLATE_FILE}" "${ARTIFACT_BUCKET}"
 
   deploy:
     needs: validate
@@ -203,20 +204,18 @@ jobs:
       STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || github.event.inputs.artifact_bucket }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-product
-      CORS_ALLOWED_ORIGIN: https://memeowhub.com
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       CREATE_CUSTOM_DOMAIN_MAPPING: "true"
-      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      PRODUCT_VERSION_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventory-dev' }}
       USERS_TABLE_NAME: ${{ inputs.users_table_name || github.event.inputs.users_table_name || 'memeowhub-users-dev' }}
       PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
-      PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
+      PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox-dev' }}
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: ${{ inputs.commerce_catalog_outbox_table_name || github.event.inputs.commerce_catalog_outbox_table_name || 'memeowhub-catalog-outbox-dev' }}
       COMMERCE_METRIC_TABLE_NAME: ${{ inputs.commerce_metric_table_name || github.event.inputs.commerce_metric_table_name || 'memeowhub-commerce-metric-dev' }}
-      NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notifications-outbox' }}
+      NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notification-outbox-dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -341,13 +340,22 @@ jobs:
           echo "FILE_OUTBOX_TABLE_NAME=${FILE_OUTBOX_TABLE_NAME}" >> "$GITHUB_ENV"
           echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
+      - name: Validate approval dependency tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          for table_name in "${NOTIFICATION_TABLE_NAME}" "${NOTIFICATION_OUTBOX_TABLE_NAME}" "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"; do
+            aws dynamodb describe-table --table-name "${table_name}" --query 'Table.TableName' --output text
+          done
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
+            --s3-bucket "${ARTIFACT_BUCKET}" \
+            --s3-prefix "snapshots/lambda/cloudformation/product" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
@@ -358,15 +366,13 @@ jobs:
               QueryArtifactKey="${QUERY_ARTIFACT_KEY}" \
               StreamEventArtifactKey="${STREAM_EVENT_ARTIFACT_KEY}" \
               ConsumerEventArtifactKey="${CONSUMER_EVENT_ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               ApiName="${API_NAME}" \
-              CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
-              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
               ProductsTableName="${PRODUCTS_TABLE_NAME}" \
+              CreateProductVersionNonce="${PRODUCT_VERSION_NONCE}" \
               ProductOutboxTableName="${PRODUCT_OUTBOX_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               UsersTableName="${USERS_TABLE_NAME}" \

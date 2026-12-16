@@ -8,8 +8,7 @@ public record OrderOutboxStreamRecord(
     String type,
     String status,
     Map<String, Object> payload,
-    Long createdAt
-) {
+    Long createdAt) {
 
   public static OrderOutboxStreamRecord of(
       String id,
@@ -18,12 +17,6 @@ public record OrderOutboxStreamRecord(
       String status,
       Map<String, Object> payload,
       Long createdAt) {
-    return new OrderOutboxStreamRecord(
-        id,
-        orderId,
-        type,
-        status,
-        payload,
-        createdAt);
+    return new OrderOutboxStreamRecord(id, orderId, type, status, payload, createdAt);
   }
 }

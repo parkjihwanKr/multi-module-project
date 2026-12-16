@@ -8,6 +8,7 @@ import java.time.Instant;
 public interface DeleteProductPolicy {
   void validate(
       DeleteProductRequest request,
-      Instant now, UserIdentitySnapshot userIdentitySnapshot,
+      Instant now,
+      UserIdentitySnapshot userIdentitySnapshot,
       Product product);
 }

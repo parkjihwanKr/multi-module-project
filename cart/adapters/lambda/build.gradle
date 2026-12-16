@@ -21,7 +21,4 @@ tasks.named('shadowJar') { mergeServiceFiles() }
 
 // Lambda에서는 URLConnection HTTP client만 사용한다.
 configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

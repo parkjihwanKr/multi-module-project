@@ -10,9 +10,8 @@ import java.time.Instant;
 
 public class OrderValidator {
 
-  public void validDeleteOrRestore(String id, Instant now){
-    if (id == null || id.isEmpty())
-      throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+  public void validDeleteOrRestore(String id, Instant now) {
+    if (id == null || id.isEmpty()) throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
   }
 
   public void validateCreate(Object order) {

@@ -12,7 +12,5 @@ public class FileOutboxRepositoryV1 {
     this.outboxTable = outboxTable;
   }
 
-  public void create(CreateFileCommand command){
-
-  }
+  public void create(CreateFileCommand command) {}
 }

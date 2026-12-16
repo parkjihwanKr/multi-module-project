@@ -46,7 +46,8 @@ class CompleteProductOrderDdbAdapterV1Test {
     assertEquals("COMPLETED", update.expressionAttributeValues().get(":completed").s());
     assertEquals("PRODUCT", update.expressionAttributeValues().get(":product").s());
     assertEquals("delivery-completed-1", update.expressionAttributeValues().get(":idem").s());
-    assertEquals("#status = :shipping AND #orderType = :product", update.conditionExpression());
+    assertEquals("ORDER", update.expressionAttributeValues().get(":lineOrder").s());
+    assertEquals("#status = :shipping AND #orderType IN (:product, :lineOrder)", update.conditionExpression());
     assertEquals(
         "ORDER_COMPLETED#order-1", transaction.transactItems().get(1).put().item().get("id").s());
     assertEquals(

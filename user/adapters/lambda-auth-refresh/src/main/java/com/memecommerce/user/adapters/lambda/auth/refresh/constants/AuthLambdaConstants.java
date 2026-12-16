@@ -9,7 +9,7 @@ public final class AuthLambdaConstants {
 
   public static final class Http {
     public static final int REDIRECT_STATUS = 302;
-    public static final String DEFAULT_SCOPE = "openid email profile";
+    public static final String DEFAULT_SCOPE = "openid email profile aws.cognito.signin.user.admin";
 
     // 중복 제거 및 가독성을 위한 응답 헤더 공통화
     public static final java.util.Map<String, String> NO_STORE_HEADERS = java.util.Map.of(

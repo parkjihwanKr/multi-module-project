@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.product.contract.usecase.request.ProductVariantStock;
 import com.memecommerce.product.contract.usecase.response.GetProductResponse;
+import com.memecommerce.product.contract.usecase.response.ProductVariantStockResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -17,13 +18,17 @@ class ProductOptionContractsTest {
         GetProductResponse.builder()
             .color(List.of("BLACK", "WHITE"))
             .size(List.of("M", "L"))
+            .variants(List.of(ProductVariantStockResponse.of("p#BLACK#M", "BLACK", "M", 3, 2, 5)))
             .build();
     var payload = json.readTree(json.writeValueAsString(response));
     assertEquals(json.valueToTree(List.of("BLACK", "WHITE")), payload.path("color"));
     assertEquals(json.valueToTree(List.of("M", "L")), payload.path("size"));
+    assertEquals(3, payload.path("variants").get(0).path("quantity").asLong());
+    assertEquals(5, payload.path("variants").get(0).path("totalQty").asLong());
     var empty = json.readTree(json.writeValueAsString(GetProductResponse.builder().build()));
     assertTrue(empty.path("color").isArray());
     assertTrue(empty.path("size").isArray());
+    assertTrue(empty.path("variants").isArray());
   }
 
   @Test

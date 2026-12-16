@@ -39,41 +39,36 @@ public class ProductFileCommandValidator {
   }
 
   public List<S3ObjectMeta> validateCreateProductCertificateFiles(
-      CreateProductCertificateFilesCommand command,
-      String privateBucket
-  ) {
+      CreateProductCertificateFilesCommand command, String privateBucket) {
     support.requireNotNull("CreateProductCertificateFilesCommand", command);
 
     support.requireNonBlank("userSub", command.getUserSub());
     support.requireNonBlank("pubId", command.getPubId());
     support.requireNonBlank("type", command.getType());
 
-    validatePrivateBucket(command.getBucketName(), privateBucket);
+    validateBucket(command.getPrivateBucket(), privateBucket, "privateBucket");
 
     if (!FileConstant.PRODUCT_CERT.equals(command.getType())) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILE_META,
-          "상품 증명(type=" + command.getType() + ")만 업로드 가능합니다.");
+          FileExceptionCode.INVALID_FILE_META, "상품 증명(type=" + command.getType() + ")만 업로드 가능합니다.");
     }
 
     return normalizeAndValidateFileMetaList(
         command.getFileMetaList(),
         FileConstant.MAX_PRODUCT_CERT_BYTES,
-        contentType -> contentType != null
-            && contentType.equalsIgnoreCase(FileConstant.PDF_MIME_TYPE),
+        contentType ->
+            contentType != null && contentType.equalsIgnoreCase(FileConstant.PDF_MIME_TYPE),
         "지원하지 않는 상품 증명 MIME 타입입니다.");
   }
 
   public List<S3ObjectMeta> validateCreateProductImageFiles(
-      CreateProductImageFilesCommand command,
-      String publicBucket
-  ) {
+      CreateProductImageFilesCommand command, String publicBucket) {
     support.requireNotNull("CreateProductImageFilesCommand", command);
 
     support.requireNonBlank("userSub", command.getUserSub());
     support.requireNonBlank("pubId", command.getPubId());
 
-    validatePrivateBucket(command.getBucketName(), publicBucket);
+    validateBucket(command.getPublicBucket(), publicBucket, "publicBucket");
 
     return normalizeAndValidateFileMetaList(
         command.getFileMetaList(),
@@ -98,21 +93,16 @@ public class ProductFileCommandValidator {
     List<String> skList = command.getSkList();
 
     if (pkList == null || skList == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "pkList, skList는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, "pkList, skList는 필수입니다.");
     }
 
     if (pkList.isEmpty() || skList.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "요청하신 pk, sk가 없습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "요청하신 pk, sk가 없습니다.");
     }
 
     if (pkList.size() != skList.size()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "요청하신 pk, sk의 개수가 맞지 않습니다.");
+          FileExceptionCode.INVALID_ARGUMENT, "요청하신 pk, sk의 개수가 맞지 않습니다.");
     }
 
     for (String pk : pkList) {
@@ -132,21 +122,17 @@ public class ProductFileCommandValidator {
     List<String> skList = command.getSkList();
 
     if (pkList == null || skList == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "pkList, skList는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, "pkList, skList는 필수입니다.");
     }
 
     if (pkList.isEmpty() || skList.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 정리 대상 pk, sk 목록이 비어 있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "파일 정리 대상 pk, sk 목록이 비어 있습니다.");
     }
 
     if (pkList.size() != skList.size()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
+          FileExceptionCode.INVALID_ARGUMENT, "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
     }
 
     for (String pk : pkList) {
@@ -165,9 +151,7 @@ public class ProductFileCommandValidator {
 
     List<String> keyList = support.normalizeKeyList(command.getKeyList());
     if (keyList.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "삭제할 keyList가 비어있습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "삭제할 keyList가 비어있습니다.");
     }
 
     return keyList;
@@ -177,20 +161,15 @@ public class ProductFileCommandValidator {
       List<S3ObjectMeta> fileMetaList,
       long maxBytes,
       Predicate<String> mimeAllowed,
-      String unsupportedMimeMessage
-  ) {
+      String unsupportedMimeMessage) {
     if (fileMetaList == null || fileMetaList.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "적어도 하나의 파일은 필요합니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "적어도 하나의 파일은 필요합니다.");
     }
 
     List<S3ObjectMeta> cleaned = normalizeFileMetaList(fileMetaList);
 
     if (cleaned.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 리스트가 비어있습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "파일 리스트가 비어있습니다.");
     }
 
     validateFilePolicy(cleaned, maxBytes, mimeAllowed, unsupportedMimeMessage);
@@ -213,13 +192,7 @@ public class ProductFileCommandValidator {
 
       String contentType = support.trimToNull(meta.getContentType());
 
-      deduplicated.putIfAbsent(
-          key,
-          new S3ObjectMeta(
-              key,
-              contentType,
-              meta.getSize(),
-              null));
+      deduplicated.putIfAbsent(key, new S3ObjectMeta(key, contentType, meta.getSize(), null));
     }
 
     return List.copyOf(new ArrayList<>(deduplicated.values()));
@@ -229,8 +202,7 @@ public class ProductFileCommandValidator {
       List<S3ObjectMeta> metas,
       long maxBytes,
       Predicate<String> mimeAllowed,
-      String unsupportedMimeMessage
-  ) {
+      String unsupportedMimeMessage) {
     for (S3ObjectMeta meta : metas) {
       support.validateImageSize(meta.getSize(), maxBytes);
       support.requireNonBlank("fileKey", meta.getKey());
@@ -244,22 +216,20 @@ public class ProductFileCommandValidator {
     }
   }
 
-  private void validatePrivateBucket(String bucketName, String privateBucket) {
-    String requiredBucketName = support.requireNonBlank("bucketName", bucketName);
-    String requiredPrivateBucket = support.requireNonBlank("privateBucket", privateBucket);
+  private void validateBucket(String requestedBucket, String configuredBucket, String bucketField) {
+    String requiredBucket = support.requireNonBlank(bucketField, requestedBucket);
+    String expectedBucket = support.requireNonBlank(bucketField, configuredBucket);
 
-    if (!requiredPrivateBucket.equals(requiredBucketName)) {
+    if (!expectedBucket.equals(requiredBucket)) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILE_META,
-          "상품 파일은 private bucket에만 저장할 수 있습니다.");
+          FileExceptionCode.INVALID_FILE_META, "상품 파일의 버킷이 설정된 저장 버킷과 일치해야 합니다.");
     }
   }
 
   private static FileCommandValidatorSupport requireSupport(FileCommandValidatorSupport support) {
     if (support == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "FileCommandValidatorSupport는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, "FileCommandValidatorSupport는 필수입니다.");
     }
 
     return support;

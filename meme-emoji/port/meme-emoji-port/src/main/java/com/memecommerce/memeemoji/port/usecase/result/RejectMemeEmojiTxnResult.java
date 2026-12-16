@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.port.usecase.result;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.time.Instant;
 import lombok.Builder;
@@ -12,7 +12,7 @@ public class RejectMemeEmojiTxnResult {
   private final String id;
   private final String ownerSub;
   private final MemeEmojiPackStatus status;
-  private final MemeEmojiPackCancelReason reason;
+  private final MemeEmojiPackCommissionRejectReason reason;
   private final String rejectReasonDetails;
   private final String name;
   private final Instant updatedAt;
@@ -20,7 +20,7 @@ public class RejectMemeEmojiTxnResult {
   @Builder
   private RejectMemeEmojiTxnResult(
       String id, String ownerSub, MemeEmojiPackStatus status,
-      MemeEmojiPackCancelReason reason, String rejectReasonDetails,
+      MemeEmojiPackCommissionRejectReason reason, String rejectReasonDetails,
       String name, Instant updatedAt) {
     this.id = id;
     this.ownerSub = ownerSub;
@@ -37,7 +37,7 @@ public class RejectMemeEmojiTxnResult {
 
   public static RejectMemeEmojiTxnResult of(
       String id, String ownerSub, MemeEmojiPackStatus status,
-      MemeEmojiPackCancelReason reason, String rejectReasonDetails,
+      MemeEmojiPackCommissionRejectReason reason, String rejectReasonDetails,
       String name, Instant updatedAt) {
     return RejectMemeEmojiTxnResult.builder()
         .id(id)

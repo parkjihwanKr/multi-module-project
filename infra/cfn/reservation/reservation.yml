@@ -2,6 +2,29 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "memecommerce reservation infrastructure"
 
 Parameters:
+  EnableExpiryProvisionedConcurrency:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  ReservationVersionNonce:
+    Type: String
+    Default: initial
+  ExpiryPageSize:
+    Type: Number
+    Default: 25
+    MinValue: 1
+    MaxValue: 100
+  ExpiryMaxPages:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    MaxValue: 100
+  ExpiryProcessingBudgetSeconds:
+    Type: Number
+    Default: 45
+    MinValue: 1
+    MaxValue: 45
+
   DeployEnv:
     Type: String
     Default: dev
@@ -16,15 +39,18 @@ Parameters:
 
   InventoryOutboxQueueUrl:
     Type: String
+    MinLength: 1
+    AllowedPattern: '^https://[^\s]+$'
+    ConstraintDescription: Inventory outbox SQS queue URL must be a non-empty HTTPS URL
     Description: Inventory BC SQS queue URL for reservation release events
 
   InventoryOutboxQueueArn:
     Type: String
+    MinLength: 1
+    AllowedPattern: '^arn:[a-z0-9-]+:sqs:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+(\.fifo)?$'
+    ConstraintDescription: Inventory outbox queue ARN must be a valid SQS ARN
     Description: Inventory BC SQS queue ARN for reservation release events
 
-  Runtime:
-    Type: String
-    Default: java17
 
   ReservationTableName:
     Type: String
@@ -36,7 +62,23 @@ Parameters:
     Default: memeowhub-reservations-outbox-dev
     Description: "DynamoDB table name for inventory reservation outbox"
 
+Conditions:
+  UsePackagedEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${EventArtifactKey}:.layered.zip:-legacy']], '']
+  IsDevelopment: !Equals [!Ref DeployEnv, "dev"]
+  UseExpiryProvisionedConcurrency: !And
+    - !Not [!Condition IsDevelopment]
+    - !Equals [!Ref EnableExpiryProvisionedConcurrency, "true"]
+
 Resources:
+  PackagedEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-reservation-event-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${EventArtifactKey}.layer.zip'
+
   # =========================================================
   # DynamoDB Table
   # - PK: orderId
@@ -165,14 +207,29 @@ Resources:
               - Effect: Allow
                 Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes]
                 Resource: !Ref InventoryOutboxQueueArn
+        - PolicyName: stream-failure-dlq
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt StreamFailureDlq.Arn
+        - PolicyName: expiry-failure-dlq
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt ReservationExpiryFailureDlq.Arn
 
   ReservationOutboxStreamFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "reservation-outbox-stream-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: com.memecommerce.reservation.adapters.lambda.event.InventoryReservationOutboxStreamHandler::handleRequest
       Role: !GetAtt ReservationEventLambdaRole.Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref EventArtifactKey }
       Timeout: 30
       Environment:
@@ -185,14 +242,23 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "expire-reservation-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: com.memecommerce.reservation.adapters.lambda.event.InventoryReservationExpiryHandler::handleRequest
       Role: !GetAtt ReservationEventLambdaRole.Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref EventArtifactKey }
       Timeout: 60
+      MemorySize: 1536
+      ReservedConcurrentExecutions: 1
+      SnapStart:
+        ApplyOn: !If [UseExpiryProvisionedConcurrency, None, PublishedVersions]
       Environment:
         Variables:
           RESERVATION_TABLE_NAME: !Ref ReservationTable
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTable
+          RESERVATION_EXPIRY_PAGE_SIZE: !Ref ExpiryPageSize
+          RESERVATION_EXPIRY_MAX_PAGES: !Ref ExpiryMaxPages
+          RESERVATION_EXPIRY_BUDGET_SECONDS: !Ref ExpiryProcessingBudgetSeconds
 
   ReservationOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -200,8 +266,12 @@ Resources:
       EventSourceArn: !GetAtt ReservationOutboxTable.StreamArn
       FunctionName: !Ref ReservationOutboxStreamFunction
       StartingPosition: LATEST
-      BatchSize: 10
+      BatchSize: 1
       Enabled: true
+      MaximumRetryAttempts: 3
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt StreamFailureDlq.Arn
 
   ReservationExpirySchedule:
     Type: AWS::Events::Rule
@@ -210,14 +280,19 @@ Resources:
       ScheduleExpression: rate(1 minute)
       State: ENABLED
       Targets:
-        - Arn: !GetAtt ReservationExpiryFunction.Arn
+        - Arn: !Ref ReservationExpiryAlias
           Id: ReservationExpiry
+          RetryPolicy:
+            MaximumRetryAttempts: 3
+            MaximumEventAgeInSeconds: 300
+          DeadLetterConfig:
+            Arn: !GetAtt ReservationExpiryFailureDlq.Arn
 
   ReservationExpiryPermission:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ReservationExpiryFunction
+      FunctionName: !Ref ReservationExpiryAlias
       Principal: events.amazonaws.com
       SourceArn: !GetAtt ReservationExpirySchedule.Arn
 
@@ -277,6 +352,63 @@ Resources:
             Resource:
               - !GetAtt ReservationTable.Arn
               - !Sub "${ReservationTable.Arn}/index/*"
+
+  StreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-reservation-stream-failure-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+
+  ReservationExpiryVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ReservationExpiryFunction
+      Description: !Sub "expiry ${ReservationVersionNonce} pc=${EnableExpiryProvisionedConcurrency} page=${ExpiryPageSize} max=${ExpiryMaxPages} budget=${ExpiryProcessingBudgetSeconds};policy=dev-snapstart-v1"
+
+  ReservationExpiryAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref ReservationExpiryFunction
+      FunctionVersion: !GetAtt ReservationExpiryVersion.Version
+      ProvisionedConcurrencyConfig: !If
+        - UseExpiryProvisionedConcurrency
+        - ProvisionedConcurrentExecutions: 1
+        - !Ref AWS::NoValue
+
+  ReservationExpiryFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-reservation-expiry-failure-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  ReservationExpiryFailureQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ReservationExpiryFailureDlq]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: events.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt ReservationExpiryFailureDlq.Arn
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt ReservationExpirySchedule.Arn
+
+  ReservationExpiryAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    DependsOn: ReservationExpiryAlias
+    Properties:
+      FunctionName: !Ref ReservationExpiryFunction
+      Qualifier: live
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 300
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt ReservationExpiryFailureDlq.Arn
 
 Outputs:
   ReservationTableName:

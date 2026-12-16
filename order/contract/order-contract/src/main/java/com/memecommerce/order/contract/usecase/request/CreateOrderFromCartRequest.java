@@ -30,8 +30,7 @@ public final class CreateOrderFromCartRequest {
     this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     this.idempotencyKey =
         OrderContractAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    this.cartItemIds =
-        List.copyOf(ValidationAssert.requireNonNull("cartItemIds", cartItemIds));
+    this.cartItemIds = List.copyOf(ValidationAssert.requireNonNull("cartItemIds", cartItemIds));
     if (this.cartItemIds.isEmpty()) {
       throw new IllegalArgumentException("cartItemIds must not be empty");
     }

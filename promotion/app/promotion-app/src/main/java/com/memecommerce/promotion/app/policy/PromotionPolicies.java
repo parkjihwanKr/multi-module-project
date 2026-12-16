@@ -14,6 +14,7 @@ public interface PromotionPolicies {
   void validateApply(
       PromotionStatus status, PromotionCancelReason reason);
   void validateSoftDeleteOrRestore(Promotion before, boolean isFlags);
+  void validateApproveFinal(String sub, String role, PromotionStatus status);
   List<Promotion> filterSoftDeleteTargets(List<Promotion> promotions, Instant now);
   List<Promotion> filterHardDeleteTargets(List<Promotion> promotions, Instant now);
   void validateGet(Promotion promotion);

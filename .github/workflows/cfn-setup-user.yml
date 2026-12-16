@@ -75,6 +75,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/user/user.yml
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       SESSION_TEMPLATE_FILE: infra/cfn/session/session.yml
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
@@ -103,7 +104,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          bash scripts/validate-cfn-template.sh "${TEMPLATE_FILE}" "${ARTIFACT_BUCKET}"
           aws cloudformation validate-template --template-body "file://${SESSION_TEMPLATE_FILE}"
 
   deploy:
@@ -125,12 +126,9 @@ jobs:
       GET_MY_INFO_ARTIFACT_KEY: ${{ inputs.get_my_info_artifact_key || github.event.inputs.get_my_info_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       FILE_TABLE_NAME: memeowhub-files-dev
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
-      CORS_ALLOWED_ORIGIN: https://memeowhub.com
       API_NAME: api-user
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "true"
@@ -217,7 +215,6 @@ jobs:
           echo "AUTH_REFRESH_ARTIFACT_KEY=${AUTH_REFRESH_ARTIFACT_KEY}"
           echo "AUTH_LOGOUT_ARTIFACT_KEY=${AUTH_LOGOUT_ARTIFACT_KEY}"
           echo "GET_MY_INFO_ARTIFACT_KEY=${GET_MY_INFO_ARTIFACT_KEY}"
-          echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
           echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
           echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
@@ -283,6 +280,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          API_CUSTOM_DOMAIN="$(bash scripts/get-cfn-config-output.sh "${DEPLOY_ENV}" ApiCustomDomainName)"
 
           if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
             CERTIFICATE_JSON="$(aws acm describe-certificate \
@@ -375,9 +373,11 @@ jobs:
           echo "CloudFormation deployment mode: ${STACK_DEPLOY_MODE}"
           ACCOUNT_ID="$(aws sts get-caller-identity --query 'Account' --output text)"
           PRIVATE_BUCKET_NAME="memeowhub-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
+            --s3-bucket "${ARTIFACT_BUCKET}" \
+            --s3-prefix "snapshots/lambda/cloudformation/user" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
@@ -393,8 +393,7 @@ jobs:
               SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
               FileTableName="${FILE_TABLE_NAME}" \
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
-              CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
-              Runtime="${RUNTIME}" \
+              CorsAllowedOrigin="__shared__" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \
@@ -414,6 +413,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          API_CUSTOM_DOMAIN="$(bash scripts/get-cfn-config-output.sh "${DEPLOY_ENV}" ApiCustomDomainName)"
           FUNCTION_NAME="check-nickname-adapters-${DEPLOY_ENV}"
           EXPECTED_HANDLER="com.memecommerce.user.adapters.lambda.CheckNicknameHandler::handleRequest"
           ACTUAL_HANDLER="$(aws lambda get-function-configuration \

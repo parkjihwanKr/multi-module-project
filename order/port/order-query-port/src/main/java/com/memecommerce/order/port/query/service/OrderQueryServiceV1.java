@@ -7,6 +7,8 @@ import com.memecommerce.order.port.query.usecase.GetMyProductOrderPageQuery;
 
 public interface OrderQueryServiceV1 {
   Order getById(String id);
+
   PageResult<Order> getMyItemSummaryPage(GetMyProductOrderPageQuery query);
+
   PageResult<Order> getMyOrderPage(GetMyOrderPageQuery query);
 }

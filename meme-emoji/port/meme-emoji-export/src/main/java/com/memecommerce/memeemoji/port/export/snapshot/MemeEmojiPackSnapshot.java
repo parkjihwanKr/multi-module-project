@@ -19,6 +19,13 @@ public class MemeEmojiPackSnapshot {
   private final BigDecimal price;
   private final String ownerSub;
 
+  public List<String> getImageKeys() {
+    return memeEmojiImageRefs.stream()
+        .map(MemeEmojiImageRef::getKey)
+        .filter(key -> key != null && !key.isBlank())
+        .toList();
+  }
+
   @Builder
   private MemeEmojiPackSnapshot(
       String id,

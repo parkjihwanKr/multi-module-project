@@ -4,7 +4,6 @@ dependencies {
     implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
     implementation project(":common:types")
 
-    api platform("software.amazon.awssdk:bom:2.35.0")
     api "software.amazon.awssdk:dynamodb"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"

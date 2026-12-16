@@ -15,8 +15,13 @@ public class EnqueueProductFileCleanupCommand {
   private final String coverImageKey;
 
   @Builder
-  private EnqueueProductFileCleanupCommand(String userSub, List<String> pkList,
-      List<String> skList, List<String> imageKeys, List<String> certificateKeys, String coverImageKey) {
+  private EnqueueProductFileCleanupCommand(
+      String userSub,
+      List<String> pkList,
+      List<String> skList,
+      List<String> imageKeys,
+      List<String> certificateKeys,
+      String coverImageKey) {
     this.userSub = userSub;
     this.pkList = pkList;
     this.skList = skList;
@@ -29,7 +34,7 @@ public class EnqueueProductFileCleanupCommand {
     return pkList == null || skList == null || pkList.isEmpty() || skList.isEmpty();
   }
 
-  public static EnqueueProductFileCleanupCommand of(String userSub){
+  public static EnqueueProductFileCleanupCommand of(String userSub) {
     return EnqueueProductFileCleanupCommand.builder()
         .userSub(userSub)
         .pkList(Collections.emptyList())
@@ -40,7 +45,7 @@ public class EnqueueProductFileCleanupCommand {
   }
 
   public static EnqueueProductFileCleanupCommand of(
-      String userSub, List<String> pkList, List<String> skList){
+      String userSub, List<String> pkList, List<String> skList) {
     return EnqueueProductFileCleanupCommand.builder()
         .userSub(userSub)
         .pkList(pkList)
@@ -51,8 +56,12 @@ public class EnqueueProductFileCleanupCommand {
   }
 
   public static EnqueueProductFileCleanupCommand of(
-      String userSub, List<String> pkList, List<String> skList,
-      List<String> imageKeys, List<String> certificateKeys, String coverImageKey) {
+      String userSub,
+      List<String> pkList,
+      List<String> skList,
+      List<String> imageKeys,
+      List<String> certificateKeys,
+      String coverImageKey) {
     return EnqueueProductFileCleanupCommand.builder()
         .userSub(userSub)
         .pkList(pkList)
@@ -63,4 +72,3 @@ public class EnqueueProductFileCleanupCommand {
         .build();
   }
 }
-

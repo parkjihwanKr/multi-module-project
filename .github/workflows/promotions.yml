@@ -6,6 +6,8 @@ on:
     paths:
       - 'promotion/**'
       - 'infra/cfn/promotion/promotion.yml'
+      - 'infra/cfn/public-json/**'
+      - 'scripts/ensure-public-json.ps1'
       - '.github/workflows/promotions.yml'
       - '.github/workflows/promotion-adapters.yml'
       - '.github/workflows/promotion-libs.yml'

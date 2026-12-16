@@ -5,6 +5,7 @@ import com.memecommerce.commerce.catalog.infra.stream.event.service.CommerceCata
 import com.memecommerce.commerce.catalog.port.stream.event.CommerceCatalogStreamEventServiceV1;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.util.Optional;
 
 public class CommerceCatalogStreamEventWiring {
@@ -13,26 +14,19 @@ public class CommerceCatalogStreamEventWiring {
       Optional.ofNullable(System.getenv("COMMERCE_CATALOG_CONSUMER_QUEUE_URL"))
           .orElseThrow(() -> new IllegalStateException(
               "Missing required env: COMMERCE_CATALOG_CONSUMER_QUEUE_URL"));
-  private static volatile CommerceCatalogStreamEventServiceV1 cachedService;
-  private static volatile ObjectMapper cachedObjectMapper;
+  private static final LazyWiring<CommerceCatalogStreamEventServiceV1> cachedService =
+      new LazyWiring<>(CommerceCatalogStreamEventWiring.class);
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(CommerceCatalogStreamEventWiring.class);
 
-  public static CommerceCatalogStreamEventServiceV1 service(){
-    CommerceCatalogStreamEventServiceV1 local = cachedService;
-    if (local != null) return local;
-    synchronized (CommerceCatalogStreamEventWiring.class) {
-      if (cachedService == null) cachedService = new CommerceCatalogStreamEventServiceImplV1(
-          new SqsEventPublisher(objectMapper()), COMMERCE_CATALOG_CONSUMER_QUEUE_URL
-      );
-      return cachedService;
-    }
+  public static CommerceCatalogStreamEventServiceV1 service() {
+    return cachedService.get(
+        () ->
+            new CommerceCatalogStreamEventServiceImplV1(
+                new SqsEventPublisher(objectMapper()), COMMERCE_CATALOG_CONSUMER_QUEUE_URL));
   }
 
-  private static ObjectMapper objectMapper(){
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) return local;
-    synchronized (CommerceCatalogStreamEventWiring.class) {
-      if (cachedObjectMapper == null) cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      return cachedObjectMapper;
-    }
+  private static ObjectMapper objectMapper() {
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
 }

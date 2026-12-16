@@ -7,6 +7,15 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum UserExceptionCode {
+  EMAIL_CODE_INVALID(400, "USER-EMAIL-001", "이메일 인증 코드가 올바르지 않거나 만료되었습니다."),
+  EMAIL_NOT_VERIFIED(409, "USER-EMAIL-002", "요청한 이메일의 인증이 완료되지 않았습니다."),
+  EMAIL_ALREADY_EXISTS(409, "USER-EMAIL-003", "이미 사용 중인 이메일입니다."),
+  EMAIL_RATE_LIMITED(429, "USER-EMAIL-004", "인증 요청이 너무 많습니다. 잠시 후 다시 시도해주세요."),
+  EMAIL_IDENTITY_FAILED(502, "USER-EMAIL-005", "이메일 인증 서비스 요청에 실패했습니다."),
+
+  WITHDRAWAL_RESTORE_UNAVAILABLE(
+      DomainHttpStatus.CONFLICT.getValue(), "USER-WITHDRAWAL-001",
+      "복구 가능 기간이 지났거나 복구할 수 없는 계정입니다."),
 
   NOT_FOUND(
       DomainHttpStatus.NOT_FOUND.getValue(), "USER-001",
@@ -21,7 +30,7 @@ public enum UserExceptionCode {
       "필수 파일이 누락되었습니다."),
 
   REQUEST_SAME_ROLE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-004",
+      DomainHttpStatus.CONFLICT.getValue(), "USER-004",
       "요청한 역할이 이미 부여되어 있습니다."),
 
   REQUEST_NOT_BLANK(

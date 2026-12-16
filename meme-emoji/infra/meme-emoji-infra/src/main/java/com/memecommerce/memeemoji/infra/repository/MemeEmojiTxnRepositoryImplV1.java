@@ -18,6 +18,8 @@ import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -25,6 +27,8 @@ import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 
 public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
+
+  private static final Logger log = LoggerFactory.getLogger(MemeEmojiTxnRepositoryImplV1.class);
 
   private final DynamoDbClient dynamoDbClient;
   private final String memeEmojiTable;
@@ -124,6 +128,13 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
                   ).build())
               .build());
     } catch (TransactionCanceledException tce) {
+      log.error(
+          "밈모지 초안 승인 트랜잭션이 취소되었습니다. id={}, actor={}, fromStatus={}, toStatus={}, cancellationReasons={}",
+          command.getId(),
+          command.getActor(),
+          command.getFromStatus(),
+          command.getToStatus(),
+          tce.cancellationReasons());
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
     }
 

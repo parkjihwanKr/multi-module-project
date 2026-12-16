@@ -21,11 +21,6 @@ dependencies {
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }
 
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-}
-
 tasks.named('shadowJar') {
     archiveBaseName.set('emoji-item-entitlement-adapters-lambda')
     archiveVersion.set('')

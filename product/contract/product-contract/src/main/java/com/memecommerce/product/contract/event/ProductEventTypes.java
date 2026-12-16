@@ -7,6 +7,5 @@ public final class ProductEventTypes {
   public static final String PRODUCT_SALE_WINDOW_UPDATED = "PRODUCT_SALE_WINDOW_UPDATED";
   public static final String PRODUCT_REJECTED = "PRODUCT_REJECTED";
 
-  private ProductEventTypes() {
-  }
+  private ProductEventTypes() {}
 }

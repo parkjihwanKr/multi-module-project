@@ -16,16 +16,18 @@ public class GetCommerceCatalogSummaryQuery {
   private final PageRequest pageRequest;
   private final CommerceCatalogType type;
   private final CommerceCatalogStatus status;
+  private final List<CommerceCatalogStatus> statuses;
   private final CommerceCatalogCategory category;
   private final List<CatalogTag> tags;
   private final boolean mine;
   private final String sub;
 
-  @Builder
+  @Builder(toBuilder = true)
   public GetCommerceCatalogSummaryQuery(
       PageRequest pageRequest,
       CommerceCatalogType type,
       CommerceCatalogStatus status,
+      List<CommerceCatalogStatus> statuses,
       CommerceCatalogCategory category,
       List<CatalogTag> tags,
       boolean mine,
@@ -34,6 +36,9 @@ public class GetCommerceCatalogSummaryQuery {
     this.pageRequest = pageRequest;
     this.type = type;
     this.status = status;
+    this.statuses = statuses == null || statuses.isEmpty()
+        ? (status == null ? List.of(CommerceCatalogStatus.ON_SALE) : List.of(status))
+        : List.copyOf(statuses);
     this.category = category;
     this.tags = tags;
     this.mine = mine;
@@ -45,6 +50,7 @@ public class GetCommerceCatalogSummaryQuery {
         .pageRequest(request.getPageRequest())
         .type(request.getType())
         .status(request.getStatus())
+        .statuses(request.getStatuses())
         .category(request.getCategory())
         .tags(request.getTags())
         .mine(request.isMine())

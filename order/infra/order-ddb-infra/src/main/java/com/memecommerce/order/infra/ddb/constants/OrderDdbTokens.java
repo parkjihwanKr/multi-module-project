@@ -1,9 +1,10 @@
 package com.memecommerce.order.infra.ddb.constants;
 
 public final class OrderDdbTokens {
+  public static final String NAME_EXPIRES_AT = "#expiresAt";
+  public static final String VALUE_EXPIRES_AT = ":expiresAt";
 
-  private OrderDdbTokens() {
-  }
+  private OrderDdbTokens() {}
 
   public static final String NAME_PK = "#pk";
   public static final String NAME_ID = "#id";
@@ -42,6 +43,7 @@ public final class OrderDdbTokens {
   public static final String NAME_VER = "#ver";
   public static final String NAME_LAST_ERROR = "#lastError";
   public static final String NAME_PAID_AT = "#paidAt";
+  public static final String NAME_COMPLETED_AT = "#completedAt";
   public static final String NAME_FIELD_PREFIX = "#field";
 
   public static final String VALUE_PREPARE = ":prepare";
@@ -49,10 +51,15 @@ public final class OrderDdbTokens {
   public static final String VALUE_CANCELLED = ":cancelled";
   public static final String VALUE_COMPLETED = ":completed";
   public static final String VALUE_CONFIRMED = ":confirmed";
+  public static final String VALUE_PRODUCT = ":product";
+  public static final String VALUE_EMOJI = ":emoji";
+  public static final String VALUE_MEME_EMOJI = ":memeEmoji";
+  public static final String VALUE_CUTOFF = ":cutoff";
   public static final String VALUE_REFUNDED = ":refunded";
   public static final String VALUE_REJECTED = ":rejected";
   public static final String VALUE_PAID = ":paid";
   public static final String VALUE_PAID_AT = ":paidAt";
+  public static final String VALUE_COMPLETED_AT = ":completedAt";
   public static final String VALUE_NOW = ":now";
   public static final String VALUE_SUB = ":sub";
   public static final String VALUE_IDEMPOTENCY_KEY = ":idem";
@@ -85,6 +92,7 @@ public final class OrderDdbTokens {
   public static final String VALUE_FAILED = ":failed";
   public static final String VALUE_ERROR = ":err";
   public static final String VALUE_REFUNDING = ":refunding";
+  public static final String VALUE_FULFILLMENT_REQUESTED = ":requested";
   public static final String VALUE_SHIPPING = ":shipping";
   public static final String VALUE_CANCEL_CODE = ":cancelCode";
   public static final String VALUE_FALSE = ":false";
@@ -98,4 +106,77 @@ public final class OrderDdbTokens {
   public static final String VALUE_EXPECTED_VER = ":expectedVer";
   public static final String VALUE_INITIAL_VER = ":initialVer";
   public static final String VALUE_VER_INCREMENT = ":verIncrement";
+
+  // Shared DynamoDB request vocabulary for the Order bounded context.
+  public static final String VALUE_CLOSED =
+      ":closed";
+  public static final String VALUE_YES =
+      ":yes";
+  public static final String VALUE_HELD =
+      ":held";
+  public static final String VALUE_NEXT =
+      ":next";
+  public static final String VALUE_ONE =
+      ":one";
+  public static final String VALUE_TTL =
+      ":ttl";
+  public static final String NAME_NEXT =
+      "#next";
+  public static final String VALUE_ZERO =
+      ":zero";
+  public static final String NAME_PREVIOUS =
+      "#previous";
+  public static final String NAME_COUNT =
+      "#count";
+  public static final String NAME_KIND =
+      "#kind";
+  public static final String VALUE_LIMIT =
+      ":limit";
+  public static final String VALUE_KIND =
+      ":kind";
+  public static final String NAME_TTL =
+      "#ttl";
+  public static final String VALUE_KEY =
+      ":key";
+  public static final String VALUE_CONSUMED =
+      ":consumed";
+  public static final String VALUE_CONFIRMING =
+      ":confirming";
+  public static final String VALUE_PROVIDER =
+      ":provider";
+  public static final String NAME_SOURCE_COUNT =
+      "#sourceCount";
+  public static final String NAME_CONFIRMED_COUNT =
+      "#confirmedCount";
+  public static final String NAME_REFUNDING_COUNT =
+      "#refundingCount";
+  public static final String NAME_REFUNDED_COUNT =
+      "#refundedCount";
+  public static final String VALUE_MINUS_ONE =
+      ":minusOne";
+  public static final String VALUE_CURRENT_ORDER_ID =
+      ":currentOrderId";
+  public static final String VALUE_PAID_UNTIL =
+      ":paidUntil";
+  public static final String VALUE_HISTORY_PREFIX =
+      ":historyPrefix";
+  public static final String VALUE_ORDER_HISTORY_SUMMARY_PREFIX =
+      ":orderHistorySummaryPrefix";
+  public static final String VALUE_ORDER_SUMMARY_PREFIX =
+      ":orderSummaryPrefix";
+  public static final String VALUE_PRODUCT_ID =
+      ":productId";
+  public static final String VALUE_SUCCESS =
+      ":success";
+  public static final String VALUE_QUEUED =
+      ":queued";
+  public static final String NAME_RESULT =
+      "#result";
+  public static final String VALUE_SUBMITTING =
+      ":submitting";
+  public static final String NAME_FROM_COUNT =
+      "#fromCount";
+
+  // Shared DynamoDB request vocabulary for the Order bounded context.
+
 }

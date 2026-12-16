@@ -8,10 +8,14 @@ import com.memecommerce.promotion.app.schedule.policy.ProcessPromotionSchedulePo
 import com.memecommerce.promotion.contract.app.ProcessPromotionScheduleApplicationServiceV1;
 import com.memecommerce.promotion.contract.usecase.request.ProcessPromotionScheduleRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionTargetType;
-import com.memecommerce.promotion.infra.schedule.service.PromotionScheduleServiceV1;
-import com.memecommerce.promotion.infra.schedule.usecase.command.RecordPromotionPerformanceCommand;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
+import com.memecommerce.promotion.port.query.usecase.GetPromotionListQuery;
+import com.memecommerce.promotion.port.schedule.service.PromotionBannerManifestServiceV1;
+import com.memecommerce.promotion.port.schedule.service.PromotionScheduleServiceV1;
+import com.memecommerce.promotion.port.schedule.usecase.command.RecordPromotionPerformanceCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +31,7 @@ public class ProcessPromotionScheduleApplicationServiceImplV1
   private final OrderOutboundPortV1 orderQueryOutboundPort;
   private final CommerceMetricQueryOutboundPortV1 commerceMetricQueryOutboundPort;
   private final NotificationOutboundPortV1 notificationOutboundPort;
+  private final PromotionBannerManifestServiceV1 promotionBannerManifestService;
 
   @Override
   public void process(ProcessPromotionScheduleRequest request) {
@@ -40,19 +45,15 @@ public class ProcessPromotionScheduleApplicationServiceImplV1
     Instant capturedAt = Instant.now(clock);
     long viewCount =
         commerceMetricQueryOutboundPort.getViewCount(
-            promotion.getTargetType().getCode(),
-            promotion.getTargetId());
-    long orderCount =
-        getOrderCount(promotion.getTargetType(), promotion.getTargetId(), capturedAt);
+            promotion.getTargetType().getCode(), promotion.getTargetId());
+    long orderCount = getOrderCount(promotion.getTargetType(), promotion.getTargetId(), capturedAt);
 
     RecordPromotionPerformanceCommand command =
-        RecordPromotionPerformanceCommand.of(
-            promotion.getId(),
-            viewCount,
-            orderCount);
+        RecordPromotionPerformanceCommand.of(promotion.getId(), viewCount, orderCount);
 
     if (request.isStart()) {
       scheduleService.recordStartPerformance(command);
+      publishMainBannerManifest(capturedAt);
       notificationOutboundPort.createOutbox(
           CreateNotificationOutboxCommand.promotionSchedule(
               promotion.getUserSub(),
@@ -63,6 +64,7 @@ public class ProcessPromotionScheduleApplicationServiceImplV1
       return;
     }
     scheduleService.recordEndPerformance(command);
+    publishMainBannerManifest(capturedAt);
     notificationOutboundPort.createOutbox(
         CreateNotificationOutboxCommand.promotionSchedule(
             promotion.getUserSub(),
@@ -77,5 +79,13 @@ public class ProcessPromotionScheduleApplicationServiceImplV1
       return 0L;
     }
     return orderQueryOutboundPort.countPaidByTargetIdUntil(targetId, capturedAt);
+  }
+
+  private void publishMainBannerManifest(Instant capturedAt) {
+    var banners = java.util.stream.Stream.of(PromotionType.MAIN_BANNER, PromotionType.TIME_SALE)
+        .flatMap(type -> queryService.getList(GetPromotionListQuery.of(
+            7, null, type.getCode(), PromotionStatus.ACTIVE, capturedAt)).stream())
+        .toList();
+    promotionBannerManifestService.publish(banners, capturedAt);
   }
 }

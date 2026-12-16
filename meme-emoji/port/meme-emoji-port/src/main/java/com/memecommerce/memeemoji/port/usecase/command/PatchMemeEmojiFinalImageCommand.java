@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.support.MemeEmojiAssert;
 import java.util.List;
@@ -14,7 +14,7 @@ public class PatchMemeEmojiFinalImageCommand {
   private final String id;
   private final MemeEmojiPackStatus fromStatus;
   private final MemeEmojiPackStatus toStatus;
-  private final MemeEmojiPackCancelReason reason;
+  private final MemeEmojiPackCommissionRejectReason reason;
   private final boolean finalRejected;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
 
@@ -23,7 +23,7 @@ public class PatchMemeEmojiFinalImageCommand {
       String id,
       MemeEmojiPackStatus fromStatus,
       MemeEmojiPackStatus toStatus,
-      MemeEmojiPackCancelReason reason,
+      MemeEmojiPackCommissionRejectReason reason,
       Boolean finalRejected,
       List<MemeEmojiImageRef> memeEmojiImageRefs) {
     this.id = ValidationAssert.requireNonBlank("id", id);
@@ -31,14 +31,14 @@ public class PatchMemeEmojiFinalImageCommand {
     this.toStatus = ValidationAssert.requireNonNull("toStatus", toStatus);
     this.reason = reason;
     this.finalRejected = ValidationAssert.requireNonNull("finalRejected", finalRejected);
-    this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
+    this.memeEmojiImageRefs = MemeEmojiAssert.requireFinalImageRefs(memeEmojiImageRefs);
   }
 
   public static PatchMemeEmojiFinalImageCommand of(
       String id,
       MemeEmojiPackStatus fromStatus,
       MemeEmojiPackStatus toStatus,
-      MemeEmojiPackCancelReason reason,
+      MemeEmojiPackCommissionRejectReason reason,
       Boolean finalRejected,
       List<MemeEmojiImageRef> memeEmojiImageRefs) {
     return PatchMemeEmojiFinalImageCommand.builder()

@@ -12,8 +12,9 @@ public final class SerializeProductCatalogCommand {
   private final String name;
   private final String description;
   private final String price;
-  private final String color;
-  private final String size;
+  private final String category;
+  private final List<String> color;
+  private final List<String> size;
   private final String ownerSub;
   private final String ownerNickname;
   private final String coverImageKey;
@@ -32,8 +33,9 @@ public final class SerializeProductCatalogCommand {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      String category,
+      List<String> color,
+      List<String> size,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -52,8 +54,9 @@ public final class SerializeProductCatalogCommand {
     this.status = requireText("status", status);
     boolean memeEmojiDraft = this.status.startsWith("DRAFT_") || "REVIEW_PENDING".equals(this.status);
     this.price = memeEmojiDraft ? normalizeBlankToNull(price) : requireText("price", price);
-    this.color = normalizeBlankToNull(color);
-    this.size = normalizeBlankToNull(size);
+    this.category = normalizeBlankToNull(category);
+    this.color = (color == null ? List.of() : List.copyOf(color));
+    this.size = (size == null ? List.of() : List.copyOf(size));
     this.ownerSub = requireText("ownerSub", ownerSub);
     this.ownerNickname = requireText("ownerNickname", ownerNickname);
     this.coverImageKey = normalizeBlankToNull(coverImageKey);
@@ -71,8 +74,8 @@ public final class SerializeProductCatalogCommand {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -89,6 +92,48 @@ public final class SerializeProductCatalogCommand {
         .name(name)
         .description(description)
         .price(price)
+        .category(null)
+        .color(color)
+        .size(size)
+        .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
+        .coverImageKey(coverImageKey)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .status(status)
+        .createdAt(createdAt)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
+        .imageKeyList(List.of())
+        .build();
+  }
+
+  public static SerializeProductCatalogCommand ofCatalog(
+      String id,
+      String name,
+      String description,
+      String price,
+      String category,
+      List<String> color,
+      List<String> size,
+      String ownerSub,
+      String ownerNickname,
+      String coverImageKey,
+      List<String> tags,
+      boolean searchable,
+      Long searchBoostScore,
+      String status,
+      String createdAt,
+      String saleStartAt,
+      String saleEndAt
+  ) {
+    return SerializeProductCatalogCommand.builder()
+        .id(id)
+        .name(name)
+        .description(description)
+        .price(price)
+        .category(category)
         .color(color)
         .size(size)
         .ownerSub(ownerSub)
@@ -110,7 +155,7 @@ public final class SerializeProductCatalogCommand {
       String id, String name, String description, String ownerSub, String ownerNickname,
       List<String> tags, String status, String createdAt) {
     return SerializeProductCatalogCommand.builder()
-        .id(id).name(name).description(description).price(null).color(null).size(null)
+        .id(id).name(name).description(description).price(null).category(null).color(null).size(null)
         .ownerSub(ownerSub).ownerNickname(ownerNickname).coverImageKey(null).tags(tags)
         .searchable(false).searchBoostScore(0L).status(status).createdAt(createdAt)
         .saleStartAt(null).saleEndAt(null).imageKeyList(List.of())

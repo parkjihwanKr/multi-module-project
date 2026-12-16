@@ -1,11 +1,10 @@
 dependencies {
     implementation project(":emoji:infra:emoji-ddb-infra")
-    implementation project(":emoji:infra:emoji-infra")
-    implementation project(":emoji:port:emoji-port")
+    implementation project(":emoji:infra:emoji-crud-infra")
+    implementation project(":emoji:port:emoji-crud-port")
     implementation project(":emoji:domain:emoji-domain")
     implementation project(":emoji:port:emoji-export")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

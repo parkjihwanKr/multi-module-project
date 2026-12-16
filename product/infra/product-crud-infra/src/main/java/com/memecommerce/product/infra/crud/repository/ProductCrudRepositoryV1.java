@@ -2,8 +2,9 @@ package com.memecommerce.product.infra.crud.repository;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.infra.crud.mapper.ProductCrudRequestMapper;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.infra.crud.mapper.ProductCommerceCatalogOutboxPutMapper;
+import com.memecommerce.product.infra.crud.mapper.ProductCrudRequestMapper;
 import com.memecommerce.product.infra.crud.validator.ProductCrudValidator;
 import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.ddb.mapper.ProductOutboxPutMapper;
@@ -36,8 +37,11 @@ public class ProductCrudRepositoryV1 {
   private final ProductCrudValidator validator;
 
   public ProductCrudRepositoryV1(
-      String productTable, String productOutboxTable,
-      String inventoryTable, String commerceCatalogOutboxTable, DynamoDbClient dynamoDbClient,
+      String productTable,
+      String productOutboxTable,
+      String inventoryTable,
+      String commerceCatalogOutboxTable,
+      DynamoDbClient dynamoDbClient,
       ProductCrudValidator validator) {
     this.productTable = productTable;
     this.productOutboxTable = productOutboxTable;
@@ -53,7 +57,8 @@ public class ProductCrudRepositoryV1 {
 
     // 2) PK 기반 상품 단건 조회
     Map<String, AttributeValue> item =
-        dynamoDbClient.getItem(
+        dynamoDbClient
+            .getItem(
                 GetItemRequest.builder()
                     .tableName(productTable)
                     .key(ProductRepositorySupport.pk(productId))
@@ -78,35 +83,62 @@ public class ProductCrudRepositoryV1 {
     // 3) Product 생성 요청 검증
     validator.validateCreateTxn(cmd, productId, now);
 
+    if (cmd.getColor().size() != 1 || cmd.getSize().size() != 1)
+      throw ProductCustomException.invalidArgument("여러 옵션의 상품 생성은 variants를 포함한 업로드 요청을 사용해야 합니다.");
+    String inventoryId =
+        com.memecommerce.common.types.ProductInventoryKey.of(
+            productId, cmd.getColor().get(0).getCode(), cmd.getSize().get(0).getCode());
+
     // 4) Product 관련 table 모두 저장,
-    //  UpdateItemRequest는 조건식이 일치하지 않는 조건이라면, 해당 id를 부분 패치하는 것이 아닌, PutItemRequest의 성격을 가진다.
+    // UpdateItemRequest는 조건식이 일치하지 않는 조건이라면, 해당 id를 부분 패치하는 것이 아닌, PutItemRequest의 성격을 가진다.
     // Product 초안과 catalog projection 생성 이벤트를 함께 보장한다.
     dynamoDbClient.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
                 TransactWriteItem.builder()
-                    .put(ProductCrudRequestMapper.buildCreateProductPut(
-                        productTable, cmd, productId, now, status)).build(),
+                    .put(
+                        ProductCrudRequestMapper.buildCreateProductPut(
+                            productTable, cmd, productId, now, status))
+                    .build(),
                 TransactWriteItem.builder()
-                    .put(ProductCrudRequestMapper.buildCreateInventoryPut(
-                        inventoryTable, productId, cmd.getQuantity(), now)).build(),
+                    .put(
+                        ProductCrudRequestMapper.buildCreateInventoryPut(
+                            inventoryTable, inventoryId, cmd.getQuantity(), now))
+                    .build(),
                 TransactWriteItem.builder()
-                    .put(ProductCrudRequestMapper.buildCreateUniqueNamePut(
-                        productTable, productId, cmd.getName(), now)).build(),
+                    .put(
+                        ProductCrudRequestMapper.buildCreateUniqueNamePut(
+                            productTable, productId, cmd.getName(), now))
+                    .build(),
                 TransactWriteItem.builder()
-                    .update(ProductCrudRequestMapper.buildCreateProductSummaryUpdate(
-                        productTable, cmd, now)).build(),
+                    .update(
+                        ProductCrudRequestMapper.buildCreateProductSummaryUpdate(
+                            productTable, cmd, now))
+                    .build(),
                 TransactWriteItem.builder()
-                    .put(ProductOutboxPutMapper.buildPut(
-                        productOutboxTable,
-                        ProductOutbox.pending(cmd.getProductOutboxId(), cmd.getProductEventType(), productId,
-                            cmd.getUserSub(), cmd.getName(), cmd.getOwnerNickname(), now))).build(),
+                    .put(
+                        ProductOutboxPutMapper.buildPut(
+                            productOutboxTable,
+                            ProductOutbox.pending(
+                                cmd.getProductOutboxId(),
+                                cmd.getProductEventType(),
+                                productId,
+                                cmd.getUserSub(),
+                                cmd.getName(),
+                                cmd.getOwnerNickname(),
+                                now)))
+                    .build(),
                 TransactWriteItem.builder()
-                    .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
-                        commerceCatalogOutboxTable, cmd.getCommerceCatalogOutboxId(), productId,
-                        cmd.getCommerceCatalogEventType(), cmd.getCommerceCatalogPayloadJson(), now)).build())
-            .build()
-    );
+                    .put(
+                        ProductCommerceCatalogOutboxPutMapper.buildPut(
+                            commerceCatalogOutboxTable,
+                            cmd.getCommerceCatalogOutboxId(),
+                            productId,
+                            cmd.getCommerceCatalogEventType(),
+                            cmd.getCommerceCatalogPayloadJson(),
+                            now))
+                    .build())
+            .build());
 
     // 6) Product 생성 결과 반환
     return CreateTxnResult.of(
@@ -123,16 +155,13 @@ public class ProductCrudRepositoryV1 {
         ProductCrudRequestMapper.safeList(cmd.getImageKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getCertificateKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getTags()),
-        cmd.isSearchable(),
-        cmd.getSearchBoostScore(),
         cmd.isCertVisibility(),
         now,
         cmd.getQuantity(),
         0L,
-        cmd.getQuantity()
-    );
+        cmd.getQuantity());
   }
-  
+
   public PatchTxnResult patch(PatchTxnCommand cmd, Instant now) {
     // 1) Product 수정 요청 검증
     validator.validateUpdateTxn(cmd, now);
@@ -142,65 +171,45 @@ public class ProductCrudRepositoryV1 {
 
     txItems.add(
         TransactWriteItem.builder()
-            .update(
-                ProductCrudRequestMapper.buildUpdateProduct(
-                    productTable,
-                    cmd,
-                    now))
+            .update(ProductCrudRequestMapper.buildUpdateProduct(productTable, cmd, now))
             .build());
 
     txItems.add(
         TransactWriteItem.builder()
             .update(
                 ProductCrudRequestMapper.buildProductSummaryStatusTransitionUpdate(
-                    productTable,
-                    cmd.getUserSub(),
-                    cmd.getPreviousStatus(),
-                    cmd.getStatus(),
-                    now))
+                    productTable, cmd.getUserSub(), cmd.getPreviousStatus(), cmd.getStatus(), now))
             .build());
 
     // 4) 수량 변경 시 Inventory 수정 요청 추가
     if (cmd.getQuantity() != null) {
       txItems.add(
           TransactWriteItem.builder()
-              .update(
-                  ProductCrudRequestMapper.buildUpdateInventory(
-                      inventoryTable,
-                      cmd,
-                      now))
+              .update(ProductCrudRequestMapper.buildUpdateInventory(inventoryTable, cmd, now))
               .build());
     }
 
     // 5) 상품명이 변경된 경우 이름 유니크 레코드 교체
-    String newNormalizedName =
-        ProductCrudRequestMapper.normalizeName(cmd.getName());
+    String newNormalizedName = ProductCrudRequestMapper.normalizeName(cmd.getName());
 
-    String previousNormalizedName =
-        cmd.getPreviousNormalizedName();
+    String previousNormalizedName = cmd.getPreviousNormalizedName();
 
     boolean nameChanged =
-        previousNormalizedName != null
-            && !previousNormalizedName.equals(newNormalizedName);
+        previousNormalizedName != null && !previousNormalizedName.equals(newNormalizedName);
 
     if (nameChanged) {
       txItems.add(
           TransactWriteItem.builder()
               .put(
                   ProductCrudRequestMapper.buildCreateUniqueNamePut(
-                      productTable,
-                      cmd.getId(),
-                      cmd.getName(),
-                      now))
+                      productTable, cmd.getId(), cmd.getName(), now))
               .build());
 
       txItems.add(
           TransactWriteItem.builder()
               .delete(
                   ProductCrudRequestMapper.buildDeleteUniqueName(
-                      productTable,
-                      previousNormalizedName,
-                      cmd.getId()))
+                      productTable, previousNormalizedName, cmd.getId()))
               .build());
     }
 
@@ -224,19 +233,18 @@ public class ProductCrudRepositoryV1 {
 
     txItems.add(
         TransactWriteItem.builder()
-            .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
-                commerceCatalogOutboxTable,
-                cmd.getCommerceCatalogOutboxId(),
-                cmd.getId(),
-                cmd.getCommerceCatalogEventType(),
-                cmd.getCommerceCatalogPayloadJson(),
-                now))
+            .put(
+                ProductCommerceCatalogOutboxPutMapper.buildPut(
+                    commerceCatalogOutboxTable,
+                    cmd.getCommerceCatalogOutboxId(),
+                    cmd.getId(),
+                    cmd.getCommerceCatalogEventType(),
+                    cmd.getCommerceCatalogPayloadJson(),
+                    now))
             .build());
 
     dynamoDbClient.transactWriteItems(
-        TransactWriteItemsRequest.builder()
-            .transactItems(txItems)
-            .build());
+        TransactWriteItemsRequest.builder().transactItems(txItems).build());
 
     // 7) Product 수정 결과 반환
     return PatchTxnResult.of(
@@ -254,59 +262,54 @@ public class ProductCrudRepositoryV1 {
         ProductCrudRequestMapper.safeList(cmd.getImageKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getCertificateKeyList()),
         ProductCrudRequestMapper.safeList(cmd.getTags()),
-        cmd.isSearchable(),
         cmd.isCertVisibility(),
         cmd.getCreatedAt(),
         now);
   }
 
-  public PatchTagTxnResult patchTags(
-      PatchProductTagsTxnCommand command, Instant now) {
+  public PatchTagTxnResult patchTags(PatchProductTagsTxnCommand command, Instant now) {
     // 1) 상품 태그 수정 트랜잭션 요청 검증
     validator.validatePatchTags(command, now);
 
     // 2) ProductSummary touch를 위한 소유자 조회
-    String userSub = ProductItemMapper.stringValue(readProductItem(command.getId()), ProductDdbSchema.FIELD_USER_SUB);
+    String userSub =
+        ProductItemMapper.stringValue(
+            readProductItem(command.getId()), ProductDdbSchema.FIELD_USER_SUB);
 
     // 3) Product 태그 수정과 ProductSummary touch를
-    //    하나의 DynamoDB 트랜잭션으로 처리
+    // 하나의 DynamoDB 트랜잭션으로 처리
     dynamoDbClient.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
                 TransactWriteItem.builder()
                     .update(
-                        ProductCrudRequestMapper.buildUpdateProductTag(
-                            productTable,
-                            command,
-                            now))
+                        ProductCrudRequestMapper.buildUpdateProductTag(productTable, command, now))
                     .build(),
                 TransactWriteItem.builder()
                     .update(
                         ProductCrudRequestMapper.buildTouchProductSummaryUpdate(
-                            productTable,
-                            userSub,
-                            now))
+                            productTable, userSub, now))
                     .build(),
                 TransactWriteItem.builder()
-                    .put(ProductCommerceCatalogOutboxPutMapper.buildPut(
-                        commerceCatalogOutboxTable,
-                        command.getCommerceCatalogOutboxId(),
-                        command.getId(),
-                        "UPDATED",
-                        command.getCommerceCatalogPayloadJson(),
-                        now))
+                    .put(
+                        ProductCommerceCatalogOutboxPutMapper.buildPut(
+                            commerceCatalogOutboxTable,
+                            command.getCommerceCatalogOutboxId(),
+                            command.getId(),
+                            "UPDATED",
+                            command.getCommerceCatalogPayloadJson(),
+                            now))
                     .build())
             .build());
 
     // 4) 태그 수정 결과 반환
     return PatchTagTxnResult.of(
-        command.getId(),
-        ProductCrudRequestMapper.safeList(command.getProductTags()),
-        now);
+        command.getId(), ProductCrudRequestMapper.safeList(command.getProductTags()), now);
   }
 
   private Map<String, AttributeValue> readProductItem(String id) {
-    return dynamoDbClient.getItem(
+    return dynamoDbClient
+        .getItem(
             GetItemRequest.builder()
                 .tableName(productTable)
                 .key(Map.of(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(id)))

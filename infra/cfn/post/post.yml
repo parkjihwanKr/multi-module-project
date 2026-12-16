@@ -32,9 +32,6 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing post adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
     Default: 1536
@@ -42,7 +39,20 @@ Parameters:
     Type: Number
     Default: 30
 
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-post-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   PostsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -219,9 +229,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.CreatePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -237,9 +248,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -255,9 +267,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-post-summary-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPostSummaryPageHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -273,9 +286,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-public-post-summary-list-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPublicPostSummaryListHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -291,9 +305,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.PatchPostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -309,9 +324,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-post-image-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.PatchPostImageHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -327,9 +343,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.RestorePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -345,9 +362,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.SoftDeletePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout

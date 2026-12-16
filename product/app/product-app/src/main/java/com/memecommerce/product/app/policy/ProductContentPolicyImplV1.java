@@ -31,8 +31,7 @@ public class ProductContentPolicyImplV1 implements ProductContentPolicy {
     }
     if (profanityFilter.contains(value)) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          fieldName + "에 비속어 또는 금지어가 포함되어 있습니다.");
+          ProductExceptionCode.INVALID_ARGUMENT, fieldName + "에 비속어 또는 금지어가 포함되어 있습니다.");
     }
   }
 }

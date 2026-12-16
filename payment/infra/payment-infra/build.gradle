@@ -1,4 +1,6 @@
 dependencies {
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    implementation project(":platform:aws:ddb")
     implementation project(":payment:infra:payment-ddb-infra")
     implementation project(':payment:port:payment-port')
     implementation project(":payment:contract:payment-contract")
@@ -6,7 +8,6 @@ dependencies {
     
     implementation project(':platform:aws:sqs')
 
-    implementation platform("software.amazon.awssdk:bom:2.28.29")
     implementation "software.amazon.awssdk:dynamodb"
 
     // ObjectMapper
@@ -16,6 +17,7 @@ dependencies {
 
 dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
 }
 
 tasks.named("test") {

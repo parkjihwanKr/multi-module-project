@@ -43,7 +43,7 @@ class ConfirmProductOrderReceiptHandlerTest {
   void confirm_missingSub_isForbiddenWithoutCallingService() {
     ConfirmProductOrderReceiptServiceV1 service = mock(ConfirmProductOrderReceiptServiceV1.class);
     APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-    event.setPathParameters(Map.of("orderId", "order-1"));
+    event.setPathParameters(Map.of("id", "order-1"));
     event.setHeaders(Map.of("Idempotency-Key", "receipt-confirm-1"));
 
     APIGatewayV2HTTPResponse response =
@@ -55,7 +55,7 @@ class ConfirmProductOrderReceiptHandlerTest {
 
   private static APIGatewayV2HTTPEvent event(String sub, String idempotencyKey) {
     APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-    event.setPathParameters(Map.of("orderId", "order-1"));
+    event.setPathParameters(Map.of("id", "order-1"));
     event.setHeaders(Map.of("Idempotency-Key", idempotencyKey));
     APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT jwt =
         new APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT();

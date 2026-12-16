@@ -4,6 +4,7 @@ import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackCommissionRejectReason;
 import com.memecommerce.emoji.domain.entity.EmojiPackRefundReason;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
@@ -39,6 +40,8 @@ public class EmojiItemMapper {
           .isDerivative(Boolean.TRUE.equals(getBoolean(item, EmojiDdbSchema.FIELD_IS_DERIVATIVE)))
           .searchable(Boolean.TRUE.equals(getBoolean(item, EmojiDdbSchema.FIELD_SEARCHABLE)))
           .searchBoostScore(getLong(item, EmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE))
+          .commissionRejectReason(EmojiPackCommissionRejectReason.fromCode(
+              getString(item, EmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON)))
           .refundReason(EmojiPackRefundReason.fromCode(
               getString(item, EmojiDdbSchema.FIELD_REFUND_REASON)))
           .build();

@@ -1,3 +1,5 @@
+include(":settlement:api:settlement-api", ":settlement:contract:settlement-contract", ":settlement:domain:settlement-domain", ":settlement:port:settlement-port", ":settlement:app:settlement-app", ":settlement:infra:settlement-infra", ":settlement:wiring:settlement-wiring", ":settlement:adapters:lambda-settlement")
+
 rootProject.name = "multi-module-project"
 
 include(
@@ -25,11 +27,16 @@ include(
         ":platform:aws",
         ":platform:aws:s3",
         ":platform:aws:sqs",
+        ":platform:aws:sns",
+        ":platform:aws:autoscaling",
+        ":platform:slack",
         ":platform:aws:ddb",
         ":platform:aws:ddb-codec",
         ":platform:aws:cognito",
         ":platform:aws:scheduler",
-        ":platform:aws:opensearch"
+        ":platform:aws:bedrock",
+        ":platform:aws:vector",
+        ":platform:aws:ses"
 )
 
 include(
@@ -72,6 +79,7 @@ include(
         ":inventory:adapters",
         ":inventory:adapters:lambda-stream-event",
         ":inventory:adapters:lambda-consumer-event",
+        ":inventory:app:inventory-consumer-event-app",
         ":inventory:domain",
         ":inventory:domain:inventory-domain",
         ":inventory:infra",
@@ -98,10 +106,14 @@ include(
         ":order:adapters:lambda-stream-event",
         ":order:adapters:lambda-consumer-event",
         ":order:adapters:lambda-prepare",
+        ":order:adapters:lambda-burst-prepare",
         ":order:adapters:lambda-refund",
         ":order:adapters:lambda-query",
         ":order:adapters:lambda-cancel",
         ":order:adapters:lambda-create",
+        ":order:adapters:lambda-fulfillment",
+        ":order:adapters:lambda-delivery-webhook",
+        ":order:adapters:lambda-delivery",
         ":order:api",
         ":order:api:order-api",
         ":order:contract",
@@ -109,11 +121,13 @@ include(
         ":order:app",
         ":order:app:order-app",
         ":order:app:order-prepare-app",
+        ":order:app:order-burst-prepare-app",
         ":order:app:order-refund-app",
         ":order:app:order-cancel-app",
         ":order:app:order-query-app",
         ":order:app:order-create-app",
         ":order:app:order-consumer-event-app",
+        ":order:app:order-delivery-webhook-app",
         ":order:domain",
         ":order:domain:order-domain",
         ":order:infra",
@@ -122,15 +136,20 @@ include(
         ":order:infra:order-consumer-event-infra",
         ":order:infra:order-export-infra",
         ":order:infra:order-prepare-infra",
+        ":order:infra:order-burst-prepare-infra",
         ":order:infra:order-refund-infra",
         ":order:infra:order-cancel-infra",
         ":order:infra:order-query-infra",
         ":order:infra:order-create-infra",
         ":order:infra:order-ddb-infra",
+        ":order:infra:order-fulfillment-infra",
+        ":order:infra:order-delivery-webhook-infra",
+        ":order:infra:order-delivery-infra",
         ":order:port",
         ":order:port:order-port",
         ":order:port:order-export",
         ":order:port:order-prepare-port",
+        ":order:port:order-burst-prepare-port",
         ":order:port:order-create-port",
         ":order:port:order-refund-port",
         ":order:port:order-cancel-port",
@@ -138,16 +157,23 @@ include(
         ":order:port:order-consumer-event-port",
         ":order:port:order-stream-event-port",
         ":order:port:order-stream-create-port",
+        ":order:port:order-fulfillment-port",
+        ":order:port:order-delivery-webhook-port",
+        ":order:port:order-delivery-port",
         ":order:wiring",
         ":order:wiring:order-wiring",
         ":order:wiring:order-export-wiring",
         ":order:wiring:order-stream-event-wiring",
         ":order:wiring:order-consumer-event-wiring",
         ":order:wiring:order-prepare-wiring",
+        ":order:wiring:order-burst-prepare-wiring",
         ":order:wiring:order-refund-wiring",
         ":order:wiring:order-query-wiring",
         ":order:wiring:order-cancel-wiring",
-        ":order:wiring:order-create-wiring"
+        ":order:wiring:order-create-wiring",
+        ":order:wiring:order-fulfillment-wiring",
+        ":order:wiring:order-delivery-webhook-wiring",
+        ":order:wiring:order-delivery-wiring"
 )
 
 include(
@@ -155,6 +181,7 @@ include(
         ":payment:adapters",
         ":payment:adapters:lambda",
         ":payment:adapters:lambda-event",
+        ":payment:adapters:lambda-burst-confirm",
         ":payment:contract:payment-contract",
         ":payment:api",
         ":payment:api:payment-api",
@@ -177,6 +204,7 @@ include(
         ":payment:port:payment-gateway-toss",
         ":payment:wiring",
         ":payment:wiring:payment-wiring",
+        ":payment:wiring:payment-burst-confirm-wiring",
         ":payment:wiring:payment-export-wiring",
         ":payment:wiring:payment-event-wiring",
         ":payment:wiring:payment-event-export-wiring"
@@ -233,7 +261,6 @@ include(
         ":promotion:adapters:lambda-stream-event",
         ":promotion:adapters:lambda-consumer-event",
         ":promotion:adapters:lambda-query",
-        ":promotion:adapters:lambda-refund",
         ":promotion:adapters:lambda-register",
         ":promotion:adapters:lambda-performance",
         ":promotion:adapters:lambda-schedule",
@@ -244,7 +271,6 @@ include(
         ":promotion:app",
         ":promotion:app:promotion-app",
         ":promotion:app:promotion-query-app",
-        ":promotion:app:promotion-refund-app",
         ":promotion:app:promotion-register-app",
         ":promotion:app:promotion-performance-app",
         ":promotion:app:promotion-schedule-app",
@@ -255,7 +281,6 @@ include(
         ":promotion:infra:promotion-stream-event-infra",
         ":promotion:infra:promotion-consumer-event-infra",
         ":promotion:infra:promotion-query-infra",
-        ":promotion:infra:promotion-refund-infra",
         ":promotion:infra:promotion-register-infra",
         ":promotion:infra:promotion-performance-infra",
         ":promotion:infra:promotion-schedule-infra",
@@ -267,7 +292,6 @@ include(
         ":promotion:port:promotion-stream-event-port",
         ":promotion:port:promotion-consumer-event-port",
         ":promotion:port:promotion-query-port",
-        ":promotion:port:promotion-refund-port",
         ":promotion:port:promotion-register-port",
         ":promotion:port:promotion-schedule-port",
         ":promotion:port:promotion-performance-port",
@@ -278,7 +302,6 @@ include(
         ":promotion:wiring:promotion-consumer-event-wiring",
         ":promotion:wiring:promotion-query-wiring",
         ":promotion:wiring:promotion-query-export-wiring",
-        ":promotion:wiring:promotion-refund-wiring",
         ":promotion:wiring:promotion-register-wiring",
         ":promotion:wiring:promotion-performance-wiring",
         ":promotion:wiring:promotion-schedule-wiring",
@@ -328,6 +351,8 @@ include(
         ":user:adapters:lambda-cognito",
         ":user:adapters:lambda-cognito-postauth",
         ":user:adapters:lambda-cognito-postconfirm",
+        ":user:adapters:lambda-consumer-event",
+        ":user:adapters:lambda-stream-event",
         ":user:api",
         ":user:api:user-api",
         ":user:app",
@@ -338,6 +363,8 @@ include(
         ":user:app:auth-refresh-app",
         ":user:app:auth-logout-app",
         ":user:app:cognito-trigger-app",
+        ":user:app:user-stream-event-app",
+        ":user:app:user-consumer-event-app",
         ":user:domain",
         ":user:domain:user-domain",
         ":user:infra",
@@ -349,6 +376,8 @@ include(
         ":user:infra:auth-logout-infra",
         ":user:infra:user-export-infra",
         ":user:infra:cognito-infra",
+        ":user:infra:user-consumer-event-infra",
+        ":user:infra:user-stream-event-infra",
         ":user:port",
         ":user:port:user-port",
         ":user:port:auth-port",
@@ -357,6 +386,8 @@ include(
         ":user:port:auth-logout-port",
         ":user:port:cognito-port",
         ":user:port:user-export",
+        ":user:port:user-consumer-event-port",
+        ":user:port:user-stream-event-port",
         ":user:wiring",
         ":user:wiring:auth-wiring",
         ":user:wiring:auth-callback-wiring",
@@ -367,6 +398,8 @@ include(
         ":user:wiring:user-wiring",
         ":user:wiring:get-my-info-wiring",
         ":user:wiring:user-export-wiring",
+        ":user:wiring:user-stream-event-wiring",
+        ":user:wiring:user-consumer-event-wiring",
         ":user:contract",
         ":user:contract:user-contract",
         ":user:contract:auth-contract"
@@ -394,22 +427,29 @@ include(
 include(
         ":emoji",
         ":emoji:adapters",
-        ":emoji:adapters:lambda",
+        ":emoji:adapters:lambda-crud",
+        ":emoji:adapters:lambda-query",
         ":emoji:api",
         ":emoji:api:emoji-api",
+        ":emoji:api:emoji-query-api",
         ":emoji:app",
-        ":emoji:app:emoji-app",
+        ":emoji:app:emoji-crud-app",
+        ":emoji:app:emoji-query-app",
         ":emoji:domain",
         ":emoji:domain:emoji-domain",
         ":emoji:infra",
-        ":emoji:infra:emoji-infra",
+        ":emoji:infra:emoji-crud-infra",
+        ":emoji:infra:emoji-query-infra",
         ":emoji:infra:emoji-export-infra",
         ":emoji:infra:emoji-ddb-infra",
         ":emoji:port",
-        ":emoji:port:emoji-port",
+        ":emoji:port:emoji-crud-port",
+        ":emoji:port:emoji-query-port",
         ":emoji:port:emoji-export",
         ":emoji:wiring",
-        ":emoji:wiring:emoji-wiring",
+        ":emoji:wiring:emoji-crud-wiring",
+        ":emoji:wiring:emoji-query-wiring",
+        ":emoji:wiring:emoji-query-infra-wiring",
         ":emoji:wiring:emoji-export-wiring"
 )
 
@@ -417,7 +457,6 @@ include(
         ":meme-emoji",
         ":meme-emoji:adapters",
         ":meme-emoji:adapters:lambda",
-        ":meme-emoji:adapters:meme-emoji-query-lambda",
         ":meme-emoji:adapters:meme-emoji-submission-lambda",
         ":meme-emoji:adapters:meme-emoji-moderation-lambda",
         ":meme-emoji:adapters:meme-emoji-management-lambda",
@@ -492,10 +531,12 @@ include(
         ":notification:adapters:lambda",
         ":notification:adapters:lambda-stream-event",
         ":notification:adapters:lambda-consumer-event",
+        ":notification:adapters:lambda-email",
         ":notification:api",
         ":notification:api:notification-api",
         ":notification:app",
         ":notification:app:notification-app",
+        ":notification:app:notification-email-app",
         ":notification:domain",
         ":notification:domain:notification-domain",
         ":notification:infra",
@@ -503,17 +544,20 @@ include(
         ":notification:infra:notification-export-infra",
         ":notification:infra:notification-stream-event-infra",
         ":notification:infra:notification-consumer-event-infra",
+        ":notification:infra:notification-email-infra",
         ":notification:infra:notification-ddb-infra",
         ":notification:port",
         ":notification:port:notification-port",
         ":notification:port:notification-stream-event-port",
         ":notification:port:notification-consumer-event-port",
+        ":notification:port:notification-email-port",
         ":notification:port:notification-export",
         ":notification:wiring",
         ":notification:wiring:notification-wiring",
         ":notification:wiring:notification-export-wiring",
         ":notification:wiring:notification-stream-event-wiring",
-        ":notification:wiring:notification-consumer-event-wiring"
+        ":notification:wiring:notification-consumer-event-wiring",
+        ":notification:wiring:notification-email-wiring"
 )
 
 include(
@@ -722,7 +766,6 @@ project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
 project(":promotion:adapters:lambda-stream-event").name = "lambda-promotion-stream-event"
 project(":promotion:adapters:lambda-consumer-event").name = "lambda-promotion-consumer-event"
 project(":promotion:adapters:lambda-query").name = "lambda-promotion-query"
-project(":promotion:adapters:lambda-refund").name = "lambda-promotion-refund"
 project(":promotion:adapters:lambda-register").name = "lambda-promotion-register"
 project(":promotion:adapters:lambda-performance").name = "lambda-promotion-performance"
 project(":promotion:adapters:lambda-schedule").name= "lambda-promotion-schedule"
@@ -732,7 +775,8 @@ project(":file:adapters:lambda-create").name = "lambda-file-create"
 project(":file:adapters:lambda-event").name = "lambda-file-event"
 
 project(":meme:adapters:lambda").name = "lambda-meme-adapters"
-project(":emoji:adapters:lambda").name = "lambda-emoji-adapters"
+project(":emoji:adapters:lambda-crud").name = "lambda-emoji-crud"
+project(":emoji:adapters:lambda-query").name = "lambda-emoji-query"
 project(":meme-emoji:adapters:lambda").name = "lambda-meme-emoji-adapters"
 
 project(":notification:adapters:lambda").name = "lambda-notification-adapters"
@@ -746,3 +790,17 @@ project(":cart:adapters:lambda").name = "lambda-cart-adapters"
 project(":commerce-catalog:adapters:lambda").name = "lambda-commerce-catalog-adapters"
 project(":my-page:adapters:lambda").name = "lambda-my-page-adapters"
 project(":emoji-item-entitlement:adapters:lambda").name = "lambda-emoji-item-entitlement-adapters"
+
+include(":notification:adapters:lambda-payment-email")
+
+include(
+    ":chatbot:domain:chatbot-domain",
+    ":chatbot:contract:chatbot-contract",
+    ":chatbot:port:chatbot-port",
+    ":chatbot:app:chatbot-app",
+    ":chatbot:infra:chatbot-infra",
+    ":chatbot:api:chatbot-api",
+    ":chatbot:wiring:chatbot-wiring",
+    ":chatbot:adapters:lambda"
+)
+project(":chatbot:adapters:lambda").name = "chatbot-adapters-lambda"

@@ -1,5 +1,4 @@
 dependencies {
-    implementation project(":product:wiring:product-crud-wiring")
     implementation project(":platform:aws:ddb")
     implementation project(":product:app:product-app")
     implementation project(":product:infra:product-infra")
@@ -18,7 +17,6 @@ dependencies {
     
     implementation project(":platform:aws:sqs")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

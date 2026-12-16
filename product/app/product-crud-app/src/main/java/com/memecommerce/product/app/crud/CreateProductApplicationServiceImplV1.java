@@ -1,5 +1,6 @@
 package com.memecommerce.product.app.crud;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.app.crud.cleanup.ProductFileCleanupCoordinator;
 import com.memecommerce.product.app.crud.cleanup.ProductFileWork;
 import com.memecommerce.product.app.crud.policy.CreateProductPolicyImplV1;
@@ -7,6 +8,9 @@ import com.memecommerce.product.contract.app.CreateProductApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductEventTypes;
 import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.contract.usecase.response.CreateProductDraftResponse;
+import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.crud.service.ProductCrudServiceV1;
 import com.memecommerce.product.port.crud.usecase.command.CreateTxnCommand;
@@ -17,11 +21,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.logging.Logger;
+import com.memecommerce.settlement.port.export.SettlementConsentOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateProductApplicationServiceImplV1 implements CreateProductApplicationServiceV1 {
-  private static final Logger LOG = Logger.getLogger(CreateProductApplicationServiceImplV1.class.getName());
+  private static final Logger LOG =
+      Logger.getLogger(CreateProductApplicationServiceImplV1.class.getName());
 
   private final Clock clock;
   private final ProductCrudServiceV1 productCrudService;
@@ -29,12 +35,18 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final ProductFileCleanupCoordinator fileCleanupCoordinator;
+  private final SettlementConsentOutboundPortV1 settlementConsent;
+
+  public CreateProductApplicationServiceImplV1(Clock clock, ProductCrudServiceV1 productCrudService, CreateProductPolicyImplV1 policy,
+      UserQueryOutboundPortV1 userQueryOutboundPort, ProductFileCleanupCoordinator fileCleanupCoordinator) {
+    this(clock, productCrudService, policy, userQueryOutboundPort, fileCleanupCoordinator, userId -> true);
+  }
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
+    settlementConsent.requireSubmissionConsent(request.getUserSub());
     long startedAt = System.nanoTime();
-    UserIdentitySnapshot user =
-        userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+    UserIdentitySnapshot user = userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
     logPhase("user-identity", startedAt, request.getProductId());
 
     policy.validate(request, user);
@@ -43,14 +55,8 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
     String productId = request.getProductId() == null ? generate() : request.getProductId();
 
     try {
-      fileWork = fileCleanupCoordinator.createFiles(
-          request,
-          user,
-          productId,
-          user.getPubId());
+      fileWork = fileCleanupCoordinator.createFiles(request, user, productId, user.getPubId());
       logPhase("files", startedAt, productId);
-
-      long searchBoostScore = 0L;
       ProductStatus status = ProductStatus.REVIEW_PENDING;
       Instant now = Instant.now(clock);
 
@@ -74,8 +80,6 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   fileWork.imageKeys(),
                   fileWork.certificateKeys(),
                   request.isCertificateVisible(),
-                  request.isSearchable(),
-                  searchBoostScore,
                   now,
                   now,
                   request.getSaleStartAt(),
@@ -85,16 +89,24 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
                   generate(),
                   "CREATED",
                   ProductCatalogPayloadJson.of(
-                      productId, request.getName(), request.getDescription(), request.getPrice(),
-                      com.memecommerce.product.domain.entity.ProductCategory.from(request.getCategory()),
-                      com.memecommerce.product.domain.entity.ProductColor.from(request.getColor()),
-                      com.memecommerce.product.domain.entity.ProductSize.from(request.getSize()),
-                      fileWork.certificateKeys(), request.isCertificateVisible(), request.getUserSub(),
-                      user.getNickname(), request.getThumbnailProductImageKey(),
+                      productId,
+                      request.getName(),
+                      request.getDescription(),
+                      request.getPrice(),
+                      ProductCategory.from(request.getCategory()),
+                      ProductColor.fromCodes(request.getColor()),
+                      ProductSize.fromCodes(request.getSize()),
+                      fileWork.certificateKeys(),
+                      request.isCertificateVisible(),
+                      request.getUserSub(),
+                      user.getNickname(),
+                      request.getThumbnailProductImageKey(),
                       request.getImageKeyList(),
-                      com.memecommerce.common.domain.catalog.CatalogTag.listOf(request.getTags()),
-                      request.isSearchable(), searchBoostScore, status, now,
-                      request.getSaleStartAt(), request.getSaleEndAt())));
+                      CatalogTag.listOf(request.getTags()),
+                      status,
+                      now,
+                      request.getSaleStartAt(),
+                      request.getSaleEndAt())));
       logPhase("transaction", startedAt, productId);
 
       return CreateProductDraftResponse.of(
@@ -103,15 +115,13 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
           created.getDescription(),
           created.getPrice(),
           created.getCategory().getCode(),
-          created.getColor().getCode(),
-          created.getSize().getCode(),
+          created.getColor().stream().map(value -> value.getCode()).toList(),
+          created.getSize().stream().map(value -> value.getCode()).toList(),
           created.getOwnerNickname(),
           created.getCreatedAt(),
           created.getCertificateKeyList(),
           created.getImageKeyList(),
           created.getTags().stream().map(tag -> tag.getCode()).toList(),
-          created.isSearchable(),
-          created.getSearchBoostScore(),
           created.getCoverImageKey(),
           created.getImageKeyList(),
           created.isCertVisibility(),
@@ -130,7 +140,13 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
 
   private static void logPhase(String phase, long startedAt, String productId) {
     long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000;
-    LOG.info(() -> "product_draft phase=" + phase
-        + " elapsedMs=" + elapsedMillis + " productId=" + productId);
+    LOG.info(
+        () ->
+            "product_draft phase="
+                + phase
+                + " elapsedMs="
+                + elapsedMillis
+                + " productId="
+                + productId);
   }
 }

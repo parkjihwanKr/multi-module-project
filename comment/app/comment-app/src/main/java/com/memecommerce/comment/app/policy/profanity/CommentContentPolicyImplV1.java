@@ -11,7 +11,12 @@ public class CommentContentPolicyImplV1 implements CommentContentPolicy {
   private final ProfanityFilter profanityFilter;
   @Override
   public void validateContent(String content) {
-    validateField(content, "게시글 내용");
+    validateField(content, "댓글 내용");
+  }
+
+  @Override
+  public boolean containsProhibitedContent(String content) {
+    return content != null && profanityFilter.contains(content);
   }
 
   private void validateField(String value, String fieldName) {

@@ -68,6 +68,7 @@ public abstract class ProductItemMapper {
 
     return Product.builder()
         .id(id)
+        .inventoryIds(stringListValue(attrs, ProductDdbSchema.FIELD_INVENTORY_IDS))
         .userSub(stringValue(attrs, ProductDdbSchema.FIELD_USER_SUB))
         .name(stringValue(attrs, ProductDdbSchema.FIELD_NAME))
         .description(stringValue(attrs, ProductDdbSchema.FIELD_DESCRIPTION))
@@ -76,8 +77,6 @@ public abstract class ProductItemMapper {
         .color(colorValue(attrs, ProductDdbSchema.FIELD_COLOR))
         .size(sizeValue(attrs, ProductDdbSchema.FIELD_SIZE))
         .tags(productTagListValue(attrs, ProductDdbSchema.FIELD_TAGS))
-        .searchable(boolValue(attrs, ProductDdbSchema.FIELD_SEARCHABLE, false))
-        .searchBoostScore(longValue(attrs, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE))
         .status(statusValue(attrs, ProductDdbSchema.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_UPDATED_AT))
@@ -130,7 +129,8 @@ public abstract class ProductItemMapper {
     return attributeValue.bool();
   }
 
-  protected static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+  protected static Instant instantEpochMillisValue(
+      Map<String, AttributeValue> item, String fieldName) {
     Long epochMillis = longValue(item, fieldName);
     return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
   }
@@ -140,22 +140,31 @@ public abstract class ProductItemMapper {
     return statusCode == null ? null : ProductStatus.from(statusCode);
   }
 
-  protected static ProductCategory categoryValue(Map<String, AttributeValue> item, String fieldName) {
+  protected static ProductCategory categoryValue(
+      Map<String, AttributeValue> item, String fieldName) {
     String categoryCode = stringValue(item, fieldName);
     return categoryCode == null ? null : ProductCategory.from(categoryCode);
   }
 
-  protected static ProductColor colorValue(Map<String, AttributeValue> item, String fieldName) {
-    String colorCode = stringValue(item, fieldName);
-    return colorCode == null ? null : ProductColor.from(colorCode);
+  protected static List<ProductColor> colorValue(
+      Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    if (value == null || Boolean.TRUE.equals(value.nul())) return List.of();
+    // 기존 단일 문자열을 리스트로 읽는다.
+    if (value.s() != null) return List.of(ProductColor.from(value.s()));
+    return value.l().stream().map(entry -> ProductColor.from(entry.s())).toList();
   }
 
-  protected static ProductSize sizeValue(Map<String, AttributeValue> item, String fieldName) {
-    String sizeCode = stringValue(item, fieldName);
-    return sizeCode == null ? null : ProductSize.from(sizeCode);
+  protected static List<ProductSize> sizeValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    if (value == null || Boolean.TRUE.equals(value.nul())) return List.of();
+    // 기존 단일 문자열을 리스트로 읽는다.
+    if (value.s() != null) return List.of(ProductSize.from(value.s()));
+    return value.l().stream().map(entry -> ProductSize.from(entry.s())).toList();
   }
 
-  protected static List<String> stringListValue(Map<String, AttributeValue> item, String fieldName) {
+  protected static List<String> stringListValue(
+      Map<String, AttributeValue> item, String fieldName) {
     AttributeValue attributeValue = item.get(fieldName);
     if (attributeValue == null || attributeValue.l() == null) {
       return null;

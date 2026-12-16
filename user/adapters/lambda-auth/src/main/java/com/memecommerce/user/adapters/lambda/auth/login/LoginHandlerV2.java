@@ -4,6 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
@@ -32,10 +34,11 @@ public final class LoginHandlerV2
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
-    log.info("lambda qualifier version={}", context == null ? null : context.getFunctionVersion());
-
+    long startedAtNanos = System.nanoTime();
     try {
+      log.info(
+          "lambda qualifier version={}", context == null ? null : context.getFunctionVersion());
+
       Map<String, String> queryParams =
           Optional.ofNullable(event)
               .map(APIGatewayV2HTTPEvent::getQueryStringParameters)
@@ -46,12 +49,17 @@ public final class LoginHandlerV2
           GatewayHttpResponse.redirect(redirectUrl, Http.REDIRECT_STATUS)
               .withHeader(noStoreHeaders());
       return GatewayResponsesV2.toGateway(response);
-    } catch (IllegalArgumentException e) {
-      log.warn("Login invalid request: {}", e.getMessage());
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
-    } catch (RuntimeException e) {
-      log.error("Login server error", e);
-      return ApiErrorResponses.serverError("LOGIN_SERVER_ERROR", safeMessage(e), t0);
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      log.warn("Login invalid request: {}", exception.getMessage());
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      log.error("Login server error", exception);
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 
@@ -87,10 +95,7 @@ public final class LoginHandlerV2
       if (!builder.isEmpty()) {
         builder.append('&');
       }
-      builder
-          .append(encode(entry.getKey()))
-          .append('=')
-          .append(encode(entry.getValue()));
+      builder.append(encode(entry.getKey())).append('=').append(encode(entry.getValue()));
     }
     return builder.toString();
   }
@@ -130,9 +135,5 @@ public final class LoginHandlerV2
     return Map.of(
         "Pragma", "no-cache",
         "Cache-Control", "no-store");
-  }
-
-  private static String safeMessage(RuntimeException e) {
-    return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
   }
 }

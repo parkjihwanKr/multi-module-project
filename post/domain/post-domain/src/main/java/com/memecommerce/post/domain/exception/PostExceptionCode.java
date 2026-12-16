@@ -27,10 +27,10 @@ public enum PostExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(), "POST-006",
       "존재하지 않는 게시글 접근 권한입니다."),
   CAN_NOT_RESTORE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "POST-007",
+      DomainHttpStatus.CONFLICT.getValue(), "POST-007",
       "삭제되지 않은 게시글은 복구할 수 없습니다."),
   ALREADY_DELETE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "POST-008",
+      DomainHttpStatus.CONFLICT.getValue(), "POST-008",
       "이미 삭제된 게시글입니다."),
   ;
 

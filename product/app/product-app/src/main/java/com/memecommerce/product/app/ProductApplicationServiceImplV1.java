@@ -15,12 +15,12 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   private final DeleteProductApplicationServiceV1 deleteProductApplicationService;
 
   @Override
-  public void softDeleteOfRestore(DeleteProductRequest request){
+  public void softDeleteOfRestore(DeleteProductRequest request) {
     deleteProductApplicationService.softDeleteOfRestore(request);
   }
+
   @Override
-  public ApproveRejectProductResponse approveOrReject(
-      ApproveRejectProductRequest request) {
+  public ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request) {
     return approveRejectProductApplicationService.approveOrReject(request);
   }
 }

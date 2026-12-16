@@ -5,8 +5,10 @@ import static com.memecommerce.user.infra.ddb.mapper.UserDdbAttributeValues.n;
 import static com.memecommerce.user.infra.ddb.mapper.UserDdbAttributeValues.s;
 
 import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.domain.entity.UserOutbox;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
+import com.memecommerce.user.domain.policy.UserWithdrawalPolicy;
 import com.memecommerce.user.infra.constants.UserDdbExpressions;
 import com.memecommerce.user.infra.constants.UserDdbTokens;
 import com.memecommerce.user.infra.ddb.constants.UserDdbSchema;
@@ -26,20 +28,26 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;
+  private final String outboxTable;
   private final UserValidator validator;
 
   public UserAtomicRepositoryImplV1(
       DynamoDbClient dynamoDbClient,
       String table,
+      String outboxTable,
       UserValidator validator
   ) {
     this.dynamoDbClient = UserRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.table = UserRepositorySupport.requireTable(table);
+    this.outboxTable = UserRepositorySupport.requireTable(outboxTable);
     this.validator = validator;
   }
 
@@ -99,6 +107,30 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
   }
 
   @Override
+  public User patchWithOutbox(PatchUserCommand command, UserOutbox outbox, Instant now) {
+    validator.validatePatchCommand(command, now);
+    UpdateItemRequest patch = buildPatchRequest(command, now);
+    Update update = Update.builder()
+        .tableName(table)
+        .key(patch.key())
+        .updateExpression(patch.updateExpression())
+        .conditionExpression(patch.conditionExpression())
+        .expressionAttributeNames(patch.expressionAttributeNames())
+        .expressionAttributeValues(patch.expressionAttributeValues())
+        .build();
+    Map<String, AttributeValue> outboxItem = outboxItem(outbox);
+    dynamoDbClient.transactWriteItems(TransactWriteItemsRequest.builder()
+        .transactItems(
+            TransactWriteItem.builder().update(update).build(),
+            TransactWriteItem.builder().put(put -> put.tableName(outboxTable).item(outboxItem)
+                .conditionExpression(UserDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_OUTBOX_ID)
+                .expressionAttributeNames(Map.of(
+                    UserDdbTokens.NAME_OUTBOX_ID, UserDdbSchema.OUTBOX_FIELD_ID))).build())
+        .build());
+    return queryUpdatedUser(command.getSub());
+  }
+
+  @Override
   public User patchRole(PatchUserRoleCommand command, Instant now) {
     final String sub = command.getSub();
     final String requestRole = command.getRole();
@@ -139,6 +171,7 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
                 Map.of(
                     UserDdbTokens.VALUE_TRUE, bool(true),
                     UserDdbTokens.VALUE_FALSE, bool(false),
+                    UserDdbTokens.VALUE_WITHDRAWAL_PENDING, s(UserWithdrawalPolicy.PENDING),
                     UserDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli())))
             .build();
 
@@ -154,71 +187,44 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
             .tableName(table)
             .key(pk(sub))
             .updateExpression(UserDdbExpressions.UPDATE_RESTORE)
-            .conditionExpression(UserDdbExpressions.CONDITION_EXISTS_SUB_AND_DELETED)
+            .conditionExpression(UserDdbExpressions.CONDITION_RESTORE_WITHIN_WITHDRAWAL_PERIOD)
             .expressionAttributeNames(UserDdbExpressions.restoreExpressionAttributeNames())
             .expressionAttributeValues(
                 Map.of(
                     UserDdbTokens.VALUE_TRUE, bool(true),
                     UserDdbTokens.VALUE_FALSE, bool(false),
+                    UserDdbTokens.VALUE_WITHDRAWAL_PENDING, s(UserWithdrawalPolicy.PENDING),
+                    UserDdbTokens.VALUE_RESTORE_CUTOFF, n(UserWithdrawalPolicy.cutoff(now).toEpochMilli()),
                     UserDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli())))
             .build();
 
-    dynamoDbClient.updateItem(request);
+    try {
+      dynamoDbClient.updateItem(request);
+    } catch (ConditionalCheckFailedException e) {
+      throw new UserCustomException(UserExceptionCode.WITHDRAWAL_RESTORE_UNAVAILABLE);
+    }
   }
 
   private UpdateItemRequest buildPatchRequest(PatchUserCommand command, Instant now) {
-    Map<String, String> names = new HashMap<>();
+    boolean patchNickname = hasText(command.getNickname());
+    boolean patchGender = command.getGender() != null;
+    boolean patchPhoneNumber = hasText(command.getPhoneNumber());
+    boolean patchAddress = hasText(command.getAddress());
+    Map<String, String> names = new HashMap<>(UserDdbExpressions.patchMyInfoExpressionAttributeNames(
+        patchNickname, false, patchGender, patchPhoneNumber, patchAddress, false));
     Map<String, AttributeValue> values = new HashMap<>();
-    StringBuilder update = new StringBuilder(UserDdbExpressions.UPDATE_SET_UPDATED_AT);
-
     names.put(UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB);
-    names.put(UserDdbTokens.NAME_UPDATED_AT, UserDdbSchema.FIELD_UPDATED_AT);
     values.put(UserDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli()));
-
-    appendTextUpdate(
-        command.getNickname(),
-        UserDdbTokens.NAME_NICKNAME,
-        UserDdbSchema.FIELD_NICKNAME,
-        UserDdbTokens.VALUE_NICKNAME,
-        UserDdbExpressions.UPDATE_ASSIGN_NICKNAME,
-        names,
-        values,
-        update);
-
-    appendTextUpdate(
-        command.getGender() == null ? null : command.getGender().getCode(),
-        UserDdbTokens.NAME_GENDER,
-        UserDdbSchema.FIELD_GENDER,
-        UserDdbTokens.VALUE_GENDER,
-        UserDdbExpressions.UPDATE_ASSIGN_GENDER,
-        names,
-        values,
-        update);
-
-    appendTextUpdate(
-        command.getPhoneNumber(),
-        UserDdbTokens.NAME_PHONE_NUMBER,
-        UserDdbSchema.FIELD_PHONE_NUMBER,
-        UserDdbTokens.VALUE_PHONE_NUMBER,
-        UserDdbExpressions.UPDATE_ASSIGN_PHONE_NUMBER,
-        names,
-        values,
-        update);
-
-    appendTextUpdate(
-        command.getAddress(),
-        UserDdbTokens.NAME_ADDRESS,
-        UserDdbSchema.FIELD_ADDRESS,
-        UserDdbTokens.VALUE_ADDRESS,
-        UserDdbExpressions.UPDATE_ASSIGN_ADDRESS,
-        names,
-        values,
-        update);
+    if (patchNickname) values.put(UserDdbTokens.VALUE_NICKNAME, s(command.getNickname()));
+    if (patchGender) values.put(UserDdbTokens.VALUE_GENDER, s(command.getGender().getCode()));
+    if (patchPhoneNumber) values.put(UserDdbTokens.VALUE_PHONE_NUMBER, s(command.getPhoneNumber()));
+    if (patchAddress) values.put(UserDdbTokens.VALUE_ADDRESS, s(command.getAddress()));
 
     return UpdateItemRequest.builder()
         .tableName(table)
         .key(pk(command.getSub()))
-        .updateExpression(update.toString())
+        .updateExpression(UserDdbExpressions.buildPatchMyInfoUpdateExpression(
+            patchNickname, false, patchGender, patchPhoneNumber, patchAddress, false))
         .conditionExpression(UserDdbExpressions.CONDITION_ATTRIBUTE_EXISTS_SUB)
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
@@ -243,6 +249,26 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
     }
 
     return user;
+  }
+
+  private User queryUpdatedUser(String sub) {
+    Map<String, AttributeValue> item = dynamoDbClient.getItem(request -> request
+        .tableName(table)
+        .key(pk(sub))
+        .consistentRead(true)).item();
+    return mapToUser(item);
+  }
+
+  private static Map<String, AttributeValue> outboxItem(UserOutbox outbox) {
+    Map<String, AttributeValue> item = new HashMap<>();
+    item.put(UserDdbSchema.OUTBOX_FIELD_ID, s(outbox.getOutboxId()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_EVENT_TYPE, s(outbox.getEventType().name()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_USER_ID, s(outbox.getUserId()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_USER_SUB, s(outbox.getUserSub()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_PUB_ID, s(outbox.getPubId()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_OWNER_NICKNAME, s(outbox.getOwnerNickname()));
+    item.put(UserDdbSchema.OUTBOX_FIELD_OCCURRED_AT, n(outbox.getOccurredAt().toEpochMilli()));
+    return item;
   }
 
   private static void appendTextUpdate(

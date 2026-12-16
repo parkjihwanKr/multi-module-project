@@ -16,9 +16,6 @@ public final class FileOutboxTarget {
   }
 
   public static FileOutboxTarget of(String pk, String sk) {
-    return FileOutboxTarget.builder()
-        .pk(pk)
-        .sk(sk)
-        .build();
+    return FileOutboxTarget.builder().pk(pk).sk(sk).build();
   }
 }

@@ -23,9 +23,8 @@ public final class KeyHash {
     if (raw == null || raw.isBlank()) return "na";
     String normalized = normalizeStable(raw);
 
-    byte[] digest = (pepper != null && !pepper.isBlank())
-        ? hmacSha256(pepper, normalized)
-        : sha256(normalized);
+    byte[] digest =
+        (pepper != null && !pepper.isBlank()) ? hmacSha256(pepper, normalized) : sha256(normalized);
 
     byte[] slice = Arrays.copyOf(digest, Math.max(8, Math.min(32, nBytes))); // 8~32 바이트
     // URL-safe, padding 없음 → 경로에 안전
@@ -35,9 +34,10 @@ public final class KeyHash {
   /** 사람이 보기 좋게 16진수로도 원하면 이 메서드를 사용 */
   public static String hashHex(String raw, String pepperEnvVar, int nBytes) {
     String pepper = System.getenv(pepperEnvVar);
-    byte[] digest = (pepper != null && !pepper.isBlank())
-        ? hmacSha256(pepper, normalizeStable(raw))
-        : sha256(normalizeStable(raw));
+    byte[] digest =
+        (pepper != null && !pepper.isBlank())
+            ? hmacSha256(pepper, normalizeStable(raw))
+            : sha256(normalizeStable(raw));
     byte[] slice = Arrays.copyOf(digest, Math.max(8, Math.min(32, nBytes)));
     StringBuilder sb = new StringBuilder(slice.length * 2);
     for (byte b : slice) sb.append(String.format("%02x", b));
@@ -55,8 +55,7 @@ public final class KeyHash {
   private static byte[] hmacSha256(String key, String data) {
     try {
       Mac mac = Mac.getInstance("HmacSHA256");
-      mac.init(new SecretKeySpec(
-          key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+      mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
       return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
     } catch (Exception e) {
       throw new IllegalStateException("HMAC-SHA256 failed", e);

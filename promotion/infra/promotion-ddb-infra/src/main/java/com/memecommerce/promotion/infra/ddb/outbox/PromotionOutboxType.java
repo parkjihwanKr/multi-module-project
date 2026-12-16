@@ -11,10 +11,9 @@ public enum PromotionOutboxType {
   TYPE_PAYMENT_CONFIRMED("PROMOTION_PAYMENT_CONFIRMED"),
   ;
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
-  PromotionOutboxType(String code){
+  PromotionOutboxType(String code) {
     this.code = code;
   }
 
@@ -28,14 +27,11 @@ public enum PromotionOutboxType {
 
     return TYPE_PROMOTION_PREPARE;
   }
-  
-  public static PromotionOutboxType fromCode(String code){
-    Set<PromotionOutboxType> typeSet = Set.of(
-        TYPE_PROMOTION_PREPARE,
-        TYPE_PAYMENT_CONFIRMED);
+
+  public static PromotionOutboxType fromCode(String code) {
+    Set<PromotionOutboxType> typeSet = Set.of(TYPE_PROMOTION_PREPARE, TYPE_PAYMENT_CONFIRMED);
     for (PromotionOutboxType type : typeSet)
-      if (type.getCode().equals(code) || type.name().equals(code))
-        return type;
+      if (type.getCode().equals(code) || type.name().equals(code)) return type;
     throw new PromotionCustomException(PromotionExceptionCode.NOT_EXIST_TYPE);
   }
 }

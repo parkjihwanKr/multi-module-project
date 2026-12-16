@@ -6,15 +6,15 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-class RefundOrderRequestMapperTest {
+class RefundOrderTxnDdbRequestMapperTest {
 
   @Test
   void refundStart_updatesHistoryAndMovesSummaryFromPaidToRefunding() {
     Instant now = Instant.parse("2026-09-02T00:00:00Z");
 
-    var history = RefundOrderRequestMapper.buildRefundHistoryUpdate("orders", "order-1", now);
+    var history = RefundOrderTxnDdbRequestMapper.buildRefundHistoryUpdate("orders", "order-1", now);
     var summary =
-        RefundOrderRequestMapper.buildRefundSummaryUpdate(
+        RefundOrderTxnDdbRequestMapper.buildRefundSummaryUpdate(
             "orders", "user-1", OrderStatus.PAID, now);
 
     assertEquals("ORDER_HISTORY_SUMMARY#order-1", history.key().get("id").s());

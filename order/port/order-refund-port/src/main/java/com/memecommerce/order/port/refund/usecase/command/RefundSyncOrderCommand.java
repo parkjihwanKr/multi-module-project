@@ -13,10 +13,23 @@ public class RefundSyncOrderCommand {
   private final String idempotencyKey;
   private final Long expectedVer;
   private final String reasonCode;
+  private final Long refundAmount;
+  private final Long returnShippingCost;
+  private final String returnCostEvidence;
 
   @Builder
-  public RefundSyncOrderCommand(String sub, String orderId, String targetType, String targetId,
-      Long quantity, String idempotencyKey, Long expectedVer, String reasonCode) {
+  public RefundSyncOrderCommand(
+      String sub,
+      String orderId,
+      String targetType,
+      String targetId,
+      Long quantity,
+      String idempotencyKey,
+      Long expectedVer,
+      String reasonCode,
+      Long refundAmount,
+      Long returnShippingCost,
+      String returnCostEvidence) {
     this.sub = sub;
     this.orderId = orderId;
     this.targetType = targetType;
@@ -25,6 +38,9 @@ public class RefundSyncOrderCommand {
     this.idempotencyKey = idempotencyKey;
     this.expectedVer = expectedVer;
     this.reasonCode = reasonCode;
+    this.refundAmount = refundAmount;
+    this.returnShippingCost = returnShippingCost;
+    this.returnCostEvidence = returnCostEvidence;
   }
 
   public static RefundSyncOrderCommand of(

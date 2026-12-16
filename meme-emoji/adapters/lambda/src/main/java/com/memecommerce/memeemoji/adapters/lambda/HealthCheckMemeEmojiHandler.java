@@ -4,7 +4,10 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -18,16 +21,26 @@ public class HealthCheckMemeEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
+    long startedAtNanos = System.nanoTime();
 
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("status", "ok");
-    body.put("service", SERVICE);
-    body.put("env", getenvOr("DEPLOY_ENV", "dev"));
-    body.put("ts", Instant.now().toString());
+    try {
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put("status", "ok");
+      body.put("service", SERVICE);
+      body.put("env", getenvOr("DEPLOY_ENV", "dev"));
+      body.put("ts", Instant.now().toString());
 
-    return ApiSuccessResponses.ok(
-        StandardResponse.ok(body), t0, context == null ? null : context.getAwsRequestId());
+      return ApiSuccessResponses.ok(
+          StandardResponse.ok(body),
+          startedAtNanos,
+          context == null ? null : context.getAwsRequestId());
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
+    }
   }
 
   private static String getenvOr(String key, String defaultValue) {

@@ -1,0 +1,2785 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Order - HTTP API + Lambda + DynamoDB + Outbox"
+
+Parameters:
+  OrderOperationsTopicArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z0-9-]+:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+$'
+    Description: SNS topic ARN connected to the operations Slack channel
+  OrderQueueAgeThresholdSeconds:
+    Type: Number
+    Default: 300
+    MinValue: 1
+  OrderConsumerFailureThreshold:
+    Type: Number
+    Default: 3
+    MinValue: 1
+  SdkLayerArtifactKey:
+    Type: String
+    Default: ''
+    Description: S3 key of the shared AWS SDK layer for General Order function ZIPs
+
+  ApiBurstMappingApiId:
+    Type: String
+    Default: ''
+    Description: Stable lifecycle dispatcher API; empty selects the original API
+  ApiBurstMappingStage:
+    Type: String
+    Default: dev
+  DisableDirectApiEndpoint:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+  BurstPrepareArtifactKey:
+    Type: String
+    Default: ''
+    Description: S3 key for the burst preparation adapter package
+  EmojiItemOrderConsumerMaxConcurrency:
+    Type: Number
+    Default: 10
+    MinValue: 2
+    MaxValue: 1000
+    Description: "SQS consumer concurrency limit; does not provision or prewarm Lambda environments"
+  PrepareOrderLineMemorySize:
+    Type: Number
+    Default: 1536
+  ApiName:
+    Type: String
+    Default: "api-order"
+    Description: "Base name for API Gateway HTTP API"
+
+  DeployEnv:
+    Type: String
+    Default: "dev"
+    Description: "Environment name"
+
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing lambda jar"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing legacy order lambda jar"
+
+  PrepareArtifactKey:
+    Type: String
+    Description: "S3 key containing prepare order lambda jar"
+
+  CreateArtifactKey:
+    Type: String
+    Description: "S3 key containing create order lambda jar"
+
+  QueryArtifactKey:
+    Type: String
+    Description: "S3 key containing query order lambda jar"
+
+  CancelArtifactKey:
+    Type: String
+    Description: "S3 key containing cancel order lambda jar"
+
+  RefundArtifactKey:
+    Type: String
+    Description: "S3 key containing refund order lambda jar"
+
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing order stream event lambda jar"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing order consumer event lambda jar"
+
+  BurstConsumerEventArtifactKey:
+    Type: String
+    Default: ''
+    Description: S3 key for the burst consumer Lambda ZIP; empty uses ConsumerEventArtifactKey
+
+  FulfillmentArtifactKey:
+    Type: String
+    Description: "S3 key containing fulfillment order lambda jar"
+
+  DeliveryArtifactKey:
+    Type: String
+    Description: "S3 key containing delivery order lambda jar"
+
+  DeliveryWebhookArtifactKey:
+    Type: String
+    Description: "S3 key containing delivery webhook lambda jar"
+
+  SweetTrackerApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: "SweetTracker tracking API key"
+
+
+  MemorySize:
+    Type: Number
+    Default: 1536
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  OrdersTableName:
+    Type: String
+    Default: "memeowhub-orders-dev"
+    Description: "Order DynamoDB table name"
+
+  OrderPrepareQueueReadCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    Description: "Provisioned read capacity for order prepare queue receipts"
+
+  OrderPrepareQueueWriteCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    Description: "Provisioned write capacity for order prepare queue receipts"
+
+  OrderOutboxTableName:
+    Type: String
+    Default: "memeowhub-orders-outbox-dev"
+    Description: "Order outbox DynamoDB table name"
+
+  PaymentTableName:
+    Type: String
+    Default: "memeowhub-payments-dev"
+
+  PaymentOutboxTableName:
+    Type: String
+    Default: "memeowhub-payments-outbox-dev"
+
+  ProductTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+
+  CommerceCatalogTableName:
+    Type: String
+    Default: "memeowhub-commerce-catalog-dev"
+
+  PromotionsTableName:
+    Type: String
+    Default: "memeowhub-promotions-dev"
+
+  UsersTableName:
+    Type: String
+    Default: "memeowhub-users-dev"
+
+  InventoryTableName:
+    Type: String
+    Default: "memeowhub-inventory-dev"
+
+  ReservationTableName:
+    Type: String
+    Default: "memeowhub-reservations-dev"
+
+  CartTableName:
+    Type: String
+    Default: "memeowhub-carts-dev"
+
+  InventoryOutboxTableName:
+    Type: String
+    Default: "memeowhub-inventory-outbox-dev"
+
+  ReservationOutboxTableName:
+    Type: String
+    Default: "memeowhub-reservations-outbox-dev"
+
+  EmojiItemEntitlementTableName:
+    Type: String
+    Default: "memeowhub-emoji-item-entitlements-dev"
+
+
+  TossSecretKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: "Toss Payments secret key"
+
+
+
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/orders on the shared API custom domain"
+
+  OrderDataBillingMode:
+    Type: String
+    Default: PAY_PER_REQUEST
+    AllowedValues:
+    - PROVISIONED
+    - PAY_PER_REQUEST
+
+Conditions:
+  UseOrderOperationsTopic: !Not [!Equals [!Ref OrderOperationsTopicArn, '']]
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedBurstConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${BurstConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedBurstPrepareArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${BurstPrepareArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedCancelArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${CancelArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedCreateArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${CreateArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedDeliveryArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${DeliveryArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedDeliveryWebhookArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${DeliveryWebhookArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedFulfillmentArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${FulfillmentArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedPrepareArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${PrepareArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedQueryArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${QueryArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedRefundArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${RefundArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  UseOrderSdkLayer: !Not [!Equals [!Ref SdkLayerArtifactKey, '']]
+  DeployBurstOrderHandlers: !Not [!Equals [!Ref BurstPrepareArtifactKey, '']]
+  UseBurstConsumerZip: !Not [!Equals [!Ref BurstConsumerEventArtifactKey, '']]
+  UseApiBurstMapping: !Not [!Equals [!Ref ApiBurstMappingApiId, '']]
+  DisableDirectApi: !Equals [!Ref DisableDirectApiEndpoint, 'true']
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
+  CostOptimizedProvisionedCapacity:
+    Fn::Equals:
+    - Ref: OrderDataBillingMode
+    - PROVISIONED
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedBurstConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedBurstConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-burstconsumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${BurstConsumerEventArtifactKey}.layer.zip'
+
+  PackagedBurstPrepareArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedBurstPrepareArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-burstprepare-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${BurstPrepareArtifactKey}.layer.zip'
+
+  PackagedCancelArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedCancelArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-cancel-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${CancelArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedCreateArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedCreateArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-create-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${CreateArtifactKey}.layer.zip'
+
+  PackagedDeliveryArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedDeliveryArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-delivery-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${DeliveryArtifactKey}.layer.zip'
+
+  PackagedDeliveryWebhookArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedDeliveryWebhookArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-deliverywebhook-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${DeliveryWebhookArtifactKey}.layer.zip'
+
+  PackagedFulfillmentArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedFulfillmentArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-fulfillment-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${FulfillmentArtifactKey}.layer.zip'
+
+  PackagedPrepareArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedPrepareArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-prepare-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${PrepareArtifactKey}.layer.zip'
+
+  PackagedQueryArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedQueryArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-query-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${QueryArtifactKey}.layer.zip'
+
+  PackagedRefundArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedRefundArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-refund-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${RefundArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-order-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
+  OrderSdkLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UseOrderSdkLayer
+    Properties:
+      LayerName: !Sub "memeowhub-order-aws-sdk-${DeployEnv}"
+      CompatibleRuntimes: [{Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}]
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref SdkLayerArtifactKey
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      TableName:
+        Ref: OrdersTableName
+      BillingMode:
+        Ref: OrderDataBillingMode
+      ProvisionedThroughput:
+        Fn::If:
+        - CostOptimizedProvisionedCapacity
+        - ReadCapacityUnits: 1
+          WriteCapacityUnits: 1
+        - Ref: AWS::NoValue
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: status
+        AttributeType: S
+      - AttributeName: completedAt
+        AttributeType: N
+      - AttributeName: orderedSub
+        AttributeType: S
+      - AttributeName: targetId
+        AttributeType: S
+      - AttributeName: createdAt
+        AttributeType: N
+      - AttributeName: itemOwnerSub
+        AttributeType: S
+      - AttributeName: idempotencyKey
+        AttributeType: S
+      - AttributeName: paidAt
+        AttributeType: N
+      - AttributeName: campaignId
+        AttributeType: S
+      - AttributeName: updatedAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: ArchiveStatusUpdatedAtIndex
+        KeySchema:
+          - AttributeName: status
+            KeyType: HASH
+          - AttributeName: updatedAt
+            KeyType: RANGE
+        Projection:
+          ProjectionType: KEYS_ONLY
+        ProvisionedThroughput: !If
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - !Ref AWS::NoValue
+      - IndexName: completedOrderDueIndex
+        KeySchema:
+        - AttributeName: status
+          KeyType: HASH
+        - AttributeName: completedAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: INCLUDE
+          NonKeyAttributes:
+          - refundReviewKey
+          - orderType
+          - physicalOrder
+        ProvisionedThroughput: !If
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - !Ref AWS::NoValue
+      - IndexName: orderedSubTargetIdIndex
+        KeySchema:
+        - AttributeName: orderedSub
+          KeyType: HASH
+        - AttributeName: targetId
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      - IndexName: orderedSubCreatedAtIndex
+        KeySchema:
+        - AttributeName: orderedSub
+          KeyType: HASH
+        - AttributeName: createdAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      - IndexName: itemOwnerSubIndex
+        KeySchema:
+        - AttributeName: itemOwnerSub
+          KeyType: HASH
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      - IndexName: idempotencyKeyIndex
+        KeySchema:
+        - AttributeName: idempotencyKey
+          KeyType: HASH
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      - IndexName: targetIdPaidAtIndex
+        KeySchema:
+        - AttributeName: targetId
+          KeyType: HASH
+        - AttributeName: paidAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: KEYS_ONLY
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      - IndexName: CampaignIdPaidAtIndex
+        KeySchema:
+        - AttributeName: campaignId
+          KeyType: HASH
+        - AttributeName: paidAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+        ProvisionedThroughput:
+          Fn::If:
+          - CostOptimizedProvisionedCapacity
+          - ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          - Ref: AWS::NoValue
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+      - Key: Project
+        Value: memecommerce
+      - Key: Domain
+        Value: order
+
+  OrderOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref OrderOutboxTableName
+      BillingMode:
+        Ref: OrderDataBillingMode
+      ProvisionedThroughput:
+        Fn::If:
+        - CostOptimizedProvisionedCapacity
+        - ReadCapacityUnits: 1
+          WriteCapacityUnits: 1
+        - Ref: AWS::NoValue
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: order
+
+  OrderPrepareQueueTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-order-prepare-queue-${DeployEnv}"
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: !Ref OrderPrepareQueueReadCapacityUnits
+        WriteCapacityUnits: !Ref OrderPrepareQueueWriteCapacityUnits
+      AttributeDefinitions:
+        - AttributeName: requestId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: requestId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  OrderPrepareQueueDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-prepare-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
+
+  OrderPrepareQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-prepare-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrderPrepareQueueDlq.Arn
+        maxReceiveCount: 4
+
+  OrderOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-outbox-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      # 14일 보관
+      MessageRetentionPeriod: 1209600
+
+  OrderOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrderOutboxDlq.Arn
+        maxReceiveCount: 1
+
+  OrderExpiryDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-expiry-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  OrderExpiryQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-expiry-${DeployEnv}"
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrderExpiryDlq.Arn
+        maxReceiveCount: 5
+
+  OrderLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-order-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
+      Policies:
+        - PolicyName: publish-order-outbox-stream-failure
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt OrderOutboxStreamFailureQueue.Arn
+        - PolicyName: order-lambda-basic-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+        - PolicyName: order-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OrdersTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt OrdersTable.Arn
+                  - !Sub "${OrdersTable.Arn}/index/*"
+              - Sid: OrderOutboxCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt OrderOutboxTable.Arn
+              - Sid: OrderPrepareQueueReceipt
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource: !GetAtt OrderPrepareQueueTable.Arn
+              - Sid: OrderUserRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+              - Sid: OrderCommerceCatalogRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
+              - Sid: OrderPromotionPaymentRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}"
+              - Sid: OrderTxn
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt OrdersTable.Arn
+                  - !GetAtt OrderOutboxTable.Arn
+              - Sid: OrderOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt OrderOutboxTable.StreamArn
+              - Sid: OrderPaymentConfirmCrossDomain
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}/index/*"
+              - Sid: OrderCartBatchRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}"
+              - Sid: OrderEmojiItemEntitlementRefund
+                Effect: Allow
+                Action:
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiItemEntitlementTableName}"
+        - PolicyName: order-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OrderOutboxQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt OrderExpiryQueue.Arn
+                  - !GetAtt OrderExpiryDlq.Arn
+                  - !GetAtt OrderOutboxQueue.Arn
+                  - !GetAtt OrderOutboxDlq.Arn
+                  - !GetAtt OrderPrepareQueue.Arn
+                  - !GetAtt OrderPrepareQueueDlq.Arn
+
+  OrderHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      DisableExecuteApiEndpoint: !If [DisableDirectApi, true, false]
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        AllowHeaders:
+          - authorization
+          - content-type
+          - idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
+  OrderSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      Name: !Sub "order-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
+  OrderHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  OrderHttpApiV2:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-v2-${DeployEnv}"
+      DisableExecuteApiEndpoint: !If [DisableDirectApi, true, false]
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        AllowHeaders:
+          - authorization
+          - content-type
+          - idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
+  OrderSessionAuthorizerV2:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      Name: !Sub "order-session-authorizer-v2-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
+  OrderHttpStageV2:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  HealthCheckOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "health-check-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.HealthCheckOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: 1536
+      Timeout: 10
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  RequestProductFulfillmentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "request-product-fulfillment-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedFulfillmentArtifactKey, [!Ref PackagedFulfillmentArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.fulfillment.RequestProductFulfillmentHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref FulfillmentArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  ShipProductOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "ship-product-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedFulfillmentArtifactKey, [!Ref PackagedFulfillmentArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.fulfillment.ShipProductOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref FulfillmentArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  ConfirmProductOrderReceiptFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-product-order-receipt-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedDeliveryArtifactKey, [!Ref PackagedDeliveryArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.delivery.ConfirmProductOrderReceiptHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref DeliveryArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+
+  CompleteProductOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "complete-product-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedDeliveryWebhookArtifactKey, [!Ref PackagedDeliveryWebhookArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.delivery.webhook.CompleteProductOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref DeliveryWebhookArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+          SWEET_TRACKER_API_KEY: !Ref SweetTrackerApiKey
+
+  AutoConfirmCompletedOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "auto-confirm-completed-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedDeliveryWebhookArtifactKey, [!Ref PackagedDeliveryWebhookArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.delivery.webhook.AutoConfirmCompletedOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref DeliveryWebhookArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+
+  PrepareOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "prepare-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedPrepareArtifactKey, [!Ref PackagedPrepareArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.prepare.PrepareRegistrationOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref PrepareArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          PROMOTION_TABLE: !Ref PromotionsTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE: !Ref ReservationTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  PrepareOrderLineFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "prepare-order-line-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedPrepareArtifactKey, [!Ref PackagedPrepareArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.prepare.PrepareOrderLineHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref PrepareArtifactKey
+      MemorySize: !Ref PrepareOrderLineMemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_PREPARE_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          ORDER_PREPARE_QUEUE_URL: !Ref OrderPrepareQueue
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          PROMOTION_TABLE: !Ref PromotionsTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE: !Ref ReservationTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  GetQueuedProductOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-queued-product-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedPrepareArtifactKey, [!Ref PackagedPrepareArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.prepare.GetQueuedProductOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref PrepareArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_PREPARE_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          ORDER_PREPARE_QUEUE_URL: !Ref OrderPrepareQueue
+
+  ConsumeProductOrderQueueFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "consume-product-order-queue-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.prepare.ConsumeProductOrderQueueHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_PREPARE_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          ORDER_PREPARE_QUEUE_URL: !Ref OrderPrepareQueue
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          PROMOTION_TABLE: !Ref PromotionsTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE: !Ref ReservationTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  CreateOrderFromCartFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-order-from-cart-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedCreateArtifactKey, [!Ref PackagedCreateArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.create.CreateOrderFromCartHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref CreateArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE: !Ref OrderOutboxTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+          CARTS_TABLE: !Ref CartTableName
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTableName
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+
+  GetOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref QueryArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  GetMyOrdersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-order-summary-page-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetMyOrderSummaryPageHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref QueryArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  GetMyProductOrdersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-item-order-summary-page-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetMyItemOrderSummaryPageHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref QueryArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  CancelOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "cancel-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedCancelArtifactKey, [!Ref PackagedCancelArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.cancel.CancelOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref CancelArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  RefundOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "refund-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedRefundArtifactKey, [!Ref PackagedRefundArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.refund.RefundOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref RefundArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  RestoreOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.RestoreOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  SoftDeleteOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-order-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.SoftDeleteOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+
+  OrderOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "order-outbox-stream-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.event.OrderOutboxStreamHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref StreamEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+          ORDER_EXPIRY_QUEUE_URL: !Ref OrderExpiryQueue
+          ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
+          REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+
+  OrderOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "order-outbox-consumer-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref "AWS::NoValue"]}]
+      Handler: "com.memecommerce.order.adapters.lambda.event.OrderOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+          ORDER_EXPIRY_QUEUE_URL: !Ref OrderExpiryQueue
+          ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
+          REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+          PAYMENT_TABLE_NAME: !Ref PaymentTableName
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentOutboxTableName
+          PAYMENT_PROVIDER: "toss"
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Ref EmojiItemEntitlementTableName
+
+  PrepareOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PrepareOrderFn
+      Description: !Sub "prepare order artifact ${PrepareArtifactKey}"
+
+  PrepareOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PrepareOrderFn
+      FunctionVersion: !GetAtt PrepareOrderVersion.Version
+
+  PrepareOrderLineVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PrepareOrderLineFn
+      Description: !Sub "prepare order line artifact ${PrepareArtifactKey}"
+
+  PrepareOrderLineAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PrepareOrderLineFn
+      FunctionVersion: !GetAtt PrepareOrderLineVersion.Version
+
+  CreateOrderFromCartVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CreateOrderFromCartFn
+      Description: !Sub "create order artifact ${CreateArtifactKey}"
+
+  CreateOrderFromCartAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CreateOrderFromCartFn
+      FunctionVersion: !GetAtt CreateOrderFromCartVersion.Version
+
+  GetOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetOrderFn
+      Description: !Sub "get order artifact ${QueryArtifactKey}"
+
+  GetOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetOrderFn
+      FunctionVersion: !GetAtt GetOrderVersion.Version
+
+  GetMyOrdersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyOrdersFn
+      Description: !Sub "get my orders artifact ${QueryArtifactKey}"
+
+  GetMyOrdersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyOrdersFn
+      FunctionVersion: !GetAtt GetMyOrdersVersion.Version
+
+  GetMyProductOrdersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyProductOrdersFn
+      Description: !Sub "get my product orders artifact ${QueryArtifactKey}"
+
+  GetMyProductOrdersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyProductOrdersFn
+      FunctionVersion: !GetAtt GetMyProductOrdersVersion.Version
+
+  CancelOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CancelOrderFn
+      Description: !Sub "cancel order artifact ${CancelArtifactKey}"
+
+  CancelOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CancelOrderFn
+      FunctionVersion: !GetAtt CancelOrderVersion.Version
+
+  RefundOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RefundOrderFn
+      Description: !Sub "refund order artifact ${RefundArtifactKey}"
+
+  RefundOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RefundOrderFn
+      FunctionVersion: !GetAtt RefundOrderVersion.Version
+
+  RestoreOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RestoreOrderFn
+      Description: !Sub "restore order artifact ${ArtifactKey}"
+
+  RestoreOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RestoreOrderFn
+      FunctionVersion: !GetAtt RestoreOrderVersion.Version
+
+  SoftDeleteOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SoftDeleteOrderFn
+      Description: !Sub "soft delete order artifact ${ArtifactKey}"
+
+  SoftDeleteOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref SoftDeleteOrderFn
+      FunctionVersion: !GetAtt SoftDeleteOrderVersion.Version
+
+  IntegHealthCheckOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${HealthCheckOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHealthCheckOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckOrder}"
+
+  IntegPrepareOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref PrepareOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RoutePrepareOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /prepare"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegPrepareOrder}"
+
+  IntegPrepareOrderLine:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref PrepareOrderLineAlias
+      PayloadFormatVersion: "2.0"
+
+  RoutePrepareOrderLine:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      RouteKey: "POST /prepare"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerV2
+      Target: !Sub "integrations/${IntegPrepareOrderLine}"
+
+  IntegGetQueuedProductOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${GetQueuedProductOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetQueuedProductOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      RouteKey: "GET /prepare/queue/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerV2
+      Target: !Sub "integrations/${IntegGetQueuedProductOrder}"
+
+  IntegCreateOrderFromCart:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref CreateOrderFromCartAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateOrderFromCart:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /from-cart"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegCreateOrderFromCart}"
+
+  IntegGetOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteGetOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetOrder}"
+
+  IntegGetMyOrders:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetMyOrdersAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyOrders:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetMyOrders}"
+
+  IntegGetMyProductOrders:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetMyProductOrdersAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyProductOrders:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /summarized"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetMyProductOrders}"
+
+  IntegCancelOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref CancelOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteCancelOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /{id}/cancel"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegCancelOrder}"
+
+  IntegRefundOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref RefundOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteRefundOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /{id}/refund"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegRefundOrder}"
+
+  RouteGetReturnRefundReview:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /{id}/refund/review"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegRefundOrder}"
+
+  RouteApproveReturnRefund:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /{id}/refund/review"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegRefundOrder}"
+
+  IntegRestoreOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref RestoreOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteRestoreOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegRestoreOrder}"
+
+  IntegSoftDeleteOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref SoftDeleteOrderAlias
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeleteOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegSoftDeleteOrder}"
+
+  IntegRequestProductFulfillment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${RequestProductFulfillmentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRequestProductFulfillment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /{id}/fulfillment"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegRequestProductFulfillment}"
+
+  IntegShipProductOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${ShipProductOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteShipProductOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /{id}/ship"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegShipProductOrder}"
+
+  IntegConfirmProductOrderReceipt:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${ConfirmProductOrderReceiptFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteConfirmProductOrderReceipt:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /{id}/receipt"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizer
+      Target: !Sub "integrations/${IntegConfirmProductOrderReceipt}"
+
+  IntegCompleteProductOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2011-03-31/functions/${CompleteProductOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCompleteProductOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /{id}/delivery-complete"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegCompleteProductOrder}"
+
+  OrderApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - OrderHttpStage
+      - RoutePrepareOrder
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
+      Stage: !Ref OrderHttpStage
+      ApiMappingKey: v1/orders
+
+  OrderApiMappingV2:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - OrderHttpStageV2
+      - RoutePrepareOrderLine
+    Properties:
+      ApiId: !If [UseApiBurstMapping, !Ref ApiBurstMappingApiId, !Ref OrderHttpApiV2]
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
+      Stage: !If [UseApiBurstMapping, !Ref ApiBurstMappingStage, !Ref OrderHttpStageV2]
+      ApiMappingKey: v2/orders
+
+  PermissionSessionAuthorizerFromOrderApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/authorizers/${OrderSessionAuthorizer}"
+
+  PermissionSessionAuthorizerFromOrderApiV2:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiV2}/authorizers/${OrderSessionAuthorizerV2}"
+
+  PermInvokeHealthCheckOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokePrepareOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PrepareOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokePrepareOrderLine:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PrepareOrderLineAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiV2}/*/*/*"
+
+  PermInvokeGetQueuedProductOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetQueuedProductOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiV2}/*/GET/prepare/queue/*"
+
+  PermInvokeCreateOrderFromCart:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateOrderFromCartAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetMyOrders:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyOrdersAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetMyProductOrders:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyProductOrdersAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeCancelOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CancelOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeRefundOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RefundOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeRestoreOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestoreOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeSoftDeleteOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeRequestProductFulfillment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RequestProductFulfillmentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeShipProductOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ShipProductOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeConfirmProductOrderReceipt:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmProductOrderReceiptFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeCompleteProductOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CompleteProductOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  OrderAutoConfirmSchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-order-auto-confirm-scheduler-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-auto-confirm-completed-order
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt AutoConfirmCompletedOrderFn.Arn
+
+  AutoConfirmCompletedOrdersSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt AutoConfirmCompletedOrderFn.Arn
+        RoleArn: !GetAtt OrderAutoConfirmSchedulerInvokeRole.Arn
+        Input: '{"mode":"dueProducts"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+
+  PermInvokeAutoConfirmCompletedOrderFromScheduler:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AutoConfirmCompletedOrderFn
+      Principal: scheduler.amazonaws.com
+
+  OrderOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt OrderOutboxTable.StreamArn
+      FunctionName: !Ref OrderOutboxStreamFn
+      Enabled: true
+      MaximumRetryAttempts: 3
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt OrderOutboxStreamFailureQueue.Arn
+
+  OrderPrepareQueueEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn: !GetAtt OrderPrepareQueue.Arn
+      FunctionName: !Ref ConsumeProductOrderQueueFn
+      BatchSize: 1
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  OrderOutboxConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn: !GetAtt OrderOutboxQueue.Arn
+      FunctionName: !Ref OrderOutboxConsumerFn
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  OrderExpiryEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn: !GetAtt OrderExpiryQueue.Arn
+      FunctionName: !Ref OrderOutboxConsumerFn
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  EmojiItemOrderRetryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "memeowhub-order-prepare-retry-${DeployEnv}"
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: retryPartition
+          AttributeType: S
+        - AttributeName: nextRetryAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RetryDueIndex
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+          KeySchema:
+            - AttributeName: retryPartition
+              KeyType: HASH
+            - AttributeName: nextRetryAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  EmojiItemOrderDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  EmojiItemOrderQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt EmojiItemOrderDlq.Arn
+        maxReceiveCount: 4
+  EmojiItemOrderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: EmojiItemOrderPersistence
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt OrderPrepareQueueTable.Arn
+                  - !GetAtt EmojiItemOrderRetryTable.Arn
+                  - !Sub "${EmojiItemOrderRetryTable.Arn}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
+                  - !GetAtt OrderOutboxTable.Arn
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt EmojiItemOrderQueue.Arn
+  BurstPrepareEmojiItemOrderLineFn:
+    Type: AWS::Lambda::Function
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures: [arm64]
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.BurstPrepareOrderLineHandler::handleRequest
+      Role: !GetAtt EmojiItemOrderRole.Arn
+      Layers: !If [UsePackagedBurstPrepareArtifactKey, [!Ref PackagedBurstPrepareArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref BurstPrepareArtifactKey
+      MemorySize: !Ref PrepareOrderLineMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          EMOJI_ITEM_ORDER_QUEUE_URL: !Ref EmojiItemOrderQueue
+          EMOJI_ITEM_ORDER_RETRY_TABLE: !Ref EmojiItemOrderRetryTable
+          ORDERS_TABLE: !Ref OrdersTableName
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+      SnapStart:
+        ApplyOn: PublishedVersions
+  BurstPrepareEmojiItemOrderLineVersion:
+    Type: AWS::Lambda::Version
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      FunctionName: !Ref BurstPrepareEmojiItemOrderLineFn
+      Description: !Sub "emoji item order artifact ${BurstPrepareArtifactKey}"
+  BurstPrepareEmojiItemOrderLineAlias:
+    Type: AWS::Lambda::Alias
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Name: live
+      FunctionName: !Ref BurstPrepareEmojiItemOrderLineFn
+      FunctionVersion: !GetAtt BurstPrepareEmojiItemOrderLineVersion.Version
+  GetQueuedBurstEmojiItemOrderFn:
+    Type: AWS::Lambda::Function
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures: [arm64]
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.GetQueuedBurstOrderHandler::handleRequest
+      Role: !GetAtt EmojiItemOrderRole.Arn
+      Layers: !If [UsePackagedBurstPrepareArtifactKey, [!Ref PackagedBurstPrepareArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref BurstPrepareArtifactKey
+      MemorySize: !Ref PrepareOrderLineMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          EMOJI_ITEM_ORDER_QUEUE_URL: !Ref EmojiItemOrderQueue
+          EMOJI_ITEM_ORDER_RETRY_TABLE: !Ref EmojiItemOrderRetryTable
+          ORDERS_TABLE: !Ref OrdersTableName
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+      SnapStart:
+        ApplyOn: PublishedVersions
+  GetQueuedBurstEmojiItemOrderVersion:
+    Type: AWS::Lambda::Version
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      FunctionName: !Ref GetQueuedBurstEmojiItemOrderFn
+      Description: !Sub "emoji item order artifact ${BurstPrepareArtifactKey}"
+  GetQueuedBurstEmojiItemOrderAlias:
+    Type: AWS::Lambda::Alias
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Name: live
+      FunctionName: !Ref GetQueuedBurstEmojiItemOrderFn
+      FunctionVersion: !GetAtt GetQueuedBurstEmojiItemOrderVersion.Version
+  ConsumeBurstEmojiItemOrderQueueFn:
+    Type: AWS::Lambda::Function
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures: [arm64]
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.ConsumeBurstEmojiItemOrderQueueHandler::handleRequest
+      Role: !GetAtt EmojiItemOrderRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !If [UseBurstConsumerZip, !Ref BurstConsumerEventArtifactKey, !Ref ConsumerEventArtifactKey]
+      Layers: !If [UseBurstConsumerZip, {Fn::If: [UsePackagedBurstConsumerEventArtifactKey, [!Ref PackagedBurstConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]}, {Fn::If: [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], {Fn::If: [UseOrderSdkLayer, [!Ref OrderSdkLayer], !Ref AWS::NoValue]}]}]
+      MemorySize: !Ref PrepareOrderLineMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          EMOJI_ITEM_ORDER_QUEUE_URL: !Ref EmojiItemOrderQueue
+          EMOJI_ITEM_ORDER_RETRY_TABLE: !Ref EmojiItemOrderRetryTable
+          ORDERS_TABLE: !Ref OrdersTableName
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+      SnapStart:
+        ApplyOn: PublishedVersions
+  ConsumeBurstEmojiItemOrderQueueVersion:
+    Type: AWS::Lambda::Version
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      FunctionName: !Ref ConsumeBurstEmojiItemOrderQueueFn
+      Description: !If
+        - UseBurstConsumerZip
+        - !Sub "emoji item consumer artifact ${BurstConsumerEventArtifactKey}"
+        - !Sub "emoji item consumer artifact ${ConsumerEventArtifactKey}"
+  ConsumeBurstEmojiItemOrderQueueAlias:
+    Type: AWS::Lambda::Alias
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Name: live
+      FunctionName: !Ref ConsumeBurstEmojiItemOrderQueueFn
+      FunctionVersion: !GetAtt ConsumeBurstEmojiItemOrderQueueVersion.Version
+  RecoverBurstEmojiItemOrderPublishFn:
+    Type: AWS::Lambda::Function
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures: [arm64]
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.RecoverBurstEmojiItemOrderPublishHandler::handleRequest
+      Role: !GetAtt EmojiItemOrderRole.Arn
+      Layers: !If [UsePackagedBurstPrepareArtifactKey, [!Ref PackagedBurstPrepareArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref BurstPrepareArtifactKey
+      MemorySize: !Ref PrepareOrderLineMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE: !Ref OrderPrepareQueueTable
+          EMOJI_ITEM_ORDER_QUEUE_URL: !Ref EmojiItemOrderQueue
+          EMOJI_ITEM_ORDER_RETRY_TABLE: !Ref EmojiItemOrderRetryTable
+          ORDERS_TABLE: !Ref OrdersTableName
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+  EmojiItemOrderQueueEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn: !GetAtt EmojiItemOrderQueue.Arn
+      FunctionName: !Ref ConsumeBurstEmojiItemOrderQueueAlias
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes: [ReportBatchItemFailures]
+      ScalingConfig:
+        MaximumConcurrency: !Ref EmojiItemOrderConsumerMaxConcurrency
+  RecoverBurstEmojiItemOrderPublishRule:
+    Type: AWS::Events::Rule
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+        - Id: RecoverEmojiItemOrderPublishes
+          Arn: !GetAtt RecoverBurstEmojiItemOrderPublishFn.Arn
+  PermissionRecoverBurstEmojiItemOrderPublish:
+    Type: AWS::Lambda::Permission
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RecoverBurstEmojiItemOrderPublishFn
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt RecoverBurstEmojiItemOrderPublishRule.Arn
+  IntegBurstPrepareEmojiItemOrderLine:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Ref BurstPrepareEmojiItemOrderLineAlias
+      PayloadFormatVersion: "2.0"
+  RouteBurstPrepareProductOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      RouteKey: "POST /burst/prepare"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerV2
+      Target: !Sub "integrations/${IntegBurstPrepareEmojiItemOrderLine}"
+  PermissionBurstPrepareEmojiItemOrderLine:
+    Type: AWS::Lambda::Permission
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref BurstPrepareEmojiItemOrderLineAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiV2}/*/*/*"
+  IntegGetQueuedBurstEmojiItemOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Ref GetQueuedBurstEmojiItemOrderAlias
+      PayloadFormatVersion: "2.0"
+  RouteGetQueuedBurstProductOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      ApiId: !Ref OrderHttpApiV2
+      RouteKey: "GET /burst/prepare/queue/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerV2
+      Target: !Sub "integrations/${IntegGetQueuedBurstEmojiItemOrder}"
+  PermissionGetQueuedBurstEmojiItemOrder:
+    Type: AWS::Lambda::Permission
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetQueuedBurstEmojiItemOrderAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiV2}/*/*/*"
+  EmojiItemOrderDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiItemOrderDlqAlarm"
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+      AlarmDescription: Emoji item orders exhausted retries; inspect the DLQ before redrive
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt EmojiItemOrderDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  OrderOutboxStreamFailureQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-order-outbox-stream-failure-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  OrderApiServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderApiServerErrorAlarm"
+      AlarmDescription: OrderHttpApi server error response
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{Name: ApiId, Value: !Ref OrderHttpApi}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderApiV2ServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderApiV2ServerErrorAlarm"
+      AlarmDescription: OrderHttpApiV2 server error response
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{Name: ApiId, Value: !Ref OrderHttpApiV2}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxStreamFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxStreamFailureAlarm"
+      AlarmDescription: OrderOutboxStreamFailureQueue messages received in the failure queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderOutboxStreamFailureQueue.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxStreamRecordsDiscardedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxStreamRecordsDiscardedAlarm"
+      AlarmDescription: Order outbox stream records discarded after processing failed
+      Namespace: AWS/Lambda
+      MetricName: DroppedEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref OrderOutboxStreamEventSourceMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxStreamIteratorAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxStreamIteratorAgeAlarm"
+      AlarmDescription: Order outbox stream consumer is behind
+      Namespace: AWS/Lambda
+      MetricName: IteratorAge
+      Dimensions: [{Name: FunctionName, Value: !Ref OrderOutboxStreamFn}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 300000
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderPrepareConsumerFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderPrepareConsumerFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref OrderPrepareQueueEventSourceMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderPrepareQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderPrepareQueueAgeAlarm"
+      AlarmDescription: OrderPrepareQueue processing is delayed
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderPrepareQueue.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderQueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderPrepareDeadLettersAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderPrepareDeadLettersAlarm"
+      AlarmDescription: OrderPrepareQueueDlq messages received in the failure queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderPrepareQueueDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxConsumerFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxConsumerFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref OrderOutboxConsumerEventSourceMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxQueueAgeAlarm"
+      AlarmDescription: OrderOutboxQueue processing is delayed
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderOutboxQueue.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderQueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderOutboxDeadLettersAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderOutboxDeadLettersAlarm"
+      AlarmDescription: OrderOutboxDlq messages received in the failure queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderOutboxDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderExpiryConsumerFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderExpiryConsumerFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref OrderExpiryEventSourceMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderExpiryQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderExpiryQueueAgeAlarm"
+      AlarmDescription: OrderExpiryQueue processing is delayed
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderExpiryQueue.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderQueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  OrderExpiryDeadLettersAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-OrderExpiryDeadLettersAlarm"
+      AlarmDescription: OrderExpiryDlq messages received in the failure queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt OrderExpiryDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  EmojiItemOrderConsumerFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: DeployBurstOrderHandlers
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiItemOrderConsumerFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref EmojiItemOrderQueueEventSourceMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+  EmojiItemOrderQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiItemOrderQueueAgeAlarm"
+      AlarmDescription: EmojiItemOrderQueue processing is delayed
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt EmojiItemOrderQueue.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderQueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !Ref 'AWS::NoValue']
+
+Outputs:
+  SettlementOrdersStreamArn:
+    Value: !GetAtt OrdersTable.StreamArn
+  SettlementOrderHttpApiId:
+    Value: !Ref OrderHttpApi
+  SettlementOrderSessionAuthorizerId:
+    Value: !Ref OrderSessionAuthorizer
+  OrderSdkLayerVersionArn:
+    Condition: UseOrderSdkLayer
+    Value: !Ref OrderSdkLayer
+
+  OrderApiId:
+    Description: "HTTP API id for order"
+    Value: !Ref OrderHttpApi
+
+  OrderApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+
+  OrdersTableName:
+    Description: "Order DynamoDB table name"
+    Value: !Ref OrdersTable
+
+  OrdersTableArn:
+    Description: "Order DynamoDB table ARN"
+    Value: !GetAtt OrdersTable.Arn
+
+  OrderOutboxTableName:
+    Description: "Order outbox DynamoDB table name"
+    Value: !Ref OrderOutboxTable
+
+  OrderOutboxTableArn:
+    Description: "Order outbox DynamoDB table ARN"
+    Value: !GetAtt OrderOutboxTable.Arn
+
+  OrderOutboxTableStreamArn:
+    Description: "Order outbox stream ARN"
+    Value: !GetAtt OrderOutboxTable.StreamArn
+
+  OrderOutboxQueueUrl:
+    Description: "Order outbox queue URL"
+    Value: !Ref OrderOutboxQueue
+
+  OrderPrepareQueueUrl:
+    Description: "Product order intake FIFO queue URL"
+    Value: !Ref OrderPrepareQueue
+
+  OrderPrepareQueueArn:
+    Description: "Product order intake FIFO queue ARN"
+    Value: !GetAtt OrderPrepareQueue.Arn
+
+  OrderPrepareQueueTableName:
+    Description: "Product order intake status table"
+    Value: !Ref OrderPrepareQueueTable
+
+  OrderOutboxQueueName:
+    Description: "Order outbox queue name"
+    Value: !GetAtt OrderOutboxQueue.QueueName
+
+  OrderOutboxQueueArn:
+    Description: "Order outbox queue ARN"
+    Value: !GetAtt OrderOutboxQueue.Arn
+
+  OrderOutboxDlqName:
+    Description: "Order outbox DLQ name"
+    Value: !GetAtt OrderOutboxDlq.QueueName
+
+  HealthCheckOrderFunctionName:
+    Description: "Health check lambda function name"
+    Value: !Ref HealthCheckOrderFn
+
+  PrepareOrderFunctionName:
+    Description: "Prepare order lambda function name"
+    Value: !Ref PrepareOrderFn
+
+  CreateOrderFromCartFunctionName:
+    Description: "Create order from cart lambda function name"
+    Value: !Ref CreateOrderFromCartFn
+
+  GetOrderFunctionName:
+    Description: "Get order lambda function name"
+    Value: !Ref GetOrderFn
+
+  GetMyOrdersFunctionName:
+    Description: "Get my orders lambda function name"
+    Value: !Ref GetMyOrdersFn
+
+  GetMyProductOrdersFunctionName:
+    Description: "Get my product orders lambda function name"
+    Value: !Ref GetMyProductOrdersFn
+
+  CancelOrderFunctionName:
+    Description: "Cancel order lambda function name"
+    Value: !Ref CancelOrderFn
+
+  RefundOrderFunctionName:
+    Description: "Refund order lambda function name"
+    Value: !Ref RefundOrderFn
+
+  RestoreOrderFunctionName:
+    Description: "Restore order lambda function name"
+    Value: !Ref RestoreOrderFn
+
+  SoftDeleteOrderFunctionName:
+    Description: "Soft delete order lambda function name"
+    Value: !Ref SoftDeleteOrderFn
+
+  OrderOutboxStreamFunctionName:
+    Description: "Order outbox stream handler lambda name"
+    Value: !Ref OrderOutboxStreamFn
+
+  OrderOutboxConsumerFunctionName:
+    Description: "Order outbox consumer handler lambda name"
+    Value: !Ref OrderOutboxConsumerFn
+
+  BurstPrepareEmojiItemOrderLineAliasArn:
+    Condition: DeployBurstOrderHandlers
+    Value: !Ref BurstPrepareEmojiItemOrderLineAlias
+  EmojiItemOrderQueueUrl:
+    Value: !Ref EmojiItemOrderQueue
+  EmojiItemOrderQueueTableName:
+    Value: !Ref OrderPrepareQueueTable
+  EmojiItemOrderRetryTableName:
+    Value: !Ref EmojiItemOrderRetryTable
+  EmojiItemOrderDlqUrl:
+    Value: !Ref EmojiItemOrderDlq

@@ -6,5 +6,6 @@ import com.memecommerce.order.port.usecase.txn.result.PatchTxnResult;
 
 public interface OrderCommandServiceV1 {
   PatchTxnResult patch(PatchTxnCommand cmd);
+
   void softDeleteOrRestore(DeleteRestoreCommand command);
 }

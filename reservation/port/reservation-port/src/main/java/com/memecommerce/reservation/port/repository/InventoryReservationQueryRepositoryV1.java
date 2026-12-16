@@ -10,4 +10,5 @@ public interface InventoryReservationQueryRepositoryV1 {
   Optional<InventoryReservation> findById(String orderId);
   Instant getTtl(String productId, String orderId);
   List<InventoryReservation> findExpiredHeld(Instant now, int limit);
+  Iterable<List<InventoryReservation>> getExpiredIndependentReservationPages(Instant now, int pageSize);
 }

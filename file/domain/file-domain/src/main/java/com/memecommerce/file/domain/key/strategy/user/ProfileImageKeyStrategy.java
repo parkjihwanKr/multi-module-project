@@ -13,21 +13,12 @@ public class ProfileImageKeyStrategy implements KeyStrategy {
     String ext = KeyStrategyUtils.extOf(filename);
     return "%s/%s/%s/%s/%s"
         .formatted(
-            PUBLIC_ROOT,
-            USERS_PREFIX,
-            pubId,
-            PROFILE_PREFIX,
-            KeyStrategyUtils.randName(ext));
+            PUBLIC_ROOT, USERS_PREFIX, pubId, PROFILE_PREFIX, KeyStrategyUtils.randName(ext));
   }
 
   @Override
   public String prefixFor(String pubId) {
-    return "%s/%s/%s/%s/"
-        .formatted(
-            PUBLIC_ROOT,
-            USERS_PREFIX,
-            pubId,
-            PROFILE_PREFIX);
+    return "%s/%s/%s/%s/".formatted(PUBLIC_ROOT, USERS_PREFIX, pubId, PROFILE_PREFIX);
   }
 
   @Override

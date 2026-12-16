@@ -118,7 +118,7 @@ public class ReservationCommandOutboundDdbAdapterV1 {
         .status(InventoryReservationStatus.from(stringValue(item, FIELD_STATUS)))
         .createdAt(instantValue(item, FIELD_CREATED_AT))
         .updatedAt(instantValue(item, FIELD_UPDATED_AT))
-        .expiresAt(instantValue(item, FIELD_EXPIRES_AT))
+        .expiresAt(instantValue(item, item.containsKey(FIELD_EXPIRES_AT) ? FIELD_EXPIRES_AT : "orderExpiresAt"))
         .releasedAt(instantValue(item, FIELD_RELEASED_AT))
         .ttl(longValue(item, FIELD_TTL))
         .ver(longValue(item, FIELD_VER))
@@ -130,7 +130,8 @@ public class ReservationCommandOutboundDdbAdapterV1 {
   private static Map<String, AttributeValue> toItem(InventoryReservation reservation) {
     return Map.ofEntries(
         Map.entry(FIELD_ORDER_ID, s(reservation.getOrderId())),
-        Map.entry(FIELD_PRODUCT_ID, s(reservation.getProductId())),
+        Map.entry(FIELD_PRODUCT_ID, s(reservation.getInventoryId())),
+        Map.entry("baseProductId", s(reservation.getBaseProductId())),
         Map.entry(FIELD_QUANTITY, n(reservation.getQuantity())),
         Map.entry(FIELD_STATUS, s(reservation.getStatus().getCode())),
         Map.entry(FIELD_CREATED_AT, n(reservation.getCreatedAt().toEpochMilli())),

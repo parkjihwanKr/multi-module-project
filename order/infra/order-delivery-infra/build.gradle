@@ -2,7 +2,6 @@ dependencies {
   implementation project(':order:port:order-delivery-port')
   implementation project(':order:infra:order-ddb-infra')
   implementation project(':platform:json')
-  implementation platform('software.amazon.awssdk:bom:2.35.0')
   implementation 'software.amazon.awssdk:dynamodb'
 
   testImplementation platform('org.junit:junit-bom:5.10.2')

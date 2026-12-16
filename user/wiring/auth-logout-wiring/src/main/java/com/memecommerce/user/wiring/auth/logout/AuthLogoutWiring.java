@@ -7,57 +7,38 @@ import com.memecommerce.user.auth.contract.app.AuthLogoutApplicationServiceV1;
 import com.memecommerce.user.infra.auth.logout.service.AuthLogoutServiceImplV1;
 import com.memecommerce.user.port.auth.logout.service.AuthLogoutServiceV1;
 import com.memecommerce.user.wiring.auth.infra.AuthInfraWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class AuthLogoutWiring {
   private AuthLogoutWiring(){}
-  private static volatile AuthLogoutApplicationServiceV1 cachedApplicationService;
-  private static volatile AuthLogoutServiceV1 cachedService;
-  private static volatile DynamoDbClient cachedDdbClient;
 
-  public static AuthLogoutApplicationServiceV1 applicationService(){
-    AuthLogoutApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthLogoutWiring.class) {
-      if (cachedApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedApplicationService = new AuthLogoutApplicationServiceImplV1(
-            service(),
-            SessionWiring.sessionQueryOutboundPort(dynamoDbClient),
-            SessionWiring.sessionCommandOutboundPort(dynamoDbClient)
-        );
-      }
-      return cachedApplicationService;
-    }
+  private static final LazyWiring<AuthLogoutApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(AuthLogoutWiring.class);
+  private static final LazyWiring<AuthLogoutServiceV1> cachedService =
+      new LazyWiring<>(AuthLogoutWiring.class);
+  private static final LazyWiring<DynamoDbClient> cachedDdbClient =
+      new LazyWiring<>(AuthLogoutWiring.class);
+
+  public static AuthLogoutApplicationServiceV1 applicationService() {
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new AuthLogoutApplicationServiceImplV1(
+              service(),
+              SessionWiring.sessionQueryOutboundPort(dynamoDbClient),
+              SessionWiring.sessionCommandOutboundPort(dynamoDbClient));
+        });
   }
 
-  private static AuthLogoutServiceV1 service(){
-    AuthLogoutServiceV1 local = cachedService;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthLogoutWiring.class) {
-      if (cachedService == null) {
-        cachedService = new AuthLogoutServiceImplV1(
-            AuthInfraWiring.envProvider(),
-            AuthInfraWiring.cognitoTokenClientImpl()
-        );
-      }
-      return cachedService;
-    }
+  private static AuthLogoutServiceV1 service() {
+    return cachedService.get(
+        () ->
+            new AuthLogoutServiceImplV1(
+                AuthInfraWiring.envProvider(), AuthInfraWiring.cognitoTokenClientImpl()));
   }
+
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthLogoutWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient = AwsDdbClients.ddbClient();
-      }
-      return cachedDdbClient;
-    }
+    return cachedDdbClient.get(() -> AwsDdbClients.ddbClient());
   }
 }

@@ -12,7 +12,7 @@ public class ProcessPromotionSchedulePolicyImplV1 {
   private static final long DELETED_AT_RETENTION_DAYS = 180L;
   public void validateProcessScheduler(
       ProcessPromotionScheduleRequest request, Promotion promotion) {
-    if (promotion.getTargetType().getCode().equals(request.getTargetType())
+    if (!promotion.getTargetType().getCode().equals(request.getTargetType())
         || !promotion.getTargetId().equals(request.getTargetId()))
       throw new PromotionCustomException(PromotionExceptionCode.NOT_MATCH_PROMOTION);
   }

@@ -92,6 +92,12 @@ public final class MemeEmojiCatalogOutboxPutMapper {
         tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.FINALS_REJECTED, now);
   }
 
+  public static Put buildPaymentConfirmedMemeEmojiOutboxPut(
+      String tableName, String outboxId, String memeEmojiId, String payload, Instant now) {
+    return buildMemeEmojiOutboxPut(
+        tableName, outboxId, memeEmojiId, payload, CommerceCatalogEventType.PAYMENT_CONFIRMED, now);
+  }
+
   public static Put buildRejectMemeEmojiOutboxPut(
       String tableName,
       String outboxId,

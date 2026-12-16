@@ -68,11 +68,11 @@ public class MemeEmojiDraftDecisionNotificationSender {
   }
 
   private boolean isDraftTerminalStatus(MemeEmojiPackStatus status) {
-    return MemeEmojiPackStatus.DRAFT_APPROVED.equals(status) || MemeEmojiPackStatus.isRejected(status);
+    return MemeEmojiPackStatus.FINAL_PENDING.equals(status) || MemeEmojiPackStatus.isRejected(status);
   }
 
   private String resolveTitle(MemeEmojiPackStatus status) {
-    return MemeEmojiPackStatus.DRAFT_APPROVED.equals(status)
+    return MemeEmojiPackStatus.FINAL_PENDING.equals(status)
         ? "Meme emoji draft approved"
         : "Meme emoji draft rejected";
   }

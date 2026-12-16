@@ -185,7 +185,9 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
       return false;
     }
 
-    return isSameSource(item, command) && !isIncomingNewer(item, command);
+    return isSameSource(item, command)
+        && ("POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+            || !isIncomingNewer(item, command));
   }
 
   private boolean isStaleProjection(CommerceCatalogCommand command) {
@@ -194,7 +196,8 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
       return false;
     }
 
-    return !isIncomingNewer(item, command);
+    return "POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+        || !isIncomingNewer(item, command);
   }
 
   private Map<String, AttributeValue> getCurrentItem(CommerceCatalogCommand command) {

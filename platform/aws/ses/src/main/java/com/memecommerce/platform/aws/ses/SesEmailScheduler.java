@@ -1,6 +1,8 @@
 package com.memecommerce.platform.aws.ses;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.exception.GlobalValidationAssert;
 import com.memecommerce.platform.json.Jsons;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +24,10 @@ import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindow;
 import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindowMode;
 import software.amazon.awssdk.services.scheduler.model.RetryPolicy;
 import software.amazon.awssdk.services.scheduler.model.Target;
+import software.amazon.awssdk.services.scheduler.model.GetScheduleRequest;
+import software.amazon.awssdk.services.scheduler.model.ResourceNotFoundException;
+import software.amazon.awssdk.services.scheduler.model.ConflictException;
+import software.amazon.awssdk.core.exception.SdkException;
 
 public final class SesEmailScheduler {
   private static final DateTimeFormatter AT_FORMAT =
@@ -36,20 +42,20 @@ public final class SesEmailScheduler {
 
   public SesEmailScheduler(SchedulerClient client, Clock clock, String executionRoleArn,
       String groupName, String deadLetterQueueArn) {
-    this.client = ValidationAssert.requireNonNull("client", client);
-    this.clock = ValidationAssert.requireNonNull("clock", clock);
-    ValidationAssert.requireNonBlank("executionRoleArn", executionRoleArn);
+    this.client = GlobalValidationAssert.requireNonNull("client", client);
+    this.clock = GlobalValidationAssert.requireNonNull("clock", clock);
+    GlobalValidationAssert.requireNonBlank("executionRoleArn", executionRoleArn);
     if (!executionRoleArn.matches("arn:[a-z0-9-]+:iam::[0-9]{12}:role/.+")) {
-      throw new IllegalArgumentException("Scheduler 실행 역할 ARN이 올바르지 않습니다.");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "Scheduler 실행 역할 ARN이 올바르지 않습니다.");
     }
-    ValidationAssert.requireNonBlank("groupName", groupName);
+    GlobalValidationAssert.requireNonBlank("groupName", groupName);
     if (!groupName.matches("[0-9A-Za-z_.-]{1,64}")) {
-      throw new IllegalArgumentException("예약 그룹 이름이 올바르지 않습니다.");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "예약 그룹 이름이 올바르지 않습니다.");
     }
-    ValidationAssert.requireNonBlank("deadLetterQueueArn", deadLetterQueueArn);
+    GlobalValidationAssert.requireNonBlank("deadLetterQueueArn", deadLetterQueueArn);
     String partition = executionRoleArn.split(":")[1];
     if (!deadLetterQueueArn.matches("arn:" + partition + ":sqs:[a-z0-9-]+:[0-9]{12}:[0-9A-Za-z_-]{1,80}")) {
-      throw new IllegalArgumentException("DLQ는 같은 AWS 파티션의 Standard SQS 큐 ARN이어야 합니다.");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "DLQ는 같은 AWS 파티션의 Standard SQS 큐 ARN이어야 합니다.");
     }
     this.executionRoleArn = executionRoleArn;
     this.groupName = groupName;
@@ -58,11 +64,27 @@ public final class SesEmailScheduler {
   }
 
   public ScheduleEmailResult schedule(ScheduleEmailCommand command) {
-    ValidationAssert.requireNonNull("command", command);
-    Instant sendAt = command.getSendAt().truncatedTo(ChronoUnit.SECONDS);
-    if (!sendAt.isAfter(clock.instant())) {
-      throw new IllegalArgumentException("이메일 예약 시각은 현재 시각보다 이후여야 합니다.");
+    return schedule(command, false);
+  }
+
+  /** 동일 예약을 확인하여 등록 응답 유실 이후에도 재시도할 수 있다. */
+  public ScheduleEmailResult scheduleIfAbsent(ScheduleEmailCommand command) {
+    return schedule(command, true);
+  }
+
+  private ScheduleEmailResult schedule(ScheduleEmailCommand command, boolean reuseExisting) {
+    try {
+      return create(command, reuseExisting);
+    } catch (ConflictException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.EMAIL_SCHEDULE_CONFLICT, e);
+    } catch (SdkException e) {
+      throw new GlobalCustomException(GlobalExceptionCode.EMAIL_SCHEDULE_FAILED, e);
     }
+  }
+
+  private ScheduleEmailResult create(ScheduleEmailCommand command, boolean reuseExisting) {
+    GlobalValidationAssert.requireNonNull("command", command);
+    Instant sendAt = command.getSendAt().truncatedTo(ChronoUnit.SECONDS);
 
     // 1) SES API의 PascalCase 계약으로 입력을 직렬화한다.
     String input = emailInput(command.getEmail());
@@ -87,8 +109,42 @@ public final class SesEmailScheduler {
             .build())
         .build();
 
-    // 3) 등록 예외는 호출자가 재시도 또는 충돌을 판단하도록 전달한다.
-    return ScheduleEmailResult.of(client.createSchedule(request).scheduleArn());
+    // 3) 등록 응답을 받지 못했더라도 기존 예약 내용이 같으면 재사용한다.
+    if (reuseExisting) {
+      ScheduleEmailResult existing = getMatchingSchedule(request);
+      if (existing != null) return existing;
+    }
+    if (!sendAt.isAfter(clock.instant())) {
+      throw new GlobalCustomException(GlobalExceptionCode.EMAIL_SCHEDULE_EXPIRED,
+          "예약 시각이 지났고 기존 예약을 확인할 수 없습니다. 중복 발송을 막기 위해 재등록하지 않습니다.");
+    }
+    try {
+      return ScheduleEmailResult.of(client.createSchedule(request).scheduleArn());
+    } catch (ConflictException e) {
+      if (reuseExisting) {
+        ScheduleEmailResult existing = getMatchingSchedule(request);
+        if (existing != null) return existing;
+      }
+      throw e;
+    }
+  }
+
+  private ScheduleEmailResult getMatchingSchedule(CreateScheduleRequest expected) {
+    try {
+      var actual = client.getSchedule(GetScheduleRequest.builder()
+          .name(expected.name()).groupName(expected.groupName()).build());
+      if (!expected.scheduleExpression().equals(actual.scheduleExpression())
+          || !expected.scheduleExpressionTimezone().equals(actual.scheduleExpressionTimezone())
+          || !expected.target().equals(actual.target())
+          || !expected.flexibleTimeWindow().equals(actual.flexibleTimeWindow())
+          || !expected.actionAfterCompletion().equals(actual.actionAfterCompletion())
+          || !"ENABLED".equals(actual.stateAsString())) {
+        throw new GlobalCustomException(GlobalExceptionCode.EMAIL_SCHEDULE_CONFLICT);
+      }
+      return ScheduleEmailResult.of(actual.arn());
+    } catch (ResourceNotFoundException e) {
+      return null;
+    }
   }
 
   private static String emailInput(SendEmailCommand email) {
@@ -103,7 +159,7 @@ public final class SesEmailScheduler {
     input.put("Destination", Map.of("ToAddresses", List.of(email.getToAddress())));
     input.put("Content", Map.of("Simple", simple));
     String json = Jsons.stringifyOrNull(input);
-    if (json == null) throw new IllegalStateException("이메일 예약 입력을 직렬화하지 못했습니다.");
+    if (json == null) throw new GlobalCustomException(GlobalExceptionCode.PLATFORM_SERIALIZATION_ERROR, "이메일 예약 입력을 직렬화하지 못했습니다.");
     return json;
   }
 
@@ -120,7 +176,7 @@ public final class SesEmailScheduler {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
           .digest(value.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("예약 멱등성 토큰을 생성하지 못했습니다.", e);
+      throw new GlobalCustomException(GlobalExceptionCode.SERVER_ERROR, "예약 멱등성 토큰을 생성하지 못했습니다.", e);
     }
   }
 }

@@ -11,9 +11,7 @@ import java.util.Set;
 public class FileCommandValidatorSupport {
   public void requireNotNull(String name, Object value) {
     if (value == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          name + "는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, name + "는 필수입니다.");
     }
   }
 
@@ -21,9 +19,7 @@ public class FileCommandValidatorSupport {
     String trimmed = trimToNull(value);
 
     if (trimmed == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          name + "는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, name + "는 필수입니다.");
     }
 
     return trimmed;
@@ -31,9 +27,7 @@ public class FileCommandValidatorSupport {
 
   public void requireNonNull(String name, Object value) {
     if (value == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          name + "는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, name + "는 필수입니다.");
     }
   }
 
@@ -73,43 +67,33 @@ public class FileCommandValidatorSupport {
 
   public void requireFileListNotEmpty(String message, List<?> values) {
     if (values == null || values.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          message);
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, message);
     }
   }
 
   public void validateImageSize(Long size, long maxBytes) {
     if (size == null) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILE_META,
-          "파일 크기는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILE_META, "파일 크기는 필수입니다.");
     }
 
     if (size < 0) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILE_META,
-          "파일 크기는 0 이상이어야 합니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILE_META, "파일 크기는 0 이상이어야 합니다.");
     }
 
     if (size > maxBytes) {
       throw new FileCustomException(
-          FileExceptionCode.FILE_TOO_LARGE,
-          "파일 크기가 제한을 초과했습니다. size=" + size);
+          FileExceptionCode.FILE_TOO_LARGE, "파일 크기가 제한을 초과했습니다. size=" + size);
     }
   }
 
   public void validateImageSize(long size, long maxBytes) {
     if (size <= 0) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILE_META,
-          "파일 크기는 0보다 커야 합니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILE_META, "파일 크기는 0보다 커야 합니다.");
     }
 
     if (size > maxBytes) {
       throw new FileCustomException(
-          FileExceptionCode.FILE_TOO_LARGE,
-          "파일 크기가 제한을 초과했습니다. size=" + size);
+          FileExceptionCode.FILE_TOO_LARGE, "파일 크기가 제한을 초과했습니다. size=" + size);
     }
   }
 
@@ -129,7 +113,8 @@ public class FileCommandValidatorSupport {
     if (!requiredFileKey.startsWith(requiredPrefix)) {
       throw new FileCustomException(
           FileExceptionCode.INVALID_FILE_KEY_PREFIX,
-          domainName + " image key prefix가 올바르지 않습니다. requiredPrefix="
+          domainName
+              + " image key prefix가 올바르지 않습니다. requiredPrefix="
               + requiredPrefix
               + ", key="
               + requiredFileKey);

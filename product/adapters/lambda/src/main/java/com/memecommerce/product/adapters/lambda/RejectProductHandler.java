@@ -4,8 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -18,61 +18,58 @@ import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.wiring.ProductWiring;
+import java.util.Objects;
 
-// Lambda Func name : "reject-product-adapters"
-// Route Path : PATCH /v1/products/{id}/reject
-public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService;
+// Lambda 함수명: "reject-product-adapters"
+// 요청 경로: PATCH /v1/products/{id}/reject
+public class RejectProductHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+  private final ApproveRejectProductApplicationServiceV1 applicationService;
 
-  public RejectProductHandler(){
+  public RejectProductHandler() {
     this(ProductWiring.approveRejectProductApplicationService());
   }
 
-  public RejectProductHandler(ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService){
-    this.approveRejectProductApplicationService = approveRejectProductApplicationService;
+  public RejectProductHandler(ApproveRejectProductApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     // 1) 시간 조회
-    long t0 = System.nanoTime();
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-    
+    long startedAtNanos = System.nanoTime();
     try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
-      
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
+
       // 3) Route path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) 상품 승인/거절 요청
-      ApproveRejectProductResponse response = approveRejectProductApplicationService.approveOrReject(
-          ProductApiConverter.toApproveRejectRequest(sub, id, false));
+      ApproveRejectProductResponse response =
+          applicationService.approveOrReject(
+              ProductApiConverter.toApproveRejectRequest(sub, id, false));
 
       // 5) 상품 승인/거절 최종 응답
       StandardResponse<ApproveRejectProductResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (IllegalStateException ise) {
-      return ApiErrorResponses.serverError(
-          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
-    } catch (IllegalArgumentException iae) {
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (BusinessException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(),
-          de.getMessage(),
-          t0);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
+          ErrorCode.BAD_REQUEST.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
-    
   }
 }
-

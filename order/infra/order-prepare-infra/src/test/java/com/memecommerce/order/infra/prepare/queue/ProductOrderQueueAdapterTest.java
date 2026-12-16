@@ -80,4 +80,32 @@ class ProductOrderQueueAdapterTest {
         () -> adapter.enqueue(new QueuedProductOrder("request-1", "buyer", "product-a", "{}")));
     verifyNoInteractions(sqs);
   }
+
+  @Test
+  void submittingReceiptCanRepublishAfterLeaseRecoveryWithOriginalFifoIdentity() throws Exception {
+    var retries = mock(OrderQueueRetryServiceImplV1.class);
+    var durable = new ProductOrderQueueAdapter(ddb, sqs, new ObjectMapper(), "receipts", "queue.fifo",
+        Clock.fixed(Instant.parse("2026-10-12T00:00:00Z"), ZoneOffset.UTC), retries);
+    var order = QueuedProductOrder.of("request-1", "buyer", "product-a", "{}");
+    String fingerprint = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+        .digest("buyer\n{}".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    when(retries.initialPut(order)).thenReturn(software.amazon.awssdk.services.dynamodb.model.Put.builder()
+        .tableName("retry").item(Map.of("id", AttributeValue.fromS("publish-1"))).build());
+    when(ddb.transactWriteItems(any(software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest.class)))
+        .thenThrow(software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException.builder().build());
+    when(ddb.getItem(any(GetItemRequest.class))).thenReturn(GetItemResponse.builder().item(Map.of(
+        "requestId", AttributeValue.fromS("request-1"), "orderedSub", AttributeValue.fromS("buyer"),
+        "status", AttributeValue.fromS("SUBMITTING"), "fingerprint", AttributeValue.fromS(fingerprint))).build());
+    var now = Instant.parse("2026-10-12T00:00:00Z");
+    var task = com.memecommerce.common.contract.retry.RetryTask.of("publish", "ORDER_PUBLISH", "{}",
+        com.memecommerce.common.contract.retry.RetryState.of("PROCESSING", 2, now, now, "LEASE_EXPIRED", "",
+            now.plusSeconds(120), "new-owner", now.plusSeconds(3600)));
+    when(retries.claim("ORDER_PUBLISH", order)).thenReturn(task);
+    durable.enqueue(order);
+    var sent = ArgumentCaptor.forClass(SendMessageRequest.class);
+    verify(sqs).sendMessage(sent.capture());
+    assertEquals("request-1", sent.getValue().messageDeduplicationId());
+    assertEquals("product-a", sent.getValue().messageGroupId());
+    verify(retries).done(task);
+  }
 }

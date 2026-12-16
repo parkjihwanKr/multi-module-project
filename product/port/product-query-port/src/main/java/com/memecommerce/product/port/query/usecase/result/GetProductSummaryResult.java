@@ -1,9 +1,9 @@
 package com.memecommerce.product.port.query.usecase.result;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +19,6 @@ public class GetProductSummaryResult {
   private final BigDecimal price;
   private final ProductCategory category;
   private final List<CatalogTag> tags;
-  private final boolean searchable;
   private final String ownerNickname;
   private final List<String> certificateKeyList;
   private final List<String> imageKeyList;
@@ -38,7 +37,6 @@ public class GetProductSummaryResult {
       BigDecimal price,
       ProductCategory category,
       List<CatalogTag> tags,
-      boolean searchable,
       String ownerNickname,
       List<String> certificateKeyList,
       List<String> imageKeyList,
@@ -46,8 +44,7 @@ public class GetProductSummaryResult {
       String thumbnailProductImageKey,
       boolean certVisibility,
       Instant createdAt,
-      Instant updatedAt
-  ) {
+      Instant updatedAt) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -55,9 +52,9 @@ public class GetProductSummaryResult {
     this.price = price;
     this.category = category;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
-    this.searchable = searchable;
     this.ownerNickname = ownerNickname;
-    this.certificateKeyList = certificateKeyList == null ? List.of() : List.copyOf(certificateKeyList);
+    this.certificateKeyList =
+        certificateKeyList == null ? List.of() : List.copyOf(certificateKeyList);
     this.imageKeyList = imageKeyList == null ? List.of() : List.copyOf(imageKeyList);
     this.coverImageKey = coverImageKey;
     this.thumbnailProductImageKey = thumbnailProductImageKey;
@@ -75,7 +72,6 @@ public class GetProductSummaryResult {
         .price(product.getPrice())
         .category(product.getCategory())
         .tags(product.getTags())
-        .searchable(product.isSearchable())
         .ownerNickname(product.getOwnerNickname())
         .certificateKeyList(product.getCertificateKeyList())
         .imageKeyList(product.getImageKeyList())

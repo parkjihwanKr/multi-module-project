@@ -11,8 +11,7 @@ import java.util.List;
 
 public class ProductAssert {
 
-  private ProductAssert() {
-  }
+  private ProductAssert() {}
 
   private static final String DEFAULT_SORT = "RELEVANCE";
   private static final Integer DEFAULT_LIMIT = 20;
@@ -24,10 +23,7 @@ public class ProductAssert {
   }
 
   public static void require(
-      boolean condition,
-      ProductExceptionCode exceptionCode,
-      String message
-  ) {
+      boolean condition, ProductExceptionCode exceptionCode, String message) {
     if (!condition) {
       throw new ProductCustomException(exceptionCode, message);
     }
@@ -58,9 +54,7 @@ public class ProductAssert {
   public static long requirePositive(String fieldName, long value) {
     if (value <= 0) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          "%s는(은) 0보다 커야 합니다.".formatted(fieldName)
-      );
+          ProductExceptionCode.INVALID_ARGUMENT, "%s는(은) 0보다 커야 합니다.".formatted(fieldName));
     }
 
     return value;
@@ -85,8 +79,7 @@ public class ProductAssert {
 
     if ("previousStatus".equals(fieldName)) {
       throw new ProductCustomException(
-          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_REQUIRED
-      );
+          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_REQUIRED);
     }
 
     if ("status".equals(fieldName) || "currentStatus".equals(fieldName)) {
@@ -108,9 +101,7 @@ public class ProductAssert {
 
     // 3) 삭제 가능한 상품 상태인지 검증
     if (!ProductStatus.isAvailableDelete(expectedStatus)) {
-      throw new ProductCustomException(
-          ProductExceptionCode.PRODUCT_SOFT_DELETE_NOT_ALLOWED_STATUS
-      );
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_SOFT_DELETE_NOT_ALLOWED_STATUS);
     }
 
     return expectedStatus;
@@ -135,8 +126,7 @@ public class ProductAssert {
     // 2) 복원 가능한 이전 상태인지 검증
     if (!ProductStatus.isAvailableRestore(restoreStatus)) {
       throw new ProductCustomException(
-          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_INVALID
-      );
+          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_INVALID);
     }
 
     return restoreStatus;
@@ -198,8 +188,7 @@ public class ProductAssert {
     } catch (NumberFormatException e) {
       throw new ProductCustomException(
           ProductExceptionCode.INVALID_PRODUCT_PRICE_FORMAT,
-          "%s는(은) 숫자 형식이어야 합니다.".formatted(fieldName)
-      );
+          "%s는(은) 숫자 형식이어야 합니다.".formatted(fieldName));
     }
   }
 
@@ -208,11 +197,12 @@ public class ProductAssert {
       return List.of();
     }
 
-    List<String> tags = Arrays.stream(value.split(","))
-        .map(String::trim)
-        .filter(tag -> !tag.isBlank())
-        .distinct()
-        .toList();
+    List<String> tags =
+        Arrays.stream(value.split(","))
+            .map(String::trim)
+            .filter(tag -> !tag.isBlank())
+            .distinct()
+            .toList();
 
     validateTagSize(tags);
     return tags;
@@ -229,10 +219,7 @@ public class ProductAssert {
   }
 
   public static void validateCoverImageRule(
-      List<String> imageKeyList,
-      List<S3ObjectMeta> images,
-      String coverImageKey
-  ) {
+      List<String> imageKeyList, List<S3ObjectMeta> images, String coverImageKey) {
     boolean hasAnyImages = !isEmpty(imageKeyList) || !isEmpty(images);
     if (!hasAnyImages) {
       return;
@@ -280,8 +267,6 @@ public class ProductAssert {
 
   private static void throwRequiredField(String fieldName) {
     throw new ProductCustomException(
-        ProductExceptionCode.REQUIRED_FIELDS,
-        "%s는(은) 필수 입력값입니다.".formatted(fieldName)
-    );
+        ProductExceptionCode.REQUIRED_FIELDS, "%s는(은) 필수 입력값입니다.".formatted(fieldName));
   }
 }

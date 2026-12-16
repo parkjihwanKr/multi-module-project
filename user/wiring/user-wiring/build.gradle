@@ -1,5 +1,11 @@
 dependencies {
+    implementation project(":user:port:auth-refresh-port")
+    implementation project(":user:wiring:auth-refresh-wiring")
+    implementation project(":session:port:session-port")
+    implementation project(":session:wiring:session-wiring")
     implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:s3")
+    implementation project(":platform:json")
     implementation project(":user:app:user-app")
     implementation project(":user:infra:user-infra")
     implementation project(":user:infra:user-export-infra")
@@ -14,7 +20,6 @@ dependencies {
     implementation project(":file:port:file-export")
     implementation project(":file:wiring:file-export-wiring")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:cognitoidentityprovider"
     implementation "software.amazon.awssdk:url-connection-client"

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.file.infra.event.repository.FileEventAdapterV1;
 import com.memecommerce.file.infra.outbox.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
@@ -68,8 +70,20 @@ class ProductDraftFileCleanupTest {
   void s3FailurePreventsMetadataDeletionAndAllowsRetry() {
     when(s3.deleteObject(any(DeleteObjectRequest.class)))
         .thenThrow(S3Exception.builder().message("outage").build());
-    assertThrows(IllegalArgumentException.class, () -> service.cleanupWorkflowFiles(workflow));
+    GlobalCustomException failure =
+        assertThrows(GlobalCustomException.class, () -> service.cleanupWorkflowFiles(workflow));
+    assertEquals(502, failure.getHttpStatus());
+    assertEquals(GlobalExceptionCode.S3_OPERATION_FAILED.getErrorCode(), failure.getErrorCode());
+    assertInstanceOf(S3Exception.class, failure.getCause());
     verify(ddb, never()).batchWriteItem(any(BatchWriteItemRequest.class));
+
+    stored();
+    when(s3.deleteObject(any(DeleteObjectRequest.class)))
+        .thenReturn(DeleteObjectResponse.builder().build());
+    when(ddb.batchWriteItem(any(BatchWriteItemRequest.class)))
+        .thenReturn(BatchWriteItemResponse.builder().build());
+    assertDoesNotThrow(() -> service.cleanupWorkflowFiles(workflow));
+    verify(ddb).batchWriteItem(any(BatchWriteItemRequest.class));
   }
 
   @Test

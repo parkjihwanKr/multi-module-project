@@ -1,6 +1,8 @@
 package com.memecommerce.platform.aws.ses;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.exception.GlobalValidationAssert;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,13 +15,13 @@ public final class ScheduleEmailCommand {
 
   @Builder
   private ScheduleEmailCommand(String scheduleName, Instant sendAt, SendEmailCommand email) {
-    ValidationAssert.requireNonBlank("scheduleName", scheduleName);
+    GlobalValidationAssert.requireNonBlank("scheduleName", scheduleName);
     if (!scheduleName.matches("[0-9A-Za-z_.-]{1,64}")) {
-      throw new IllegalArgumentException("예약 이름은 영문, 숫자, _, ., -로 1~64자여야 합니다.");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "예약 이름은 영문, 숫자, _, ., -로 1~64자여야 합니다.");
     }
     this.scheduleName = scheduleName;
-    this.sendAt = ValidationAssert.requireNonNull("sendAt", sendAt);
-    this.email = ValidationAssert.requireNonNull("email", email);
+    this.sendAt = GlobalValidationAssert.requireNonNull("sendAt", sendAt);
+    this.email = GlobalValidationAssert.requireNonNull("email", email);
   }
 
   public static ScheduleEmailCommand of(String scheduleName, Instant sendAt, SendEmailCommand email) {

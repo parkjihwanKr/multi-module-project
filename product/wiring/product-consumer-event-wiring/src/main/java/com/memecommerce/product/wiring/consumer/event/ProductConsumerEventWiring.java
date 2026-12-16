@@ -7,61 +7,42 @@ import com.memecommerce.product.contract.app.ProductConsumerEventApplicationServ
 import com.memecommerce.product.infra.consumer.event.repository.ProductConsumerEventDdbAdapterV1;
 import com.memecommerce.product.infra.consumer.event.service.ProductConsumerEventServiceImplV1;
 import com.memecommerce.product.port.consumer.event.service.ProductConsumerEventServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class ProductConsumerEventWiring {
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static final String PRODUCT_OUTBOX_TABLE
-      = Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
-      .orElse("memeowhub-products-outbox");
-  private static volatile ProductConsumerEventApplicationServiceV1 cachedApplicationService;
-  private static volatile ProductConsumerEventServiceV1 cachedService;
-  private static volatile ProductConsumerEventDdbAdapterV1 cachedDdbAdapter;
+  private static final String PRODUCT_OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("PRODUCTS_OUTBOX_TABLE"))
+          .orElse("memeowhub-products-outbox-dev");
+  private static final LazyWiring<ProductConsumerEventApplicationServiceV1>
+      cachedApplicationService = new LazyWiring<>(ProductConsumerEventWiring.class);
+  private static final LazyWiring<ProductConsumerEventServiceV1> cachedService =
+      new LazyWiring<>(ProductConsumerEventWiring.class);
+  private static final LazyWiring<ProductConsumerEventDdbAdapterV1> cachedDdbAdapter =
+      new LazyWiring<>(ProductConsumerEventWiring.class);
 
-  private ProductConsumerEventWiring() {
-  }
+  private ProductConsumerEventWiring() {}
 
   public static ProductConsumerEventApplicationServiceV1 applicationService() {
-    ProductConsumerEventApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (ProductConsumerEventWiring.class) {
-      if (cachedApplicationService != null) return cachedApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedApplicationService =
-          new ProductConsumerEventApplicationServiceImplV1(
-              service(dynamoDbClient),
-              NotificationExportWiring.outboundPort(dynamoDbClient));
-      return cachedApplicationService;
-    }
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ProductConsumerEventApplicationServiceImplV1(
+              service(dynamoDbClient), NotificationExportWiring.outboundPort(dynamoDbClient));
+        });
   }
 
   private static ProductConsumerEventServiceV1 service(DynamoDbClient dynamoDbClient) {
-    ProductConsumerEventServiceV1 local = cachedService;
-    if (local != null) return local;
-
-    synchronized (ProductConsumerEventWiring.class) {
-      if (cachedService != null) return cachedService;
-      cachedService =
-          new ProductConsumerEventServiceImplV1(
-              ddbAdapter(dynamoDbClient),
-              UTC_CLOCK);
-      return cachedService;
-    }
+    return cachedService.get(
+        () -> new ProductConsumerEventServiceImplV1(ddbAdapter(dynamoDbClient), UTC_CLOCK));
   }
 
   private static ProductConsumerEventDdbAdapterV1 ddbAdapter(DynamoDbClient dynamoDbClient) {
-    ProductConsumerEventDdbAdapterV1 local = cachedDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (ProductConsumerEventWiring.class) {
-      if (cachedDdbAdapter != null) return cachedDdbAdapter;
-      cachedDdbAdapter =
-          new ProductConsumerEventDdbAdapterV1(dynamoDbClient, PRODUCT_OUTBOX_TABLE);
-      return cachedDdbAdapter;
-    }
+    return cachedDdbAdapter.get(
+        () -> new ProductConsumerEventDdbAdapterV1(dynamoDbClient, PRODUCT_OUTBOX_TABLE));
   }
 
   private static DynamoDbClient ddbClient() {

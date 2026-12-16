@@ -1,5 +1,6 @@
 package com.memecommerce.product.infra.ddb.mapper;
 
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.infra.ddb.outbox.ProductOutbox;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,13 +22,12 @@ public final class ProductOutboxPutMapper {
   private static final String NAME_ID = "#id";
   private static final String CONDITION_NOT_EXISTS_ID = "attribute_not_exists(#id)";
 
-  private ProductOutboxPutMapper() {
-  }
+  private ProductOutboxPutMapper() {}
 
   public static Put buildPut(String tableName, ProductOutbox outbox) {
     requireText("tableName", tableName);
     if (outbox == null) {
-      throw new IllegalArgumentException("outbox must not be null");
+      throw ProductCustomException.invalidArgument("outbox must not be null");
     }
 
     Map<String, AttributeValue> item = new HashMap<>();
@@ -39,8 +39,12 @@ public final class ProductOutboxPutMapper {
     item.put(FIELD_OWNER_NICKNAME, AttributeValue.fromS(outbox.getOwnerNickname()));
     item.put(FIELD_STATUS, AttributeValue.fromS(outbox.getStatus()));
     item.put(FIELD_RETRY_COUNT, AttributeValue.fromN(Integer.toString(outbox.getRetryCount())));
-    item.put(FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(outbox.getCreatedAt().toEpochMilli())));
-    item.put(FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(outbox.getUpdatedAt().toEpochMilli())));
+    item.put(
+        FIELD_CREATED_AT,
+        AttributeValue.fromN(Long.toString(outbox.getCreatedAt().toEpochMilli())));
+    item.put(
+        FIELD_UPDATED_AT,
+        AttributeValue.fromN(Long.toString(outbox.getUpdatedAt().toEpochMilli())));
 
     return Put.builder()
         .tableName(tableName)
@@ -52,7 +56,7 @@ public final class ProductOutboxPutMapper {
 
   private static void requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " must not be blank");
+      throw ProductCustomException.invalidArgument(fieldName + " must not be blank");
     }
   }
 }

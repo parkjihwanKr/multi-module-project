@@ -20,9 +20,7 @@ public class PatchMemeEmojiImageCommand {
   }
 
   public static PatchMemeEmojiImageCommand of(
-      String userSub,
-      String memeEmojiId,
-      List<FileItem> fileRequests) {
+      String userSub, String memeEmojiId, List<FileItem> fileRequests) {
     return PatchMemeEmojiImageCommand.builder()
         .userSub(userSub)
         .memeEmojiId(memeEmojiId)
@@ -39,8 +37,8 @@ public class PatchMemeEmojiImageCommand {
     private final Boolean isPrimary;
 
     @Builder
-    private FileItem(long size, String mimeType, String fileKey, String originalFilename,
-        Boolean isPrimary) {
+    private FileItem(
+        long size, String mimeType, String fileKey, String originalFilename, Boolean isPrimary) {
       this.size = size;
       this.mimeType = mimeType;
       this.fileKey = fileKey;
@@ -49,8 +47,7 @@ public class PatchMemeEmojiImageCommand {
     }
 
     public static FileItem of(
-        long size, String mimeType, String fileKey,
-        String originalFilename, Boolean isPrimary) {
+        long size, String mimeType, String fileKey, String originalFilename, Boolean isPrimary) {
       return FileItem.builder()
           .size(size)
           .mimeType(mimeType)

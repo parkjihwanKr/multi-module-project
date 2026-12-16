@@ -19,15 +19,13 @@ public class ProductValidator {
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
   }
 
-  public void validateSoftDelete(
-      SoftDeleteRestoreProductTxnCommand command, Instant now) {
+  public void validateSoftDelete(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
   }
 
-  public void validateApproveRejectTxn(
-      ApproveRejectProductTxnCommand command, Instant now) {
+  public void validateApproveRejectTxn(ApproveRejectProductTxnCommand command, Instant now) {
     Objects.requireNonNull(command, "command은(는) 필수입니다.");
     Objects.requireNonNull(now, "now은(는) 필수입니다.");
   }
@@ -97,8 +95,7 @@ public class ProductValidator {
     requireNonBlank(ProductDdbSchema.FIELD_COVER_IMAGE_KEY, coverImageKey);
     if (!imageKeyList.contains(coverImageKey)) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_COVER_IMAGE_KEY);
+          ProductExceptionCode.INVALID_ARGUMENT, ProductDdbSchema.FIELD_COVER_IMAGE_KEY);
     }
   }
 
@@ -109,8 +106,10 @@ public class ProductValidator {
     if (!saleStartAt.isBefore(saleEndAt)) {
       throw new ProductCustomException(
           ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_SALE_START_AT + "은 "
-              + ProductDdbSchema.FIELD_SALE_END_AT + "보다 이전이어야 합니다.");
+          ProductDdbSchema.FIELD_SALE_START_AT
+              + "은 "
+              + ProductDdbSchema.FIELD_SALE_END_AT
+              + "보다 이전이어야 합니다.");
     }
   }
 }

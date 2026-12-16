@@ -15,6 +15,7 @@ public interface UserServiceV1 {
   User findBySub(String sub);
   boolean isNicknameAvailable(String nickname);
   User patch(PatchUserCommand command);
+  User patchWithNicknameOutbox(PatchUserCommand command, User before);
   void softDelete(String sub);
   void restore(String sub);
 }

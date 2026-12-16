@@ -3,8 +3,8 @@ package com.memecommerce.product.app.access;
 import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.query.usecase.result.GetProductSummaryResult;
-import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -40,9 +40,7 @@ public class ProductDeletedAccessPolicy {
   }
 
   public List<GetProductSummaryResult> filterDeletedProducts(
-      List<GetProductSummaryResult> products,
-      String sub
-  ) {
+      List<GetProductSummaryResult> products, String sub) {
     if (products == null || products.isEmpty() || canAccessDeletedProducts(sub)) {
       return products;
     }

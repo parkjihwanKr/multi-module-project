@@ -20,10 +20,6 @@ public class PatchTagTxnResult {
   }
 
   public static PatchTagTxnResult of(String id, List<CatalogTag> tags, Instant updatedAt) {
-    return PatchTagTxnResult.builder()
-        .id(id)
-        .tags(tags)
-        .updatedAt(updatedAt)
-        .build();
+    return PatchTagTxnResult.builder().id(id).tags(tags).updatedAt(updatedAt).build();
   }
 }

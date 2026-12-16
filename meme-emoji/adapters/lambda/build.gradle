@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation project(':common:error')
+    implementation project(':common:utils')
     implementation project(":meme-emoji:api:meme-emoji-api")
 
     implementation project(":meme-emoji:wiring:meme-emoji-wiring")
@@ -20,9 +21,3 @@ dependencies {
 }
 
 tasks.named('shadowJar') { mergeServiceFiles() }
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
-}

@@ -1,4 +1,6 @@
 dependencies {
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
     implementation project(":emoji:domain:emoji-domain")
     implementation project(":platform:aws:ddb-codec")
 }

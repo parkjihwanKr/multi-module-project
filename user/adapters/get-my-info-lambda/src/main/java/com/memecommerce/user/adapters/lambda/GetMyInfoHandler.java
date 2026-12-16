@@ -4,12 +4,13 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import com.memecommerce.user.wiring.getmyinfo.GetMyInfoWiring;
@@ -41,23 +42,24 @@ public class GetMyInfoHandler
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), startedAtNanos);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
-      log.info("[GetMyInfo] authentication completed. elapsedMs={}",
-          elapsedMillis(startedAtNanos));
+      log.info("[GetMyInfo] authentication completed. elapsedMs={}", elapsedMillis(startedAtNanos));
       GetUserResponse userResponse = applicationService().get(sub);
-      log.info("[GetMyInfo] application service completed. elapsedMs={}",
-          elapsedMillis(startedAtNanos));
+      log.info(
+          "[GetMyInfo] application service completed. elapsedMs={}", elapsedMillis(startedAtNanos));
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
-      return ApiSuccessResponses.ok(payload, startedAtNanos, context.getAwsRequestId());
-    } catch (BusinessException be){
-      return ApiErrorResponses.customError(
-          be.getStatus(),
-          be.getErrorCode(), be.getMessage(), startedAtNanos);
-    } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), startedAtNanos);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), startedAtNanos);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 

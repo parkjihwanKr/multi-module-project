@@ -1,9 +1,7 @@
 package com.memecommerce.order.app.prepare;
 
-import com.memecommerce.commerce.catalog.port.export.usecase.snapshot.CommerceCatalogSnapshot;
 import com.memecommerce.order.domain.entity.OrderType;
-import com.memecommerce.order.domain.exception.OrderCustomException;
-import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.promotion.port.export.snapshot.PromotionPaymentSnapshot;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,6 +17,7 @@ public class ItemTargetSnapshot {
   private final String coverImageKey;
   private final String ownerSub;
   private final String ownerNickname;
+  private final String status;
 
   @Builder
   public ItemTargetSnapshot(
@@ -29,7 +28,9 @@ public class ItemTargetSnapshot {
       String description,
       String coverImageKey,
       String ownerSub,
-      String ownerNickname) {
+      String ownerNickname,
+      String status) {
+    this.status = status;
     this.targetId = targetId;
     this.targetType = targetType;
     this.price = price;
@@ -40,27 +41,28 @@ public class ItemTargetSnapshot {
     this.ownerNickname = ownerNickname;
   }
 
-  public static ItemTargetSnapshot requestSnapshot(
-      String targetId, String targetType, BigDecimal price) {
+  public static ItemTargetSnapshot of(
+      String productId, BigDecimal price, String status, String name, String description, String ownerSub){
     return ItemTargetSnapshot.builder()
-        .targetId(targetId)
-        .targetType(
-            OrderType.findByCodeOrName(targetType)
-                .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND)))
+        .targetId(productId)
+        .targetType(OrderType.PRODUCT)
         .price(price)
+        .status(status)
+        .name(name)
+        .description(description)
+        .ownerSub(ownerSub)
         .build();
   }
 
-  public static ItemTargetSnapshot fromCatalogSnapshot(CommerceCatalogSnapshot catalogSnapshot) {
+  public static ItemTargetSnapshot fromPromotionPaymentSnapshot(
+      PromotionPaymentSnapshot promotionSnapshot) {
     return ItemTargetSnapshot.builder()
-        .targetId(catalogSnapshot.getTargetId())
-        .targetType(OrderType.findByCodeOrName(catalogSnapshot.getTargetType())
-            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND)))
-        .price(catalogSnapshot.getPrice())
-        .name(catalogSnapshot.getName())
-        .description(catalogSnapshot.getDescription())
-        .coverImageKey(catalogSnapshot.getThumbnailImageKey())
-        .ownerSub(catalogSnapshot.getOwnerSub())
+        .targetId(promotionSnapshot.promotionId())
+        .targetType(OrderType.PROMOTION_REGISTRATION)
+        .price(promotionSnapshot.promotionFee())
+        .name(promotionSnapshot.title())
+        .description(promotionSnapshot.description())
+        .ownerSub(promotionSnapshot.ownerSub())
         .build();
   }
 
@@ -74,6 +76,7 @@ public class ItemTargetSnapshot {
         .coverImageKey(coverImageKey)
         .ownerSub(ownerSub)
         .ownerNickname(ownerNickname)
+        .status(status)
         .build();
   }
 
@@ -84,4 +87,5 @@ public class ItemTargetSnapshot {
   public boolean requiresShippingInfo() {
     return targetType == OrderType.PRODUCT;
   }
+
 }

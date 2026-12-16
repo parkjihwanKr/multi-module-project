@@ -46,7 +46,7 @@ final class ProductStockStatusDdbAdapter {
       long reserved = 0;
       List<TransactWriteItem> checks = new ArrayList<>();
       for (String id : ids) {
-        Map<String, AttributeValue> stock = get(inventories, "productId", id);
+        Map<String, AttributeValue> stock = get(inventories, "id", id);
         if (stock.isEmpty())
           throw ProductCustomException.operationFailed("상품 옵션 재고를 찾을 수 없습니다: " + id);
         available = Math.addExact(available, number(stock, "availableQty"));
@@ -56,7 +56,7 @@ final class ProductStockStatusDdbAdapter {
                 .conditionCheck(
                     ConditionCheck.builder()
                         .tableName(inventories)
-                        .key(Map.of("productId", s(id)))
+                        .key(Map.of("id", s(id)))
                         .conditionExpression(
                             "availableQty = :available AND reservedQty = :reserved")
                         .expressionAttributeValues(
@@ -74,9 +74,11 @@ final class ProductStockStatusDdbAdapter {
               : reserved > 0 ? ProductStatus.TEMPORARILY_SOLD_OUT : ProductStatus.SOLD_OUT;
       if (product.getSaleEndAt() != null && !product.getSaleEndAt().isAfter(now))
         next = ProductStatus.SALE_ENDED;
+      // 1) 판매 상태가 같으면 상품 버전·수정 시각과 Catalog 이벤트를 변경하지 않는다.
+      if (next == previous) return;
       long version = product.getVer();
       List<TransactWriteItem> writes = new ArrayList<>();
-      // 동일 상태에서도 버전을 갱신하여 동시에 시작한 소비자의 오래된 결과를 차단한다.
+      // 2) 실제 상태 전이만 상품 버전과 읽은 재고 조건을 검증하여 저장한다.
       writes.add(
           TransactWriteItem.builder()
               .update(

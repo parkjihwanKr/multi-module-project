@@ -1,4 +1,7 @@
 dependencies {
+    implementation project(":order:infra:order-ddb-infra")
+    implementation project(":inventory:wiring:inventory-export-wiring")
+    implementation project(":inventory:port:inventory-export")
     implementation project(":platform:aws:ddb")
     implementation project(":order:port:order-port")
     implementation project(":order:contract:order-contract")

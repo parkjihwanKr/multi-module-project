@@ -29,13 +29,12 @@ public class GetProductPolicyV1 {
     }
     if (profanityFilter.contains(value)) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          fieldName + "에 비속어 또는 금지어가 포함되어 있습니다.");
+          ProductExceptionCode.INVALID_ARGUMENT, fieldName + "에 비속어 또는 금지어가 포함되어 있습니다.");
     }
   }
 
   public void validateGetSummarizedProductPage(GetProductSummaryPageRequest request) {
-    // Public/private paging is controlled by downstream query logic.
+    // 공개 여부에 따른 페이지 조회는 하위 조회 계층에서 처리한다.
   }
 
   public void validateDuplicateName(String name) {

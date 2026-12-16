@@ -24,6 +24,22 @@ public final class InventoryOutboxStreamConverter {
 
   private InventoryOutboxStreamConverter() {}
 
+  public static List<com.memecommerce.inventory.port.stream.event.usecase.message.InventoryStockChangedMessage> toStockChanges(DynamodbEvent event) {
+    var messages = new ArrayList<com.memecommerce.inventory.port.stream.event.usecase.message.InventoryStockChangedMessage>();
+    for (var record : event.getRecords()) {
+      if (record.getDynamodb() == null) continue;
+      var image = record.getDynamodb().getNewImage();
+      if (image == null || !image.containsKey("availableQty") || !image.containsKey("reservedQty")) continue;
+      var before = record.getDynamodb().getOldImage();
+      if (before != null && image.get("availableQty").equals(before.get("availableQty"))
+          && image.get("reservedQty").equals(before.get("reservedQty"))) continue;
+      Long updatedAt = longValue(image, "updatedAt");
+      messages.add(new com.memecommerce.inventory.port.stream.event.usecase.message.InventoryStockChangedMessage(
+          record.getEventID(), stringValue(image, FIELD_ID), updatedAt == null ? 0L : updatedAt));
+    }
+    return messages;
+  }
+
   public static List<InventoryOutboxMessage> toMessages(DynamodbEvent event) {
     if (event == null || event.getRecords() == null || event.getRecords().isEmpty()) {
       return List.of();
@@ -45,6 +61,7 @@ public final class InventoryOutboxStreamConverter {
     if (image == null || image.isEmpty()) {
       return null;
     }
+    if (image.containsKey("availableQty")) return null;
     return new InventoryOutboxMessage(
         stringValue(image, FIELD_ID), stringValue(image, FIELD_TYPE), stringValue(image, FIELD_STATUS),
         stringValue(image, FIELD_ORDER_ID), stringValue(image, FIELD_PRODUCT_ID),

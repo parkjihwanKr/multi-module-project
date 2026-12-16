@@ -1,0 +1,177 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: MeMeowHub settlement ledger and manual payout records
+Parameters:
+  ArtifactBucket:
+    Type: String
+  ArtifactKey:
+    Type: String
+    AllowedPattern: '.+[.]layered[.]zip'
+    Description: S3 function ZIP key with a companion layer at the same key plus .layer.zip
+  OrderHttpApiId:
+    Type: String
+  OrderSessionAuthorizerId:
+    Type: String
+  OrdersStreamArn:
+    Type: String
+  SettlementEffectiveAt:
+    Type: String
+    Description: UTC ISO-8601 policy activation time
+  SettlementPolicyBucket:
+    Type: String
+    Description: Existing bucket containing settlement/v1/policy.html
+Resources:
+  SettlementDependencyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Properties:
+      LayerName: !Sub '${AWS::StackName}-deps'
+      CompatibleRuntimes: [java17]
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+  SettlementTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  SettlementRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: settlement-access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query]
+                Resource: !GetAtt SettlementTable.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetRecords, dynamodb:GetShardIterator, dynamodb:DescribeStream, dynamodb:ListStreams]
+                Resource: !Ref OrdersStreamArn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${SettlementPolicyBucket}/settlement/*'
+  SettlementHttp:
+    Type: AWS::Lambda::Function
+    Properties:
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Runtime: java17
+      Layers: [!Ref SettlementDependencyLayer]
+      Handler: com.memecommerce.settlement.adapters.lambda.SettlementHttpHandler::handleRequest
+      MemorySize: 512
+      Timeout: 20
+      Role: !GetAtt SettlementRole.Arn
+      Environment:
+        Variables:
+          SETTLEMENT_TABLE: !Ref SettlementTable
+          SETTLEMENT_EFFECTIVE_AT: !Ref SettlementEffectiveAt
+          SETTLEMENT_POLICY_BUCKET: !Ref SettlementPolicyBucket
+  SettlementOrders:
+    Type: AWS::Lambda::Function
+    Properties:
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Runtime: java17
+      Layers: [!Ref SettlementDependencyLayer]
+      Handler: com.memecommerce.settlement.adapters.lambda.CaptureOrderSettlementStreamHandler::handleRequest
+      MemorySize: 512
+      Timeout: 30
+      Role: !GetAtt SettlementRole.Arn
+      Environment:
+        Variables:
+          SETTLEMENT_TABLE: !Ref SettlementTable
+          SETTLEMENT_EFFECTIVE_AT: !Ref SettlementEffectiveAt
+  SettlementOrdersMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !Ref OrdersStreamArn
+      FunctionName: !Ref SettlementOrders
+      StartingPosition: TRIM_HORIZON
+      BatchSize: 10
+      BisectBatchOnFunctionError: true
+      FunctionResponseTypes: [ReportBatchItemFailures]
+      FilterCriteria:
+        Filters:
+          - Pattern: '{"dynamodb":{"NewImage":{"orderType":{"S":["PRODUCT","ORDER"]}}}}'
+  SettlementHttpIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SettlementHttp.Arn
+      PayloadFormatVersion: '2.0'
+  SettlementHttpPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SettlementHttp
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApiId}/*/*/settlements/*'
+  RoutePolicy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      RouteKey: 'GET /settlements/policy'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerId
+      Target: !Sub 'integrations/${SettlementHttpIntegration}'
+  RouteAcceptPolicy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      RouteKey: 'POST /settlements/policy/accept'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerId
+      Target: !Sub 'integrations/${SettlementHttpIntegration}'
+  RouteSellerLedger:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      RouteKey: 'GET /settlements/me'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerId
+      Target: !Sub 'integrations/${SettlementHttpIntegration}'
+  RouteAdminLedger:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      RouteKey: 'GET /settlements/admin'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerId
+      Target: !Sub 'integrations/${SettlementHttpIntegration}'
+  RouteManualPayout:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApiId
+      RouteKey: 'POST /settlements/admin/payout'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref OrderSessionAuthorizerId
+      Target: !Sub 'integrations/${SettlementHttpIntegration}'
+
+Outputs:
+  SettlementConsentTableName:
+    Value: !Ref SettlementTable

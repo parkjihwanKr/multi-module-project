@@ -25,12 +25,7 @@ public class EmojiDraftImageKeyStrategy implements KeyStrategy {
   @Override
   public String prefixFor(String pubId) {
     return "%s/%s/%s/%s/%s/"
-        .formatted(
-            PUBLIC_ROOT,
-            USERS_PREFIX,
-            pubId,
-            EMOJIS_PREFIX,
-            DRAFTS_PREFIX);
+        .formatted(PUBLIC_ROOT, USERS_PREFIX, pubId, EMOJIS_PREFIX, DRAFTS_PREFIX);
   }
 
   @Override

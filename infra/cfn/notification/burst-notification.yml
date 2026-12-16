@@ -1,0 +1,793 @@
+﻿AWSTemplateFormatVersion: "2010-09-09"
+Description: "notification domain infrastructure"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+  ArtifactBucket:
+    Type: String
+    Description: "Lambda artifact bucket name"
+
+  ArtifactKey:
+    Type: String
+    Description: "HTTP Lambda artifact key"
+
+  StreamEventArtifactKey:
+    Type: String
+    Description: "Notification stream event Lambda artifact key"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "Notification consumer event Lambda artifact key"
+
+  EmailDeliveryEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: "Enable only after deploying notification-email.yml and updated stream artifact"
+
+
+  MemorySize:
+    Type: Number
+    Default: 1536
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  ApiName:
+    Type: String
+    Default: api-notification
+
+  ApiCustomDomainName:
+    Type: String
+    Default: '__shared__'
+    Description: "Existing API Gateway custom domain name used by clients"
+
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Whether to map /v1/notifications on the shared API custom domain"
+
+
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-notification-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-notification-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-notification-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
+  NotificationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-notifications-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: audienceType
+          AttributeType: S
+        - AttributeName: targetKey
+          AttributeType: S
+        - AttributeName: broadcastId
+          AttributeType: S
+        - AttributeName: channel
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: AudienceTypeCreatedAtIndex
+          KeySchema:
+            - AttributeName: audienceType
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: TargetKeyCreatedAtIndex
+          KeySchema:
+            - AttributeName: targetKey
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: BroadcastIdCreatedAtIndex
+          KeySchema:
+            - AttributeName: broadcastId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: ChannelStatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: channel
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Domain
+          Value: notification
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+
+  NotificationOutboxTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "memeowhub-notification-outbox-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Domain
+          Value: notification
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+
+  NotificationOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-notification-outbox-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  NotificationOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-notification-outbox-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt NotificationOutboxDlq.Arn
+        maxReceiveCount: 5
+
+  NotificationLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-notification-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaAssumeRole
+            Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "memeowhub-notification-dynamodb-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NotificationTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt NotificationTable.Arn
+                  - !Sub "${NotificationTable.Arn}/index/*"
+
+              - Sid: NotificationTransactionWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt NotificationTable.Arn
+
+              - Sid: NotificationOutboxTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource:
+                  - !GetAtt NotificationOutboxTable.Arn
+
+              - Sid: NotificationOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt NotificationOutboxTable.StreamArn
+
+              - Sid: NotificationStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt NotificationTable.StreamArn
+
+        - PolicyName: !Sub "memeowhub-notification-sqs-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NotificationOutboxQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt NotificationOutboxQueue.Arn
+                  - !GetAtt NotificationOutboxDlq.Arn
+
+  NotificationHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        AllowHeaders:
+          - authorization
+          - content-type
+          - x-idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        ExposeHeaders:
+          - content-type
+        AllowCredentials: true
+        MaxAge: 86400
+
+  NotificationSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      Name: !Sub "notification-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
+  NotificationHttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      StageName: "$default"
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DetailedMetricsEnabled: true
+
+  HealthCheckNotificationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "health-check-notification-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.HealthCheckNotificationHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: 512
+      Timeout: 10
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  GetNotificationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-notification-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.GetNotificationHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  GetSummarizedNotificationListFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-notification-summary-page-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.GetNotificationSummaryPageHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  DeleteNotificationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "delete-notification-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.DeleteNotificationHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  MarkNotificationReadFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "mark-notification-read-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.MarkNotificationReadHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  SendBroadcastNotificationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "send-broadcast-notification-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.SendBroadcastNotificationHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  NotificationOutboxStreamFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "notification-outbox-stream-handler-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.stream.NotificationOutboxStreamHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: 1536
+      Timeout: 30
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref StreamEventArtifactKey
+      Environment:
+        Variables:
+          NOTIFICATION_EMAIL_DELIVERY_ENABLED: !Ref EmailDeliveryEnabled
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  NotificationOutboxConsumeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "notification-outbox-consume-handler-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.notification.adapters.lambda.consumer.NotificationOutboxConsumeHandler::handleRequest
+      Role: !GetAtt NotificationLambdaRole.Arn
+      MemorySize: 1536
+      Timeout: 60
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTable
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTable
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
+
+  NotificationOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt NotificationOutboxTable.StreamArn
+      FunctionName: !Ref NotificationOutboxStreamFunction
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  NotificationOutboxConsumeEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt NotificationOutboxQueue.Arn
+      FunctionName: !Ref NotificationOutboxConsumeFunction
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  HealthCheckNotificationIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt HealthCheckNotificationFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetNotificationIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetNotificationFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetMyNotificationPageIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetSummarizedNotificationListFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  DeleteNotificationIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt DeleteNotificationFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  MarkNotificationReadIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt MarkNotificationReadFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  SendBroadcastNotificationIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SendBroadcastNotificationFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  HealthCheckNotificationRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "GET /health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${HealthCheckNotificationIntegration}"
+
+  GetNotificationRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "GET /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
+      Target: !Sub "integrations/${GetNotificationIntegration}"
+
+  GetMyNotificationPageRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "GET /me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
+      Target: !Sub "integrations/${GetMyNotificationPageIntegration}"
+
+  DeleteNotificationRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "DELETE /"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
+      Target: !Sub "integrations/${DeleteNotificationIntegration}"
+
+  MarkNotificationReadRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "PATCH /read"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
+      Target: !Sub "integrations/${MarkNotificationReadIntegration}"
+
+  SendBroadcastNotificationRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      RouteKey: "POST /broadcasts"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref NotificationSessionAuthorizer
+      Target: !Sub "integrations/${SendBroadcastNotificationIntegration}"
+
+  PermissionSessionAuthorizerFromNotificationApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/authorizers/${NotificationSessionAuthorizer}"
+
+  HealthCheckNotificationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckNotificationFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  GetNotificationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetNotificationFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  GetMyNotificationPagePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetSummarizedNotificationListFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  DeleteNotificationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref DeleteNotificationFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  MarkNotificationReadPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref MarkNotificationReadFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  SendBroadcastNotificationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SendBroadcastNotificationFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
+
+  NotificationApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseCustomDomainMapping
+    Properties:
+      ApiId: !Ref NotificationHttpApi
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
+      Stage: !Ref NotificationHttpApiStage
+      ApiMappingKey: v1/notifications
+
+Outputs:
+  NotificationTableName:
+    Description: "notification table name"
+    Value: !Ref NotificationTable
+
+  NotificationTableArn:
+    Description: "notification table arn"
+    Value: !GetAtt NotificationTable.Arn
+
+  NotificationTableStreamArn:
+    Description: "notification table stream arn"
+    Value: !GetAtt NotificationTable.StreamArn
+
+  NotificationOutboxTableName:
+    Description: "notification outbox table name"
+    Value: !Ref NotificationOutboxTable
+
+  NotificationOutboxTableArn:
+    Description: "notification outbox table arn"
+    Value: !GetAtt NotificationOutboxTable.Arn
+
+  NotificationOutboxTableStreamArn:
+    Description: "notification outbox table stream arn"
+    Value: !GetAtt NotificationOutboxTable.StreamArn
+
+  NotificationOutboxQueueName:
+    Description: "notification outbox queue name"
+    Value: !GetAtt NotificationOutboxQueue.QueueName
+
+  NotificationOutboxQueueArn:
+    Description: "notification outbox queue arn"
+    Value: !GetAtt NotificationOutboxQueue.Arn
+
+  NotificationOutboxQueueUrl:
+    Description: "notification outbox queue url"
+    Value: !Ref NotificationOutboxQueue
+
+  NotificationOutboxDlqName:
+    Description: "notification outbox dlq name"
+    Value: !GetAtt NotificationOutboxDlq.QueueName
+
+  NotificationHttpApiId:
+    Description: "notification http api id"
+    Value: !Ref NotificationHttpApi
+
+  NotificationHttpApiEndpoint:
+    Description: "notification http api endpoint"
+    Value: !Sub "https://${NotificationHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  HealthCheckNotificationFunctionName:
+    Description: "health check notification lambda function name"
+    Value: !Ref HealthCheckNotificationFunction
+
+  GetNotificationFunctionName:
+    Description: "get notification lambda function name"
+    Value: !Ref GetNotificationFunction
+
+  GetSummarizedNotificationListFunctionName:
+    Description: "get summarized notification list lambda function name"
+    Value: !Ref GetSummarizedNotificationListFunction
+
+  DeleteNotificationFunctionName:
+    Description: "delete notification lambda function name"
+    Value: !Ref DeleteNotificationFunction
+
+  MarkNotificationReadFunctionName:
+    Description: "mark notification read lambda function name"
+    Value: !Ref MarkNotificationReadFunction
+
+  SendBroadcastNotificationFunctionName:
+    Description: "send broadcast notification lambda function name"
+    Value: !Ref SendBroadcastNotificationFunction
+
+  NotificationOutboxStreamFunctionName:
+    Description: "notification outbox stream lambda function name"
+    Value: !Ref NotificationOutboxStreamFunction
+
+  NotificationOutboxConsumeFunctionName:
+    Description: "notification outbox consume lambda function name"
+    Value: !Ref NotificationOutboxConsumeFunction
+
+  NotificationCustomDomainName:
+    Condition: UseCustomDomainMapping
+    Description: "shared API custom domain name"
+    Value: !Join ["", [{Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}]]

@@ -8,6 +8,7 @@ public class RegisterPromotionResponse {
   private final String id;
   private final String targetType;
   private final String targetId;
+  private final String targetName;
   private final String userSub;
   private final String type;
   private final String status;
@@ -21,12 +22,13 @@ public class RegisterPromotionResponse {
 
   @Builder
   private RegisterPromotionResponse(
-      String id, String targetType, String targetId,
+      String id, String targetType, String targetId, String targetName,
       String userSub, String type, String status, String title, String description,
       String promotionFee, String startAt, String endAt, String createdAt, String updatedAt) {
     this.id = id;
     this.targetType = targetType;
     this.targetId = targetId;
+    this.targetName = targetName;
     this.userSub = userSub;
     this.type = type;
     this.status = status;
@@ -40,13 +42,14 @@ public class RegisterPromotionResponse {
   }
 
   public static RegisterPromotionResponse of(
-      String id, String targetType, String targetId,
+      String id, String targetType, String targetId, String targetName,
       String userSub, String type, String status, String title, String description,
       String promotionFee, String startAt, String endAt, String createdAt, String updatedAt) {
     return RegisterPromotionResponse.builder()
         .id(id)
         .targetType(targetType)
         .targetId(targetId)
+        .targetName(targetName)
         .userSub(userSub)
         .type(type)
         .status(status)

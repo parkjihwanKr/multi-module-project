@@ -5,7 +5,9 @@ on:
     branches: [ master ]
     paths:
       - 'emoji/**'
+      - 'platform/google/**'
       - 'infra/cfn/emoji/emoji.yml'
+      - 'scripts/deploy-emoji.sh'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-libs.yml'
@@ -31,4 +33,6 @@ jobs:
     uses: ./.github/workflows/cfn-setup-emoji.yml
     secrets: inherit
     with:
+      artifact_bucket: ${{ needs.emoji-adapters.outputs.artifact_bucket }}
       artifact_key: ${{ needs.emoji-adapters.outputs.artifact_key }}
+      query_artifact_key: ${{ needs.emoji-adapters.outputs.query_artifact_key }}

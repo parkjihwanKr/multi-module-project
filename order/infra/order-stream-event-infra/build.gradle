@@ -1,11 +1,8 @@
 dependencies {
+    implementation project(':order:infra:order-ddb-infra')
+    implementation 'software.amazon.awssdk:dynamodb'
+    implementation project(":order:domain:order-domain")
     implementation project(":order:port:order-stream-event-port")
 
     implementation project(":platform:aws:sqs")
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

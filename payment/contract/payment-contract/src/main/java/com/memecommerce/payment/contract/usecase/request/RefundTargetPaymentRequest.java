@@ -10,7 +10,7 @@ public class RefundTargetPaymentRequest {
     this.id = id;
   }
 
-  public static RefundTargetPaymentRequest of(){
+  public static RefundTargetPaymentRequest of() {
     return RefundTargetPaymentRequest.builder().build();
   }
 }

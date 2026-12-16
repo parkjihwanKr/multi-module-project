@@ -30,17 +30,22 @@ public final class OrderOutboxStreamCommandConverter {
       String nextStatus = s(img, "nextStatus");
       Long createdAt = nLong(img, "createdAt");
 
-      Map<String, Object> payload = toPayloadMap(img, id, orderId, targetId, type, status, nextStatus);
+      Map<String, Object> payload =
+          toPayloadMap(img, id, orderId, targetId, type, status, nextStatus);
 
       out.add(new OrderOutboxStreamRecord(id, orderId, type, status, payload, createdAt));
     }
-    return new PublishOrderOutboxToQueueCommand(out);
+    return PublishOrderOutboxToQueueCommand.of(out);
   }
 
   private static Map<String, Object> toPayloadMap(
       Map<String, AttributeValue> img,
-      String id, String orderId, String targetId, String type, String status, String nextStatus
-  ) {
+      String id,
+      String orderId,
+      String targetId,
+      String type,
+      String status,
+      String nextStatus) {
     AttributeValue p = img.get("payload");
 
     if (p != null && p.getM() != null && !p.getM().isEmpty()) {
@@ -73,8 +78,7 @@ public final class OrderOutboxStreamCommandConverter {
       String targetId,
       String type,
       String status,
-      String nextStatus
-  ) {
+      String nextStatus) {
     Map<String, Object> merged =
         new LinkedHashMap<>(basePayload(id, orderId, targetId, type, status, nextStatus));
     if (payload != null) {
@@ -84,13 +88,7 @@ public final class OrderOutboxStreamCommandConverter {
   }
 
   private static Map<String, Object> basePayload(
-      String id,
-      String orderId,
-      String targetId,
-      String type,
-      String status,
-      String nextStatus
-  ) {
+      String id, String orderId, String targetId, String type, String status, String nextStatus) {
     Map<String, Object> payload = new LinkedHashMap<>();
     payload.put("id", id);
     payload.put("orderId", orderId);

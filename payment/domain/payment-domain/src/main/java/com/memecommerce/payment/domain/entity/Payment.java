@@ -36,6 +36,7 @@ public final class Payment {
   private final Instant refundProcessedAt;
   private final Instant refundCompletedAt;
   private final String refundReason;
+  private final Long requestedRefundAmount;
 
   public Payment(
       String id,
@@ -61,8 +62,7 @@ public final class Payment {
       Instant refundRequestedAt,
       Instant refundProcessedAt,
       Instant refundCompletedAt,
-      String refundReason
-  ) {
+      String refundReason, Long requestedRefundAmount) {
     this.id = id;
     this.itemTargetType = itemTargetType;
     this.targetId = targetId;
@@ -87,6 +87,7 @@ public final class Payment {
     this.refundProcessedAt = refundProcessedAt;
     this.refundCompletedAt = refundCompletedAt;
     this.refundReason = refundReason;
+    this.requestedRefundAmount = requestedRefundAmount;
   }
 
   public String getId() {
@@ -193,6 +194,10 @@ public final class Payment {
     return new Builder();
   }
 
+  public Long getRequestedRefundAmount() {
+    return requestedRefundAmount;
+  }
+
   public Builder toBuilder() {
     return builder()
         .id(id)
@@ -218,7 +223,7 @@ public final class Payment {
         .refundRequestedAt(refundRequestedAt)
         .refundProcessedAt(refundProcessedAt)
         .refundCompletedAt(refundCompletedAt)
-        .refundReason(refundReason);
+        .refundReason(refundReason).requestedRefundAmount(requestedRefundAmount);
   }
 
   public static final class Builder {
@@ -250,44 +255,139 @@ public final class Payment {
     private Instant refundProcessedAt;
     private Instant refundCompletedAt;
     private String refundReason;
+    private Long requestedRefundAmount;
 
-    public Builder() {
+    public Builder() {}
+
+    public Builder id(String v) {
+      this.id = v;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder itemTargetType(PaymentItemTargetType v) { this.itemTargetType = v; return this; }
-    public Builder targetId(String v) { this.targetId = v; return this; }
-    public Builder sub(String v) { this.sub = v; return this; }
-    public Builder status(PaymentStatus v) { this.status = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder ver(Long v) { this.ver = v; return this; }
+    public Builder itemTargetType(PaymentItemTargetType v) {
+      this.itemTargetType = v;
+      return this;
+    }
 
-    public Builder targetItemId(String v) { this.targetItemId = v; return this; }
-    public Builder productQty(Long v) { this.productQty = v; return this; }
+    public Builder targetId(String v) {
+      this.targetId = v;
+      return this;
+    }
 
-    public Builder amount(BigDecimal v) { this.amount = v; return this; }
-    public Builder currency(String v) { this.currency = v; return this; }
+    public Builder sub(String v) {
+      this.sub = v;
+      return this;
+    }
 
-    public Builder provider(PaymentProvider v) { this.provider = v; return this; }
-    public Builder paymentMethod(String v) { this.paymentMethod = v; return this; }
-    public Builder paymentIntentId(String v) { this.paymentIntentId = v; return this; }
-    public Builder receiptUrl(String v) { this.receiptUrl = v; return this; }
-    public Builder paymentKeyId(String v) { this.paymentKeyId = v; return this; }
-    public Builder providerStatus(PaymentProviderStatus v) { this.providerStatus = v; return this; }
+    public Builder status(PaymentStatus v) {
+      this.status = v;
+      return this;
+    }
+
+    public Builder createdAt(Instant v) {
+      this.createdAt = v;
+      return this;
+    }
+
+    public Builder updatedAt(Instant v) {
+      this.updatedAt = v;
+      return this;
+    }
+
+    public Builder ver(Long v) {
+      this.ver = v;
+      return this;
+    }
+
+    public Builder targetItemId(String v) {
+      this.targetItemId = v;
+      return this;
+    }
+
+    public Builder productQty(Long v) {
+      this.productQty = v;
+      return this;
+    }
+
+    public Builder amount(BigDecimal v) {
+      this.amount = v;
+      return this;
+    }
+
+    public Builder currency(String v) {
+      this.currency = v;
+      return this;
+    }
+
+    public Builder provider(PaymentProvider v) {
+      this.provider = v;
+      return this;
+    }
+
+    public Builder paymentMethod(String v) {
+      this.paymentMethod = v;
+      return this;
+    }
+
+    public Builder paymentIntentId(String v) {
+      this.paymentIntentId = v;
+      return this;
+    }
+
+    public Builder receiptUrl(String v) {
+      this.receiptUrl = v;
+      return this;
+    }
+
+    public Builder paymentKeyId(String v) {
+      this.paymentKeyId = v;
+      return this;
+    }
+
+    public Builder providerStatus(PaymentProviderStatus v) {
+      this.providerStatus = v;
+      return this;
+    }
 
     public Builder providerStatus(String v) {
       this.providerStatus = PaymentProviderStatus.from(v);
       return this;
     }
 
-    public Builder approvedAt(Instant v) { this.approvedAt = v; return this; }
+    public Builder approvedAt(Instant v) {
+      this.approvedAt = v;
+      return this;
+    }
 
-    public Builder refundStatus(RefundStatus v) { this.refundStatus = v; return this; }
-    public Builder refundRequestedAt(Instant v) { this.refundRequestedAt = v; return this; }
-    public Builder refundProcessedAt(Instant v) { this.refundProcessedAt = v; return this; }
-    public Builder refundCompletedAt(Instant v) { this.refundCompletedAt = v; return this; }
-    public Builder refundReason(String v) { this.refundReason = v; return this; }
+    public Builder refundStatus(RefundStatus v) {
+      this.refundStatus = v;
+      return this;
+    }
+
+    public Builder refundRequestedAt(Instant v) {
+      this.refundRequestedAt = v;
+      return this;
+    }
+
+    public Builder refundProcessedAt(Instant v) {
+      this.refundProcessedAt = v;
+      return this;
+    }
+
+    public Builder refundCompletedAt(Instant v) {
+      this.refundCompletedAt = v;
+      return this;
+    }
+
+    public Builder refundReason(String v) {
+      this.refundReason = v;
+      return this;
+    }
+
+    public Builder requestedRefundAmount(Long value) {
+      this.requestedRefundAmount = value;
+      return this;
+    }
 
     public Payment build() {
       return new Payment(
@@ -314,8 +414,7 @@ public final class Payment {
           refundRequestedAt,
           refundProcessedAt,
           refundCompletedAt,
-          refundReason
-      );
+          refundReason, requestedRefundAmount);
     }
   }
 }

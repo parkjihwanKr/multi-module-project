@@ -19,13 +19,16 @@ class PatchPromotionHandlerTest {
   @Test
   void passesValidPatchRequestToApplicationService() {
     AtomicReference<PatchPromotionRequest> captured = new AtomicReference<>();
-    PatchPromotionApplicationServiceV1 service = request -> {
-      captured.set(request);
-      return response();
-    };
+    PatchPromotionApplicationServiceV1 service =
+        request -> {
+          captured.set(request);
+          return response();
+        };
 
-    var result = new PatchPromotionHandler(service).handleRequest(
-        event("{\"title\":\"수정된 프로모션\"}"), context());
+    var result =
+        new PatchPromotionHandler(service)
+            .handleRequest(
+                event("{\"status\":\"DRAFT_SUBMITTED\",\"title\":\"수정된 프로모션\"}"), context());
 
     assertEquals(200, result.getStatusCode());
     assertEquals("seller-1", captured.get().getSub());
@@ -36,12 +39,15 @@ class PatchPromotionHandlerTest {
   @Test
   void rejectsEmptyPatchRequestBeforeCallingApplicationService() {
     AtomicReference<PatchPromotionRequest> captured = new AtomicReference<>();
-    PatchPromotionApplicationServiceV1 service = request -> {
-      captured.set(request);
-      return response();
-    };
+    PatchPromotionApplicationServiceV1 service =
+        request -> {
+          captured.set(request);
+          return response();
+        };
 
-    var result = new PatchPromotionHandler(service).handleRequest(event("{}"), context());
+    var result =
+        new PatchPromotionHandler(service)
+            .handleRequest(event("{\"status\":\"DRAFT_SUBMITTED\"}"), context());
 
     assertEquals(400, result.getStatusCode());
     assertFalse(captured.get() != null);
@@ -62,15 +68,30 @@ class PatchPromotionHandlerTest {
 
   private static PatchPromotionResponse response() {
     return PatchPromotionResponse.of(
-        "promotion-1", "EMOJI", "emoji-1", "seller-1", "MAIN-BANNER", "PAYMENT_PENDING",
-        null, null, "수정된 프로모션", "설명", "70000",
-        "2026-09-20T15:00:00Z", "2026-09-27T14:59:00Z",
-        "2026-09-01T00:00:00Z", "2026-09-01T00:00:00Z", null);
+        "promotion-1",
+        "EMOJI",
+        "emoji-1",
+        "seller-1",
+        "MAIN-BANNER",
+        "PAYMENT_PENDING",
+        null,
+        null,
+        "수정된 프로모션",
+        "설명",
+        "70000",
+        "2026-09-20T15:00:00Z",
+        "2026-09-27T14:59:00Z",
+        "2026-09-01T00:00:00Z",
+        "2026-09-01T00:00:00Z",
+        null);
   }
 
   private static Context context() {
-    return (Context) Proxy.newProxyInstance(
-        PatchPromotionHandlerTest.class.getClassLoader(), new Class<?>[] {Context.class},
-        (proxy, method, args) -> "getAwsRequestId".equals(method.getName()) ? "request-1" : null);
+    return (Context)
+        Proxy.newProxyInstance(
+            PatchPromotionHandlerTest.class.getClassLoader(),
+            new Class<?>[] {Context.class},
+            (proxy, method, args) ->
+                "getAwsRequestId".equals(method.getName()) ? "request-1" : null);
   }
 }

@@ -19,6 +19,9 @@ public final class UserDdbExpressions {
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_SUB =
       "attribute_not_exists(" + UserDdbTokens.NAME_SUB + ")";
 
+  public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_OUTBOX_ID =
+      "attribute_not_exists(" + UserDdbTokens.NAME_OUTBOX_ID + ")";
+
   public static final String CONDITION_EXISTS_SUB_AND_NOT_DELETED =
       CONDITION_ATTRIBUTE_EXISTS_SUB
           + " AND (attribute_not_exists(" + UserDdbTokens.NAME_DELETED + ") OR "
@@ -30,6 +33,12 @@ public final class UserDdbExpressions {
           + UserDdbTokens.NAME_DELETED
           + " = "
           + UserDdbTokens.VALUE_TRUE;
+
+  public static final String CONDITION_RESTORE_WITHIN_WITHDRAWAL_PERIOD =
+      CONDITION_EXISTS_SUB_AND_DELETED
+          + " AND " + UserDdbTokens.NAME_UPDATED_AT + " > " + UserDdbTokens.VALUE_RESTORE_CUTOFF
+          + " AND (attribute_not_exists(" + UserDdbTokens.NAME_WITHDRAWAL_STATE + ") OR "
+          + UserDdbTokens.NAME_WITHDRAWAL_STATE + " = " + UserDdbTokens.VALUE_WITHDRAWAL_PENDING + ")";
 
   public static final String UPDATE_SET_UPDATED_AT =
       "SET "
@@ -53,6 +62,8 @@ public final class UserDdbExpressions {
           + " = "
           + UserDdbTokens.VALUE_TRUE
           + ", "
+          + UserDdbTokens.NAME_WITHDRAWAL_STATE + " = " + UserDdbTokens.VALUE_WITHDRAWAL_PENDING
+          + ", "
           + UserDdbTokens.NAME_UPDATED_AT
           + " = "
           + UserDdbTokens.VALUE_UPDATED_AT;
@@ -65,7 +76,8 @@ public final class UserDdbExpressions {
           + ", "
           + UserDdbTokens.NAME_UPDATED_AT
           + " = "
-          + UserDdbTokens.VALUE_UPDATED_AT;
+          + UserDdbTokens.VALUE_UPDATED_AT
+          + " REMOVE " + UserDdbTokens.NAME_WITHDRAWAL_STATE;
 
   public static final String UPDATE_ASSIGN_NICKNAME =
       UserDdbTokens.NAME_NICKNAME + " = " + UserDdbTokens.VALUE_NICKNAME;
@@ -135,16 +147,13 @@ public final class UserDdbExpressions {
     return Map.of(
         UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB,
         UserDdbTokens.NAME_DELETED, UserDdbSchema.FIELD_DELETED,
-        UserDdbTokens.NAME_UPDATED_AT, UserDdbSchema.FIELD_UPDATED_AT
+        UserDdbTokens.NAME_UPDATED_AT, UserDdbSchema.FIELD_UPDATED_AT,
+        UserDdbTokens.NAME_WITHDRAWAL_STATE, UserDdbSchema.FIELD_WITHDRAWAL_STATE
     );
   }
 
   public static Map<String, String> restoreExpressionAttributeNames() {
-    return Map.of(
-        UserDdbTokens.NAME_SUB, UserDdbSchema.FIELD_SUB,
-        UserDdbTokens.NAME_DELETED, UserDdbSchema.FIELD_DELETED,
-        UserDdbTokens.NAME_UPDATED_AT, UserDdbSchema.FIELD_UPDATED_AT
-    );
+    return softDeleteExpressionAttributeNames();
   }
 
   public static Map<String, String> patchMyInfoExpressionAttributeNames(

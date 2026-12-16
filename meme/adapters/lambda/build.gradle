@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     api project(':common:error')
     api project(":meme:api:meme-api")
     implementation project(":meme:wiring:meme-wiring")
@@ -22,3 +23,5 @@ dependencies {
 tasks.named('shadowJar') {
     mergeServiceFiles()
 }
+
+tasks.named('test') { useJUnitPlatform() }

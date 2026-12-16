@@ -16,7 +16,11 @@ public final class FileUploadPolicy {
 
   private FileUploadPolicy() {}
 
-  public static String validateAndNormalize(String type, String filename, String mimeType, long size) {
+  public static String validateAndNormalize(
+      String type, String filename, String mimeType, long size) {
+    if (EmojiArchiveUpload.TYPE.equals(type)) {
+      return EmojiArchiveUpload.validate(filename, mimeType, size);
+    }
     UploadRule rule = ruleFor(type);
     if (size < 1 || size > rule.maxSizeBytes()) {
       throw new FileCustomException(FileExceptionCode.FILE_TOO_LARGE);
@@ -24,7 +28,8 @@ public final class FileUploadPolicy {
 
     String normalizedMimeType = normalizeMimeType(mimeType);
     String extension = KeyStrategy.extOf(filename);
-    if (!rule.mimeTypes().contains(normalizedMimeType) || extension == null
+    if (!rule.mimeTypes().contains(normalizedMimeType)
+        || extension == null
         || !rule.extensions().contains(extension)) {
       throw new FileCustomException(FileExceptionCode.INVALID_FILE_META);
     }
@@ -35,9 +40,14 @@ public final class FileUploadPolicy {
   private static UploadRule ruleFor(String type) {
     String normalizedType = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
     return switch (normalizedType) {
-      case FileConstant.PRODUCT_IMAGE, FileConstant.POST_ASSET, FileConstant.PROFILE_IMAGE,
-          FileConstant.EMOJI_DRAFT_IMAGE, FileConstant.EMOJI_PUBLIC_IMAGE,
-          "emoji-image", FileConstant.MEME_EMOJI_IMAGE ->
+      case FileConstant.PRODUCT_IMAGE,
+              FileConstant.POST_ASSET,
+              FileConstant.PROFILE_IMAGE,
+              FileConstant.EMOJI_DRAFT_IMAGE,
+              FileConstant.EMOJI_PUBLIC_IMAGE,
+              "emoji-image",
+              FileConstant.MEME_EMOJI_IMAGE,
+              FileConstant.PROMOTION_IMAGE ->
           new UploadRule(IMAGE_MIME_TYPES, IMAGE_EXTENSIONS, maxImageSize(normalizedType));
       case FileConstant.PRODUCT_CERT, FileConstant.ROLE_DOC ->
           new UploadRule(PDF_MIME_TYPES, PDF_EXTENSIONS, FileConstant.MAX_PRODUCT_CERT_BYTES);
@@ -51,6 +61,7 @@ public final class FileUploadPolicy {
       case FileConstant.POST_ASSET -> FileConstant.MAX_POST_IMAGE_BYTES;
       case FileConstant.PROFILE_IMAGE -> FileConstant.MAX_PROFILE_IMAGE_BYTES;
       case FileConstant.MEME_EMOJI_IMAGE -> FileConstant.MAX_MEME_EMOJI_IMAGE_BYTES;
+      case FileConstant.PROMOTION_IMAGE -> FileConstant.MAX_PRODUCT_IMAGE_BYTES;
       default -> FileConstant.MAX_EMOJI_IMAGE_BYTES;
     };
   }

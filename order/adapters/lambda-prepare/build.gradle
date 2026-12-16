@@ -4,16 +4,15 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(":order:infra:order-prepare-infra")
+    testImplementation project(":order:app:order-prepare-app")
+    testImplementation project(":order:port:order-prepare-port")
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     api project(':common:error')
     api project(":order:api:order-api")
     implementation project(":order:wiring:order-prepare-wiring")
-
-    implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-outbox-export")
-    implementation project(":reservation:port:reservation-event-export")
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
@@ -34,10 +33,4 @@ tasks.named('test') {
 
 tasks.named('shadowJar') {
     mergeServiceFiles()
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

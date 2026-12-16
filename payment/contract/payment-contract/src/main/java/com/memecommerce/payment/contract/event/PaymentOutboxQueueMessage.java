@@ -10,8 +10,7 @@ public record PaymentOutboxQueueMessage(
     String targetId,
     String orderId,
     String orderedSub,
-    String idempotencyKey
-) {
+    String idempotencyKey) {
   public PaymentOutboxQueueMessage {
     outboxId = ValidationAssert.requireNonBlank("outboxId", outboxId);
     eventType = EventType.from(eventType).getCode();
@@ -22,8 +21,14 @@ public record PaymentOutboxQueueMessage(
   }
 
   public static PaymentOutboxQueueMessage of(
-      String id, String eventType, String paymentId,
-      String targetType, String targetId, String orderId, String orderedSub, String idempotencyKey) {
+      String id,
+      String eventType,
+      String paymentId,
+      String targetType,
+      String targetId,
+      String orderId,
+      String orderedSub,
+      String idempotencyKey) {
     return new PaymentOutboxQueueMessage(
         id, eventType, paymentId, targetType, targetId, orderId, orderedSub, idempotencyKey);
   }

@@ -57,9 +57,6 @@ jobs:
           - id: promotion-register-app
             gradlePath: ':promotion:app:promotion-register-app'
             dir: 'promotion/app/promotion-register-app'
-          - id: promotion-refund-app
-            gradlePath: ':promotion:app:promotion-refund-app'
-            dir: 'promotion/app/promotion-refund-app'
           - id: promotion-performance-app
             gradlePath: ':promotion:app:promotion-performance-app'
             dir: 'promotion/app/promotion-performance-app'

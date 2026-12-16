@@ -236,39 +236,39 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="${GITHUB_SHA::7}"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build user adapters fat jars
+      - name: Build user adapters ZIP and dependency layers
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           ./gradlew \
-            ${GRADLE_PROJECT}:shadowJar \
-            ${AUTH_GRADLE_PROJECT}:shadowJar \
-            ${AUTH_CALLBACK_GRADLE_PROJECT}:shadowJar \
-            ${AUTH_REFRESH_GRADLE_PROJECT}:shadowJar \
-            ${AUTH_LOGOUT_GRADLE_PROJECT}:shadowJar \
-            ${GET_MY_INFO_GRADLE_PROJECT}:shadowJar \
+            ${GRADLE_PROJECT}:layeredLambdaZip \
+            ${AUTH_GRADLE_PROJECT}:layeredLambdaZip \
+            ${AUTH_CALLBACK_GRADLE_PROJECT}:layeredLambdaZip \
+            ${AUTH_REFRESH_GRADLE_PROJECT}:layeredLambdaZip \
+            ${AUTH_LOGOUT_GRADLE_PROJECT}:layeredLambdaZip \
+            ${GET_MY_INFO_GRADLE_PROJECT}:layeredLambdaZip \
             --configuration-cache \
             --parallel \
             -Dorg.gradle.workers.max=2 \
             -x test
 
-      - name: Verify CheckNickname handler in user adapters jar
+      - name: Verify CheckNickname handler in user adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar"
+          ZIP_PATH="${MODULE_DIR}/build/distributions/lambda-layered.zip"
           HANDLER_CLASS="com/memecommerce/user/adapters/lambda/CheckNicknameHandler.class"
-          if ! jar tf "${JAR_PATH}" | grep -Fxq "${HANDLER_CLASS}"; then
-            echo "CheckNickname handler is missing from ${JAR_PATH}"
+          if ! jar tf "${ZIP_PATH%/*}/../lambda-handler/handler.jar" | grep -Fx "${HANDLER_CLASS}"; then
+            echo "CheckNickname handler is missing from ${ZIP_PATH}"
             exit 1
           fi
 
@@ -296,87 +296,87 @@ jobs:
           echo "auth_logout_key=${PREFIX}/${AUTH_LOGOUT_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
           echo "get_my_info_key=${PREFIX}/${GET_MY_INFO_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload user adapters jar
+      - name: Upload user adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
-      - name: Upload auth adapters jar
+      - name: Upload auth adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${AUTH_MODULE_DIR}/build/libs/${AUTH_ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${AUTH_MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
           AUTH_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
           AUTH_LAMBDA_KEY="${AUTH_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_ARTIFACT_NAME}}"
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_LAMBDA_KEY}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_LAMBDA_KEY}"
 
-      - name: Upload auth callback adapters jar
+      - name: Upload auth callback adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${AUTH_CALLBACK_MODULE_DIR}/build/libs/${AUTH_CALLBACK_ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${AUTH_CALLBACK_MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
           AUTH_CALLBACK_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
           AUTH_CALLBACK_LAMBDA_KEY="${AUTH_CALLBACK_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_CALLBACK_ARTIFACT_NAME}}"
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_CALLBACK_LAMBDA_KEY}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_CALLBACK_LAMBDA_KEY}"
 
-      - name: Upload auth refresh adapters jar
+      - name: Upload auth refresh adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${AUTH_REFRESH_MODULE_DIR}/build/libs/${AUTH_REFRESH_ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${AUTH_REFRESH_MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
           AUTH_REFRESH_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
           AUTH_REFRESH_LAMBDA_KEY="${AUTH_REFRESH_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_REFRESH_ARTIFACT_NAME}}"
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_REFRESH_LAMBDA_KEY}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_REFRESH_LAMBDA_KEY}"
 
-      - name: Upload auth logout adapters jar
+      - name: Upload auth logout adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${AUTH_LOGOUT_MODULE_DIR}/build/libs/${AUTH_LOGOUT_ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${AUTH_LOGOUT_MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
           AUTH_LOGOUT_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
           AUTH_LOGOUT_LAMBDA_KEY="${AUTH_LOGOUT_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_LOGOUT_ARTIFACT_NAME}}"
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_LOGOUT_LAMBDA_KEY}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_LOGOUT_LAMBDA_KEY}"
 
-      - name: Upload GetMyInfo adapters jar
+      - name: Upload GetMyInfo adapters ZIP packages
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${GET_MY_INFO_MODULE_DIR}/build/libs/${GET_MY_INFO_ARTIFACT_NAME}.jar"
-          if [[ ! -f "${JAR_PATH}" ]]; then
-            echo "shadowJar output not found: ${JAR_PATH}"
+          ZIP_PATH="${GET_MY_INFO_MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found: ${ZIP_PATH}"
             exit 1
           fi
           GET_MY_INFO_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
           GET_MY_INFO_LAMBDA_KEY="${GET_MY_INFO_LAMBDA_KEY//${ARTIFACT_NAME}/${GET_MY_INFO_ARTIFACT_NAME}}"
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${GET_MY_INFO_LAMBDA_KEY}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${GET_MY_INFO_LAMBDA_KEY}"
 
       - name: Print artifact output
         shell: bash

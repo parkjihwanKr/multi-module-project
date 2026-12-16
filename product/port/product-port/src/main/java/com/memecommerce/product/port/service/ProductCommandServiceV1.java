@@ -7,7 +7,10 @@ import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 
 public interface ProductCommandServiceV1 {
   ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command);
+
   ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command);
+
   SoftDeleteProductTxnResult softDelete(SoftDeleteRestoreProductTxnCommand command);
+
   SoftDeleteProductTxnResult restore(SoftDeleteRestoreProductTxnCommand command);
 }

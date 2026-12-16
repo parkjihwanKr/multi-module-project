@@ -80,6 +80,9 @@ jobs:
   deploy:
     needs: validate
     runs-on: ubuntu-latest
+    concurrency:
+      group: public-json-deploy-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      cancel-in-progress: false
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -89,11 +92,9 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-meme-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-meme
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       CREATE_API_MAPPING: "true"
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
@@ -170,6 +171,13 @@ jobs:
           fi
           echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "${GITHUB_ENV}"
 
+      - name: Ensure shared public JSON bucket
+        shell: pwsh
+        run: |
+          $publicJson = & ./scripts/ensure-public-json.ps1 -DeployEnv $env:DEPLOY_ENV -Region $env:AWS_REGION
+          "PUBLIC_JSON_BUCKET_NAME=$($publicJson.BucketName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PUBLIC_JSON_BASE_URL=$($publicJson.BaseUrl)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       # 7) ACM certificate 사전 확인
       - name: Check ACM certificate
         shell: bash
@@ -191,7 +199,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -200,23 +208,26 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \
-              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              ApiCustomDomainName="__shared__" \
               CreateApiMapping="${CREATE_API_MAPPING}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \
               CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
               SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
-              UsersTableName="memeowhub-users-${DEPLOY_ENV}"
+              UsersTableName="memeowhub-users-${DEPLOY_ENV}" \
+              PublicJsonBucketName="${PUBLIC_JSON_BUCKET_NAME}" \
+              PublicJsonBaseUrl="${PUBLIC_JSON_BASE_URL}" \
+              SnapshotAlarmTopicArn="${{ vars.MEME_SNAPSHOT_ALARM_TOPIC_ARN }}"
 
       # 9) 프론트의 GET /v1/memes 요청이 API mapping과 Lambda integration까지 연결됐는지 확인
       - name: Verify GET /v1/memes route
         shell: bash
         run: |
           set -euo pipefail
+          API_CUSTOM_DOMAIN="$(bash scripts/get-cfn-config-output.sh "${DEPLOY_ENV}" ApiCustomDomainName)"
 
           API_ID="$(aws cloudformation describe-stacks \
             --stack-name "${STACK_NAME}" \

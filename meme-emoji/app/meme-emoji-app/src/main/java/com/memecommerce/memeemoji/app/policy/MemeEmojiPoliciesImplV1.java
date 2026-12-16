@@ -1,7 +1,8 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByAdminPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByRequesterPolicy;
 import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.get.GetMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.patch.PatchMemeEmojiPolicy;
@@ -17,7 +18,8 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   private final ApproveMemeEmojiDraftPolicy approveDraft;
   private final RejectMemeEmojiDraftPolicy rejectDraft;
   private final CreateMemeEmojiPolicy create;
-  private final ApproveMemeEmojiFinalPolicy approveFinal;
+  private final ApproveMemeEmojiFinalByRequesterPolicy approveFinalByRequester;
+  private final ApproveMemeEmojiFinalByAdminPolicy approveFinalByAdmin;
   private final RejectMemeEmojiFinalPolicy rejectFinal;
   private final GetMemeEmojiPolicy get;
   private final ModerateMemeEmojiDraftPolicy moderateDraft;
@@ -41,8 +43,13 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   }
 
   @Override
-  public ApproveMemeEmojiFinalPolicy approveFinal() {
-    return approveFinal;
+  public ApproveMemeEmojiFinalByRequesterPolicy approveFinalByRequester() {
+    return approveFinalByRequester;
+  }
+
+  @Override
+  public ApproveMemeEmojiFinalByAdminPolicy approveFinalByAdmin() {
+    return approveFinalByAdmin;
   }
 
   @Override

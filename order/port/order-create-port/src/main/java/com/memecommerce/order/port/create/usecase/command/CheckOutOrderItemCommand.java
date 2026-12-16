@@ -15,8 +15,14 @@ public final class CheckOutOrderItemCommand {
   private final BigDecimal totalPrice;
 
   @Builder
-  private CheckOutOrderItemCommand(String cartItemId, String targetType, String targetId,
-      String itemName, long quantity, BigDecimal unitPrice, BigDecimal totalPrice) {
+  private CheckOutOrderItemCommand(
+      String cartItemId,
+      String targetType,
+      String targetId,
+      String itemName,
+      long quantity,
+      BigDecimal unitPrice,
+      BigDecimal totalPrice) {
     this.cartItemId = cartItemId;
     this.targetType = targetType;
     this.targetId = targetId;

@@ -1,9 +1,9 @@
 package com.memecommerce.product.port.crud.usecase.result;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -18,8 +18,8 @@ public class PatchTxnResult {
   private final String description;
   private final BigDecimal price;
   private final ProductCategory category;
-  private final ProductColor color;
-  private final ProductSize size;
+  private final List<ProductColor> color;
+  private final List<ProductSize> size;
   private final Long quantity;
   private final String ownerNickname;
   private final String coverImageKey;
@@ -27,7 +27,6 @@ public class PatchTxnResult {
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<CatalogTag> tags;
-  private final boolean searchable;
   private final boolean certVisibility;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -38,8 +37,8 @@ public class PatchTxnResult {
       String description,
       BigDecimal price,
       ProductCategory category,
-      ProductColor color,
-      ProductSize size,
+      List<ProductColor> color,
+      List<ProductSize> size,
       Long quantity,
       String ownerNickname,
       String coverImageKey,
@@ -47,7 +46,6 @@ public class PatchTxnResult {
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<CatalogTag> tags,
-      boolean searchable,
       boolean certVisibility,
       Instant createdAt,
       Instant updatedAt) {
@@ -66,7 +64,6 @@ public class PatchTxnResult {
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .tags(tags)
-        .searchable(searchable)
         .certVisibility(certVisibility)
         .createdAt(createdAt)
         .updatedAt(updatedAt)

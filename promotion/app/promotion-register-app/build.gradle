@@ -1,9 +1,14 @@
 dependencies {
+    implementation project(':commerce-catalog:port:commerce-catalog-export')
+    implementation project(':product:port:product-export')
+    implementation project(':inventory:port:inventory-export')
     implementation project(":promotion:contract:promotion-contract")
     implementation project(":promotion:domain:promotion-domain")
     implementation project(":promotion:port:promotion-register-port")
-    implementation project(":promotion:port:promotion-query-port")
+    implementation project(":notification:port:notification-export")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
 
-    implementation project(":user:port:user-export")
-    implementation project(":order:port:order-export")
+tasks.named('test') {
+    useJUnitPlatform()
 }

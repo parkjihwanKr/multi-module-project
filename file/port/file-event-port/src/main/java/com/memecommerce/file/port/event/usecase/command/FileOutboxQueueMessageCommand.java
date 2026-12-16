@@ -31,7 +31,7 @@ public final class FileOutboxQueueMessageCommand {
         .build();
   }
 
-  public static FileOutboxQueueMessageCommand from(PublishFileOutboxStreamRecordCommand record){
+  public static FileOutboxQueueMessageCommand from(PublishFileOutboxStreamRecordCommand record) {
     return FileOutboxQueueMessageCommand.builder()
         .outboxId(record.getId())
         .fileId(record.getFileId())

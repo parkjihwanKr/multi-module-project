@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-query-export-wiring")
     implementation project(":platform:aws:ddb")
     implementation project(":commerce-catalog:domain:commerce-catalog-domain")
     implementation project(":commerce-catalog:app:commerce-catalog-app")
@@ -12,6 +14,5 @@ dependencies {
 
     implementation project(":platform:json")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }

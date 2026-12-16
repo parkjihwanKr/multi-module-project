@@ -4,20 +4,22 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.memecommer.promotion.adapters.lambda.stream.converter.PromotionOutboxStreamCommandConverter;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.promotion.port.stream.event.service.PromotionStreamEventServiceV1;
 import com.memecommerce.promotion.port.stream.event.usecase.command.PublishPromotionOutboxToQueueCommand;
 import com.memecommerce.promotion.wiring.stream.event.PromotionStreamEventWiring;
+import java.util.Objects;
 
 public class PromotionOutboxStreamHandler implements RequestHandler<DynamodbEvent, Void> {
 
-  private final PromotionStreamEventServiceV1 streamEventService;
+  private final PromotionStreamEventServiceV1 applicationService;
 
-  public PromotionOutboxStreamHandler(){
+  public PromotionOutboxStreamHandler() {
     this(PromotionStreamEventWiring.streamEventService());
   }
 
-  public PromotionOutboxStreamHandler(PromotionStreamEventServiceV1 streamEventService){
-    this.streamEventService = streamEventService;
+  public PromotionOutboxStreamHandler(PromotionStreamEventServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -29,13 +31,18 @@ public class PromotionOutboxStreamHandler implements RequestHandler<DynamodbEven
         return null;
       }
 
-      streamEventService.publishToQueue(command);
+      applicationService.publishToQueue(command);
       return null;
-    } catch (Exception e) {
+    } catch (BusinessException exception) {
       if (context != null) {
-        context.getLogger().log("PromotionOutboxStreamHandler failed: " + e.getMessage());
+        context.getLogger().log("PromotionOutboxStreamHandler failed: " + exception.getMessage());
       }
-      throw e;
+      throw exception;
+    } catch (Exception exception) {
+      if (context != null) {
+        context.getLogger().log("PromotionOutboxStreamHandler failed: " + exception.getMessage());
+      }
+      throw exception;
     }
   }
 }

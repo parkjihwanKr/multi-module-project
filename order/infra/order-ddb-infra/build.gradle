@@ -1,6 +1,22 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
+    api project(":order:port:order-port")
     api project(":order:domain:order-domain")
     api project(":platform:aws:ddb-codec")
 
     implementation "com.fasterxml.jackson.core:jackson-annotations:2.17.2"
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+dependencies {
+  testImplementation project(':order:app:order-app')
+  testImplementation project(':inventory:infra:inventory-export-infra')
+  testImplementation project(':inventory:port:inventory-export')
 }

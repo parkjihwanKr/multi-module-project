@@ -3,11 +3,15 @@ package com.memecommerce.promotion.app.policy.patch;
 import com.memecommerce.promotion.contract.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.domain.validator.PromotionPeriodWindowValidator;
+import com.memecommerce.promotion.domain.validator.TimeSalePromotionPolicy;
 import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 
 public class PatchPromotionPolicyImplV1 implements PatchPromotionPolicy {
 
@@ -25,12 +29,12 @@ public class PatchPromotionPolicyImplV1 implements PatchPromotionPolicy {
     if (!PromotionStatus.isAllowedPatchStatus(before.getStatus())) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "등록 또는 거절 상태의 프로모션만 수정할 수 있습니다.");
+          "초안 또는 최종안 거절 상태의 프로모션만 수정할 수 있습니다.");
     }
-    if (request.getStatus() != null && request.getStatus() != before.getStatus().getCode()) {
+    if (PromotionStatus.fromCode(request.getStatus()) != before.getStatus()) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "프로모션 상태 변경은 전용 프로세스로 처리해야 합니다.");
+          "요청 상태는 현재 프로모션 상태와 일치해야 합니다.");
     }
     if (before.getTargetType() != targetSnapshot.getType()
         || !before.getTargetId().equals(targetSnapshot.getId())) {
@@ -55,7 +59,13 @@ public class PatchPromotionPolicyImplV1 implements PatchPromotionPolicy {
           "프로모션 시작 일시는 종료 일시보다 이전이어야 합니다.");
     }
 
-    PromotionPeriodWindowValidator.validate(nextStartAt, nextEndAt);
+    if (before.getType() == PromotionType.TIME_SALE) {
+      TimeSalePromotionPolicy.validatePeriod(nextStartAt, nextEndAt, ZoneId.of("Asia/Seoul"));
+      if (request.getPromotionFee() != null && request.getPromotionFee().compareTo(BigDecimal.valueOf(1000)) != 0)
+        TimeSalePromotionPolicy.invalid("타임세일 요금은 1,000원입니다.");
+    } else {
+      PromotionPeriodWindowValidator.validate(nextStartAt, nextEndAt, ZoneId.of("UTC"));
+    }
     if ((targetSnapshot.getSaleStartAt() == null) != (targetSnapshot.getSaleEndAt() == null)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,

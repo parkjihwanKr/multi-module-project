@@ -13,8 +13,7 @@ public final class ApproveRejectProductTxnResult {
   private final Instant updatedAt;
 
   @Builder
-  private ApproveRejectProductTxnResult(
-      String id, ProductStatus status, Instant updatedAt) {
+  private ApproveRejectProductTxnResult(String id, ProductStatus status, Instant updatedAt) {
     this.id = id;
     this.status = status;
     this.updatedAt = updatedAt;

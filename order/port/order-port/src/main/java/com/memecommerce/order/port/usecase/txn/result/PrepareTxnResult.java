@@ -13,7 +13,7 @@ public class PrepareTxnResult {
   private final boolean duplicated;
 
   public static PrepareTxnResult of(
-      String orderId, String idempotencyKey, Instant expiresAt, boolean duplicated){
+      String orderId, String idempotencyKey, Instant expiresAt, boolean duplicated) {
     return PrepareTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)

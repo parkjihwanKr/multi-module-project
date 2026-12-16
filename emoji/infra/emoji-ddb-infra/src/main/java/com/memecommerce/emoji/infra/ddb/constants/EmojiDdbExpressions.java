@@ -183,6 +183,8 @@ public final class EmojiDdbExpressions {
     return "SET "
         + EmojiDdbTokens.NAME_PREVIOUS_STATUS + " = " + EmojiDdbTokens.VALUE_PREVIOUS_STATUS
         + ", " + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
+        + ", " + EmojiDdbTokens.NAME_COMMISSION_REJECT_REASON + " = "
+        + EmojiDdbTokens.VALUE_COMMISSION_REJECT_REASON
         + ", " + EmojiDdbTokens.NAME_EMOJI_IMAGE_REFS + " = "
         + EmojiDdbTokens.VALUE_EMOJI_IMAGE_REFS
         + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = " + EmojiDdbTokens.VALUE_UPDATED_AT
@@ -250,6 +252,7 @@ public final class EmojiDdbExpressions {
 
   public static Map<String, String> namesForApproveEmoji() {
     return Map.of(
+        EmojiDdbTokens.NAME_COMMISSION_REJECT_REASON, EmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON,
         EmojiDdbTokens.NAME_ID, EmojiDdbSchema.FIELD_ID,
         EmojiDdbTokens.NAME_PREVIOUS_STATUS, EmojiDdbSchema.FIELD_PREVIOUS_STATUS,
         EmojiDdbTokens.NAME_STATUS, EmojiDdbSchema.FIELD_STATUS,

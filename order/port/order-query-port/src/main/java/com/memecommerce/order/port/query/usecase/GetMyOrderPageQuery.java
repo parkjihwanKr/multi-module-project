@@ -22,8 +22,7 @@ public class GetMyOrderPageQuery {
     this.pageRequest = pageRequest;
   }
 
-  public static GetMyOrderPageQuery of(
-      String orderedSub, String status, PageRequest pageRequest) {
+  public static GetMyOrderPageQuery of(String orderedSub, String status, PageRequest pageRequest) {
     return of(orderedSub, status, null, pageRequest);
   }
 

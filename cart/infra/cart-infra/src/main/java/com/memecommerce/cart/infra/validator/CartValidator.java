@@ -3,7 +3,6 @@ package com.memecommerce.cart.infra.validator;
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
-import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,9 +20,7 @@ public class CartValidator {
         || isBlank(cart.getItemId())
         || isBlank(cart.getTitle())
         || isBlank(cart.getThumbnailImageKey())
-        || cart.getQuantity() <= 0L
         || isNegative(cart.getUnitPrice())
-        || isNegative(cart.getTotalPrice())
         || cart.getCreatedAt() == null
         || cart.getUpdatedAt() == null) {
       throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD);
@@ -47,19 +44,6 @@ public class CartValidator {
       throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD);
     }
   }
-  public void validatePatchItemQuantity(
-      PatchCartItemQuantityCommand command, Instant now){
-    if (command == null
-        || isBlank(command.getId())
-        || command.getQuantity() <= 0L
-        || isNegative(command.getUnitPrice())
-        || isNegative(command.getTotalPrice())
-        || command.getExpectedVer() == null
-        || now == null) {
-      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD);
-    }
-  }
-
   public void validateIdList(List<String> idList) {
     // 1) ID 목록 존재 여부 검증
     if (idList == null || idList.isEmpty()) {

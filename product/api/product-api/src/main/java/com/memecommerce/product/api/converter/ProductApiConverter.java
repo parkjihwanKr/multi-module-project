@@ -35,7 +35,6 @@ public final class ProductApiConverter {
         toImageDimensions(dto.getImageDimensions()),
         dto.getProductTags(),
         dto.isCertificateVisible(),
-        dto.isSearchable(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());
   }
@@ -46,10 +45,12 @@ public final class ProductApiConverter {
       return List.of();
     }
     return dimensions.stream()
-        .map(dimension -> new CreateProductDraftRequest.ImageDimension(
-            dimension.getKey(),
-            dimension.getWidth() == null ? null : dimension.getWidth().longValue(),
-            dimension.getHeight() == null ? null : dimension.getHeight().longValue()))
+        .map(
+            dimension ->
+                new CreateProductDraftRequest.ImageDimension(
+                    dimension.getKey(),
+                    dimension.getWidth() == null ? null : dimension.getWidth().longValue(),
+                    dimension.getHeight() == null ? null : dimension.getHeight().longValue()))
         .toList();
   }
 
@@ -59,9 +60,7 @@ public final class ProductApiConverter {
   }
 
   public static DeleteProductRequest toDeleteRequest(
-      String productId,
-      String userSub,
-      boolean flags) {
+      String productId, String userSub, boolean flags) {
     return DeleteProductRequest.of(productId, userSub, flags);
   }
 
@@ -85,19 +84,16 @@ public final class ProductApiConverter {
         dto.getImages(),
         dto.getIsCertVisibility(),
         dto.getProductTags(),
-        dto.getSearchable(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());
   }
 
   public static PatchProductTagsRequest toPatchTagsRequest(
-      String id, String sub, String role, PatchTagsDto dto){
-    return PatchProductTagsRequest.of(
-        id, sub, role, dto.getProductTags());
+      String id, String sub, String role, PatchTagsDto dto) {
+    return PatchProductTagsRequest.of(id, sub, role, dto.getProductTags());
   }
 
-  public static GetProductDetailsRequest toGetDetailsRequest(
-      String sub, String id) {
+  public static GetProductDetailsRequest toGetDetailsRequest(String sub, String id) {
     return GetProductDetailsRequest.of(sub, id);
   }
 }

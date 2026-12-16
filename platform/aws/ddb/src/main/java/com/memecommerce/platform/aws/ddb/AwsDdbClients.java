@@ -3,7 +3,9 @@ package com.memecommerce.platform.aws.ddb;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.core.retry.backoff.FullJitterBackoffStrategy;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
@@ -54,9 +56,25 @@ public final class AwsDdbClients {
 
   private static ClientOverrideConfiguration ddbOverrides() {
     return ClientOverrideConfiguration.builder()
+        .addExecutionInterceptor(new software.amazon.awssdk.core.interceptor.ExecutionInterceptor() {
+          @Override public void beforeExecution(software.amazon.awssdk.core.interceptor.Context.BeforeExecution context,
+              software.amazon.awssdk.core.interceptor.ExecutionAttributes attributes) {
+            com.memecommerce.common.contract.retry.ExecutionBudget.requireCall(3500);
+          }
+        })
         .apiCallAttemptTimeout(Duration.ofMillis(800))
         .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .retryPolicy(RetryPolicy.builder(RetryMode.STANDARD).numRetries(1)
+            .backoffStrategy(FullJitterBackoffStrategy.builder()
+                .baseDelay(Duration.ofMillis(25))
+                .maxBackoffTime(Duration.ofMillis(250))
+                .build())
+            .throttlingBackoffStrategy(
+                FullJitterBackoffStrategy.builder()
+                    .baseDelay(Duration.ofMillis(200))
+                    .maxBackoffTime(Duration.ofSeconds(1))
+                    .build())
+            .build())
         .build();
   }
 

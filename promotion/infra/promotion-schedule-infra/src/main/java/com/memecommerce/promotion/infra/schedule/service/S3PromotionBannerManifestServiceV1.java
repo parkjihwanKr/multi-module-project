@@ -9,21 +9,22 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 public final class S3PromotionBannerManifestServiceV1 implements PromotionBannerManifestServiceV1 {
 
-  private static final String MANIFEST_KEY = "main-promotions/current.json";
+  private static final String MANIFEST_KEY = "promotion/main-banner-promotion.json";
   private static final String CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 
   private final S3Client s3Client;
-  private final String publicBucketName;
+  private final String publicBucket;
 
-  public S3PromotionBannerManifestServiceV1(S3Client s3Client, String publicBucketName) {
+  public S3PromotionBannerManifestServiceV1(S3Client s3Client, String publicBucket) {
     this.s3Client = Objects.requireNonNull(s3Client, "s3Client");
-    this.publicBucketName = requireNonBlank("publicBucketName", publicBucketName);
+    this.publicBucket = requireNonBlank("publicBucket", publicBucket);
   }
 
   @Override
@@ -36,7 +37,7 @@ public final class S3PromotionBannerManifestServiceV1 implements PromotionBanner
 
     s3Client.putObject(
         PutObjectRequest.builder()
-            .bucket(publicBucketName)
+            .bucket(publicBucket)
             .key(MANIFEST_KEY)
             .contentType("application/json; charset=utf-8")
             .cacheControl(CACHE_CONTROL)
@@ -53,7 +54,7 @@ public final class S3PromotionBannerManifestServiceV1 implements PromotionBanner
   }
 
   private String toJson(List<Promotion> promotions, Instant generatedAt) {
-    String promotionItems = java.util.stream.IntStream.range(0, promotions.size())
+    String promotionItems = IntStream.range(0, promotions.size())
         .mapToObj(index -> toJsonItem(promotions.get(index), index + 4))
         .collect(Collectors.joining(","));
     return "{\"generatedAt\":\"" + generatedAt + "\",\"promotions\":[" + promotionItems + "]}";
@@ -64,6 +65,8 @@ public final class S3PromotionBannerManifestServiceV1 implements PromotionBanner
     return "{\"id\":\"" + escape(promotion.getId())
         + "\",\"status\":\"" + escape(promotion.getStatus().getCode())
         + "\",\"imageKey\":\"" + escape(imageRef.getKey())
+        + "\",\"mobileImageKey\":\"" + escape(promotion.getMobileImageRef() == null
+            ? imageRef.getKey() : promotion.getMobileImageRef().getKey())
         + "\",\"title\":\"" + escape(promotion.getTitle())
         + "\",\"description\":\"" + escape(promotion.getDescription())
         + "\",\"startAt\":\"" + promotion.getStartAt()

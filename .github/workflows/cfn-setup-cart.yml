@@ -80,11 +80,7 @@ jobs:
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-cart
       CART_TABLE_NAME: memeowhub-carts-dev
-      USERS_TABLE_NAME: memeowhub-users-dev
-      PRODUCTS_TABLE_NAME: memeowhub-products-dev
-      EMOJIS_TABLE_NAME: memeowhub-emojis-dev
-      MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
-      RUNTIME: java17
+      COMMERCE_CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -115,34 +111,48 @@ jobs:
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
           : "${CART_TABLE_NAME:?CART_TABLE_NAME is required}"
-          : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
-          : "${PRODUCTS_TABLE_NAME:?PRODUCTS_TABLE_NAME is required}"
-          : "${EMOJIS_TABLE_NAME:?EMOJIS_TABLE_NAME is required}"
-          : "${MEME_EMOJIS_TABLE_NAME:?MEME_EMOJIS_TABLE_NAME is required}"
+          : "${COMMERCE_CATALOG_TABLE_NAME:?COMMERCE_CATALOG_TABLE_NAME is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
           PARAMETER_OVERRIDES=(
             "ApiName=${API_NAME}"
+            "ApiCustomDomainName=__shared__"
+            "CorsAllowedOrigin=__shared__"
             "DeployEnv=${DEPLOY_ENV}"
             "CartTableName=${CART_TABLE_NAME}"
-            "UsersTableName=${USERS_TABLE_NAME}"
-            "ProductsTableName=${PRODUCTS_TABLE_NAME}"
-            "EmojisTableName=${EMOJIS_TABLE_NAME}"
-            "MemeEmojisTableName=${MEME_EMOJIS_TABLE_NAME}"
+            "CommerceCatalogTableName=${COMMERCE_CATALOG_TABLE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
           )
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides "${PARAMETER_OVERRIDES[@]}"
+      - name: Verify cart CORS preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          API_CUSTOM_DOMAIN_NAME="$(bash scripts/get-cfn-config-output.sh "${DEPLOY_ENV}" ApiCustomDomainName)"
+          CORS_ALLOWED_ORIGIN="$(bash scripts/get-cfn-config-output.sh "${DEPLOY_ENV}" CorsAllowedOrigin)"
+          for attempt in 1 2 3 4 5; do
+            if headers=$(curl -fsS -D - -o /dev/null -X OPTIONS "https://${API_CUSTOM_DOMAIN_NAME}/v1/carts/items" \
+              -H "Origin: ${CORS_ALLOWED_ORIGIN}" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type"); then
+              if printf '%s\n' "$headers" | grep -Fiq "access-control-allow-origin: ${CORS_ALLOWED_ORIGIN}"; then
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          echo "Cart CORS preflight verification failed" >&2
+          exit 1
       - name: Print stack status on failure
         if: failure()
         shell: bash

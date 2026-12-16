@@ -105,16 +105,16 @@ jobs:
             :product:adapters:lambda-product-stream-event:help \
             :product:adapters:lambda-product-consumer-event:help
 
-      - name: Build product adapter fat jars
+      - name: Build product adapter ZIP and dependency layers
         shell: bash
         run: |
           set -euo pipefail
           ./gradlew \
-            :product:adapters:lambda-product-adapters:shadowJar \
-            :product:adapters:lambda-product-crud:shadowJar \
-            :product:adapters:lambda-product-query:shadowJar \
-            :product:adapters:lambda-product-stream-event:shadowJar \
-            :product:adapters:lambda-product-consumer-event:shadowJar \
+            :product:adapters:lambda-product-adapters:layeredLambdaZip \
+            :product:adapters:lambda-product-crud:layeredLambdaZip \
+            :product:adapters:lambda-product-query:layeredLambdaZip \
+            :product:adapters:lambda-product-stream-event:layeredLambdaZip \
+            :product:adapters:lambda-product-consumer-event:layeredLambdaZip \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Verify product handler classes
@@ -124,14 +124,14 @@ jobs:
           require_class() {
             local module_dir="$1"
             local class_path="$2"
-            local jar_path
-            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
-            if [[ -z "${jar_path}" ]]; then
-              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+            local zip_path
+            zip_path="${module_dir}/build/distributions/lambda-layered.zip"
+            if [[ ! -f "${zip_path}" ]]; then
+              echo "Function ZIP not found in ${module_dir}/build/distributions"
               exit 1
             fi
-            if ! jar tf "${jar_path}" | grep -Fqx "${class_path}"; then
-              echo "Handler class ${class_path} not found in ${jar_path}"
+            if ! jar tf "${zip_path%/*}/../lambda-handler/handler.jar" | grep -Fx "${class_path}"; then
+              echo "Handler class ${class_path} not found in ${zip_path}"
               exit 1
             fi
           }
@@ -165,7 +165,7 @@ jobs:
 
           key_for() {
             local artifact_name="$1"
-            printf '%s/lambda/%s/%s/%s.jar' "${PREFIX}" "${artifact_name}" "${KEY_SCOPE}" "${artifact_name}"
+            printf '%s/lambda/%s/%s/%s.layered.zip' "${PREFIX}" "${artifact_name}" "${KEY_SCOPE}" "${artifact_name}"
           }
 
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
@@ -175,20 +175,20 @@ jobs:
           echo "stream_event_key=$(key_for lambda-product-stream-event)" >> "$GITHUB_OUTPUT"
           echo "consumer_event_key=$(key_for lambda-product-consumer-event)" >> "$GITHUB_OUTPUT"
 
-      - name: Upload product adapter fat jars
+      - name: Upload product adapter ZIP and dependency layers
         shell: bash
         run: |
           set -euo pipefail
           upload_adapter() {
             local module_dir="$1"
             local artifact_name="$2"
-            local jar_path
-            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
-            if [[ -z "${jar_path}" ]]; then
-              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+            local zip_path
+            zip_path="${module_dir}/build/distributions/lambda-layered.zip"
+            if [[ ! -f "${zip_path}" ]]; then
+              echo "Function ZIP not found in ${module_dir}/build/distributions"
               exit 1
             fi
-            aws s3 cp "${jar_path}" "${{ steps.repo.outputs.lambda_base }}/lambda/${artifact_name}/${{ steps.repo.outputs.key_scope }}/${artifact_name}.jar"
+            bash scripts/upload-layered-lambda.sh "${zip_path}" "${{ steps.repo.outputs.lambda_base }}/lambda/${artifact_name}/${{ steps.repo.outputs.key_scope }}/${artifact_name}.layered.zip"
           }
 
           upload_adapter "product/adapters/lambda" "lambda-product-adapters"

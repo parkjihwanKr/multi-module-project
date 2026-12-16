@@ -19,14 +19,11 @@ public class CommentHardDeleteReactionCleanupStreamHandler
   private final String queueUrl;
 
   public CommentHardDeleteReactionCleanupStreamHandler() {
-    this(
-        new SqsEventPublisher(JsonMapperFactory.defaultMapper()),
-        System.getenv(ENV_QUEUE_URL));
+    this(new SqsEventPublisher(JsonMapperFactory.defaultMapper()), System.getenv(ENV_QUEUE_URL));
   }
 
   public CommentHardDeleteReactionCleanupStreamHandler(
-      SqsEventPublisher publisher,
-      String queueUrl) {
+      SqsEventPublisher publisher, String queueUrl) {
     this.publisher = Objects.requireNonNull(publisher);
     this.queueUrl = requireQueueUrl(queueUrl);
   }

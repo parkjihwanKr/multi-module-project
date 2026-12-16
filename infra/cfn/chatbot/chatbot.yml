@@ -1,0 +1,764 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Chatbot - Bedrock Knowledge Bases, S3 Vectors, HTTP API and catalog indexing
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedPattern: '[a-z0-9-]+'
+  ArtifactBucket:
+    Type: String
+  ArtifactKey:
+    Type: String
+  DeploymentNonce:
+    Type: String
+  CatalogTableName:
+    Type: String
+    Default: memeowhub-commerce-catalog-dev
+  CatalogStreamArn:
+    Type: String
+    Description: Catalog table NEW_AND_OLD_IMAGES stream ARN; not the outbox stream
+  CommerceCatalogKnowledgeBaseId:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9]{10}'
+  CommerceCatalogDataSourceId:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9]{10}'
+  CommerceCatalogDocumentBucket:
+    Type: String
+  GenerationModelId:
+    Type: String
+    Description: Nova Lite or Claude model ID or system inference profile ID used by customer support RetrieveAndGenerate
+  GenerationModelArn:
+    Type: String
+    Description: Foundation model or inference profile ARN supported by RetrieveAndGenerate
+  GenerationModelResourceArns:
+    Type: CommaDelimitedList
+    Description: Invocation ARN and all target foundation model ARNs resolved by deploy-chatbot.ps1
+  ApiCustomDomainName:
+    Type: String
+    Default: '__shared__'
+  CreateCustomDomainMapping:
+    Type: String
+    Default: 'true'
+    AllowedValues:
+    - 'true'
+    - 'false'
+  SyncSchedule:
+    Type: String
+    Default: rate(15 minutes)
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: https://memeowhub.com,http://localhost:5173,http://127.0.0.1:5173
+    Description: Frontend origins allowed to call chatbot API
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  UseCustomDomainMapping:
+    Fn::Equals:
+    - Ref: CreateCustomDomainMapping
+    - 'true'
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-chatbot-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  DocumentBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - ServerSideEncryptionByDefault:
+            SSEAlgorithm: AES256
+      BucketName:
+        Fn::Sub: memeowhub-chatbot-${AWS::Region}-${DeployEnv}
+  VectorBucket:
+    Type: AWS::S3Vectors::VectorBucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VectorBucketName:
+        Fn::Sub: chatbot-${AWS::Region}-${DeployEnv}
+  GuideIndex:
+    Type: AWS::S3Vectors::Index
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VectorBucketArn:
+        Fn::GetAtt:
+        - VectorBucket
+        - VectorBucketArn
+      IndexName: guide-v1
+      DataType: float32
+      Dimension: 1024
+      DistanceMetric: cosine
+      MetadataConfiguration:
+        NonFilterableMetadataKeys:
+        - AMAZON_BEDROCK_TEXT
+        - AMAZON_BEDROCK_METADATA
+  KnowledgeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: sts:AssumeRole
+          Principal:
+            Service: bedrock.amazonaws.com
+          Condition:
+            StringEquals:
+              aws:SourceAccount:
+                Ref: AWS::AccountId
+            ArnLike:
+              aws:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*
+      Policies:
+      - PolicyName: knowledge-data
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource:
+              Fn::GetAtt:
+              - DocumentBucket
+              - Arn
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource:
+              Fn::Sub: ${DocumentBucket.Arn}/*
+          - Effect: Allow
+            Action: bedrock:InvokeModel
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0
+          - Effect: Allow
+            Action:
+            - s3vectors:PutVectors
+            - s3vectors:GetVectors
+            - s3vectors:DeleteVectors
+            - s3vectors:QueryVectors
+            - s3vectors:GetIndex
+            Resource:
+            - Ref: GuideIndex
+      RoleName:
+        Fn::Sub: memeowhub-chatbot-knowledge-role-${DeployEnv}
+  GuideKnowledgeBase:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name:
+        Fn::Sub: chatbot-guide-${DeployEnv}
+      RoleArn:
+        Fn::GetAtt:
+        - KnowledgeRole
+        - Arn
+      KnowledgeBaseConfiguration:
+        Type: VECTOR
+        VectorKnowledgeBaseConfiguration:
+          EmbeddingModelArn:
+            Fn::Sub: arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0
+          EmbeddingModelConfiguration:
+            BedrockEmbeddingModelConfiguration:
+              Dimensions: 1024
+              EmbeddingDataType: FLOAT32
+      StorageConfiguration:
+        Type: S3_VECTORS
+        S3VectorsConfiguration:
+          IndexArn:
+            Ref: GuideIndex
+      Tags:
+        Project: chatbot
+  GuideDataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      Name: guide-documents
+      KnowledgeBaseId:
+        Ref: GuideKnowledgeBase
+      DataDeletionPolicy: DELETE
+      DataSourceConfiguration:
+        Type: S3
+        S3Configuration:
+          BucketArn:
+            Fn::GetAtt:
+            - DocumentBucket
+            - Arn
+          InclusionPrefixes:
+          - guides/
+      VectorIngestionConfiguration:
+        ChunkingConfiguration:
+          ChunkingStrategy: FIXED_SIZE
+          FixedSizeChunkingConfiguration:
+            MaxTokens: 300
+            OverlapPercentage: 10
+  IndexDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      FifoQueue: true
+      QueueName:
+        Fn::Sub: memeowhub-chatbot-${DeployEnv}-index-dlq.fifo
+  IndexQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 180
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn:
+          Fn::GetAtt:
+          - IndexDlq
+          - Arn
+        maxReceiveCount: 5
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      QueueName:
+        Fn::Sub: memeowhub-chatbot-${DeployEnv}-index.fifo
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: sts:AssumeRole
+          Principal:
+            Service: lambda.amazonaws.com
+      Policies:
+      - PolicyName: chatbot-query
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*chatbot*:*
+          - Effect: Allow
+            Action: bedrock:Retrieve
+            Resource:
+            - Fn::GetAtt:
+              - GuideKnowledgeBase
+              - KnowledgeBaseArn
+          - Effect: Allow
+            Action: bedrock:RetrieveAndGenerate
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - bedrock:InvokeModel
+            - bedrock:GetInferenceProfile
+            Resource:
+              Ref: GenerationModelResourceArns
+      RoleName:
+        Fn::Sub: memeowhub-chatbot-api-lambda-role-${DeployEnv}
+  IndexRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: sts:AssumeRole
+          Principal:
+            Service: lambda.amazonaws.com
+      Policies:
+      - PolicyName: chatbot-index
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*chatbot*:*
+          - Effect: Allow
+            Action: dynamodb:GetItem
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CatalogTableName}
+          - Effect: Allow
+            Action:
+            - dynamodb:DescribeStream
+            - dynamodb:GetRecords
+            - dynamodb:GetShardIterator
+            Resource:
+              Ref: CatalogStreamArn
+          - Effect: Allow
+            Action: dynamodb:ListStreams
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - sqs:SendMessage
+            - sqs:ReceiveMessage
+            - sqs:DeleteMessage
+            - sqs:GetQueueAttributes
+            Resource:
+              Fn::GetAtt:
+              - IndexQueue
+              - Arn
+          - Effect: Allow
+            Action:
+            - s3:PutObject
+            - s3:DeleteObject
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${CommerceCatalogDocumentBucket}/commerce-catalog/*
+          - Effect: Allow
+            Action: bedrock:StartIngestionJob
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/${CommerceCatalogKnowledgeBaseId}
+            - Fn::GetAtt:
+              - GuideKnowledgeBase
+              - KnowledgeBaseArn
+          - Effect: Allow
+            Action: sqs:SendMessage
+            Resource:
+              Fn::GetAtt:
+              - IndexDlq
+              - Arn
+          - Effect: Allow
+            Action: sqs:SendMessage
+            Resource:
+              Fn::GetAtt:
+              - StreamDlq
+              - Arn
+      RoleName:
+        Fn::Sub: memeowhub-chatbot-index-lambda-role-${DeployEnv}
+  MessageFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: message-chatbot-adapters-${DeployEnv}
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.chatbot.adapters.lambda.CreateChatbotMessageHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - ApiRole
+        - Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ArtifactKey
+      MemorySize: 768
+      Timeout: 30
+      Environment:
+        Variables:
+          GUIDE_KNOWLEDGE_BASE_ID:
+            Ref: GuideKnowledgeBase
+          BEDROCK_MODEL_ID:
+            Ref: GenerationModelId
+          BEDROCK_MODEL_ARN:
+            Ref: GenerationModelArn
+    DependsOn: MessageLogGroup
+  MessageLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/message-chatbot-adapters-${DeployEnv}
+      RetentionInDays: 14
+  MessageVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: MessageFunction
+      Description:
+        Ref: DeploymentNonce
+  MessageAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: MessageFunction
+      FunctionVersion:
+        Fn::GetAtt:
+        - MessageVersion
+        - Version
+  PublishFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: publish-chatbot-adapters-${DeployEnv}
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.chatbot.adapters.lambda.PublishChatbotCatalogIndexHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - IndexRole
+        - Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ArtifactKey
+      MemorySize: 768
+      Timeout: 30
+      Environment:
+        Variables:
+          COMMERCE_CATALOG_TABLE:
+            Ref: CatalogTableName
+          COMMERCE_CATALOG_KNOWLEDGE_BASE_ID:
+            Ref: CommerceCatalogKnowledgeBaseId
+          GUIDE_KNOWLEDGE_BASE_ID:
+            Ref: GuideKnowledgeBase
+          COMMERCE_CATALOG_DATA_SOURCE_ID:
+            Ref: CommerceCatalogDataSourceId
+          GUIDE_DATA_SOURCE_ID:
+            Fn::GetAtt:
+            - GuideDataSource
+            - DataSourceId
+          CHATBOT_DOCUMENT_BUCKET:
+            Ref: CommerceCatalogDocumentBucket
+          CHATBOT_INDEX_QUEUE_URL:
+            Ref: IndexQueue
+          BEDROCK_MODEL_ID:
+            Ref: GenerationModelId
+          BEDROCK_MODEL_ARN:
+            Ref: GenerationModelArn
+    DependsOn: PublishLogGroup
+  PublishLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/publish-chatbot-adapters-${DeployEnv}
+      RetentionInDays: 14
+  PublishVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: PublishFunction
+      Description:
+        Ref: DeploymentNonce
+  PublishAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: PublishFunction
+      FunctionVersion:
+        Fn::GetAtt:
+        - PublishVersion
+        - Version
+  ConsumeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: consume-chatbot-adapters-${DeployEnv}
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.chatbot.adapters.lambda.ConsumeChatbotCatalogIndexHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - IndexRole
+        - Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ArtifactKey
+      MemorySize: 768
+      Timeout: 30
+      Environment:
+        Variables:
+          COMMERCE_CATALOG_TABLE:
+            Ref: CatalogTableName
+          COMMERCE_CATALOG_KNOWLEDGE_BASE_ID:
+            Ref: CommerceCatalogKnowledgeBaseId
+          GUIDE_KNOWLEDGE_BASE_ID:
+            Ref: GuideKnowledgeBase
+          COMMERCE_CATALOG_DATA_SOURCE_ID:
+            Ref: CommerceCatalogDataSourceId
+          GUIDE_DATA_SOURCE_ID:
+            Fn::GetAtt:
+            - GuideDataSource
+            - DataSourceId
+          CHATBOT_DOCUMENT_BUCKET:
+            Ref: CommerceCatalogDocumentBucket
+          CHATBOT_INDEX_QUEUE_URL:
+            Ref: IndexQueue
+          BEDROCK_MODEL_ID:
+            Ref: GenerationModelId
+          BEDROCK_MODEL_ARN:
+            Ref: GenerationModelArn
+    DependsOn: ConsumeLogGroup
+  ConsumeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/consume-chatbot-adapters-${DeployEnv}
+      RetentionInDays: 14
+  ConsumeVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: ConsumeFunction
+      Description:
+        Ref: DeploymentNonce
+  ConsumeAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: ConsumeFunction
+      FunctionVersion:
+        Fn::GetAtt:
+        - ConsumeVersion
+        - Version
+  SyncFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: sync-chatbot-adapters-${DeployEnv}
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.chatbot.adapters.lambda.SyncChatbotKnowledgeBasesHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - IndexRole
+        - Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ArtifactKey
+      MemorySize: 768
+      Timeout: 30
+      Environment:
+        Variables:
+          COMMERCE_CATALOG_TABLE:
+            Ref: CatalogTableName
+          COMMERCE_CATALOG_KNOWLEDGE_BASE_ID:
+            Ref: CommerceCatalogKnowledgeBaseId
+          GUIDE_KNOWLEDGE_BASE_ID:
+            Ref: GuideKnowledgeBase
+          COMMERCE_CATALOG_DATA_SOURCE_ID:
+            Ref: CommerceCatalogDataSourceId
+          GUIDE_DATA_SOURCE_ID:
+            Fn::GetAtt:
+            - GuideDataSource
+            - DataSourceId
+          CHATBOT_DOCUMENT_BUCKET:
+            Ref: CommerceCatalogDocumentBucket
+          CHATBOT_INDEX_QUEUE_URL:
+            Ref: IndexQueue
+          BEDROCK_MODEL_ID:
+            Ref: GenerationModelId
+          BEDROCK_MODEL_ARN:
+            Ref: GenerationModelArn
+    DependsOn: SyncLogGroup
+  SyncLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/sync-chatbot-adapters-${DeployEnv}
+      RetentionInDays: 14
+  SyncVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: SyncFunction
+      Description:
+        Ref: DeploymentNonce
+  SyncAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: SyncFunction
+      FunctionVersion:
+        Fn::GetAtt:
+        - SyncVersion
+        - Version
+  CatalogStreamMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName:
+        Ref: PublishAlias
+      EventSourceArn:
+        Ref: CatalogStreamArn
+      StartingPosition: TRIM_HORIZON
+      BatchSize: 10
+      FunctionResponseTypes:
+      - ReportBatchItemFailures
+      BisectBatchOnFunctionError: true
+      MaximumRetryAttempts: 5
+      MaximumRecordAgeInSeconds: 86400
+      DestinationConfig:
+        OnFailure:
+          Destination:
+            Fn::GetAtt:
+            - StreamDlq
+            - Arn
+  ConsumerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName:
+        Ref: ConsumeAlias
+      EventSourceArn:
+        Fn::GetAtt:
+        - IndexQueue
+        - Arn
+      BatchSize: 1
+      FunctionResponseTypes:
+      - ReportBatchItemFailures
+      ScalingConfig:
+        MaximumConcurrency: 2
+  SyncRule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression:
+        Ref: SyncSchedule
+      State: ENABLED
+      Targets:
+      - Id: sync
+        Arn:
+          Ref: SyncAlias
+      Name:
+        Fn::Sub: memeowhub-chatbot-sync-${DeployEnv}
+  SyncPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: SyncAlias
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - SyncRule
+        - Arn
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name:
+        Fn::Sub: chatbot-${DeployEnv}
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          Ref: AllowedOrigins
+        AllowMethods:
+        - POST
+        - OPTIONS
+        AllowHeaders:
+        - Content-Type
+        - Authorization
+        AllowCredentials: true
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId:
+        Ref: HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri:
+        Ref: MessageAlias
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 29000
+  Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: HttpApi
+      RouteKey: POST /support/messages
+      AuthorizationType: NONE
+      Target:
+        Fn::Join:
+        - /
+        - - integrations
+          - Ref: Integration
+  DirectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: HttpApi
+      RouteKey: POST /v1/chatbots/support/messages
+      AuthorizationType: NONE
+      Target:
+        Fn::Join:
+        - /
+        - - integrations
+          - Ref: Integration
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId:
+        Ref: HttpApi
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: MessageAlias
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/POST/*
+  DomainMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseCustomDomainMapping
+    Properties:
+      ApiId:
+        Ref: HttpApi
+      DomainName:
+        Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]
+      Stage:
+        Ref: Stage
+      ApiMappingKey: v1/chatbots
+  StreamDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      QueueName:
+        Fn::Sub: memeowhub-chatbot-${DeployEnv}-stream-dlq
+Outputs:
+  DocumentBucket:
+    Value:
+      Ref: DocumentBucket
+  CommerceCatalogKnowledgeBaseId:
+    Value:
+      Ref: CommerceCatalogKnowledgeBaseId
+  GuideKnowledgeBaseId:
+    Value:
+      Ref: GuideKnowledgeBase
+  CommerceCatalogDataSourceId:
+    Value:
+      Ref: CommerceCatalogDataSourceId
+  CommerceCatalogDocumentBucket:
+    Value:
+      Ref: CommerceCatalogDocumentBucket
+  GuideDataSourceId:
+    Value:
+      Fn::GetAtt:
+      - GuideDataSource
+      - DataSourceId
+  IndexQueueUrl:
+    Value:
+      Ref: IndexQueue
+  IndexDlqUrl:
+    Value:
+      Ref: IndexDlq
+  SyncFunction:
+    Value:
+      Ref: SyncAlias
+  ApiEndpoint:
+    Value:
+      Fn::GetAtt:
+      - HttpApi
+      - ApiEndpoint
+  StreamDlqUrl:
+    Value:
+      Ref: StreamDlq

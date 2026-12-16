@@ -12,21 +12,20 @@ import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class DeleteOrderApplicationServiceImplV1
-    implements DeleteOrderApplicationServiceV1 {
-  private final UserQueryOutboundPortV1 userOutboundPort;
-  private final OrderQueryServiceV1 orderQueryService;
+public class DeleteOrderApplicationServiceImplV1 implements DeleteOrderApplicationServiceV1 {
+  private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final OrderQueryServiceV1 queryService;
   private final DeleteRestoreOrderPolicyImplV1 policy;
-  private final OrderCommandServiceV1 orderCommandService;
+  private final OrderCommandServiceV1 commandService;
 
   @Override
   public void softDeleteOrRestore(DeleteRestoreOrderRequest request) {
-    userOutboundPort.validateUserOrThrow(request.getSub());
+    userQueryOutboundPort.validateUserOrThrow(request.getSub());
 
-    Order order = orderQueryService.getById(request.getId());
+    Order order = queryService.getById(request.getId());
     DeleteRestoreOrderPlan plan = policy.plan(request, order);
 
-    orderCommandService.softDeleteOrRestore(
+    commandService.softDeleteOrRestore(
         DeleteRestoreCommand.of(plan.getOrderId(), plan.isFlag(), plan.getExpectedVer()));
   }
 }

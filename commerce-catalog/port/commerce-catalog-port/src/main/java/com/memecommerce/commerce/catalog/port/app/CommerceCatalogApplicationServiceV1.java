@@ -9,4 +9,5 @@ public interface CommerceCatalogApplicationServiceV1 {
   PageResult<GetCommerceCatalogSummaryResponse> getSummaryPage(
       GetCommerceCatalogSummaryRequest request);
   GetCommerceCatalogItemResponse getItem(String id);
+  void checkDuplicateName(String name);
 }

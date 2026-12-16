@@ -49,7 +49,7 @@ public class InventoryAtomicRepositoryV1 {
         .updateExpression(InventoryDdbConstants.UPDATE_RESERVE)
         .conditionExpression(InventoryDdbConstants.CONDITION_EXISTS_AND_AVAILABLE_GTE_QTY)
         .expressionAttributeNames(Map.of(
-            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_PRODUCT_ID,
+            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_ID,
             InventoryDdbConstants.NAME_AVAILABLE_QTY, InventoryDdbConstants.FIELD_AVAILABLE_QTY,
             InventoryDdbConstants.NAME_RESERVED_QTY, InventoryDdbConstants.FIELD_RESERVED_QTY,
             InventoryDdbConstants.NAME_UPDATED_AT, InventoryDdbConstants.FIELD_UPDATED_AT))
@@ -81,7 +81,7 @@ public class InventoryAtomicRepositoryV1 {
         .updateExpression(InventoryDdbConstants.UPDATE_CONSUME)
         .conditionExpression(InventoryDdbConstants.CONDITION_EXISTS_AND_RESERVED_GTE_QTY)
         .expressionAttributeNames(Map.of(
-            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_PRODUCT_ID,
+            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_ID,
             InventoryDdbConstants.NAME_RESERVED_QTY, InventoryDdbConstants.FIELD_RESERVED_QTY,
             InventoryDdbConstants.NAME_UPDATED_AT, InventoryDdbConstants.FIELD_UPDATED_AT))
         .expressionAttributeValues(Map.of(
@@ -111,7 +111,7 @@ public class InventoryAtomicRepositoryV1 {
         .updateExpression(InventoryDdbConstants.UPDATE_RELEASE)
         .conditionExpression(InventoryDdbConstants.CONDITION_EXISTS_AND_RESERVED_GTE_QTY)
         .expressionAttributeNames(Map.of(
-            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_PRODUCT_ID,
+            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_ID,
             InventoryDdbConstants.NAME_AVAILABLE_QTY, InventoryDdbConstants.FIELD_AVAILABLE_QTY,
             InventoryDdbConstants.NAME_RESERVED_QTY, InventoryDdbConstants.FIELD_RESERVED_QTY,
             InventoryDdbConstants.NAME_UPDATED_AT, InventoryDdbConstants.FIELD_UPDATED_AT))
@@ -151,7 +151,7 @@ public class InventoryAtomicRepositoryV1 {
         .updateExpression(InventoryDdbConstants.UPDATE_REFUND_RESTOCK)
         .conditionExpression(InventoryDdbConstants.CONDITION_REFUND_RESTOCK_NOT_PROCESSED)
         .expressionAttributeNames(Map.of(
-            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_PRODUCT_ID,
+            InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_ID,
             InventoryDdbConstants.NAME_AVAILABLE_QTY, InventoryDdbConstants.FIELD_AVAILABLE_QTY,
             InventoryDdbConstants.NAME_UPDATED_AT, InventoryDdbConstants.FIELD_UPDATED_AT,
             InventoryDdbConstants.NAME_REFUND_RESTOCK_KEYS,
@@ -209,12 +209,12 @@ public class InventoryAtomicRepositoryV1 {
         .item(InventoryItemMapper.toItem(inventory))
         .conditionExpression(InventoryDdbConstants.CONDITION_EXISTS)
         .expressionAttributeNames(
-            Map.of(InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_PRODUCT_ID))
+            Map.of(InventoryDdbConstants.NAME_PK, InventoryDdbConstants.FIELD_ID))
         .build();
   }
 
   private Map<String, AttributeValue> pk(String productId) {
-    return Map.of(InventoryDdbConstants.FIELD_PRODUCT_ID, AttributeValue.fromS(productId));
+    return Map.of(InventoryDdbConstants.FIELD_ID, AttributeValue.fromS(productId));
   }
 
   private static AttributeValue n(long v) {

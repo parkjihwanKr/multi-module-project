@@ -1,0 +1,976 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Best Practice EmojiItem intake: dedicated on-demand receipts/retries,
+  FIFO, SnapStart, lib ZIPs and a shared AWS SDK layer; shared domain data remains external.'
+Parameters:
+  OrderOperationsTopicArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z0-9-]+:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+$'
+    Description: SNS topic ARN connected to the operations Slack channel
+  OrderQueueAgeThresholdSeconds:
+    Type: Number
+    Default: 300
+    MinValue: 1
+  OrderConsumerFailureThreshold:
+    Type: Number
+    Default: 3
+    MinValue: 1
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedPattern: '[a-z][a-z0-9-]*'
+  ArtifactBucket:
+    Type: String
+  BurstPrepareArtifactKey:
+    Type: String
+    AllowedPattern: '.+\.zip'
+    Description: Intake lib ZIP without AWS SDK JARs
+  ConsumerEventArtifactKey:
+    Type: String
+    AllowedPattern: '.+\.zip'
+    Description: Consumer lib ZIP without AWS SDK JARs
+  SdkLayerArtifactKey:
+    Type: String
+    AllowedPattern: '.+\.zip'
+    Description: Shared AWS SDK layer ZIP with java/lib JARs
+  ArtifactRevision:
+    Type: String
+    Description: Unique build revision; change for every code deployment to publish
+      new versions
+  OrdersTableName:
+    Type: String
+    Description: Existing Order-owned table; never recreated by this stack
+  OrderOutboxTableName:
+    Type: String
+    Description: Existing Outbox with its existing stream/expiry consumers
+  CommerceCatalogTableName:
+    Type: String
+  SessionAuthorizerArn:
+    Type: String
+  ConsumerMaxConcurrency:
+    Type: Number
+    Default: 32
+    MinValue: 2
+    MaxValue: 100
+  ConsumerBatchSize:
+    Type: Number
+    Default: 10
+    AllowedValues:
+    - 1
+    - 5
+    - 10
+  MaxAttempts:
+    Type: Number
+    Default: 6
+    MinValue: 1
+    MaxValue: 20
+  MaxReceiveCount:
+    Type: Number
+    Default: 12
+    MinValue: 5
+    MaxValue: 100
+  RetryDeadlineSeconds:
+    Type: Number
+    Default: 600
+    MinValue: 60
+    MaxValue: 3600
+  LambdaMemorySize:
+    Type: Number
+    Default: 2048
+    MinValue: 512
+    MaxValue: 10240
+  QueryLambdaMemorySize:
+    Type: Number
+    Default: 1536
+    MinValue: 512
+    MaxValue: 10240
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues:
+    - 7
+    - 14
+    - 30
+    - 60
+    - 90
+  AlarmTopicArn:
+    Type: String
+    Default: ''
+    Description: Optional existing SNS topic for alarm notifications
+  DlqSlackTopicArn:
+    Type: String
+    Default: ''
+    Description: Existing standard SNS topic connected to Amazon Q Developer in Slack
+    AllowedPattern: '^$|^arn:[a-z0-9-]+:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+$'
+  AllowedOrigin:
+    Type: String
+    Description: Exact HTTPS frontend origin, without trailing slash
+    AllowedPattern: https://[^/]+(:[0-9]+)?
+Conditions:
+  UseOrderOperationsTopic: !Not [!Equals [!Ref OrderOperationsTopicArn, '']]
+  HasAlarmTopic:
+    Fn::Not:
+    - Fn::Equals:
+      - Ref: AlarmTopicArn
+      - ''
+  HasDlqSlackTopic: !Or [!Condition UseOrderOperationsTopic, !Not [!Equals [!Ref DlqSlackTopicArn, '']]]
+Resources:
+  BestPracticeSdkLayer:
+    Type: AWS::Lambda::LayerVersion
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LayerName:
+        Fn::Sub: ${AWS::StackName}-aws-sdk
+      CompatibleRuntimes:
+      - java17
+      CompatibleArchitectures:
+      - arm64
+      Content:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: SdkLayerArtifactKey
+  EmojiItemOrderReceiptTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: requestId
+        AttributeType: S
+      KeySchema:
+      - AttributeName: requestId
+        KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+      - Key: Architecture
+        Value: best-practice
+      - Key: Environment
+        Value:
+          Ref: DeployEnv
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+  EmojiItemOrderRetryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: retryPartition
+        AttributeType: S
+      - AttributeName: nextRetryAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+      - Key: Architecture
+        Value: best-practice
+      - Key: Environment
+        Value:
+          Ref: DeployEnv
+      GlobalSecondaryIndexes:
+      - IndexName: RetryDueIndex
+        KeySchema:
+        - AttributeName: retryPartition
+          KeyType: HASH
+        - AttributeName: nextRetryAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+  EmojiItemOrderDlq:
+    Type: AWS::SQS::Queue
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  EmojiItemOrderQueue:
+    Type: AWS::SQS::Queue
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn:
+          Fn::GetAtt:
+          - EmojiItemOrderDlq
+          - Arn
+        maxReceiveCount:
+          Ref: MaxReceiveCount
+  IntakeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+      - PolicyName: OrderAccess
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:Query
+            Resource:
+            - Fn::GetAtt:
+              - EmojiItemOrderReceiptTable
+              - Arn
+            - Fn::GetAtt:
+              - EmojiItemOrderRetryTable
+              - Arn
+            - Fn::Sub: ${EmojiItemOrderRetryTable.Arn}/index/*
+          - Effect: Allow
+            Action:
+            - sqs:SendMessage
+            Resource:
+            - Fn::GetAtt:
+              - EmojiItemOrderQueue
+              - Arn
+  StatusRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+      - PolicyName: OrderAccess
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            Resource:
+            - Fn::GetAtt:
+              - EmojiItemOrderReceiptTable
+              - Arn
+  ConsumerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+      - PolicyName: OrderAccess
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            Resource:
+            - Fn::GetAtt:
+              - EmojiItemOrderReceiptTable
+              - Arn
+            - Fn::GetAtt:
+              - EmojiItemOrderRetryTable
+              - Arn
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}
+          - Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}
+          - Effect: Allow
+            Action:
+            - sqs:ReceiveMessage
+            - sqs:DeleteMessage
+            - sqs:ChangeMessageVisibility
+            - sqs:GetQueueAttributes
+            Resource:
+            - Fn::GetAtt:
+              - EmojiItemOrderQueue
+              - Arn
+            - Fn::GetAtt:
+              - EmojiItemOrderDlq
+              - Arn
+      - Fn::If:
+        - HasDlqSlackTopic
+        - PolicyName: PublishDlqSlackNotification
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !If [UseOrderOperationsTopic, !Ref OrderOperationsTopicArn, !Ref DlqSlackTopicArn]
+        - Ref: AWS::NoValue
+  IntakeFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers:
+      - Ref: BestPracticeSdkLayer
+      Architectures:
+      - arm64
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.BurstPrepareOrderLineHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - IntakeRole
+        - Arn
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: BurstPrepareArtifactKey
+      MemorySize:
+        Ref: LambdaMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          USE_COST_OPTIMIZED_EMOJI_ORDER: "true"
+          EMOJI_ITEM_ORDER_QUEUE_TABLE:
+            Ref: EmojiItemOrderReceiptTable
+          EMOJI_ITEM_ORDER_RETRY_TABLE:
+            Ref: EmojiItemOrderRetryTable
+          EMOJI_ITEM_ORDER_QUEUE_URL:
+            Ref: EmojiItemOrderQueue
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          OUTBOX_ORDERS_TABLE:
+            Ref: OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          EMOJI_ITEM_ORDER_MAX_ATTEMPTS:
+            Ref: MaxAttempts
+          EMOJI_ITEM_ORDER_RETRY_DEADLINE_SECONDS:
+            Ref: RetryDeadlineSeconds
+      SnapStart:
+        ApplyOn: PublishedVersions
+  IntakeVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: IntakeFn
+      Description:
+        Fn::Sub: ${ArtifactRevision};sdk=${BestPracticeSdkLayer};memory=${LambdaMemorySize}
+    DependsOn: IntakeLogGroup
+  IntakeAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: IntakeFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - IntakeVersion
+        - Version
+  IntakeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${IntakeFn}
+      RetentionInDays:
+        Ref: LogRetentionDays
+  StatusFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers:
+      - Ref: BestPracticeSdkLayer
+      Architectures:
+      - arm64
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.GetQueuedBurstOrderHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - StatusRole
+        - Arn
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: BurstPrepareArtifactKey
+      MemorySize:
+        Ref: QueryLambdaMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          USE_COST_OPTIMIZED_EMOJI_ORDER: "true"
+          EMOJI_ITEM_ORDER_QUEUE_TABLE:
+            Ref: EmojiItemOrderReceiptTable
+          EMOJI_ITEM_ORDER_RETRY_TABLE:
+            Ref: EmojiItemOrderRetryTable
+          EMOJI_ITEM_ORDER_QUEUE_URL:
+            Ref: EmojiItemOrderQueue
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          OUTBOX_ORDERS_TABLE:
+            Ref: OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          EMOJI_ITEM_ORDER_MAX_ATTEMPTS:
+            Ref: MaxAttempts
+          EMOJI_ITEM_ORDER_RETRY_DEADLINE_SECONDS:
+            Ref: RetryDeadlineSeconds
+      SnapStart:
+        ApplyOn: PublishedVersions
+  StatusVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: StatusFn
+      Description:
+        Fn::Sub: ${ArtifactRevision};sdk=${BestPracticeSdkLayer};memory=${QueryLambdaMemorySize}
+    DependsOn: StatusLogGroup
+  StatusAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: StatusFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - StatusVersion
+        - Version
+  StatusLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${StatusFn}
+      RetentionInDays:
+        Ref: LogRetentionDays
+  PublishRecoveryFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers:
+      - Ref: BestPracticeSdkLayer
+      Architectures:
+      - arm64
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.RecoverCostOptimizedBurstEmojiItemOrderPublishHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - IntakeRole
+        - Arn
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: BurstPrepareArtifactKey
+      MemorySize:
+        Ref: LambdaMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE:
+            Ref: EmojiItemOrderReceiptTable
+          EMOJI_ITEM_ORDER_RETRY_TABLE:
+            Ref: EmojiItemOrderRetryTable
+          EMOJI_ITEM_ORDER_QUEUE_URL:
+            Ref: EmojiItemOrderQueue
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          OUTBOX_ORDERS_TABLE:
+            Ref: OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          EMOJI_ITEM_ORDER_MAX_ATTEMPTS:
+            Ref: MaxAttempts
+          EMOJI_ITEM_ORDER_RETRY_DEADLINE_SECONDS:
+            Ref: RetryDeadlineSeconds
+      SnapStart:
+        ApplyOn: PublishedVersions
+  PublishRecoveryVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: PublishRecoveryFn
+      Description:
+        Fn::Sub: ${ArtifactRevision};sdk=${BestPracticeSdkLayer};memory=${LambdaMemorySize}
+    DependsOn: PublishRecoveryLogGroup
+  PublishRecoveryAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: PublishRecoveryFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - PublishRecoveryVersion
+        - Version
+  PublishRecoveryLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${PublishRecoveryFn}
+      RetentionInDays:
+        Ref: LogRetentionDays
+  ConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers:
+      - Ref: BestPracticeSdkLayer
+      Architectures:
+      - arm64
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.ConsumeCostOptimizedBurstEmojiItemOrderQueueHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - ConsumerRole
+        - Arn
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ConsumerEventArtifactKey
+      MemorySize:
+        Ref: LambdaMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          EMOJI_ITEM_ORDER_QUEUE_TABLE:
+            Ref: EmojiItemOrderReceiptTable
+          EMOJI_ITEM_ORDER_RETRY_TABLE:
+            Ref: EmojiItemOrderRetryTable
+          EMOJI_ITEM_ORDER_QUEUE_URL:
+            Ref: EmojiItemOrderQueue
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          OUTBOX_ORDERS_TABLE:
+            Ref: OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          EMOJI_ITEM_ORDER_MAX_ATTEMPTS:
+            Ref: MaxAttempts
+          EMOJI_ITEM_ORDER_RETRY_DEADLINE_SECONDS:
+            Ref: RetryDeadlineSeconds
+      SnapStart:
+        ApplyOn: PublishedVersions
+  ConsumerVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: ConsumerFn
+      Description:
+        Fn::Sub: ${ArtifactRevision};sdk=${BestPracticeSdkLayer};memory=${LambdaMemorySize}
+    DependsOn: ConsumerLogGroup
+  ConsumerAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: ConsumerFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - ConsumerVersion
+        - Version
+  ConsumerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${ConsumerFn}
+      RetentionInDays:
+        Ref: LogRetentionDays
+  DlqReconciliationFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Layers:
+      - Ref: BestPracticeSdkLayer
+      Architectures:
+      - arm64
+      Handler: com.memecommerce.order.adapters.lambda.burst.prepare.ReconcileCostOptimizedBurstEmojiItemOrderDlqHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - ConsumerRole
+        - Arn
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: ConsumerEventArtifactKey
+      MemorySize:
+        Ref: LambdaMemorySize
+      Timeout: 30
+      Environment:
+        Variables:
+          ORDER_DLQ_SLACK_TOPIC_ARN: !If [UseOrderOperationsTopic, !Ref OrderOperationsTopicArn, !Ref DlqSlackTopicArn]
+          EMOJI_ITEM_ORDER_QUEUE_TABLE:
+            Ref: EmojiItemOrderReceiptTable
+          EMOJI_ITEM_ORDER_RETRY_TABLE:
+            Ref: EmojiItemOrderRetryTable
+          EMOJI_ITEM_ORDER_QUEUE_URL:
+            Ref: EmojiItemOrderQueue
+          ORDERS_TABLE:
+            Ref: OrdersTableName
+          OUTBOX_ORDERS_TABLE:
+            Ref: OrderOutboxTableName
+          COMMERCE_CATALOG_TABLE:
+            Ref: CommerceCatalogTableName
+          EMOJI_ITEM_ORDER_MAX_ATTEMPTS:
+            Ref: MaxAttempts
+          EMOJI_ITEM_ORDER_RETRY_DEADLINE_SECONDS:
+            Ref: RetryDeadlineSeconds
+      SnapStart:
+        ApplyOn: PublishedVersions
+  DlqReconciliationVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: DlqReconciliationFn
+      Description:
+        Fn::Sub:
+        - ${ArtifactRevision};sdk=${BestPracticeSdkLayer};memory=${LambdaMemorySize};topic=${ResolvedDlqTopic}
+        - ResolvedDlqTopic: !If [UseOrderOperationsTopic, !Ref OrderOperationsTopicArn, !Ref DlqSlackTopicArn]
+    DependsOn: DlqReconciliationLogGroup
+  DlqReconciliationAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName:
+        Ref: DlqReconciliationFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - DlqReconciliationVersion
+        - Version
+  DlqReconciliationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${DlqReconciliationFn}
+      RetentionInDays:
+        Ref: LogRetentionDays
+  ConsumerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn:
+        Fn::GetAtt:
+        - EmojiItemOrderQueue
+        - Arn
+      FunctionName:
+        Ref: ConsumerAlias
+      BatchSize:
+        Ref: ConsumerBatchSize
+      Enabled: true
+      FunctionResponseTypes:
+      - ReportBatchItemFailures
+      ScalingConfig:
+        MaximumConcurrency:
+          Ref: ConsumerMaxConcurrency
+  DlqReconciliationMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      MetricsConfig:
+        Metrics: [EventCount]
+      EventSourceArn:
+        Fn::GetAtt:
+        - EmojiItemOrderDlq
+        - Arn
+      FunctionName:
+        Ref: DlqReconciliationAlias
+      BatchSize: 1
+      Enabled: true
+      FunctionResponseTypes:
+      - ReportBatchItemFailures
+      ScalingConfig:
+        MaximumConcurrency: 2
+  PublishRecoveryRule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Id: RecoverPublishes
+        Arn:
+          Ref: PublishRecoveryAlias
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+  PublishRecoveryPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: PublishRecoveryAlias
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - PublishRecoveryRule
+        - Arn
+  PublishRecoveryInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName:
+        Ref: PublishRecoveryFn
+      Qualifier: live
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 300
+    DependsOn: PublishRecoveryAlias
+  OrderHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name:
+        Fn::Sub: ${AWS::StackName}-emoji-orders
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+        - Ref: AllowedOrigin
+        AllowCredentials: true
+        AllowHeaders:
+        - Content-Type
+        - Idempotency-Key
+        AllowMethods:
+        - GET
+        - POST
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays:
+        Ref: LogRetentionDays
+  OrderApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      StageName:
+        Ref: DeployEnv
+      AutoDeploy: true
+      AccessLogSettings:
+        DestinationArn:
+          Fn::GetAtt:
+          - ApiAccessLogGroup
+          - Arn
+        Format: '{"requestId":"$context.requestId","status":"$context.status","routeKey":"$context.routeKey","integrationError":"$context.integrationErrorMessage","authorizerError":"$context.authorizer.error"}'
+  OrderAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      Name: Session
+      AuthorizerType: REQUEST
+      AuthorizerPayloadFormatVersion: '2.0'
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      IdentitySource:
+      - $request.header.Cookie
+      AuthorizerUri:
+        Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SessionAuthorizerArn}/invocations
+  AuthorizerPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: SessionAuthorizerArn
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/authorizers/${OrderAuthorizer}
+  IntakeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri:
+        Ref: IntakeAlias
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 30000
+  IntakeRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      RouteKey: POST /burst/prepare
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Ref: OrderAuthorizer
+      Target:
+        Fn::Sub: integrations/${IntakeIntegration}
+  IntakePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: IntakeAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*
+  StatusIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri:
+        Ref: StatusAlias
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 30000
+  StatusRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: OrderHttpApi
+      RouteKey: GET /burst/prepare/queue/{id}
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Ref: OrderAuthorizer
+      Target:
+        Fn::Sub: integrations/${StatusIntegration}
+  StatusPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: StatusAlias
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*
+  QueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-QueueAgeAlarm"
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+      - Name: QueueName
+        Value:
+          Fn::GetAtt:
+          - EmojiItemOrderQueue
+          - QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: !Ref OrderQueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']]
+  DeadLettersAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-DeadLettersAlarm"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+      - Name: QueueName
+        Value:
+          Fn::GetAtt:
+          - EmojiItemOrderDlq
+          - QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']]
+  EmojiOrderApiServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiOrderApiServerErrorAlarm"
+      AlarmDescription: OrderHttpApi server error response
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{Name: ApiId, Value: !Ref OrderHttpApi}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']]
+
+  EmojiOrderConsumerFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiOrderConsumerFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref ConsumerMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']]
+
+  EmojiOrderDlqReconciliationFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "memeowhub-order-monitoring-${DeployEnv}-${AWS::StackName}-EmojiOrderDlqReconciliationFailureAlarm"
+      AlarmDescription: Event source invocation or partial batch failures
+      Namespace: AWS/Lambda
+      MetricName: FailedInvokeEventCount
+      Dimensions: [{Name: EventSourceMappingUUID, Value: !Ref DlqReconciliationMapping}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: !Ref OrderConsumerFailureThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [UseOrderOperationsTopic, [!Ref OrderOperationsTopicArn], !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']]
+
+Outputs:
+  SdkLayerVersionArn:
+    Value:
+      Ref: BestPracticeSdkLayer
+  IntakeAliasArn:
+    Value:
+      Ref: IntakeAlias
+  StatusAliasArn:
+    Value:
+      Ref: StatusAlias
+  DeploymentVariant:
+    Value: best-practice
+  ConsumerMappingUuid:
+    Value:
+      Ref: ConsumerMapping
+  OrderApiBaseUrl:
+    Value:
+      Fn::Sub: https://${OrderHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${DeployEnv}
+  EmojiItemOrderQueueTableName:
+    Value:
+      Ref: EmojiItemOrderReceiptTable
+  EmojiItemOrderRetryTableName:
+    Value:
+      Ref: EmojiItemOrderRetryTable
+  EmojiItemOrderQueueUrl:
+    Value:
+      Ref: EmojiItemOrderQueue
+  EmojiItemOrderDlqUrl:
+    Value:
+      Ref: EmojiItemOrderDlq
+  OrdersTableName:
+    Value:
+      Ref: OrdersTableName

@@ -29,12 +29,7 @@ public class ProductCertKeyStrategy implements KeyStrategy {
 
   @Override
   public String prefixFor(String productId) {
-    return "%s/%s/%s/%s/"
-        .formatted(
-            PRIVATE_ROOT,
-            PRODUCTS_PREFIX,
-            productId,
-            CERTS_PREFIX);
+    return "%s/%s/%s/%s/".formatted(PRIVATE_ROOT, PRODUCTS_PREFIX, productId, CERTS_PREFIX);
   }
 
   @Override

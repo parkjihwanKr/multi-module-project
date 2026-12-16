@@ -29,11 +29,14 @@ import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicy;
 import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicyImplV1;
 import com.memecommerce.comment.domain.factory.CommentFactory;
 import com.memecommerce.comment.infra.repository.CommentQueryRepositoryImplV1;
+import com.memecommerce.comment.infra.repository.CatalogCommentRepositoryImplV1;
 import com.memecommerce.comment.infra.repository.CommentTxnRepositoryImplV1;
 import com.memecommerce.comment.infra.service.CommentQueryServiceImplV1;
+import com.memecommerce.comment.infra.service.CatalogCommentServiceImplV1;
 import com.memecommerce.comment.infra.service.CommentTxnServiceImplV1;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
+import com.memecommerce.comment.port.service.CatalogCommentServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.repository.CommentTxnRepositoryV1;
@@ -42,6 +45,7 @@ import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.post.wiring.export.PostExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -60,248 +64,133 @@ public final class CommentWiring {
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-comments");
 
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile CommentFactory cachedFactory;
-  private static volatile CommentValidator cachedValidator;
-  private static volatile CommentTxnRepositoryV1 cachedTxnRepository;
-  private static volatile CommentQueryRepositoryV1 cachedQueryRepository;
-  private static volatile CommentTxnServiceV1 cachedTxnService;
-  private static volatile CommentQueryServiceV1 cachedQueryService;
-  private static volatile ProfanityFilter cachedProfanityFilter;
-  private static volatile CommentContentPolicy cachedCommentContentPolicy;
-  private static volatile CreateCommentPolicy cachedCreateCommentPolicy;
-  private static volatile CreateReplyPolicy cachedCreateReplyPolicy;
-  private static volatile SoftDeleteCommentPolicy cachedSoftDeleteCommentPolicy;
-  private static volatile SoftDeleteReplyPolicy cachedSoftDeleteReplyPolicy;
-  private static volatile PatchCommentPolicy cachedPatchCommentPolicy;
-  private static volatile PatchReplyPolicy cachedPatchReplyPolicy;
-  private static volatile GetCommentPagePolicy cachedGetCommentPagePolicy;
-  private static volatile GetReplyPagePolicy cachedGetReplyPagePolicy;
-  private static volatile HardDeletePolicy cachedHardDeletePolicy;
-  private static volatile HardDeleteReplyPolicy cachedHardDeleteReplyPolicy;
-  private static volatile CommentPolicies cachedPolicies;
-  private static volatile CommentApplicationServiceV1 cachedApplicationService;
-  private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentFactory> cachedFactory =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentValidator> cachedValidator =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentTxnRepositoryV1> cachedTxnRepository =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentQueryRepositoryV1> cachedQueryRepository =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentTxnServiceV1> cachedTxnService =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<ProfanityFilter> cachedProfanityFilter =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentContentPolicy> cachedCommentContentPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CreateCommentPolicy> cachedCreateCommentPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CreateReplyPolicy> cachedCreateReplyPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<SoftDeleteCommentPolicy> cachedSoftDeleteCommentPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<SoftDeleteReplyPolicy> cachedSoftDeleteReplyPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<PatchCommentPolicy> cachedPatchCommentPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<PatchReplyPolicy> cachedPatchReplyPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<GetCommentPagePolicy> cachedGetCommentPagePolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<GetReplyPagePolicy> cachedGetReplyPagePolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<HardDeletePolicy> cachedHardDeletePolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<HardDeleteReplyPolicy> cachedHardDeleteReplyPolicy =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentPolicies> cachedPolicies =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CommentApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<ReplyApplicationServiceV1> cachedReplyApplicationService =
+      new LazyWiring<>(CommentWiring.class);
+  private static final LazyWiring<CatalogCommentServiceV1> cachedCatalogCommentService =
+      new LazyWiring<>(CommentWiring.class);
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
   private static CommentFactory factory() {
-    CommentFactory local = cachedFactory;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedFactory == null) {
-        cachedFactory = new CommentFactory();
-      }
-      return cachedFactory;
-    }
+    return cachedFactory.get(() -> new CommentFactory());
   }
 
   private static CommentValidator validator() {
-    CommentValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new CommentValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new CommentValidator());
   }
 
   private static CommentTxnRepositoryV1 txnRepository(DynamoDbClient dynamoDbClient) {
-    CommentTxnRepositoryV1 local = cachedTxnRepository;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedTxnRepository == null) {
-        cachedTxnRepository =
-            new CommentTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
-      }
-      return cachedTxnRepository;
-    }
+    return cachedTxnRepository.get(
+        () -> new CommentTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator()));
   }
 
   private static CommentQueryRepositoryV1 queryRepository(DynamoDbClient dynamoDbClient) {
-    CommentQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository =
-            new CommentQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator());
-      }
-      return cachedQueryRepository;
-    }
+    return cachedQueryRepository.get(
+        () -> new CommentQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator()));
   }
 
   private static CommentTxnServiceV1 txnService(DynamoDbClient dynamoDbClient) {
-    CommentTxnServiceV1 local = cachedTxnService;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedTxnService == null) {
-        cachedTxnService =
-            new CommentTxnServiceImplV1(clock(), factory(), txnRepository(dynamoDbClient));
-      }
-      return cachedTxnService;
-    }
+    return cachedTxnService.get(
+        () -> new CommentTxnServiceImplV1(clock(), factory(), txnRepository(dynamoDbClient)));
   }
 
   private static CommentQueryServiceV1 queryService(DynamoDbClient dynamoDbClient) {
-    CommentQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new CommentQueryServiceImplV1(queryRepository(dynamoDbClient));
-      }
-      return cachedQueryService;
-    }
+    return cachedQueryService.get(
+        () -> new CommentQueryServiceImplV1(queryRepository(dynamoDbClient)));
   }
-  
-  private static CommentContentPolicy commentContentPolicy() {
-    CommentContentPolicy local = cachedCommentContentPolicy;
-    if (local != null) return local;
 
-    synchronized (CommentWiring.class) {
-      if (cachedCommentContentPolicy == null) {
-        cachedCommentContentPolicy = new CommentContentPolicyImplV1(profanityFilter());
-      }
-      return cachedCommentContentPolicy;
-    }
+  private static CommentContentPolicy commentContentPolicy() {
+    return cachedCommentContentPolicy.get(() -> new CommentContentPolicyImplV1(profanityFilter()));
   }
 
   private static CreateCommentPolicy createCommentPolicy() {
-    CreateCommentPolicy local = cachedCreateCommentPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedCreateCommentPolicy == null) {
-        cachedCreateCommentPolicy = new CreateCommentPolicyImplV1(commentContentPolicy());
-      }
-      return cachedCreateCommentPolicy;
-    }
+    return cachedCreateCommentPolicy.get(
+        () -> new CreateCommentPolicyImplV1(commentContentPolicy()));
   }
 
   private static CreateReplyPolicy createReplyPolicy() {
-    CreateReplyPolicy local = cachedCreateReplyPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedCreateReplyPolicy == null) {
-        cachedCreateReplyPolicy = new CreateReplyPolicyImplV1(commentContentPolicy());
-      }
-      return cachedCreateReplyPolicy;
-    }
+    return cachedCreateReplyPolicy.get(() -> new CreateReplyPolicyImplV1(commentContentPolicy()));
   }
 
   private static SoftDeleteCommentPolicy softDeleteCommentPolicy() {
-    SoftDeleteCommentPolicy local = cachedSoftDeleteCommentPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedSoftDeleteCommentPolicy == null) {
-        cachedSoftDeleteCommentPolicy = new SoftDeleteCommentPolicyImplV1();
-      }
-      return cachedSoftDeleteCommentPolicy;
-    }
+    return cachedSoftDeleteCommentPolicy.get(() -> new SoftDeleteCommentPolicyImplV1());
   }
 
   private static SoftDeleteReplyPolicy softDeleteReplyPolicy() {
-    SoftDeleteReplyPolicy local = cachedSoftDeleteReplyPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedSoftDeleteReplyPolicy == null) {
-        cachedSoftDeleteReplyPolicy = new SoftDeleteReplyPolicyImplV1();
-      }
-      return cachedSoftDeleteReplyPolicy;
-    }
+    return cachedSoftDeleteReplyPolicy.get(() -> new SoftDeleteReplyPolicyImplV1());
   }
 
   private static PatchCommentPolicy patchCommentPolicy() {
-    PatchCommentPolicy local = cachedPatchCommentPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedPatchCommentPolicy == null) {
-        cachedPatchCommentPolicy = new PatchCommentPolicyImplV1(commentContentPolicy());
-      }
-      return cachedPatchCommentPolicy;
-    }
+    return cachedPatchCommentPolicy.get(() -> new PatchCommentPolicyImplV1(commentContentPolicy()));
   }
 
   private static PatchReplyPolicy patchReplyPolicy() {
-    PatchReplyPolicy local = cachedPatchReplyPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedPatchReplyPolicy == null) {
-        cachedPatchReplyPolicy = new PatchReplyPolicyImplV1(commentContentPolicy());
-      }
-      return cachedPatchReplyPolicy;
-    }
+    return cachedPatchReplyPolicy.get(() -> new PatchReplyPolicyImplV1(commentContentPolicy()));
   }
 
   private static GetCommentPagePolicy getCommentPagePolicy() {
-    GetCommentPagePolicy local = cachedGetCommentPagePolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedGetCommentPagePolicy == null) {
-        cachedGetCommentPagePolicy = new GetCommentPagePolicyImplV1();
-      }
-      return cachedGetCommentPagePolicy;
-    }
+    return cachedGetCommentPagePolicy.get(() -> new GetCommentPagePolicyImplV1());
   }
 
   private static GetReplyPagePolicy getReplyPagePolicy() {
-    GetReplyPagePolicy local = cachedGetReplyPagePolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedGetReplyPagePolicy == null) {
-        cachedGetReplyPagePolicy = new GetReplyPagePolicyImplV1();
-      }
-      return cachedGetReplyPagePolicy;
-    }
+    return cachedGetReplyPagePolicy.get(() -> new GetReplyPagePolicyImplV1());
   }
 
   private static HardDeletePolicy hardDeletePolicy() {
-    HardDeletePolicy local = cachedHardDeletePolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedHardDeletePolicy == null) {
-        cachedHardDeletePolicy = new HardDeletePolicyImplV1();
-      }
-      return cachedHardDeletePolicy;
-    }
+    return cachedHardDeletePolicy.get(() -> new HardDeletePolicyImplV1());
   }
 
   private static HardDeleteReplyPolicy hardDeleteReplyPolicy() {
-    HardDeleteReplyPolicy local = cachedHardDeleteReplyPolicy;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedHardDeleteReplyPolicy == null) {
-        cachedHardDeleteReplyPolicy = new HardDeleteReplyPolicyImplV1();
-      }
-      return cachedHardDeleteReplyPolicy;
-    }
+    return cachedHardDeleteReplyPolicy.get(() -> new HardDeleteReplyPolicyImplV1());
   }
 
   private static CommentPolicies policies() {
-    CommentPolicies local = cachedPolicies;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedPolicies == null) {
-        cachedPolicies =
+    return cachedPolicies.get(
+        () ->
             new CommentPolicies(
                 createCommentPolicy(),
                 softDeleteCommentPolicy(),
@@ -312,61 +201,55 @@ public final class CommentWiring {
                 getCommentPagePolicy(),
                 getReplyPagePolicy(),
                 hardDeletePolicy(),
-                hardDeleteReplyPolicy());
-      }
-      return cachedPolicies;
-    }
+                hardDeleteReplyPolicy()));
   }
 
   private static ProfanityFilter profanityFilter() {
-    ProfanityFilter local = cachedProfanityFilter;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedProfanityFilter == null) {
-        cachedProfanityFilter = ProfanityFilter.defaultFilter();
-      }
-      return cachedProfanityFilter;
-    }
+    return cachedProfanityFilter.get(() -> ProfanityFilter.defaultFilter());
   }
 
   public static CommentApplicationServiceV1 applicationService() {
-    CommentApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (CommentWiring.class) {
-      if (cachedApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedApplicationService =
-            new CommentApplicationServiceImplV1(
-                PostExportWiring.queryOutboundPort(dynamoDbClient),
-                PostExportWiring.commandOutboundPort(dynamoDbClient),
-                txnService(dynamoDbClient),
-                queryService(dynamoDbClient),
-                policies(),
-                UserExportWiring.useOutboundPort(dynamoDbClient));
-      }
-      return cachedApplicationService;
-    }
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new CommentApplicationServiceImplV1(
+              PostExportWiring.queryOutboundPort(dynamoDbClient),
+              PostExportWiring.commandOutboundPort(dynamoDbClient),
+              txnService(dynamoDbClient),
+              queryService(dynamoDbClient),
+              policies(),
+              UserExportWiring.useOutboundPort(dynamoDbClient));
+        });
   }
 
-  public static ReplyApplicationServiceV1 replyApplicationService(){
-    ReplyApplicationServiceV1 local = cachedReplyApplicationService;
-    if (local != null) return local;
+  public static CatalogCommentServiceV1 catalogCommentService() {
+    return cachedCatalogCommentService.get(
+        () -> {
+          DynamoDbClient ddb = ddbClient();
+          String catalogTable =
+              Optional.ofNullable(System.getenv("COMMERCE_CATALOG_TABLE"))
+                  .orElse("memeowhub-commerce-catalog-dev");
+          return new CatalogCommentServiceImplV1(
+              new CatalogCommentRepositoryImplV1(
+                  ddb, ENV_TABLE, catalogTable, clock(), validator()),
+              factory(),
+              profanityFilter(),
+              clock());
+        });
+  }
 
-    synchronized (CommentWiring.class) {
-      if (cachedReplyApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedReplyApplicationService = new ReplyApplicationServiceImplV1(
-            txnService(dynamoDbClient),
-            queryService(dynamoDbClient),
-            policies(),
-            PostExportWiring.queryOutboundPort(dynamoDbClient),
-            PostExportWiring.commandOutboundPort(dynamoDbClient),
-            UserExportWiring.useOutboundPort(dynamoDbClient));
-      }
-      return cachedReplyApplicationService;
-    }
+  public static ReplyApplicationServiceV1 replyApplicationService() {
+    return cachedReplyApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ReplyApplicationServiceImplV1(
+              txnService(dynamoDbClient),
+              queryService(dynamoDbClient),
+              policies(),
+              PostExportWiring.queryOutboundPort(dynamoDbClient),
+              PostExportWiring.commandOutboundPort(dynamoDbClient),
+              UserExportWiring.useOutboundPort(dynamoDbClient));
+        });
   }
 
   private static DynamoDbClient ddbClient() {
@@ -374,21 +257,12 @@ public final class CommentWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CommentWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

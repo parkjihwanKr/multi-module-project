@@ -3,8 +3,14 @@ name: cfn - Deploy emoji infra
 on:
   workflow_dispatch:
     inputs:
+      artifact_bucket:
+        description: "S3 bucket for the Lambda artifacts"
+        required: false
       artifact_key:
         description: "S3 key containing deployment jar"
+        required: true
+      query_artifact_key:
+        description: "S3 key for the emoji query Lambda package"
         required: true
       deploy_env:
         description: "Environment"
@@ -13,10 +19,16 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memeowhub-emoji-dev"
+        default: ""
   workflow_call:
     inputs:
+      artifact_bucket:
+        required: false
+        type: string
       artifact_key:
+        required: true
+        type: string
+      query_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -26,7 +38,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memeowhub-emoji-dev"
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +59,7 @@ jobs:
       #   1-2) deploy 이전 단계에서 template 자체 오류를 분리해서 확인
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/emoji/emoji.yml
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || secrets.ARTIFACT_BUCKET_DEV }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -78,7 +91,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          bash scripts/validate-cfn-template.sh "${TEMPLATE_FILE}" "${ARTIFACT_BUCKET}"
 
   deploy:
     needs: validate
@@ -89,10 +102,10 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/emoji/emoji.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-emoji-dev' }}
+      STACK_NAME: ${{ inputs.stack_name }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
-      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      RUNTIME: java17
+      QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key }}
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || secrets.ARTIFACT_BUCKET_DEV }}
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-emoji
@@ -115,29 +128,6 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      # 4) deploy 입력값 검증
-      #   4-1) deploy_env / stack_name / artifact_key 누락 시 바로 실패 처리
-      #   4-2) stack create 이전에 workflow 입력 문제를 먼저 분리
-      - name: Validate deploy parameters
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${DEPLOY_ENV}" ]]; then
-            echo "DEPLOY_ENV is empty"
-            exit 1
-          fi
-
-          if [[ -z "${STACK_NAME}" ]]; then
-            echo "STACK_NAME is empty"
-            exit 1
-          fi
-
-          if [[ -z "${ARTIFACT_KEY}" ]]; then
-            echo "ARTIFACT_KEY is empty"
-            exit 1
-          fi
-
       # 5) emoji domain 내부에서 CFN parameter key/value 직접 관리
       #   5-1) 공통 aws-infra-env-dev.yml 없이 필요한 값만 이 workflow 안에서 결정
       #   5-2) temp json 없이 deploy 단계에 바로 전달
@@ -146,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "DEPLOY_ENV=${DEPLOY_ENV}"
-          echo "STACK_NAME=${STACK_NAME}"
+          echo "STACK_NAME=${STACK_NAME:-memeowhub-emoji-$DEPLOY_ENV}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
@@ -161,30 +151,6 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupEmojiDeploy
-
-      - name: Resolve session authorizer output
-        shell: bash
-        run: |
-          set -euo pipefail
-          USER_STACK_NAME="memeowhub-user-${DEPLOY_ENV}"
-          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
-          if [[ -z "${SESSION_AUTHORIZER_ARN}" || "${SESSION_AUTHORIZER_ARN}" == "None" ]]; then
-            echo "SessionAuthorizerArn output is missing from ${USER_STACK_NAME}"
-            exit 1
-          fi
-          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "${GITHUB_ENV}"
-
-      - name: Resolve commerce metric stack output
-        shell: bash
-        run: |
-          set -euo pipefail
-          METRIC_STACK_NAME="memeowhub-commerce-metric-${DEPLOY_ENV}"
-          COMMERCE_METRIC_TABLE_NAME="$(aws cloudformation describe-stacks --stack-name "${METRIC_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='CommerceMetricTableName'].OutputValue | [0]" --output text)"
-          if [[ -z "${COMMERCE_METRIC_TABLE_NAME}" || "${COMMERCE_METRIC_TABLE_NAME}" == "None" ]]; then
-            echo "Required commerce metric output is missing from ${METRIC_STACK_NAME}"
-            exit 1
-          fi
-          echo "COMMERCE_METRIC_TABLE_NAME=${COMMERCE_METRIC_TABLE_NAME}" >> "${GITHUB_ENV}"
 
       # 7) ACM certificate 사전 확인
       #   7-1) custom domain 사용 여부와 무관하게 입력 certificate 상태를 먼저 확인 가능
@@ -205,28 +171,7 @@ jobs:
       #   8-1) emoji domain parameter key/value를 여기서 직접 넘겨 create/update 수행
       - name: Deploy CloudFormation stack
         shell: bash
-        run: |
-          set -euo pipefail
-
-          aws cloudformation deploy \
-            --stack-name "${STACK_NAME}" \
-            --template-file "${TEMPLATE_FILE}" \
-            --capabilities CAPABILITY_NAMED_IAM \
-            --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              DeployEnv="${DEPLOY_ENV}" \
-              ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
-              MemorySize="${MEMORY_SIZE}" \
-              Timeout="${TIMEOUT}" \
-              ApiName="${API_NAME}" \
-              HostedZoneName="${HOSTED_ZONE_NAME}" \
-              ApiCertificateArn="${API_CERTIFICATE_ARN}" \
-              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
-              SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
-              CommerceCatalogOutboxTableName="memeowhub-commerce-catalog-outbox-${DEPLOY_ENV}" \
-              CommerceMetricTableName="${COMMERCE_METRIC_TABLE_NAME}"
+        run: bash scripts/deploy-emoji.sh
 
       # 9) 실패 시 stack 상태 확인
       - name: Print stack status on failure
@@ -235,7 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
+            --stack-name "${STACK_NAME:-memeowhub-emoji-$DEPLOY_ENV}" \
             --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
             --output table || true
 
@@ -247,7 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           aws cloudformation describe-stack-events \
-            --stack-name "${STACK_NAME}" \
+            --stack-name "${STACK_NAME:-memeowhub-emoji-$DEPLOY_ENV}" \
             --max-items 50 \
             --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
             --output table || true
@@ -259,6 +204,6 @@ jobs:
         run: |
           set -euo pipefail
           aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
+            --stack-name "${STACK_NAME:-memeowhub-emoji-$DEPLOY_ENV}" \
             --query "Stacks[0].Outputs" \
             --output table

@@ -25,6 +25,7 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   public ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command) {
     return productTxnRepository.reject(command, getNow());
   }
+
   @Override
   public SoftDeleteProductTxnResult softDelete(SoftDeleteRestoreProductTxnCommand command) {
     return productTxnRepository.softDelete(command, getNow());
@@ -35,7 +36,7 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
     return productTxnRepository.restore(command, getNow());
   }
 
-  private Instant getNow(){
+  private Instant getNow() {
     return Instant.now(clock);
   }
 }

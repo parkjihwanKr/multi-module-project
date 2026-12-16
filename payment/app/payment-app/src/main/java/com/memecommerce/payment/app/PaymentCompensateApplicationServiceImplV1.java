@@ -24,17 +24,20 @@ public class PaymentCompensateApplicationServiceImplV1 {
     }
 
     try {
-      paymentProviderGatewayServiceProvider.get().refund(
-          RefundOrderProviderCommand.builder()
-              .orderId(request.getTargetId())
-              .paymentKey(providerResult.getProviderPaymentKey())
-              .cancelReason(COMPENSATE_TARGET_REASON)
-              .provider(providerResult.getProvider())
-              .cancelAmount(BigDecimal.valueOf(providerResult.getAmount()))
-              .taxFreeAmount(null)
-              .idempotencyKey(compensationIdempotencyKey(
-                  "COMPENSATE_CONFIRM_TARGET", request.getIdempotencyKey()))
-              .build());
+      paymentProviderGatewayServiceProvider
+          .get()
+          .refund(
+              RefundOrderProviderCommand.builder()
+                  .orderId(request.getTargetId())
+                  .paymentKey(providerResult.getProviderPaymentKey())
+                  .cancelReason(COMPENSATE_TARGET_REASON)
+                  .provider(providerResult.getProvider())
+                  .cancelAmount(BigDecimal.valueOf(providerResult.getAmount()))
+                  .taxFreeAmount(null)
+                  .idempotencyKey(
+                      compensationIdempotencyKey(
+                          "COMPENSATE_CONFIRM_TARGET", request.getIdempotencyKey()))
+                  .build());
     } catch (RuntimeException compensateFailure) {
       failure.addSuppressed(compensateFailure);
     }

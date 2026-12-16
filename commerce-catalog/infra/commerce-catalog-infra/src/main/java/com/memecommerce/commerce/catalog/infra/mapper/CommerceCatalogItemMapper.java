@@ -33,30 +33,34 @@ public final class CommerceCatalogItemMapper {
     }
 
     return CommerceCatalog.builder()
-        .id(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_ID))
-        .sourceId(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_ID))
-        .sourceType(readSourceType(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE))
-        .catalogType(readCatalogType(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE))
-        .status(readCatalogStatus(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_STATUS))
-        .catalogStatus(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS))
-        .sourceStatus(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS))
-        .ownerSub(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_SUB))
-        .ownerEmojiItemKey(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY))
-        .name(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_NAME))
-        .description(readString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_DESCRIPTION))
+        .id(readString(item, CommerceCatalogDdbSchema.FIELD_ID))
+        .sourceId(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_ID))
+        .sourceType(readSourceType(item, CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE))
+        .catalogType(readCatalogType(item, CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE))
+        .status(readCatalogStatus(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+        .catalogStatus(readString(item, CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS))
+        .sourceStatus(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS))
+        .ownerSub(readString(item, CommerceCatalogDdbSchema.FIELD_OWNER_SUB))
+        .ownerNickname(readString(item, CommerceCatalogDdbSchema.FIELD_OWNER_NICKNAME))
+        .ownerEmojiItemKey(readString(item, CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY))
+        .name(readString(item, CommerceCatalogDdbSchema.FIELD_NAME))
+        .description(readString(item, CommerceCatalogDdbSchema.FIELD_DESCRIPTION))
         .category(readString(item, CommerceCatalogDdbSchema.FIELD_CATEGORY))
-        .color(readString(item, CommerceCatalogDdbSchema.FIELD_COLOR))
-        .size(readString(item, CommerceCatalogDdbSchema.FIELD_SIZE))
+        .colorCodes(readOptionCodes(item, CommerceCatalogDdbSchema.FIELD_COLOR))
+        .sizeCodes(readOptionCodes(item, CommerceCatalogDdbSchema.FIELD_SIZE))
         .certificatesToString(readStringList(item, CommerceCatalogDdbSchema.FIELD_CERTIFICATES_TO_STRING))
         .certVisibility(readBoolean(item, CommerceCatalogDdbSchema.FIELD_CERT_VISIBILITY, false))
         .thumbnailImageKey(readString(item, CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY))
-        .price(readBigDecimal(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_PRICE))
-        .tags(readCatalogTags(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_TAGS))
-        .viewCount(readLong(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_VIEW_COUNT))
-        .searchable(readBoolean(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SEARCHABLE, true))
-        .createdAt(readInstant(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CREATED_AT))
-        .updatedAt(readInstant(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_UPDATED_AT))
-        .ver(readLong(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_VER))
+        .price(readBigDecimal(item, CommerceCatalogDdbSchema.FIELD_PRICE))
+        .tags(readCatalogTags(item, CommerceCatalogDdbSchema.FIELD_TAGS))
+        .viewCount(readLong(item, CommerceCatalogDdbSchema.FIELD_VIEW_COUNT))
+        .searchable(readBoolean(item, CommerceCatalogDdbSchema.FIELD_SEARCHABLE, true))
+        .searchBoostScore(readLong(item, CommerceCatalogDdbSchema.FIELD_SEARCH_BOOST_SCORE))
+        .createdAt(readInstant(item, CommerceCatalogDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(readInstant(item, CommerceCatalogDdbSchema.FIELD_UPDATED_AT))
+        .saleStartAt(readInstant(item, CommerceCatalogDdbSchema.FIELD_SALE_START_AT))
+        .saleEndAt(readInstant(item, CommerceCatalogDdbSchema.FIELD_SALE_END_AT))
+        .ver(readLong(item, CommerceCatalogDdbSchema.FIELD_VER))
         .build();
   }
 
@@ -67,13 +71,13 @@ public final class CommerceCatalogItemMapper {
 
     Map<String, AttributeValue> item = new HashMap<>();
 
-    putString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_ID, catalog.getId());
-    putString(item, com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_ID, catalog.getSourceId());
+    putString(item, CommerceCatalogDdbSchema.FIELD_ID, catalog.getId());
+    putString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_ID, catalog.getSourceId());
 
     if (catalog.getSourceType() != null) {
       putString(
           item,
-          com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE,
+          CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE,
           catalog.getSourceType().getCode()
       );
     }
@@ -81,7 +85,7 @@ public final class CommerceCatalogItemMapper {
     if (catalog.getCatalogType() != null) {
       putString(
           item,
-          com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE,
+          CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE,
           catalog.getCatalogType().getCode()
       );
     }
@@ -89,49 +93,51 @@ public final class CommerceCatalogItemMapper {
     if (catalog.getStatus() != null) {
       putString(
           item,
-          com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_STATUS,
+          CommerceCatalogDdbSchema.FIELD_STATUS,
           catalog.getStatus().getCode()
       );
     }
 
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
+        CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
         catalog.getCatalogStatus()
     );
 
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
+        CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
         catalog.getSourceStatus()
     );
 
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
+        CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
         catalog.getOwnerSub()
     );
 
+    putString(item, CommerceCatalogDdbSchema.FIELD_OWNER_NICKNAME, catalog.getOwnerNickname());
+
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
+        CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
         catalog.getOwnerEmojiItemKey()
     );
 
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_NAME,
+        CommerceCatalogDdbSchema.FIELD_NAME,
         catalog.getName()
     );
 
     putString(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
+        CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
         catalog.getDescription()
     );
     putString(item, CommerceCatalogDdbSchema.FIELD_CATEGORY, catalog.getCategory().getCode());
-    putString(item, CommerceCatalogDdbSchema.FIELD_COLOR, catalog.getColor().getCode());
-    if (catalog.getSize() != null) putString(item, CommerceCatalogDdbSchema.FIELD_SIZE, catalog.getSize().getCode());
+    item.put(CommerceCatalogDdbSchema.FIELD_COLOR, stringListValue(catalog.getCatalogType() == CommerceCatalogType.PRODUCT ? catalog.getColor().stream().map(value -> value.getCode()).toList() : List.of()));
+    item.put(CommerceCatalogDdbSchema.FIELD_SIZE, stringListValue(catalog.getCatalogType() == CommerceCatalogType.PRODUCT ? catalog.getSize().stream().map(value -> value.getCode()).toList() : List.of()));
     item.put(CommerceCatalogDdbSchema.FIELD_CERTIFICATES_TO_STRING, stringListValue(catalog.getCertificatesToString()));
     item.put(CommerceCatalogDdbSchema.FIELD_CERT_VISIBILITY, AttributeValue.fromBool(catalog.isCertVisibility()));
 
@@ -143,42 +149,47 @@ public final class CommerceCatalogItemMapper {
 
     putBigDecimal(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_PRICE,
+        CommerceCatalogDdbSchema.FIELD_PRICE,
         catalog.getPrice()
     );
 
     putCatalogTags(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_TAGS,
+        CommerceCatalogDdbSchema.FIELD_TAGS,
         catalog.getTags()
     );
 
     putLong(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_VIEW_COUNT,
+        CommerceCatalogDdbSchema.FIELD_VIEW_COUNT,
         catalog.getViewCount()
     );
 
+    putLong(item, CommerceCatalogDdbSchema.FIELD_SEARCH_BOOST_SCORE, catalog.getSearchBoostScore());
+
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
+        CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
         AttributeValue.fromBool(catalog.isSearchable())
     );
 
     putInstant(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CREATED_AT,
+        CommerceCatalogDdbSchema.FIELD_CREATED_AT,
         catalog.getCreatedAt()
     );
 
     putInstant(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
+        CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
         catalog.getUpdatedAt()
     );
 
+    putInstant(item, CommerceCatalogDdbSchema.FIELD_SALE_START_AT, catalog.getSaleStartAt());
+    putInstant(item, CommerceCatalogDdbSchema.FIELD_SALE_END_AT, catalog.getSaleEndAt());
+
     putLong(
         item,
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_VER,
+        CommerceCatalogDdbSchema.FIELD_VER,
         catalog.getVer()
     );
 
@@ -200,92 +211,94 @@ public final class CommerceCatalogItemMapper {
     Map<String, AttributeValue> item = new LinkedHashMap<>();
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_ID,
+        CommerceCatalogDdbSchema.FIELD_ID,
         stringValue(catalogId(command))
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_ID,
+        CommerceCatalogDdbSchema.FIELD_SOURCE_ID,
         stringValue(command.getId())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE,
+        CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE,
         stringValue(sourceType(command).getCode())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE,
+        CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE,
         stringValue(catalogType(command).getCode())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_STATUS,
+        CommerceCatalogDdbSchema.FIELD_STATUS,
         stringValue(command.getStatus())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
+        CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
         stringValue(catalogStatus(command))
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
+        CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
         stringValue(sourceStatus(command))
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
+        CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
         stringValue(command.getOwnerSub())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
+        CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
         nullableStringValue(ownerEmojiItemKey(command))
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_NAME,
+        CommerceCatalogDdbSchema.FIELD_NAME,
         stringValue(command.getName())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
+        CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
         nullableStringValue(command.getDescription())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY,
+        CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY,
         nullableStringValue(command.getCoverImageKey())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_PRICE,
+        CommerceCatalogDdbSchema.FIELD_PRICE,
         numberValue(command.getPrice())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_TAGS,
+        CommerceCatalogDdbSchema.FIELD_TAGS,
         stringListValue(command.getTags())
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_VIEW_COUNT,
+        CommerceCatalogDdbSchema.FIELD_VIEW_COUNT,
         numberValue(INITIAL_VIEW_COUNT)
     );
 
+    putLong(item, CommerceCatalogDdbSchema.FIELD_SEARCH_BOOST_SCORE, 0L);
+
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
-        AttributeValue.fromBool(command.isSearchable())
+        CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
+        AttributeValue.fromBool(true)
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_CREATED_AT,
+        CommerceCatalogDdbSchema.FIELD_CREATED_AT,
         instantValue(createdAt)
     );
 
     item.put(
-        com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
+        CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
         instantValue(projectedAt)
     );
 
@@ -369,7 +382,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         com.memecommerce.commerce.catalog.infra.ddb.constants.CommerceCatalogDdbExpressions.valueSearchable(),
-        AttributeValue.fromBool(command.isSearchable())
+        AttributeValue.fromBool(true)
     );
 
     values.put(
@@ -387,6 +400,8 @@ public final class CommerceCatalogItemMapper {
         numberValue(INCREMENT_VALUE)
     );
 
+    values.put(":policyViolation", AttributeValue.fromS("POLICY_VIOLATION"));
+    values.put(":policyViolation", AttributeValue.fromS("POLICY_VIOLATION"));
     return values;
   }
 
@@ -427,7 +442,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         com.memecommerce.commerce.catalog.infra.ddb.constants.CommerceCatalogDdbExpressions.valueSearchable(),
-        AttributeValue.fromBool(command.isSearchable())
+        AttributeValue.fromBool(true)
     );
 
     values.put(
@@ -445,6 +460,8 @@ public final class CommerceCatalogItemMapper {
         numberValue(INCREMENT_VALUE)
     );
 
+    values.put(":policyViolation", AttributeValue.fromS("POLICY_VIOLATION"));
+    values.put(":policyViolation", AttributeValue.fromS("POLICY_VIOLATION"));
     return values;
   }
 
@@ -794,6 +811,13 @@ public final class CommerceCatalogItemMapper {
     }
 
     return tags;
+  }
+
+  private static List<String> readOptionCodes(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    if (value == null || Boolean.TRUE.equals(value.nul())) return List.of();
+    if (value.s() != null) return List.of(value.s());
+    return readStringList(item, key);
   }
 
   private static List<String> readStringList(Map<String, AttributeValue> item, String key) {

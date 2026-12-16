@@ -8,10 +8,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FileCommandServiceImplV1 implements FileCommandServiceV1 {
   private final Clock clock;
-  // private final FileOutboxRepositoryV1 outboxRepository;
 
   @Override
-  public void create(CreateFileCommand command){
-    // outboxRepository.create(command, Instant.now(clock));
-  }
+  public void create(CreateFileCommand command) {}
 }

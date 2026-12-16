@@ -13,10 +13,12 @@ public class GetReactionSummaryPageResponse {
   private final String name;
   private final String imageKey;
   private final long count;
+  private final String myReactionId;
 
   @Builder
   private GetReactionSummaryPageResponse(
-      String emojiType, String reactionEmojiId, String name, String imageKey, long count) {
+      String emojiType, String reactionEmojiId, String name, String imageKey, long count, String myReactionId) {
+    this.myReactionId = myReactionId;
     this.emojiType = emojiType;
     this.reactionEmojiId = reactionEmojiId;
     this.name = name;
@@ -44,6 +46,7 @@ public class GetReactionSummaryPageResponse {
         .name(emojiCount.getName())
         .imageKey(emojiCount.getImageKey())
         .count(emojiCount.getCount())
+        .myReactionId(emojiCount.getMyReactionId())
         .build();
   }
 }

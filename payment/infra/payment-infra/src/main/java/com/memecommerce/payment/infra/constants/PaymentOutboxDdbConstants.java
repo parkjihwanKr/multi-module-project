@@ -56,16 +56,10 @@ public final class PaymentOutboxDdbConstants {
           + " = "
           + VALUE_EXPECTED_VER;
 
-  public static final String CONDITION_ID_NOT_EXISTS =
-      "attribute_not_exists(" + NAME_ID + ")";
+  public static final String CONDITION_ID_NOT_EXISTS = "attribute_not_exists(" + NAME_ID + ")";
 
   public static final String CONDITION_PENDING_EXISTS =
-      "attribute_exists("
-          + NAME_ID
-          + ") AND "
-          + NAME_STATUS
-          + " = "
-          + VALUE_EXPECTED_STATUS;
+      "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = " + VALUE_EXPECTED_STATUS;
 
   public static final String UPDATE_STATUS_ONLY =
       "SET "

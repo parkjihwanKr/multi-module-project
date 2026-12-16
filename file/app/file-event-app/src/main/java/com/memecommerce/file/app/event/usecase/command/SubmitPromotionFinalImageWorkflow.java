@@ -11,16 +11,23 @@ public final class SubmitPromotionFinalImageWorkflow {
   private final String pubId;
   private final String nickname;
   private final PromotionImage image;
+  private final PromotionImage mobileImage;
+
+  public SubmitPromotionFinalImageWorkflow(String promotionId, String userSub, String pubId,
+      String nickname, PromotionImage image) {
+    this(promotionId, userSub, pubId, nickname, image, null);
+  }
 
   @lombok.Builder
   public SubmitPromotionFinalImageWorkflow(
-      String promotionId, String userSub, String pubId, String nickname, PromotionImage image) {
+      String promotionId, String userSub, String pubId, String nickname, PromotionImage image, PromotionImage mobileImage) {
     if (image == null) throw FileCustomException.invalidArgument("image must not be null");
     this.promotionId = requireText("promotionId", promotionId);
     this.userSub = requireText("userSub", userSub);
     this.pubId = requireText("pubId", pubId);
     this.nickname = requireText("nickname", nickname);
     this.image = image;
+    this.mobileImage = mobileImage;
   }
 
   public static SubmitPromotionFinalImageWorkflow of(
@@ -82,6 +89,10 @@ public final class SubmitPromotionFinalImageWorkflow {
 
   public String nickname() {
     return nickname;
+  }
+
+  public PromotionImage mobileImage() {
+    return mobileImage;
   }
 
   public PromotionImage image() {

@@ -33,16 +33,16 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND_CANCEL_REASON);
     }
 
-    CancelTxnCommand txn = CancelTxnCommand.of(
-        request.getId(),
-        request.getIdempotencyKey(),
-        order.getVer(),
-        order.getTargetId(),
-        order.getQuantity(),
-        request.getOrderedSub(),
-        request.getReason(),
-        request.getReasonCode()
-    );
+    CancelTxnCommand txn =
+        CancelTxnCommand.of(
+            request.getId(),
+            request.getIdempotencyKey(),
+            order.getVer(),
+            order.getTargetId(),
+            order.getQuantity(),
+            request.getOrderedSub(),
+            request.getReason(),
+            request.getReasonCode());
 
     return CancelOrderPlan.from(txn);
   }

@@ -17,7 +17,7 @@ public class CreateOrderResult {
   private final String orderStatus;
   private final String expiresAt;
 
-  public static CreateOrderResult from(Order order){
+  public static CreateOrderResult from(Order order) {
     return CreateOrderResult.builder()
         .orderId(order.getId())
         .orderType(order.getOrderType().getCode())

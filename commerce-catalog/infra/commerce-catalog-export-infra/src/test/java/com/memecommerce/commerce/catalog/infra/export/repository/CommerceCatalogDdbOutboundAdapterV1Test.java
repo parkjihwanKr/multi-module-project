@@ -1,6 +1,10 @@
 package com.memecommerce.commerce.catalog.infra.export.repository;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -8,6 +12,13 @@ import static org.mockito.Mockito.when;
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
 import com.memecommerce.commerce.catalog.infra.export.validator.CommerceCatalogOutboundValidator;
 import java.util.Map;
+import java.util.HashMap;
+import java.io.IOException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
+import software.amazon.awssdk.services.dynamodb.model.ProvisionedThroughputExceededException;
+import software.amazon.awssdk.services.dynamodb.model.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -42,6 +53,44 @@ class CommerceCatalogDdbOutboundAdapterV1Test {
 
     assertThrows(CommerceCatalogCustomException.class,
         () -> adapter.findByTarget("emoji-1", "EMOJI"));
+  }
+
+  @Test
+  void throttleAndNetworkFailureRemainRetryableWithOriginalCause() {
+    var failure = ProvisionedThroughputExceededException.builder().message("capacity").build();
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenThrow(failure);
+    var error = assertThrows(CommerceCatalogCustomException.class, () -> adapter().findByTarget("item", "EMOJI"));
+    assertTrue(error.isRetryable());
+    assertSame(failure, error.getCause());
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenThrow(
+        SdkClientException.builder().cause(new IOException("connection reset")).message("network").build());
+    assertTrue(assertThrows(CommerceCatalogCustomException.class,
+        () -> adapter().findByTarget("item", "EMOJI")).isRetryable());
+  }
+
+  @Test
+  void missingTableAndAccessDeniedArePermanentInfrastructureFailures() {
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenThrow(ResourceNotFoundException.builder().build());
+    var error = assertThrows(CommerceCatalogCustomException.class, () -> adapter().findByTarget("item", "EMOJI"));
+    assertFalse(error.isRetryable());
+    assertEquals(CommerceCatalogExceptionCode.DDB_PERMANENT_FAILURE.getCode(), error.getErrorCode());
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenThrow(DynamoDbException.builder().statusCode(403).build());
+    assertFalse(assertThrows(CommerceCatalogCustomException.class,
+        () -> adapter().findByTarget("item", "EMOJI")).isRetryable());
+  }
+
+  @Test
+  void malformedPriceAndMissingRequiredPriceDoNotTriggerOrderRetry() {
+    var item = new HashMap<>(response("EMOJI", "ON_SALE").item());
+    item.put("price", AttributeValue.fromN("invalid-price"));
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenReturn(GetItemResponse.builder().item(item).build());
+    var error = assertThrows(CommerceCatalogCustomException.class, () -> adapter().findByTarget("item", "EMOJI"));
+    assertFalse(error.isRetryable());
+    assertEquals(CommerceCatalogExceptionCode.INVALID_STORED_CATALOG.getCode(), error.getErrorCode());
+    item.remove("price");
+    when(dynamoDbClient.getItem(any(GetItemRequest.class))).thenReturn(GetItemResponse.builder().item(item).build());
+    assertFalse(assertThrows(CommerceCatalogCustomException.class,
+        () -> adapter().findByTarget("item", "EMOJI")).isRetryable());
   }
 
   private CommerceCatalogDdbOutboundAdapterV1 adapter() {

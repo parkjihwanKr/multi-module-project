@@ -17,15 +17,15 @@ class RefundOrderPolicyImplV1Test {
   private final RefundOrderPolicyImplV1 policy = new RefundOrderPolicyImplV1();
 
   @Test
-  void allowsRefundForPaidAndShippingOrdersOnly() {
+  void acceptsPaidAndShippedProducts() {
     assertDoesNotThrow(() -> policy.plan(request(), order(OrderStatus.PAID)));
     assertDoesNotThrow(() -> policy.plan(request(), order(OrderStatus.SHIPPING)));
   }
 
   @Test
-  void rejectsRefundForCompletedOrder() {
-    assertThrows(
-        OrderCustomException.class, () -> policy.plan(request(), order(OrderStatus.COMPLETED)));
+  void acceptsCompletedButRejectsConfirmedOrder() {
+    assertDoesNotThrow(() -> policy.plan(request(), order(OrderStatus.COMPLETED)));
+    assertThrows(OrderCustomException.class, () -> policy.plan(request(), order(OrderStatus.CONFIRMED)));
   }
 
   private static RefundOrderRequest request() {

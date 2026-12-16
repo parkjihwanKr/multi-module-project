@@ -3,6 +3,7 @@ package com.memecommerce.commerce.catalog.domain.entity;
 import java.util.Arrays;
 
 public enum CommerceCatalogColor {
+  DEFAULT,
   BLACK, WHITE, GRAY, BEIGE, BROWN, NAVY, BLUE, RED, PINK, GREEN, YELLOW, ORANGE, PURPLE;
 
   public String getCode() { return name(); }

@@ -6,14 +6,15 @@ import com.memecommerce.order.port.delivery.service.AutoConfirmCompletedOrderSer
 import com.memecommerce.order.port.delivery.usecase.command.AutoConfirmCompletedOrderCommand;
 import com.memecommerce.order.wiring.delivery.OrderDeliveryWiring;
 import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class AutoConfirmCompletedOrderHandler implements RequestHandler<Map<String, String>, Void> {
-  private final AutoConfirmCompletedOrderServiceV1 autoConfirmService;
+  private final AutoConfirmCompletedOrderServiceV1 applicationService;
 
-  public AutoConfirmCompletedOrderHandler(AutoConfirmCompletedOrderServiceV1 autoConfirmService) {
-    this.autoConfirmService = autoConfirmService;
+  public AutoConfirmCompletedOrderHandler(AutoConfirmCompletedOrderServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   public AutoConfirmCompletedOrderHandler() {
@@ -22,8 +23,12 @@ public class AutoConfirmCompletedOrderHandler implements RequestHandler<Map<Stri
 
   @Override
   public Void handleRequest(Map<String, String> event, Context context) {
+    if (event != null && "dueProducts".equals(event.get("mode"))) {
+      applicationService.confirmDueProducts();
+      return null;
+    }
     String orderId = event == null ? null : event.get("orderId");
-    autoConfirmService.confirm(new AutoConfirmCompletedOrderCommand(orderId));
+    applicationService.confirm(AutoConfirmCompletedOrderCommand.of(orderId));
     return null;
   }
 }

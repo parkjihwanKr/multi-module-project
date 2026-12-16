@@ -8,6 +8,7 @@ import com.memecommerce.commerce.catalog.adatpers.lambda.consumer.event.converte
 import com.memecommerce.commerce.catalog.port.consumer.event.service.CommerceCatalogConsumerEventServiceV1;
 import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.ProjectCommerceCatalogCommand;
 import com.memecommerce.commerce.catalog.wiring.consumer.event.CommerceCatalogConsumerEventWiring;
+import com.memecommerce.common.error.exception.BusinessException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -15,14 +16,16 @@ import java.util.Objects;
 /** Consumes the validated commerce-catalog outbox messages published by the stream Lambda. */
 public final class CommerceCatalogOutboxConsumerHandler
     implements RequestHandler<SQSEvent, SQSBatchResponse> {
-  private final CommerceCatalogConsumerEventServiceV1 service;
+  private final CommerceCatalogConsumerEventServiceV1 applicationService;
 
   public CommerceCatalogOutboxConsumerHandler() {
     this(CommerceCatalogConsumerEventWiring.service());
   }
 
-  public CommerceCatalogOutboxConsumerHandler(CommerceCatalogConsumerEventServiceV1 service) {
-    this.service = Objects.requireNonNull(service, "service must not be null");
+  public CommerceCatalogOutboxConsumerHandler(
+      CommerceCatalogConsumerEventServiceV1 applicationService) {
+    this.applicationService =
+        Objects.requireNonNull(applicationService, "service must not be null");
   }
 
   @Override
@@ -37,7 +40,10 @@ public final class CommerceCatalogOutboxConsumerHandler
       try {
         ProjectCommerceCatalogCommand command =
             CommerceCatalogOutboxConsumerCommandConverter.toCommand(record.getBody());
-        service.projection(command);
+        applicationService.projection(command);
+      } catch (BusinessException exception) {
+        failures.add(new SQSBatchResponse.BatchItemFailure(record.getMessageId()));
+        logFailure(context, record, exception);
       } catch (RuntimeException exception) {
         failures.add(new SQSBatchResponse.BatchItemFailure(record.getMessageId()));
         logFailure(context, record, exception);
@@ -46,10 +52,15 @@ public final class CommerceCatalogOutboxConsumerHandler
     return new SQSBatchResponse(failures);
   }
 
-  private static void logFailure(Context context, SQSEvent.SQSMessage record, RuntimeException exception) {
+  private static void logFailure(
+      Context context, SQSEvent.SQSMessage record, RuntimeException exception) {
     if (context == null || context.getLogger() == null) return;
-    context.getLogger().log(
-        "[CommerceCatalogOutboxConsumerHandler] failed messageId="
-            + record.getMessageId() + ", message=" + exception.getMessage());
+    context
+        .getLogger()
+        .log(
+            "[CommerceCatalogOutboxConsumerHandler] failed messageId="
+                + record.getMessageId()
+                + ", message="
+                + exception.getMessage());
   }
 }

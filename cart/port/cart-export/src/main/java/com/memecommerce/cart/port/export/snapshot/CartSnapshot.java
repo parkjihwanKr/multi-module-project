@@ -11,26 +11,24 @@ public class CartSnapshot {
   private final String id;
   private final String itemId;
   private final String title;
-  private final Long quantity;
   private final Instant createdAt;
   private final String userSub;
   private final String itemType;
   private final String unitPrice;
-  private final String totalPrice;
+  private final String status;
 
   @Builder
   public CartSnapshot(
-      String id, String itemId, String title, Long quantity, Instant createdAt,
-      String userSub, String itemType, String unitPrice, String totalPrice) {
+      String id, String itemId, String title, Instant createdAt,
+      String userSub, String itemType, String unitPrice, String status) {
     this.id = id;
     this.itemId = itemId;
     this.title = title;
-    this.quantity = quantity;
     this.createdAt = createdAt;
     this.userSub = userSub;
     this.itemType = itemType;
     this.unitPrice = unitPrice;
-    this.totalPrice = totalPrice;
+    this.status = status;
   }
 
   public static List<CartSnapshot> listOf(List<Cart> carts){
@@ -43,11 +41,10 @@ public class CartSnapshot {
         .itemId(cart.getItemId())
         .title(cart.getTitle())
         .createdAt(cart.getCreatedAt())
-        .quantity(cart.getQuantity())
         .userSub(cart.getUserSub())
         .itemType(cart.getItemType().getCode())
         .unitPrice(String.valueOf(cart.getUnitPrice()))
-        .totalPrice(String.valueOf(cart.getTotalPrice()))
+        .status(cart.getStatus().name())
         .build();
   }
 }

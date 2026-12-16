@@ -7,4 +7,10 @@ dependencies {
     implementation project(":user:port:user-export")
     implementation project(":inventory:port:inventory-outbox-export")
     implementation project(":reservation:port:reservation-event-export")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

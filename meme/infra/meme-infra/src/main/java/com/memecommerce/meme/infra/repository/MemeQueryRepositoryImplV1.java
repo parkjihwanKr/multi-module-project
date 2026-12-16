@@ -51,6 +51,7 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
         GetItemRequest.builder()
             .tableName(tableName)
             .key(key)
+            .consistentRead(true)
             .build();
 
     GetItemResponse response = dynamoDbClient.getItem(request);

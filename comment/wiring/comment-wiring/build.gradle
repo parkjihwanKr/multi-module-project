@@ -22,7 +22,6 @@ dependencies {
 
     implementation project(":common:utils")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

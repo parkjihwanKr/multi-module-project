@@ -14,8 +14,10 @@ public class CreateEmojiFileCommand {
 
   @Builder
   private CreateEmojiFileCommand(
-      String userSub, String pubId,
-      String nickname, List<CreateEmojiFileItemCommand> fileRequests) {
+      String userSub,
+      String pubId,
+      String nickname,
+      List<CreateEmojiFileItemCommand> fileRequests) {
 
     this.userSub = userSub;
     this.pubId = pubId;
@@ -24,8 +26,10 @@ public class CreateEmojiFileCommand {
   }
 
   public static CreateEmojiFileCommand of(
-      String userSub, String pubId,
-      String nickname, List<CreateEmojiFileItemCommand> fileRequests) {
+      String userSub,
+      String pubId,
+      String nickname,
+      List<CreateEmojiFileItemCommand> fileRequests) {
     return CreateEmojiFileCommand.builder()
         .userSub(userSub)
         .pubId(pubId)

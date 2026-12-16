@@ -14,6 +14,11 @@ public class AutoConfirmCompletedOrderServiceImplV1 implements AutoConfirmComple
   private final AutoConfirmCompletedOrderDdbAdapterV1 adapter;
 
   @Override
+  public void confirmDueProducts() {
+    adapter.confirmDueProducts(Instant.now(clock));
+  }
+
+  @Override
   public AutoConfirmCompletedOrderResult confirm(AutoConfirmCompletedOrderCommand command) {
     return adapter.confirm(command, Instant.now(clock));
   }

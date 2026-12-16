@@ -22,17 +22,21 @@ public class PresignUploadsRequest {
 
   @Builder
   private PresignUploadsRequest(
-      String sub, String pubId, String nickname, String workflowType, String workflowPayload,
+      String sub,
+      String pubId,
+      String nickname,
+      String workflowType,
+      String workflowPayload,
       List<FileItem> files) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.pubId = ValidationAssert.requireNonBlank("pubId", pubId);
     this.nickname = ValidationAssert.requireNonBlank("nickname", nickname);
     this.workflowType = ValidationAssert.requireNonBlank("workflowType", workflowType);
     this.workflowPayload = ValidationAssert.requireNonBlank("workflowPayload", workflowPayload);
+
     // 2) 리스트 null-safe + empty 금지
     List<FileItem> normalized = normalizeList(files);
-    if (normalized.isEmpty())
-      throw new IllegalArgumentException("files는 비어있을 수 없습니다.");
+    if (normalized.isEmpty()) throw new IllegalArgumentException("files는 비어있을 수 없습니다.");
     if (normalized.size() > MAX_FILES)
       throw new IllegalArgumentException("files 개수가 너무 많습니다. max=" + MAX_FILES);
 
@@ -47,12 +51,10 @@ public class PresignUploadsRequest {
       if (!clientFileIds.add(clientFileId)) {
         throw new IllegalArgumentException("files[" + i + "].clientFileId is duplicated");
       }
-      String filename
-          = ValidationAssert.requireNonBlank("files[" + i + "].filename", f.filename);
+      String filename = ValidationAssert.requireNonBlank("files[" + i + "].filename", f.filename);
 
       Long size = ValidationAssert.requireNonNull("files[" + i + "].size", f.size);
-      if (size <= 0)
-        throw new IllegalArgumentException("files[" + i + "].size must be positive");
+      if (size <= 0) throw new IllegalArgumentException("files[" + i + "].size must be positive");
       if (size > MAX_FILE_SIZE_BYTES)
         throw new IllegalArgumentException(
             "files[" + i + "].size too large. max=" + MAX_FILE_SIZE_BYTES);
@@ -67,8 +69,11 @@ public class PresignUploadsRequest {
         throw new IllegalArgumentException("files[" + i + "].productName blank");
       if (f.productId != null && f.productId.isBlank())
         throw new IllegalArgumentException("files[" + i + "].productId blank");
+      if (f.memeEmojiId != null && f.memeEmojiId.isBlank())
+        throw new IllegalArgumentException("files[" + i + "].memeEmojiId blank");
       if (isProductUploadType(f.type) && (f.productName == null || f.productName.isBlank()))
-        throw new IllegalArgumentException("files[" + i + "].productName is required for product uploads");
+        throw new IllegalArgumentException(
+            "files[" + i + "].productName is required for product uploads");
     }
 
     this.files = normalized;
@@ -79,8 +84,7 @@ public class PresignUploadsRequest {
   }
 
   private static boolean isProductUploadType(String type) {
-    return "product-image".equalsIgnoreCase(type)
-        || "product-cert".equalsIgnoreCase(type);
+    return "product-image".equalsIgnoreCase(type) || "product-cert".equalsIgnoreCase(type);
   }
 
   @Getter
@@ -93,18 +97,26 @@ public class PresignUploadsRequest {
     private final String type;
     private final String productName;
     private final String productId;
+    private final String memeEmojiId;
 
     public static FileItem of(
-        String clientFileId, String fileName, String mimeType, Long size, String type,
-        String productName, String productId){
+        String clientFileId,
+        String fileName,
+        String mimeType,
+        Long size,
+        String type,
+        String productName,
+        String productId,
+        String memeEmojiId) {
       return PresignUploadsRequest.FileItem.builder()
           .clientFileId(clientFileId)
           .filename(fileName)
-          .mimeType(mimeType)                 // null이면 app에서 기본값 처리
+          .mimeType(mimeType) // null이면 app에서 기본값 처리
           .size(size)
-          .type(type)          // null이면 app에서 기본값/검증 처리
+          .type(type) // null이면 app에서 기본값/검증 처리
           .productName(productName)
           .productId(productId)
+          .memeEmojiId(memeEmojiId)
           .build();
     }
   }

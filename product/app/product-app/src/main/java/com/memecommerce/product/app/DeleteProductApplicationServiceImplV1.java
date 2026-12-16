@@ -18,8 +18,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class DeleteProductApplicationServiceImplV1
-    implements DeleteProductApplicationServiceV1 {
+public class DeleteProductApplicationServiceImplV1 implements DeleteProductApplicationServiceV1 {
 
   private final ProductQueryServiceV1 queryService;
   private final ProductCommandServiceV1 commandService;
@@ -30,67 +29,89 @@ public class DeleteProductApplicationServiceImplV1
 
   @Override
   public void softDeleteOfRestore(DeleteProductRequest request) {
+    // 1) 시간 측정
     Instant now = Instant.now(clock);
 
-    UserIdentitySnapshot user =
-        userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+    // 2) 사용자 신원 조회
+    UserIdentitySnapshot user = userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
 
+    // 3) 상품 조회
     Product product = queryService.getById(request.getId());
 
+    // 4) 삭제 정책 검증
     policies.validateDelete(request, now, user, product);
 
+    // 5) 플래그에 따른 소프트 딜리트/재생 로직
     if (request.isFlags()) {
       String catalogOutboxId = generateId();
       String catalogPayloadJson = payloadJson(product, ProductStatus.DELETED);
-      SoftDeleteRestoreProductTxnCommand command = SoftDeleteRestoreProductTxnCommand.softDelete(
-          product.getId(),
-          user.getSub(),
-          product.getStatus(),
-          product.getVer(),
-          now,
-          catalogOutboxId,
-          catalogPayloadJson);
+      SoftDeleteRestoreProductTxnCommand command =
+          SoftDeleteRestoreProductTxnCommand.softDelete(
+              product.getId(),
+              user.getSub(),
+              product.getStatus(),
+              product.getVer(),
+              now,
+              catalogOutboxId,
+              catalogPayloadJson);
       commandService.softDelete(command);
-    }else{
+    } else {
       String catalogOutboxId = generateId();
       String catalogPayloadJson = payloadJson(product, product.getPreviousStatus());
-      SoftDeleteRestoreProductTxnCommand command = SoftDeleteRestoreProductTxnCommand.restore(
-          product.getId(),
-          user.getSub(),
-          product.getStatus(),
-          product.getPreviousStatus(),
-          product.getVer(),
-          now,
-          catalogOutboxId,
-          catalogPayloadJson);
+      SoftDeleteRestoreProductTxnCommand command =
+          SoftDeleteRestoreProductTxnCommand.restore(
+              product.getId(),
+              user.getSub(),
+              product.getStatus(),
+              product.getPreviousStatus(),
+              product.getVer(),
+              now,
+              catalogOutboxId,
+              catalogPayloadJson);
       commandService.restore(command);
     }
   }
 
-  private String generateId(){
+  private String generateId() {
     return UUID.randomUUID().toString();
   }
 
   private String payloadJson(Product product, ProductStatus status) {
     return "{"
-        + jsonField("id", product.getId()) + ","
-        + jsonField("name", product.getName()) + ","
-        + jsonField("description", product.getDescription()) + ","
-        + jsonField("price", product.getPrice().toPlainString()) + ","
-        + jsonField("category", product.getCategory().getCode()) + ","
-        + jsonField("color", product.getColor().getCode()) + ","
-        + jsonField("size", product.getSize().getCode()) + ","
-        + jsonField("ownerSub", product.getUserSub()) + ","
-        + jsonField("ownerNickname", product.getOwnerNickname()) + ","
-        + jsonField("thumbnailImageKey", product.getThumbnailProductImageKey()) + ","
-        + jsonArrayField("certificatesToString", product.getCertificateKeyList()) + ","
-        + "\"certVisibility\":" + product.isCertVisibility() + ","
-        + jsonArrayField("tags", product.getTags().stream().map(String::valueOf).toList()) + ","
-        + "\"searchable\":" + (status != ProductStatus.DELETED && product.isSearchable()) + ","
-        + "\"searchBoostScore\":" + product.getSearchBoostScore() + ","
-        + jsonField("status", status.getCode()) + ","
-        + jsonField("createdAt", UseCaseSupport.isoInstant(product.getCreatedAt())) + ","
-        + jsonField("saleStartAt", UseCaseSupport.isoInstant(product.getSaleStartAt())) + ","
+        + jsonField("id", product.getId())
+        + ","
+        + jsonField("name", product.getName())
+        + ","
+        + jsonField("description", product.getDescription())
+        + ","
+        + jsonField("price", product.getPrice().toPlainString())
+        + ","
+        + jsonField("category", product.getCategory().getCode())
+        + ","
+        + jsonArrayField(
+            "color", product.getColor().stream().map(value -> value.getCode()).toList())
+        + ","
+        + jsonArrayField("size", product.getSize().stream().map(value -> value.getCode()).toList())
+        + ","
+        + jsonField("ownerSub", product.getUserSub())
+        + ","
+        + jsonField("ownerNickname", product.getOwnerNickname())
+        + ","
+        + jsonField("thumbnailImageKey", product.getThumbnailProductImageKey())
+        + ","
+        + jsonArrayField("certificatesToString", product.getCertificateKeyList())
+        + ","
+        + "\"certVisibility\":"
+        + product.isCertVisibility()
+        + ","
+        + jsonArrayField("tags", product.getTags().stream().map(String::valueOf).toList())
+        + ","
+        + jsonField("status", status.getCode())
+        + ","
+        + jsonField("createdAt", UseCaseSupport.isoInstant(product.getCreatedAt()))
+        + ","
+        + jsonField("saleStartAt", UseCaseSupport.isoInstant(product.getSaleStartAt()))
+        + ","
         + jsonField("saleEndAt", UseCaseSupport.isoInstant(product.getSaleEndAt()))
         + "}";
   }
@@ -100,10 +121,11 @@ public class DeleteProductApplicationServiceImplV1
   }
 
   private static String jsonArrayField(String fieldName, List<String> values) {
-    return "\"" + fieldName + "\":["
-        + String.join(",", values.stream()
-        .map(DeleteProductApplicationServiceImplV1::jsonValue)
-        .toList())
+    return "\""
+        + fieldName
+        + "\":["
+        + String.join(
+            ",", values.stream().map(DeleteProductApplicationServiceImplV1::jsonValue).toList())
         + "]";
   }
 

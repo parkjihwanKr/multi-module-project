@@ -19,6 +19,11 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   private final UserQueryDdbAdapterImplV1 ddb;
 
   @Override
+  public String getEmail(String sub) {
+    return ddb.findBySub(sub).orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND)).getEmail();
+  }
+
+  @Override
   public void validateUserOrThrow(String sub) {
     ddb.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
@@ -148,7 +153,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
     User user = ddb.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return MyPageUserIdentitySnapshot.of(
-        user.getSub(), user.getNickname(), user.getRole().getAuthority(),
+        user.getSub(), user.getNickname(), user.getRole().name(),
         user.getName(), user.getPhoneNumber(), user.getEmail(), user.getAddress());
   }
 

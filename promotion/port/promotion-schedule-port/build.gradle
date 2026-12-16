@@ -1,3 +1,6 @@
 dependencies {
+    implementation project(":common:contract")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     implementation project(":promotion:domain:promotion-domain")
 }
+tasks.withType(Test).configureEach { useJUnitPlatform() }

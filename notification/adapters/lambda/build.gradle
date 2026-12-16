@@ -20,9 +20,3 @@ dependencies {
     implementation 'org.glassfish.expressly:expressly:5.0.0'
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
-}
-

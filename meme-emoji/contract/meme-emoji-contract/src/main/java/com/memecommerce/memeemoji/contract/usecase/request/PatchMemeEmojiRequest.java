@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.contract.usecase.request;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
@@ -36,7 +37,9 @@ public class PatchMemeEmojiRequest {
       Boolean searchable) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
+    ContentTextAssert.requireTitle("이름", name);
     this.name = ValidationAssert.requireNonBlank("name", name);
+    ContentTextAssert.requireDescription("설명", description);
     this.description = ValidationAssert.requireNonBlank("description", description);
     this.details = ValidationAssert.trimToNull(details);
     this.tags = CatalogTag.listOf(tags);

@@ -1,6 +1,5 @@
 dependencies {
     api project(":file:domain:file-domain")
 
-    api platform("software.amazon.awssdk:bom:2.35.0")
     api "software.amazon.awssdk:dynamodb"
 }

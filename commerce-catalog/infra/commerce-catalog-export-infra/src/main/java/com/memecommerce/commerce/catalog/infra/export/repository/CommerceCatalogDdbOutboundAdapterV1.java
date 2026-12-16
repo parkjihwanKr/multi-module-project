@@ -9,14 +9,17 @@ import com.memecommerce.commerce.catalog.infra.export.constants.CommerceCatalogD
 import com.memecommerce.commerce.catalog.infra.export.constants.CommerceCatalogDdbSchema;
 import com.memecommerce.commerce.catalog.infra.export.constants.CommerceCatalogDdbTokens;
 import com.memecommerce.commerce.catalog.infra.export.validator.CommerceCatalogOutboundValidator;
+import com.memecommerce.platform.aws.ddb.DdbFailureClassifier;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.logging.Logger;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 
 public class CommerceCatalogDdbOutboundAdapterV1 {
+  private static final Logger LOG = Logger.getLogger(CommerceCatalogDdbOutboundAdapterV1.class.getName());
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final CommerceCatalogOutboundValidator validator;
@@ -33,7 +36,8 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
 
     CommerceCatalogSourceType sourceType;
     try {
-      sourceType = CommerceCatalogSourceType.fromCode(targetType);
+      sourceType = CommerceCatalogSourceType.fromCode(
+          "MEME_EMOJI_REGISTRATION".equals(targetType) ? "MEME_EMOJI" : targetType);
     } catch (IllegalArgumentException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
     }
@@ -54,18 +58,30 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
       }
 
       CommerceCatalog catalog = toDomain(item);
-      if (catalog.getStatus() != CommerceCatalogStatus.ON_SALE) {
+      if (catalog.getId() == null || catalog.getSourceId() == null || catalog.getSourceType() == null
+          || catalog.getStatus() == null || catalog.getPrice() == null || catalog.getPrice().signum() < 0
+          || catalog.getOwnerSub() == null || catalog.getOwnerSub().isBlank())
+        throw new IllegalArgumentException("Catalog order snapshot is incomplete");
+      if (!isAvailableForOrderPreparation(catalog)) {
+        throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
+      }
+      if ("MEME_EMOJI_REGISTRATION".equals(targetType)
+          && catalog.getStatus() != CommerceCatalogStatus.REGISTRATION_PENDING) {
         throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
       }
       return catalog;
     } catch (CommerceCatalogCustomException exception) {
       throw exception;
-    } catch (DynamoDbException | IllegalArgumentException exception) {
-      System.err.printf(
-          "Commerce catalog target snapshot lookup failed. table=%s, targetId=%s, targetType=%s, cause=%s%n",
-          table, targetId, targetType, exception.getMessage());
-      exception.printStackTrace(System.err);
-      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    } catch (SdkException exception) {
+      boolean retryable = DdbFailureClassifier.isRetryable(exception);
+      LOG.warning("event=catalog_snapshot_lookup_failed retryable=" + retryable);
+      throw new CommerceCatalogCustomException(retryable
+          ? CommerceCatalogExceptionCode.DDB_OPERATION_FAILED
+          : CommerceCatalogExceptionCode.DDB_PERMANENT_FAILURE, exception, retryable);
+    } catch (IllegalArgumentException exception) {
+      LOG.severe("event=catalog_snapshot_invalid_data");
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.INVALID_STORED_CATALOG, exception, false);
     }
   }
 
@@ -84,6 +100,16 @@ public class CommerceCatalogDdbOutboundAdapterV1 {
         .thumbnailImageKey(readString(item, CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY))
         .price(readPrice(item))
         .build();
+  }
+
+  private static boolean isAvailableForOrderPreparation(CommerceCatalog catalog) {
+    if (catalog.getStatus() == CommerceCatalogStatus.ON_SALE) {
+      return true;
+    }
+
+    // 밈모지 등록 결제는 일반 판매 결제와 달리 관리자 최종 승인 직후 진행된다.
+    return catalog.getSourceType() == CommerceCatalogSourceType.MEME_EMOJI
+        && catalog.getStatus() == CommerceCatalogStatus.REGISTRATION_PENDING;
   }
 
   private String readString(Map<String, AttributeValue> item, String field) {

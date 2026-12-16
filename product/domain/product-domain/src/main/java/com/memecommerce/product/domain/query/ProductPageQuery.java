@@ -59,10 +59,7 @@ public final class ProductPageQuery {
 
     b.index(idx)
         .asc(asc)
-        .page(PageRequest.builder()
-            .size(size)
-            .cursor(cursor)
-            .build())
+        .page(PageRequest.builder().size(size).cursor(cursor).build())
         .mine(mine)
         .userSub(mine ? subIfAny : null);
 
@@ -109,10 +106,12 @@ public final class ProductPageQuery {
 
     if (b.index == ProductIndexHint.STATUS_CREATED_AT) {
       if (isBlank(b.status)) {
-        throw new IllegalArgumentException("status is required when index=STATUS_CREATED_AT (public list).");
+        throw new IllegalArgumentException(
+            "status is required when index=STATUS_CREATED_AT (public list).");
       }
       if (notBlank(b.statusPrefix)) {
-        throw new IllegalArgumentException("statusPrefix is not allowed on STATUS_CREATED_AT (PK equality only).");
+        throw new IllegalArgumentException(
+            "statusPrefix is not allowed on STATUS_CREATED_AT (PK equality only).");
       }
     }
 
@@ -194,21 +193,80 @@ public final class ProductPageQuery {
     private Long updatedFrom;
     private Long updatedTo;
 
-    public Builder index(ProductIndexHint v) { this.index = v; return this; }
-    public Builder asc(boolean v) { this.asc = v; return this; }
-    public Builder page(PageRequest v) { this.page = v; return this; }
-    public Builder mine(boolean v) { this.mine = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder status(String v) { this.status = v; return this; }
-    public Builder statusPrefix(String v) { this.statusPrefix = v; return this; }
-    public Builder name(String v) { this.name = v; return this; }
-    public Builder namePrefix(String v) { this.namePrefix = v; return this; }
-    public Builder priceFrom(Long v) { this.priceFrom = v; return this; }
-    public Builder priceTo(Long v) { this.priceTo = v; return this; }
-    public Builder createdFrom(Long v) { this.createdFrom = v; return this; }
-    public Builder createdTo(Long v) { this.createdTo = v; return this; }
-    public Builder updatedFrom(Long v) { this.updatedFrom = v; return this; }
-    public Builder updatedTo(Long v) { this.updatedTo = v; return this; }
+    public Builder index(ProductIndexHint v) {
+      this.index = v;
+      return this;
+    }
+
+    public Builder asc(boolean v) {
+      this.asc = v;
+      return this;
+    }
+
+    public Builder page(PageRequest v) {
+      this.page = v;
+      return this;
+    }
+
+    public Builder mine(boolean v) {
+      this.mine = v;
+      return this;
+    }
+
+    public Builder userSub(String v) {
+      this.userSub = v;
+      return this;
+    }
+
+    public Builder status(String v) {
+      this.status = v;
+      return this;
+    }
+
+    public Builder statusPrefix(String v) {
+      this.statusPrefix = v;
+      return this;
+    }
+
+    public Builder name(String v) {
+      this.name = v;
+      return this;
+    }
+
+    public Builder namePrefix(String v) {
+      this.namePrefix = v;
+      return this;
+    }
+
+    public Builder priceFrom(Long v) {
+      this.priceFrom = v;
+      return this;
+    }
+
+    public Builder priceTo(Long v) {
+      this.priceTo = v;
+      return this;
+    }
+
+    public Builder createdFrom(Long v) {
+      this.createdFrom = v;
+      return this;
+    }
+
+    public Builder createdTo(Long v) {
+      this.createdTo = v;
+      return this;
+    }
+
+    public Builder updatedFrom(Long v) {
+      this.updatedFrom = v;
+      return this;
+    }
+
+    public Builder updatedTo(Long v) {
+      this.updatedTo = v;
+      return this;
+    }
 
     public ProductPageQuery build() {
       return new ProductPageQuery(this);
@@ -220,10 +278,7 @@ public final class ProductPageQuery {
       return fallback;
     }
 
-    String norm = s.trim()
-        .toUpperCase(Locale.ROOT)
-        .replace('-', '_')
-        .replace(' ', '_');
+    String norm = s.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
 
     switch (norm) {
       case "STATUS":

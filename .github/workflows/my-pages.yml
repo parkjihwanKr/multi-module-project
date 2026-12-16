@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'my-page/**'
-      - 'infra/cfn/mypage/my-page.yml'
+      - 'infra/cfn/mypage/mypage.yml'
       - '.github/workflows/my-pages.yml'
       - '.github/workflows/my-page-adapters.yml'
       - '.github/workflows/cfn-setup-my-page.yml'

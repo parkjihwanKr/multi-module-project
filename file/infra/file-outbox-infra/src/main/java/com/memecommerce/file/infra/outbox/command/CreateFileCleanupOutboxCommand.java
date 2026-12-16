@@ -36,17 +36,12 @@ public class CreateFileCleanupOutboxCommand {
   }
 
   public static CreateFileCleanupOutboxCommand of(
-      String userSub,
-      List<FileOutboxTarget> targets,
-      Instant now) {
+      String userSub, List<FileOutboxTarget> targets, Instant now) {
     return of(userSub, targets, FileOutboxReason.UNKNOWN, now);
   }
 
   public static CreateFileCleanupOutboxCommand of(
-      String userSub,
-      List<FileOutboxTarget> targets,
-      FileOutboxReason reason,
-      Instant now) {
+      String userSub, List<FileOutboxTarget> targets, FileOutboxReason reason, Instant now) {
     return CreateFileCleanupOutboxCommand.builder()
         .id(UUID.randomUUID().toString())
         .status(FileOutboxStatus.PENDING.getCode())
@@ -58,10 +53,7 @@ public class CreateFileCleanupOutboxCommand {
   }
 
   public static CreateFileCleanupOutboxCommand of(
-      String userSub,
-      List<FileOutboxTarget> targets,
-      String reason,
-      Instant now) {
+      String userSub, List<FileOutboxTarget> targets, String reason, Instant now) {
     return of(userSub, targets, FileOutboxReason.from(reason), now);
   }
 }

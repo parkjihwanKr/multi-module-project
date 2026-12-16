@@ -3,6 +3,7 @@ package com.memecommerce.inventory.infra.consumer.event.constants;
 public final class InventoryDdbConstants {
   private InventoryDdbConstants() {}
 
+  public static final String FIELD_ID = "id";
   public static final String FIELD_PRODUCT_ID = "productId";
   public static final String FIELD_AVAILABLE_QTY = "availableQty";
   public static final String FIELD_RESERVED_QTY = "reservedQty";

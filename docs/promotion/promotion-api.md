@@ -213,23 +213,10 @@ Example:
 
 Response `200` data: same shape as `GetPromotionResponse`.
 
-## PATCH `/v1/promotions/{id}/apply`
+## PATCH `/v1/promotions/{id}/approve?flags=true|false`
 
-Applies a promotion.
-
-Path parameters:
-
-| Name | Type | Required |
-| --- | --- | --- |
-| `id` | string | yes |
-
-Request body: none.
-
-Response `200` data: same shape as `PatchPromotionResponse`.
-
-## PATCH `/v1/promotions/{id}/reject`
-
-Rejects a promotion.
+관리자가 초안 심사를 승인 또는 거절합니다. `ADMIN` 또는 `ROLE_ADMIN` 권한만 요청할 수 있으며,
+`DRAFT_SUBMITTED` 상태의 프로모션만 전이할 수 있습니다.
 
 Path parameters:
 
@@ -237,11 +224,13 @@ Path parameters:
 | --- | --- | --- |
 | `id` | string | yes |
 
-Request body:
+Query parameters:
 
 | Field | Type | Required | Rule |
 | --- | --- | --- | --- |
-| `cancelReason` | string | yes | `PromotionCancelReason` |
+| `flags` | boolean string | yes | `true`: 승인, `false`: 거절 |
+
+`flags=false`일 때만 request body가 필요합니다.
 
 Example:
 

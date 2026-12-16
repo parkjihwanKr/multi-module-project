@@ -34,8 +34,7 @@ public final class PaymentAssert {
     PaymentProvider paymentProvider = PaymentProvider.parsePaymentProvider(normalized);
     if (paymentProvider == null) {
       throw new PaymentCustomException(
-          PaymentExceptionCode.NOT_EXIST_PROVIDER,
-          "invalid payment provider: " + provider);
+          PaymentExceptionCode.NOT_EXIST_PROVIDER, "invalid payment provider: " + provider);
     }
 
     return paymentProvider.getCode();
@@ -115,10 +114,7 @@ public final class PaymentAssert {
   }
 
   public static void requireTotalAmount(
-      String fieldName,
-      BigDecimal productPrice,
-      Long productQty,
-      BigDecimal totalPrice) {
+      String fieldName, BigDecimal productPrice, Long productQty, BigDecimal totalPrice) {
 
     requireProductPrice("productPrice", productPrice);
     requireProductQty("productQty", productQty);
@@ -147,25 +143,20 @@ public final class PaymentAssert {
 
     if (expected.compareTo(actual) != 0)
       throw new PaymentCustomException(PaymentExceptionCode.PRICE_IS_POSITIVE);
-    // DomainAssert.requireTrue(expected.compareTo(actual) == 0, message);
   }
 
   private static String requireRequiredString(String fieldName, String value) {
     requireRequired(fieldName, value);
     String trimmed = value.trim();
     if (trimmed.isEmpty()) {
-      throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          fieldName);
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, fieldName);
     }
     return trimmed;
   }
 
   private static <T> T requireRequired(String fieldName, T value) {
     if (value == null) {
-      throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          fieldName);
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, fieldName);
     }
     return value;
   }

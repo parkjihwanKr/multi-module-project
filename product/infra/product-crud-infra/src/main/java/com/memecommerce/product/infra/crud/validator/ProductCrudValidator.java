@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.List;
 
 public class ProductCrudValidator {
-  public void validateCreateTxn(CreateTxnCommand command, String id, Instant now){
+  public void validateCreateTxn(CreateTxnCommand command, String id, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, id);
     requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getUserSub());
@@ -54,8 +54,7 @@ public class ProductCrudValidator {
     requireNonNull(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
     if (command.getProductTags().isEmpty()) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_TAGS);
+          ProductExceptionCode.INVALID_ARGUMENT, ProductDdbSchema.FIELD_TAGS);
     }
     requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
   }
@@ -125,8 +124,7 @@ public class ProductCrudValidator {
     requireNonBlank(ProductDdbSchema.FIELD_COVER_IMAGE_KEY, coverImageKey);
     if (!imageKeyList.contains(coverImageKey)) {
       throw new ProductCustomException(
-          ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_COVER_IMAGE_KEY);
+          ProductExceptionCode.INVALID_ARGUMENT, ProductDdbSchema.FIELD_COVER_IMAGE_KEY);
     }
   }
 
@@ -137,8 +135,10 @@ public class ProductCrudValidator {
     if (!saleStartAt.isBefore(saleEndAt)) {
       throw new ProductCustomException(
           ProductExceptionCode.INVALID_ARGUMENT,
-          ProductDdbSchema.FIELD_SALE_START_AT + "은 "
-              + ProductDdbSchema.FIELD_SALE_END_AT + "보다 이전이어야 합니다.");
+          ProductDdbSchema.FIELD_SALE_START_AT
+              + "은 "
+              + ProductDdbSchema.FIELD_SALE_END_AT
+              + "보다 이전이어야 합니다.");
     }
   }
 }

@@ -56,12 +56,6 @@ public enum CartExceptionCode {
       "장바구니 데이터 처리 중 오류가 발생했습니다."
   ),
 
-  PATCH_CART_ITEM_QUANTITY_SAME_AS_CURRENT(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
-      "CART-009",
-      "현재 장바구니에 담긴 수량과 요청하신 상품의 수량이 같습니다."
-  ),
-
   CART_ITEM_OWNER_MISMATCH(
       DomainHttpStatus.FORBIDDEN.getValue(),
       "CART-010",
@@ -90,6 +84,26 @@ public enum CartExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(),
       "CART-014",
       "지원하지 않는 장바구니 항목 타입입니다."
+  ),
+  UNSUPPORTED_CART_STATUS(
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "CART-015",
+      "지원하지 않는 장바구니 상태입니다."
+  ),
+  TARGET_NOT_ON_SALE(
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "CART-016",
+      "판매 중인 상품만 장바구니에 담을 수 있습니다."
+  ),
+  INVALID_TARGET_SNAPSHOT(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "CART-017",
+      "상품 카탈로그 정보가 불완전합니다."
+  ),
+  ALREADY_IN_CART(
+      DomainHttpStatus.CONFLICT.getValue(),
+      "CART-018",
+      "이미 장바구니에 담긴 상품입니다."
   ),
   ;
 

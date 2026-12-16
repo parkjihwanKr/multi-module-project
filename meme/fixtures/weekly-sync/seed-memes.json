@@ -1,0 +1,83 @@
+[
+  {
+    "id": "20261028-0000-4000-8000-000000000001",
+    "name": "윤정아 챌린지",
+    "description": "이름을 부르고 답하는 짧은 상황극을 노래와 춤으로 주고받는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000002",
+    "name": "좋다",
+    "description": "손동작과 경쾌한 말투로 일상의 만족이나 긍정적인 반응을 표현하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000003",
+    "name": "운동 많이 된다",
+    "description": "힘든 일을 운동처럼 받아들이며 담담하게 스스로를 격려하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000004",
+    "name": "스트레스 많이 받을 거야",
+    "description": "앞으로 겪을 고생을 담담하게 예고하며 공감과 웃음을 전하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000005",
+    "name": "내가 누군데",
+    "description": "자신의 이름이나 정체성을 내세워 당당한 자신감을 유쾌하게 표현하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000006",
+    "name": "거제 야호",
+    "description": "지역 이름과 밝은 감탄사를 조합해 여행의 즐거움과 지역 애정을 전하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008576165"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000007",
+    "name": "봄이구나",
+    "description": "특유의 높은 억양으로 계절과 일상을 발견한 기쁨을 표현하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://www.xportsnews.com/article/2141123"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000008",
+    "name": "식스 세븐",
+    "description": "숫자 67과 손동작을 리듬 있게 반복하며 장난스럽게 반응하는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://rotc202.smu.ac.kr/newspaper/culture.do?articleNo=768762&mode=view"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000009",
+    "name": "감옥에서 누가 돌아왔게",
+    "description": "과장된 등장 상황극으로 오랜만의 복귀나 재등장을 유쾌하게 알리는 밈.",
+    "allowDerivative": true,
+    "allowCommercialUse": true,
+    "sourceUrl": "https://rotc202.smu.ac.kr/newspaper/culture.do?articleNo=768762&mode=view"
+  },
+  {
+    "id": "20261028-0000-4000-8000-000000000010",
+    "name": "야르",
+    "description": "기분 좋은 순간에 짧은 감탄사를 외치며 즐거움과 성취감을 표현하는 밈.",
+    "allowDerivative": false,
+    "allowCommercialUse": false,
+    "sourceUrl": "https://www.openads.co.kr/content/contentDetail?contsId=18655"
+  }
+]
+

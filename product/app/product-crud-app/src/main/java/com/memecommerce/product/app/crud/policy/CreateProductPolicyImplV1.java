@@ -11,9 +11,9 @@ public class CreateProductPolicyImplV1 {
   private final ProductContentPolicy contentPolicy;
   private static final String SELLER = "ROLE_SELLER";
   private static final String ADMIN = "ROLE_ADMIN";
+
   public void validate(
-      CreateProductDraftRequest request,
-      UserIdentitySnapshot userIdentitySnapshot) {
+      CreateProductDraftRequest request, UserIdentitySnapshot userIdentitySnapshot) {
 
     if (request == null || userIdentitySnapshot == null)
       throw new ProductCustomException(ProductExceptionCode.REQUIRED_OBJECTS);

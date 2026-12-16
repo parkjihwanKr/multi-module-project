@@ -1,8 +1,11 @@
 package com.memecommerce.order.app.create;
 
-import com.memecommerce.cart.port.export.service.CartQueryOutboundPortV1;
+import com.memecommerce.cart.port.export.service.CartOutboundPortV1;
 import com.memecommerce.cart.port.export.snapshot.CartSnapshot;
 import com.memecommerce.cart.port.export.usecase.query.GetCartQuery;
+import com.memecommerce.commerce.catalog.port.export.service.CommerceCatalogQueryOutboundPortV1;
+import com.memecommerce.commerce.catalog.port.export.usecase.query.GetCommerceCatalogQuery;
+import com.memecommerce.commerce.catalog.port.export.usecase.snapshot.CommerceCatalogSnapshot;
 import com.memecommerce.inventory.port.event.export.command.PrepareInventoryEventCommand;
 import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.create.policy.CheckoutOrderPolicyImplV1;
@@ -14,6 +17,7 @@ import com.memecommerce.order.contract.usecase.response.CreateOrderFromCartRespo
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderType;
+import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.port.create.usecase.command.CheckOutOrderItemCommand;
 import com.memecommerce.order.port.create.usecase.command.CheckoutRecipient;
 import com.memecommerce.order.port.create.usecase.command.CheckoutReservationIds;
@@ -36,24 +40,24 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
   private static final String INVENTORY_ACTION_INCREASE_RESERVED = "INCREASE_RESERVED";
 
-  private final PrepareOrderServiceV1 prepareOrderService;
+  private final PrepareOrderServiceV1 service;
   private final OrderCompensateApplicationServiceV1 compensateApplicationService;
   private final CheckoutOrderPolicyImplV1 policy;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final CartQueryOutboundPortV1 cartQueryOutboundPort;
-  private final InventoryOutboxOutboundPortV1 inventoryEventOutboundPort;
-  private final InventoryReservationEventOutboundPortV1 reservationEventOutboundPort;
+  private final CartOutboundPortV1 cartOutboundPort;
+  private final CommerceCatalogQueryOutboundPortV1 commerceCatalogQueryOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryOutboxOutboundPort;
+  private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
 
   @Override
   public CreateOrderFromCartResponse createFromCart(CreateOrderFromCartRequest request) {
     UserSnapshot userSnapshot = getUserSnapshotIfNeeded(request);
 
     List<CartSnapshot> cartSnapshots =
-        cartQueryOutboundPort.getSnapshot(
+        cartOutboundPort.getSnapshot(
             GetCartQuery.of(request.getCartItemIds(), request.getOrderedSub()));
 
-    CheckoutRecipient recipient =
-        policy.validateCheckout(request, userSnapshot, cartSnapshots);
+    CheckoutRecipient recipient = policy.validateCheckout(request, userSnapshot, cartSnapshots);
 
     List<CheckoutOrderItem> checkoutItems =
         cartSnapshots.stream()
@@ -66,19 +70,15 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
             .map(CheckoutOrderItem::getTotalPrice)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-    long totalQuantity =
-        checkoutItems.stream()
-            .mapToLong(CheckoutOrderItem::getQuantity)
-            .sum();
+    long totalQuantity = checkoutItems.stream().mapToLong(CheckoutOrderItem::getQuantity).sum();
 
     String orderId = generateId();
-    String idempotencyKey =
-        OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
+    String idempotencyKey = OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
     CheckoutOrderItem firstItem = checkoutItems.get(0);
 
     try {
       Order order =
-          prepareOrderService.prepare(
+          service.prepare(
               DraftPrepareCommand.of(
                   orderId,
                   orderId,
@@ -108,9 +108,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
           orderName(checkoutItems),
           order.getStatus().getCode(),
           null,
-          checkoutItems.stream()
-              .map(CheckoutOrderItem::toResponseItem)
-              .toList());
+          checkoutItems.stream().map(CheckoutOrderItem::toResponseItem).toList());
     } catch (Exception failure) {
       try {
         compensateApplicationService.compensateCartCheckoutFailure(
@@ -143,7 +141,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
         continue;
       }
 
-      reservationEventOutboundPort.hold(
+      inventoryReservationEventOutboundPort.hold(
           HoldInventoryReservationEventCommand.of(
               reservationId(item.getTargetId(), orderId),
               item.getTargetId(),
@@ -152,7 +150,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
               orderedSub,
               idempotencyKey));
 
-      inventoryEventOutboundPort.prepare(
+      inventoryOutboxOutboundPort.prepare(
           PrepareInventoryEventCommand.of(
               orderId,
               item.getTargetId(),
@@ -165,29 +163,34 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
   }
 
   private CheckoutOrderItem toCheckoutItem(CartSnapshot cartSnapshot) {
-    BigDecimal unitPrice = parseBigDecimal(cartSnapshot.getUnitPrice());
-    BigDecimal snapshotTotalPrice = parseBigDecimal(cartSnapshot.getTotalPrice());
-    BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(cartSnapshot.getQuantity()));
-
-    if (snapshotTotalPrice == null || totalPrice.compareTo(snapshotTotalPrice) != 0) {
-      throw new IllegalArgumentException("가격이 일치하지 않습니다.");
+    String targetType = orderTypeOf(cartSnapshot.getItemType()).getCode();
+    CommerceCatalogSnapshot catalogSnapshot =
+        commerceCatalogQueryOutboundPort.getSnapshotByTarget(
+            GetCommerceCatalogQuery.of(cartSnapshot.getItemId(), targetType));
+    if (catalogSnapshot == null
+        || !"ON_SALE".equals(catalogSnapshot.getStatus())
+        || catalogSnapshot.getPrice() == null
+        || catalogSnapshot.getPrice().signum() <= 0) {
+      throw OrderCustomException.invalidArgument("판매 중인 상품만 주문할 수 있습니다.");
     }
+    BigDecimal unitPrice = catalogSnapshot.getPrice();
+    // 기존 장바구니 ID 전용 API는 수량 입력이 없어 1개로 주문한다.
+    long quantity = 1L;
+    BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(quantity));
 
     return CheckoutOrderItem.of(
         cartSnapshot.getId(),
         orderTypeOf(cartSnapshot.getItemType()).getCode(),
         cartSnapshot.getItemId(),
-        cartSnapshot.getTitle(),
-        cartSnapshot.getQuantity(),
+        catalogSnapshot.getName(),
+        quantity,
         unitPrice,
         totalPrice);
   }
 
   private List<CheckOutOrderItemCommand> toCheckoutItemCommands(
       List<CheckoutOrderItem> checkoutItems) {
-    return checkoutItems.stream()
-        .map(this::toCheckoutItemCommand)
-        .toList();
+    return checkoutItems.stream().map(this::toCheckoutItemCommand).toList();
   }
 
   private CheckOutOrderItemCommand toCheckoutItemCommand(CheckoutOrderItem item) {
@@ -208,7 +211,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
 
     String normalized = rawType.trim().replace('-', '_').toUpperCase(Locale.ROOT);
     return OrderType.findByCodeOrName(normalized)
-        .orElseThrow(() -> new IllegalArgumentException("지원하지 않는 장바구니 아이템 타입입니다."));
+        .orElseThrow(() -> OrderCustomException.invalidArgument("지원하지 않는 장바구니 아이템 타입입니다."));
   }
 
   private static String reservationId(String targetId, String orderId) {
@@ -225,17 +228,5 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
 
   private String generateId() {
     return UUID.randomUUID().toString();
-  }
-
-  private static BigDecimal parseBigDecimal(String value) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException("가격 정보가 비어 있습니다.");
-    }
-
-    try {
-      return new BigDecimal(value.trim());
-    } catch (NumberFormatException e) {
-      throw new IllegalArgumentException("가격 형식이 올바르지 않습니다.");
-    }
   }
 }

@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":cart:port:cart-export")
     implementation project(":platform:aws:ddb")
     implementation project(":payment:contract:payment-contract")
     implementation project(":payment:port:payment-port")
@@ -16,8 +17,12 @@ dependencies {
     implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
     implementation project(":emoji:port:emoji-export")
     implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":order:port:order-export")
+    implementation project(":order:wiring:order-export-wiring")
+    implementation project(":promotion:wiring:promotion-export-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":cart:wiring:cart-export-wiring")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

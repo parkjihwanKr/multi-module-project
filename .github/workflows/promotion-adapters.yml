@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: chmod +x ./gradlew
 
-      - name: Build promotion adapter fat jars
+      - name: Build promotion adapter ZIP and dependency layers
         shell: bash
         run: |
           set -euo pipefail
@@ -98,17 +98,16 @@ jobs:
             ":promotion:adapters:lambda-promotion-adapters"
             ":promotion:adapters:lambda-promotion-register"
             ":promotion:adapters:lambda-promotion-query"
-            ":promotion:adapters:lambda-promotion-refund"
             ":promotion:adapters:lambda-promotion-performance"
             ":promotion:adapters:lambda-promotion-schedule"
             ":promotion:adapters:lambda-promotion-stream-event"
             ":promotion:adapters:lambda-promotion-consumer-event"
           )
           for module in "${MODULES[@]}"; do
-            ./gradlew "${module}:shadowJar" --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+            ./gradlew "${module}:layeredLambdaZip" --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
           done
 
-      - name: Upload promotion adapter fat jars
+      - name: Upload promotion adapter ZIP and dependency layers
         id: s3
         shell: bash
         run: |
@@ -133,14 +132,14 @@ jobs:
             local output_name="$1"
             local module_dir="$2"
             local artifact_name="$3"
-            local jar_path
-            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
-            if [[ -z "${jar_path}" ]]; then
-              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+            local zip_path
+            zip_path="${module_dir}/build/distributions/lambda-layered.zip"
+            if [[ ! -f "${zip_path}" ]]; then
+              echo "Function ZIP not found in ${module_dir}/build/distributions"
               exit 1
             fi
-            local key="lambda/${artifact_name}/${KEY_SCOPE}/${artifact_name}.jar"
-            aws s3 cp "${jar_path}" "${BASE}/${key}"
+            local key="lambda/${artifact_name}/${KEY_SCOPE}/${artifact_name}.layered.zip"
+            bash scripts/upload-layered-lambda.sh "${zip_path}" "${BASE}/${key}"
             echo "${output_name}=${PREFIX}/${key}" >> "$GITHUB_OUTPUT"
           }
 

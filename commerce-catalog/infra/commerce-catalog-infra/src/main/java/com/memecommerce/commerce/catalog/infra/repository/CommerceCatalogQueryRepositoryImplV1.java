@@ -35,6 +35,7 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
+import software.amazon.awssdk.services.dynamodb.model.Select;
 
 public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQueryRepositoryV1 {
 
@@ -65,19 +66,28 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
     CommerceCatalogType type = query.getType() == null
         ? CommerceCatalogType.ALL
         : query.getType();
-    CommerceCatalogStatus status = query.getStatus() == null
-        ? CommerceCatalogStatus.ON_SALE
-        : query.getStatus();
+    List<CommerceCatalogStatus> statuses = query.getStatuses();
+    CommerceCatalogStatus status = statuses.get(0);
     CommerceCatalogCategory category = query.getCategory() == null
         ? CommerceCatalogCategory.ALL
         : query.getCategory();
 
     if (category != CommerceCatalogCategory.ALL) {
+      if (statuses.size() > 1) {
+        throw new IllegalArgumentException("category 조회는 하나의 status만 지원합니다.");
+      }
       return getCategorySummaryPage(query, type, status, category, pageRequest.getCursor(), size);
     }
 
     if (type == CommerceCatalogType.ALL) {
+      if (statuses.size() > 1) {
+        return getAllSummaryPageForStatuses(query, statuses, pageRequest.getCursor(), size);
+      }
       return getAllSummaryPage(query, status, pageRequest.getCursor(), size);
+    }
+
+    if (statuses.size() > 1) {
+      throw new IllegalArgumentException("특정 type 조회는 하나의 status만 지원합니다.");
     }
 
     Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
@@ -116,6 +126,34 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
       return response.hasItem()
           ? Optional.ofNullable(CommerceCatalogItemMapper.toDomain(response.item()))
           : Optional.empty();
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
+  }
+
+  @Override
+  public boolean checkDuplicateName(String name) {
+    Map<String, String> names = Map.of(
+        CommerceCatalogDdbTokens.NAME_NAME,
+        CommerceCatalogDdbSchema.FIELD_NAME);
+    Map<String, AttributeValue> values = Map.of(
+        CommerceCatalogDdbTokens.VALUE_NAME,
+        CommerceCatalogItemMapper.stringAttr(name));
+
+    try {
+      QueryResponse response = dynamoDbClient.query(
+          QueryRequest.builder()
+              .tableName(table)
+              .indexName(CommerceCatalogDdbSchema.INDEX_NAME_CREATED_AT)
+              .keyConditionExpression(
+                  CommerceCatalogDdbTokens.NAME_NAME + " = "
+                      + CommerceCatalogDdbTokens.VALUE_NAME)
+              .expressionAttributeNames(names)
+              .expressionAttributeValues(values)
+              .select(Select.COUNT)
+              .limit(1)
+              .build());
+      return response.count() > 0;
     } catch (DynamoDbException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
     }
@@ -167,6 +205,54 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
     }
   }
 
+  /**
+   * 각 status의 GSI Query 결과를 한 페이지로 병합한다. DynamoDB Query의 partition key에는
+   * IN 조건을 사용할 수 없으므로, (sourceType, status)별 cursor를 함께 보관한다.
+   */
+  private PageResult<CommerceCatalog> getAllSummaryPageForStatuses(
+      GetCommerceCatalogSummaryQuery query,
+      List<CommerceCatalogStatus> statuses,
+      String cursor,
+      int size
+  ) {
+    Map<AllCatalogStreamKey, Map<String, AttributeValue>> cursors =
+        MultiStatusAllCatalogPageCursor.decode(cursor, statuses);
+    Map<AllCatalogStreamKey, AllCatalogCandidate> candidates = new HashMap<>();
+    List<CommerceCatalog> catalogs = new ArrayList<>(size);
+
+    try {
+      while (catalogs.size() < size) {
+        loadAllCandidatesForStatuses(query, statuses, cursors, candidates);
+        Map.Entry<AllCatalogStreamKey, AllCatalogCandidate> next = candidates.entrySet().stream()
+            .min(Map.Entry.<AllCatalogStreamKey, AllCatalogCandidate>comparingByValue(
+                Comparator.comparing(
+                    (AllCatalogCandidate candidate) -> candidate.catalog().getUpdatedAt(),
+                    Comparator.nullsLast(Comparator.reverseOrder())))
+                .thenComparing(entry -> entry.getKey().sourceType().getCode())
+                .thenComparing(entry -> entry.getKey().status().getCode()))
+            .orElse(null);
+
+        if (next == null) {
+          break;
+        }
+
+        catalogs.add(next.getValue().catalog());
+        Map<String, AttributeValue> nextKey = next.getValue().nextKey();
+        cursors.put(next.getKey(), nextKey == null || nextKey.isEmpty() ? null : nextKey);
+        candidates.remove(next.getKey());
+      }
+
+      loadAllCandidatesForStatuses(query, statuses, cursors, candidates);
+      boolean hasMore = !candidates.isEmpty();
+      return PageResult.of(
+          catalogs,
+          hasMore ? MultiStatusAllCatalogPageCursor.encode(cursors, statuses) : null,
+          hasMore);
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
+  }
+
   private PageResult<CommerceCatalog> getCategorySummaryPage(
       GetCommerceCatalogSummaryQuery query,
       CommerceCatalogType type,
@@ -211,6 +297,30 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
         candidates.put(sourceType, candidate);
       } else {
         cursors.put(sourceType, null);
+      }
+    }
+  }
+
+  private void loadAllCandidatesForStatuses(
+      GetCommerceCatalogSummaryQuery query,
+      List<CommerceCatalogStatus> statuses,
+      Map<AllCatalogStreamKey, Map<String, AttributeValue>> cursors,
+      Map<AllCatalogStreamKey, AllCatalogCandidate> candidates
+  ) {
+    for (CommerceCatalogSourceType sourceType : CommerceCatalogSourceType.values()) {
+      for (CommerceCatalogStatus status : statuses) {
+        AllCatalogStreamKey key = new AllCatalogStreamKey(sourceType, status);
+        if (candidates.containsKey(key) || (cursors.containsKey(key) && cursors.get(key) == null)) {
+          continue;
+        }
+
+        AllCatalogCandidate candidate = loadNextAllCandidate(
+            sourceType, status, query.getTags(), query.isMine(), query.getSub(), cursors.get(key));
+        if (candidate == null) {
+          cursors.put(key, null);
+        } else {
+          candidates.put(key, candidate);
+        }
       }
     }
   }
@@ -320,6 +430,11 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
 
     StringBuilder filterExpression = new StringBuilder(
         CommerceCatalogDdbTokens.NAME_STATUS + " = " + CommerceCatalogDdbTokens.VALUE_STATUS);
+    if (status == CommerceCatalogStatus.ON_SALE) {
+      values.put(":temporary", CommerceCatalogItemMapper.stringAttr(CommerceCatalogStatus.TEMPORARILY_SOLD_OUT.getCode()));
+      filterExpression = new StringBuilder("(" + filterExpression + " OR "
+          + CommerceCatalogDdbTokens.NAME_STATUS + " = :temporary)");
+    }
     addTypeFilter(names, values, filterExpression, type);
     addOwnerFilter(names, values, filterExpression, query.isMine(), query.getSub());
     addTagFilters(names, values, filterExpression, query.getTags());
@@ -494,6 +609,12 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
   ) {
   }
 
+  private record AllCatalogStreamKey(
+      CommerceCatalogSourceType sourceType,
+      CommerceCatalogStatus status
+  ) {
+  }
+
   private static final class AllCatalogPageCursor {
 
     private static final String PREFIX = "all";
@@ -544,6 +665,67 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
         cursor.append('.').append(CursorCodec.encode(key));
       }
       return cursor.toString();
+    }
+  }
+
+  private static final class MultiStatusAllCatalogPageCursor {
+
+    private static final String PREFIX = "all-status";
+
+    private MultiStatusAllCatalogPageCursor() {
+    }
+
+    private static Map<AllCatalogStreamKey, Map<String, AttributeValue>> decode(
+        String cursor,
+        List<CommerceCatalogStatus> statuses
+    ) {
+      Map<AllCatalogStreamKey, Map<String, AttributeValue>> result = new HashMap<>();
+      if (cursor == null || cursor.isBlank()) {
+        return result;
+      }
+
+      String[] parts = cursor.split("\\.", -1);
+      int expectedPartCount = 2 + CommerceCatalogSourceType.values().length * statuses.size();
+      if (parts.length != expectedPartCount || !PREFIX.equals(parts[0])
+          || !statusCodes(statuses).equals(parts[1])) {
+        return result;
+      }
+
+      int index = 2;
+      for (CommerceCatalogSourceType sourceType : CommerceCatalogSourceType.values()) {
+        for (CommerceCatalogStatus status : statuses) {
+          String encoded = parts[index++];
+          if ("-".equals(encoded)) {
+            result.put(new AllCatalogStreamKey(sourceType, status), null);
+          } else if (!encoded.isBlank()) {
+            result.put(new AllCatalogStreamKey(sourceType, status), CursorCodec.decode(encoded));
+          }
+        }
+      }
+      return result;
+    }
+
+    private static String encode(
+        Map<AllCatalogStreamKey, Map<String, AttributeValue>> cursors,
+        List<CommerceCatalogStatus> statuses
+    ) {
+      StringBuilder cursor = new StringBuilder(PREFIX).append('.').append(statusCodes(statuses));
+      for (CommerceCatalogSourceType sourceType : CommerceCatalogSourceType.values()) {
+        for (CommerceCatalogStatus status : statuses) {
+          AllCatalogStreamKey streamKey = new AllCatalogStreamKey(sourceType, status);
+          if (!cursors.containsKey(streamKey)) {
+            cursor.append('.');
+            continue;
+          }
+          Map<String, AttributeValue> key = cursors.get(streamKey);
+          cursor.append('.').append(key == null || key.isEmpty() ? "-" : CursorCodec.encode(key));
+        }
+      }
+      return cursor.toString();
+    }
+
+    private static String statusCodes(List<CommerceCatalogStatus> statuses) {
+      return statuses.stream().map(CommerceCatalogStatus::getCode).collect(java.util.stream.Collectors.joining(","));
     }
   }
 }

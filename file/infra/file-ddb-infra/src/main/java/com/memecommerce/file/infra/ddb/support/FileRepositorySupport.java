@@ -8,7 +8,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class FileRepositorySupport {
-  private FileRepositorySupport(){}
+  private FileRepositorySupport() {}
 
   public static String requireTable(String table) {
     if (table == null || table.isBlank())

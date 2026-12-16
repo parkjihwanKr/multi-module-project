@@ -11,14 +11,14 @@ public enum CommerceCatalogOutboxExceptionCode {
       DomainHttpStatus.NOT_FOUND.getValue(), "COMMERCE-CATALOG-OUTBOX-001",
       "카탈로그를 찾을 수 없습니다."),
   NOT_CONNECT_DDB_TABLE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-002",
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "COMMERCE-CATALOG-OUTBOX-002",
       "COMMERCE-CATALOG-OUTBOX DDB Table과 연결되지 않았습니다."),
   REQUIRE_DDB_TABLE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-003",
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "COMMERCE-CATALOG-OUTBOX-003",
       "COMMERCE-CATALOG-OUTBOX DDB Table 명과 일치하지 않습니다."),
   CONFLICT(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-004",
-      "COMMERCE-CATALOG-OUTBOX DDB Table 명과 일치하지 않습니다."
+      DomainHttpStatus.CONFLICT.getValue(), "COMMERCE-CATALOG-OUTBOX-004",
+      "카탈로그 이벤트 처리 중 충돌이 발생했습니다."
   ),
   REQUIRE_FILED(
       DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-005",

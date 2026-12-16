@@ -64,27 +64,27 @@ jobs:
         shell: bash
         run: chmod +x ./gradlew
 
-      - name: Build inventory adapter fat JARs
+      - name: Build inventory adapter ZIP packages
         shell: bash
         run: |
           set -euo pipefail
           ./gradlew \
-            :inventory:adapters:lambda-stream-event:shadowJar \
-            :inventory:adapters:lambda-consumer-event:shadowJar \
+            :inventory:adapters:lambda-stream-event:layeredLambdaZip \
+            :inventory:adapters:lambda-consumer-event:layeredLambdaZip \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Verify inventory adapter handler classes
         shell: bash
         run: |
           set -euo pipefail
-          STREAM_JAR=$(find inventory/adapters/lambda-stream-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
-          CONSUMER_JAR=$(find inventory/adapters/lambda-consumer-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
-          test -n "${STREAM_JAR}"
-          test -n "${CONSUMER_JAR}"
-          jar tf "${STREAM_JAR}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/stream/event/InventoryOutboxStreamEventHandler.class'
-          jar tf "${CONSUMER_JAR}" | grep -Fqx 'com/memecommerce/inventory/adapters/lambda/consumer/event/InventoryOutboxConsumerEventHandler.class'
+          STREAM_ZIP="inventory/adapters/lambda-stream-event/build/distributions/lambda-layered.zip"
+          CONSUMER_ZIP="inventory/adapters/lambda-consumer-event/build/distributions/lambda-layered.zip"
+          test -f "${STREAM_ZIP}"
+          test -f "${CONSUMER_ZIP}"
+          jar tf "${STREAM_ZIP%/*}/../lambda-handler/handler.jar" | grep -Fx 'com/memecommerce/inventory/adapters/lambda/stream/event/InventoryOutboxStreamEventHandler.class'
+          jar tf "${CONSUMER_ZIP%/*}/../lambda-handler/handler.jar" | grep -Fx 'com/memecommerce/inventory/adapters/lambda/consumer/event/InventoryOutboxConsumerEventHandler.class'
 
-      - name: Upload inventory adapter fat JARs
+      - name: Upload inventory adapter ZIP packages
         id: s3
         shell: bash
         run: |
@@ -96,14 +96,14 @@ jobs:
             BASE="${BUCKET_BASE}/snapshots"
             KEY_SCOPE="${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)"
           fi
-          STREAM_JAR=$(find inventory/adapters/lambda-stream-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
-          CONSUMER_JAR=$(find inventory/adapters/lambda-consumer-event/build/libs -maxdepth 1 -name '*-all.jar' -type f | head -n1)
+          STREAM_ZIP="inventory/adapters/lambda-stream-event/build/distributions/lambda-layered.zip"
+          CONSUMER_ZIP="inventory/adapters/lambda-consumer-event/build/distributions/lambda-layered.zip"
           BUCKET="${BASE#s3://}"; BUCKET="${BUCKET%%/*}"
           PREFIX="${BASE#s3://${BUCKET}/}"
-          STREAM_KEY="lambda/lambda-inventory-stream-event/${KEY_SCOPE}/lambda-inventory-stream-event.jar"
-          CONSUMER_KEY="lambda/lambda-inventory-consumer-event/${KEY_SCOPE}/lambda-inventory-consumer-event.jar"
-          aws s3 cp "${STREAM_JAR}" "${BASE}/${STREAM_KEY}"
-          aws s3 cp "${CONSUMER_JAR}" "${BASE}/${CONSUMER_KEY}"
+          STREAM_KEY="lambda/lambda-inventory-stream-event/${KEY_SCOPE}/lambda-inventory-stream-event.layered.zip"
+          CONSUMER_KEY="lambda/lambda-inventory-consumer-event/${KEY_SCOPE}/lambda-inventory-consumer-event.layered.zip"
+          bash scripts/upload-layered-lambda.sh "${STREAM_ZIP}" "${BASE}/${STREAM_KEY}"
+          bash scripts/upload-layered-lambda.sh "${CONSUMER_ZIP}" "${BASE}/${CONSUMER_KEY}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "stream_event_artifact_key=${PREFIX}/${STREAM_KEY}" >> "$GITHUB_OUTPUT"
           echo "consumer_event_artifact_key=${PREFIX}/${CONSUMER_KEY}" >> "$GITHUB_OUTPUT"

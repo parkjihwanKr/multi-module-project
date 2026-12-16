@@ -3,6 +3,7 @@ package com.memecommerce.memeemoji.contract.app;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiRequesterFinalRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
@@ -28,7 +29,8 @@ public interface MemeEmojiApplicationServiceV1 {
   PatchMemeEmojiResponse patch(PatchMemeEmojiRequest request);
   ApproveMemeEmojiDraftResponse approveDraft(ApproveMemeEmojiDraftRequest request);
   RejectMemeEmojiDraftResponse rejectDraft(RejectMemeEmojiDraftRequest request);
-  ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request);
+  ApproveMemeEmojiFinalResponse approveFinalByRequester(ApproveMemeEmojiRequesterFinalRequest request);
+  ApproveMemeEmojiFinalResponse approveFinalByAdmin(ApproveMemeEmojiFinalRequest request);
   RejectMemeEmojiFinalResponse rejectFinal(RejectMemeEmojiFinalRequest request);
   GetMemeEmojiResponse get(GetMemeEmojiRequest request);
   PageResult<GetMemeEmojiSummaryResponse> getSummaryPage(

@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.auth.AuthClaims;
@@ -13,6 +14,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.wiring.UserWiring;
+import java.util.Objects;
 
 /*
  * Lambda name : restore-user-adapters-${DeployEnv}
@@ -20,38 +22,41 @@ import com.memecommerce.user.wiring.UserWiring;
  */
 public class RestoreUserHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final UserApplicationServiceV1 userApplicationService;
+  private final UserApplicationServiceV1 applicationService;
 
   public RestoreUserHandler() {
     this(UserWiring.applicationService());
   }
 
-  public RestoreUserHandler(UserApplicationServiceV1 userApplicationService){
-    this.userApplicationService = userApplicationService;
+  public RestoreUserHandler(UserApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
-  @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-    long t0 = System.nanoTime();
 
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long startedAtNanos = System.nanoTime();
     try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
-      userApplicationService.softDeleteOrRestore(
+      applicationService.softDeleteOrRestore(
           UserApiConverter.toSoftDeleteOrRestoreRequest(sub, false));
-      return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
-    } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    } catch (BusinessException be){
-      return ApiErrorResponses.customError(
-          be.getStatus(),
-          be.getErrorCode(), be.getMessage(), t0);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
+      return ApiSuccessResponses.ok(
+          null, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 }

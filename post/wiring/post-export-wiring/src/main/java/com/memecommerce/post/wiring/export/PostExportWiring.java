@@ -9,6 +9,7 @@ import com.memecommerce.post.infra.export.service.PostQueryOutboundPortImplV1;
 import com.memecommerce.post.infra.export.validator.PostOutboundValidator;
 import com.memecommerce.post.port.export.service.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.service.PostQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
@@ -24,24 +25,21 @@ public class PostExportWiring {
       Optional.ofNullable(System.getenv("POST_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-posts");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile PostQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile PostCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile PostQueryOutboundDdbAdapterV1 cachedQueryOutboundDdbAdapter;
-  private static volatile PostCommandOutboundDdbAdapterV1 cachedCommandOutboundDdbAdapter;
-  private static volatile PostOutboundValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(PostExportWiring.class);
+  private static final LazyWiring<PostQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(PostExportWiring.class);
+  private static final LazyWiring<PostCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(PostExportWiring.class);
+  private static final LazyWiring<PostQueryOutboundDdbAdapterV1> cachedQueryOutboundDdbAdapter =
+      new LazyWiring<>(PostExportWiring.class);
+  private static final LazyWiring<PostCommandOutboundDdbAdapterV1> cachedCommandOutboundDdbAdapter =
+      new LazyWiring<>(PostExportWiring.class);
+  private static final LazyWiring<PostOutboundValidator> cachedValidator =
+      new LazyWiring<>(PostExportWiring.class);
 
-  public static PostQueryOutboundPortV1 queryOutboundPort(){
-    PostQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (PostExportWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new PostQueryOutboundPortImplV1(queryAdapter());
-      }
-      return cachedQueryOutboundPort;
-    }
+  public static PostQueryOutboundPortV1 queryOutboundPort() {
+    return cachedQueryOutboundPort.get(() -> new PostQueryOutboundPortImplV1(queryAdapter()));
   }
 
   public static PostQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient){
@@ -50,16 +48,8 @@ public class PostExportWiring {
     );
   }
 
-  public static PostCommandOutboundPortV1 commandOutboundPort(){
-    PostCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (PostExportWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new PostCommandOutboundPortImplV1(commandAdapter());
-      }
-      return cachedCommandOutboundPort;
-    }
+  public static PostCommandOutboundPortV1 commandOutboundPort() {
+    return cachedCommandOutboundPort.get(() -> new PostCommandOutboundPortImplV1(commandAdapter()));
   }
 
   public static PostCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient){
@@ -68,41 +58,17 @@ public class PostExportWiring {
   }
 
   private static PostQueryOutboundDdbAdapterV1 queryAdapter() {
-    PostQueryOutboundDdbAdapterV1 local = cachedQueryOutboundDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (PostExportWiring.class) {
-      if (cachedQueryOutboundDdbAdapter == null) {
-        cachedQueryOutboundDdbAdapter = new PostQueryOutboundDdbAdapterV1(
-            ddbClient(), POST_TABLE, validator());
-      }
-      return cachedQueryOutboundDdbAdapter;
-    }
+    return cachedQueryOutboundDdbAdapter.get(
+        () -> new PostQueryOutboundDdbAdapterV1(ddbClient(), POST_TABLE, validator()));
   }
 
   private static PostCommandOutboundDdbAdapterV1 commandAdapter() {
-    PostCommandOutboundDdbAdapterV1 local = cachedCommandOutboundDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (PostExportWiring.class) {
-      if (cachedCommandOutboundDdbAdapter == null) {
-        cachedCommandOutboundDdbAdapter = new PostCommandOutboundDdbAdapterV1(
-            ddbClient(), POST_TABLE);
-      }
-      return cachedCommandOutboundDdbAdapter;
-    }
+    return cachedCommandOutboundDdbAdapter.get(
+        () -> new PostCommandOutboundDdbAdapterV1(ddbClient(), POST_TABLE));
   }
 
-  private static PostOutboundValidator validator(){
-    PostOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (PostExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new PostOutboundValidator();
-      }
-      return cachedValidator;
-    }
+  private static PostOutboundValidator validator() {
+    return cachedValidator.get(() -> new PostOutboundValidator());
   }
 
   private static DynamoDbClient ddbClient() {
@@ -110,21 +76,12 @@ public class PostExportWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PostExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

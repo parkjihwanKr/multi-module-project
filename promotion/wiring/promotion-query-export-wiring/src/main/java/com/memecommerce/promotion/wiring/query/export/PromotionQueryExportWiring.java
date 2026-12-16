@@ -1,73 +1,60 @@
 package com.memecommerce.promotion.wiring.query.export;
 
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
-import com.memecommerce.promotion.infra.query.repsitory.PromotionQueryRepositoryImplV1;
+import com.memecommerce.promotion.infra.query.repository.PromotionQueryDdbAdapterV1;
+import com.memecommerce.promotion.infra.query.service.PromotionPlacementOutboundPortImplV1;
 import com.memecommerce.promotion.infra.query.service.PromotionQueryServiceImplV1;
+import com.memecommerce.promotion.port.export.service.PromotionPlacementOutboundPortV1;
 import com.memecommerce.promotion.infra.query.validator.PromotionQueryValidator;
 import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PromotionQueryExportWiring {
-  private PromotionQueryExportWiring(){}
-  private static final String PROMOTION_TABLE =
-      Optional.ofNullable(System.getenv("PROMOTION_TABLE"))
-          .orElse("memeowhub-promotions");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile PromotionQueryServiceV1 cachedQueryService;
-  private static volatile PromotionQueryRepositoryImplV1 cachedQueryRepository;
-  private static volatile PromotionQueryValidator cachedValidator;
-  public static PromotionQueryServiceV1 queryService(){
-    PromotionQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
+  private PromotionQueryExportWiring() {}
 
-    synchronized (PromotionQueryExportWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new PromotionQueryServiceImplV1(queryRepository());
-      }
-      return cachedQueryService;
-    }
+  private static final String PROMOTION_TABLE =
+      Optional.ofNullable(System.getenv("PROMOTION_TABLE")).orElse("memeowhub-promotions");
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(PromotionQueryExportWiring.class);
+  private static final LazyWiring<PromotionQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(PromotionQueryExportWiring.class);
+  private static final LazyWiring<PromotionQueryDdbAdapterV1> cachedQueryRepository =
+      new LazyWiring<>(PromotionQueryExportWiring.class);
+  private static final LazyWiring<PromotionQueryValidator> cachedValidator =
+      new LazyWiring<>(PromotionQueryExportWiring.class);
+
+  public static PromotionQueryServiceV1 queryService() {
+    return cachedQueryService.get(() -> new PromotionQueryServiceImplV1(queryRepository()));
   }
 
   public static PromotionQueryServiceV1 queryService(DynamoDbClient dynamoDbClient) {
     return new PromotionQueryServiceImplV1(
-        new PromotionQueryRepositoryImplV1(
-            dynamoDbClient,
-            PROMOTION_TABLE,
-            validator()));
+        new PromotionQueryDdbAdapterV1(dynamoDbClient, PROMOTION_TABLE, validator()));
   }
 
-  private static PromotionQueryRepositoryImplV1 queryRepository() {
-    PromotionQueryRepositoryImplV1 local = cachedQueryRepository;
-    if (local != null) return local;
+  public static PromotionPlacementOutboundPortV1 placementPort() {
+    return PlacementHolder.INSTANCE;
+  }
 
-    synchronized (PromotionQueryExportWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository = new PromotionQueryRepositoryImplV1(
-            ddbClient(), PROMOTION_TABLE, validator());
-      }
-      return cachedQueryRepository;
-    }
+  private static final class PlacementHolder {
+    private static final PromotionPlacementOutboundPortV1 INSTANCE =
+        new PromotionPlacementOutboundPortImplV1(queryService());
+  }
+
+  private static PromotionQueryDdbAdapterV1 queryRepository() {
+    return cachedQueryRepository.get(
+        () -> new PromotionQueryDdbAdapterV1(ddbClient(), PROMOTION_TABLE, validator()));
   }
 
   private static PromotionQueryValidator validator() {
-    PromotionQueryValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (PromotionQueryExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new PromotionQueryValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new PromotionQueryValidator());
   }
 
   private static DynamoDbClient ddbClient() {
@@ -76,31 +63,19 @@ public class PromotionQueryExportWiring {
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PromotionQueryExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {
     return ClientOverrideConfiguration.builder()
         .apiCallAttemptTimeout(Duration.ofMillis(800))
         .apiCallTimeout(Duration.ofSeconds(3))
-        .retryStrategy(
-            StandardRetryStrategy.builder()
-                .maxAttempts(2)
-                .build())
+        .retryStrategy(StandardRetryStrategy.builder().maxAttempts(2).build())
         .build();
   }
 }

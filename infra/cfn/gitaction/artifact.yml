@@ -83,6 +83,11 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-commerce-catalog-deploy"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-order-deploy-passrole"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-payment-retry-recovery-deploy"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-packaged-lambda-layer-deploy"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-user-withdrawal-deploy"
           - Sid: ListGitActionPolicies
             Effect: Allow
             Action:
@@ -110,6 +115,115 @@ Resources:
               - cloudformation:ListChangeSets
               - cloudformation:ContinueUpdateRollback
             Resource: "*"
+
+          # 2) dev 주문 테스트 권한을 포함한 기존 관리형 정책의 연결을 관리한다.
+          - Sid: AttachLocalCommerceCatalogManagedPolicy
+            Effect: Allow
+            Action:
+              - iam:AttachUserPolicy
+              - iam:DetachUserPolicy
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:user/memeowhub-admin"
+            Condition:
+              ArnEquals:
+                iam:PolicyARN:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-commerce-catalog-deploy"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-packaged-lambda-layer-deploy"
+
+          - Sid: ManageLocalEmojiItemOrderInlinePolicy
+            Effect: Allow
+            Action:
+              - iam:PutUserPolicy
+              - iam:GetUserPolicy
+              - iam:DeleteUserPolicy
+              - iam:ListUserPolicies
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:user/memeowhub-admin"
+
+          - Sid: ManageLocalDeploymentGroups
+            Effect: Allow
+            Action:
+              - iam:CreateGroup
+              - iam:GetGroup
+              - iam:UpdateGroup
+              - iam:DeleteGroup
+              - iam:PutGroupPolicy
+              - iam:GetGroupPolicy
+              - iam:DeleteGroupPolicy
+              - iam:ListGroupPolicies
+              - iam:ListAttachedGroupPolicies
+              - iam:AddUserToGroup
+              - iam:RemoveUserFromGroup
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-emoji-item-order-deploy"
+              # The old group ARN is needed for migration cleanup and rollback.
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-best-practice-emoji-item-order-deploy"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-best-practice-deploy"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-dev-mock-buyers"
+
+          - Sid: ManageLocalOrderPolicyAttachments
+            Effect: Allow
+            Action: [iam:AttachGroupPolicy, iam:DetachGroupPolicy]
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-emoji-item-order-deploy"
+            Condition:
+              ArnEquals:
+                iam:PolicyARN:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-order-auto-confirm-schedule"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-general-order-alarm-deploy"
+
+          - Sid: ManageLocalPaymentRetryGroupPolicyAttachment
+            Effect: Allow
+            Action: [iam:AttachGroupPolicy, iam:DetachGroupPolicy]
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-best-practice-deploy"
+            Condition:
+              ArnEquals:
+                iam:PolicyARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-payment-retry-recovery-deploy"
+
+          - Sid: ManageLocalEmojiDeployGroup
+            Effect: Allow
+            Action:
+              - iam:CreateGroup
+              - iam:GetGroup
+              - iam:UpdateGroup
+              - iam:DeleteGroup
+              - iam:GetGroupPolicy
+              - iam:DeleteGroupPolicy
+              - iam:ListGroupPolicies
+              - iam:ListAttachedGroupPolicies
+              - iam:AddUserToGroup
+              - iam:RemoveUserFromGroup
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-emoji-deploy"
+
+          - Sid: ManageLocalEmojiDeployGroupPolicyAttachment
+            Effect: Allow
+            Action: [iam:AttachGroupPolicy, iam:DetachGroupPolicy]
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-emoji-deploy"
+            Condition:
+              ArnEquals:
+                iam:PolicyARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-admin-emoji-deploy-passrole"
+
+          - Sid: ManagePackagedLambdaLayerDeployGroup
+            Effect: Allow
+            Action:
+              - iam:CreateGroup
+              - iam:GetGroup
+              - iam:UpdateGroup
+              - iam:DeleteGroup
+              - iam:ListGroupPolicies
+              - iam:ListAttachedGroupPolicies
+              - iam:AddUserToGroup
+              - iam:RemoveUserFromGroup
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-packaged-lambda-layer-deploy"
+
+          - Sid: ManagePackagedLambdaLayerGroupPolicyAttachment
+            Effect: Allow
+            Action:
+              - iam:AttachGroupPolicy
+              - iam:DetachGroupPolicy
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:group/memeowhub-admin-packaged-lambda-layer-deploy"
+            Condition:
+              ArnEquals:
+                iam:PolicyARN:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-packaged-lambda-layer-deploy"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-user-withdrawal-deploy"
 
           - Sid: BootstrapGitActionRoles
             Effect: Allow

@@ -102,6 +102,8 @@ class FileOutboxDraftCreateTest {
     assertEquals("product-1", writes.get().transactItems().get(0).put().item().get("id").s());
     Map<String, software.amazon.awssdk.services.dynamodb.model.AttributeValue> productItem =
         writes.get().transactItems().get(0).put().item();
+    org.junit.jupiter.api.Assertions.assertFalse(productItem.containsKey("searchable"));
+    org.junit.jupiter.api.Assertions.assertFalse(productItem.containsKey("searchBoostScore"));
     assertEquals(
         List.of("BLACK", "WHITE"),
         productItem.get("color").l().stream().map(value -> value.s()).toList());
@@ -117,6 +119,8 @@ class FileOutboxDraftCreateTest {
     assertEquals("catalog-outbox", writes.get().transactItems().get(3).put().tableName());
     com.fasterxml.jackson.databind.JsonNode catalogPayload =
         JSON.readTree(writes.get().transactItems().get(3).put().item().get("payload").s());
+    org.junit.jupiter.api.Assertions.assertFalse(catalogPayload.has("searchable"));
+    org.junit.jupiter.api.Assertions.assertFalse(catalogPayload.has("searchBoostScore"));
     assertEquals(JSON.valueToTree(List.of("BLACK", "WHITE")), catalogPayload.path("color"));
     assertEquals(JSON.valueToTree(List.of("S", "M", "L")), catalogPayload.path("size"));
     assertTrue(completed.get());

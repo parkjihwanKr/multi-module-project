@@ -5,54 +5,34 @@ import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.promotion.infra.stream.event.service.PromotionStreamEventServiceImplV1;
 import com.memecommerce.promotion.port.stream.event.service.PromotionStreamEventServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.util.Optional;
 
 public class PromotionStreamEventWiring {
-  private PromotionStreamEventWiring(){}
+  private PromotionStreamEventWiring() {}
+
   private static final String PROMOTION_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("PROMOTION_OUTBOX_QUEUE_URL"))
           .orElse("promotions.outbox.fifo");
 
-  private static volatile PromotionStreamEventServiceV1 cachedStreamEventService;
-  private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile SqsEventPublisher cachedSqsPublisher;
+  private static final LazyWiring<PromotionStreamEventServiceV1> cachedStreamEventService =
+      new LazyWiring<>(PromotionStreamEventWiring.class);
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(PromotionStreamEventWiring.class);
+  private static final LazyWiring<SqsEventPublisher> cachedSqsPublisher =
+      new LazyWiring<>(PromotionStreamEventWiring.class);
 
   public static PromotionStreamEventServiceV1 streamEventService() {
-    PromotionStreamEventServiceV1 local = cachedStreamEventService;
-    if (local != null) return local;
-
-    synchronized (PromotionStreamEventWiring.class) {
-      if (cachedStreamEventService == null) {
-        cachedStreamEventService =
-            new PromotionStreamEventServiceImplV1(
-                PROMOTION_OUTBOX_QUEUE_URL,
-                sqsEventPublisher());
-      }
-      return cachedStreamEventService;
-    }
+    return cachedStreamEventService.get(
+        () ->
+            new PromotionStreamEventServiceImplV1(PROMOTION_OUTBOX_QUEUE_URL, sqsEventPublisher()));
   }
 
   private static SqsEventPublisher sqsEventPublisher() {
-    SqsEventPublisher local = cachedSqsPublisher;
-    if (local != null) return local;
-
-    synchronized (PromotionStreamEventWiring.class) {
-      if (cachedSqsPublisher == null) {
-        cachedSqsPublisher = new SqsEventPublisher(objectMapper());
-      }
-      return cachedSqsPublisher;
-    }
+    return cachedSqsPublisher.get(() -> new SqsEventPublisher(objectMapper()));
   }
 
   private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) return local;
-
-    synchronized (PromotionStreamEventWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      }
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
 }

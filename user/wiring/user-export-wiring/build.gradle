@@ -3,7 +3,6 @@ dependencies {
     implementation project(":user:infra:user-export-infra")
     implementation project(":user:port:user-export")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

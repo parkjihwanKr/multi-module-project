@@ -6,60 +6,60 @@ import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.extern.jackson.Jacksonized;
 
 public class NotificationRequestDto {
 
   @Getter
+  @Jacksonized
   @Builder
   @AllArgsConstructor
-  @NoArgsConstructor
   public static class DeleteDto {
     @NotNull(message = "idList는 필수입니다.")
-    private List<String> idList;
+    private final List<String> idList;
 
-    private String reason;
-    private String requestedAt;
-    private String idempotencyKey;
+    private final String reason;
+    private final String requestedAt;
+    private final String idempotencyKey;
   }
 
   @Getter
+  @Jacksonized
   @Builder
   @AllArgsConstructor
-  @NoArgsConstructor
   public static class MarkReadListDto {
     @NotNull(message = "idList는 필수입니다.")
-    private List<String> idList;
+    private final List<String> idList;
   }
 
   @Getter
+  @Jacksonized
   @Builder
   @AllArgsConstructor
-  @NoArgsConstructor
   public static class SendBroadcastDto {
     @NotBlank(message = "title은 필수입니다.")
-    private String title;
+    private final String title;
 
     @NotBlank(message = "message는 필수입니다.")
-    private String message;
+    private final String message;
 
     @NotBlank(message = "channel은 필수입니다.")
-    private String channel;
+    private final String channel;
 
     @NotBlank(message = "audienceType은 필수입니다.")
-    private String audienceType;
+    private final String audienceType;
 
-    private String targetKey;
+    private final String targetKey;
 
     @NotBlank(message = "broadcastId는 필수입니다.")
-    private String broadcastId;
+    private final String broadcastId;
 
-    private String severity;
-    private String templateCode;
-    private String dedupeKey;
-    private String metadataJson;
-    private String payloadJson;
-    private String scheduledAt;
-    private String expiresAt;
+    private final String severity;
+    private final String templateCode;
+    private final String dedupeKey;
+    private final String metadataJson;
+    private final String payloadJson;
+    private final String scheduledAt;
+    private final String expiresAt;
   }
 }

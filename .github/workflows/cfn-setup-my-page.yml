@@ -87,7 +87,6 @@ jobs:
       MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
       ORDERS_TABLE_NAME: memeowhub-orders-dev
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-catalog-outbox-dev
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -121,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -139,7 +138,6 @@ jobs:
               "CommerceCatalogOutboxTableName=${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
               "ArtifactBucket=${ARTIFACT_BUCKET}" \
               "ArtifactKey=${ARTIFACT_KEY}" \
-              "Runtime=${RUNTIME}" \
               "MemorySize=${MEMORY_SIZE}" \
               "Timeout=${TIMEOUT}"
       - name: Print stack status on failure

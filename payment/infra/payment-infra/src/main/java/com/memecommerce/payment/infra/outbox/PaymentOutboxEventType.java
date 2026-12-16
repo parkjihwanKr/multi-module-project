@@ -7,20 +7,20 @@ import lombok.Getter;
 
 public enum PaymentOutboxEventType {
   PAYMENT_CONFIRMED("payment_confirmed"),
-  PAYMENT_REFUND_REQUESTED("payment_refund_requested");
+  PAYMENT_REFUND_REQUESTED("payment_refund_requested"),
+  ORDER_REFUND_COMPLETED("order_refund_completed");
 
-  @Getter
-  private final String code;
-  PaymentOutboxEventType(String code){
+  @Getter private final String code;
+
+  PaymentOutboxEventType(String code) {
     this.code = code;
   }
 
-  public static PaymentOutboxEventType from(String code){
+  public static PaymentOutboxEventType from(String code) {
     Set<PaymentOutboxEventType> paymentOutboxEventTypeSet =
-        Set.of(PAYMENT_CONFIRMED, PAYMENT_REFUND_REQUESTED);
-    for(PaymentOutboxEventType type : paymentOutboxEventTypeSet){
-      if(type.getCode().equals(code))
-        return type;
+        Set.of(PAYMENT_CONFIRMED, PAYMENT_REFUND_REQUESTED, ORDER_REFUND_COMPLETED);
+    for (PaymentOutboxEventType type : paymentOutboxEventTypeSet) {
+      if (type.getCode().equals(code)) return type;
     }
     throw new PaymentCustomException(PaymentExceptionCode.NOT_EXIST_EVENT_TYPE);
   }

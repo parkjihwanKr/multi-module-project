@@ -1,19 +1,20 @@
 dependencies {
+    implementation project(':commerce-catalog:port:commerce-catalog-export')
+    implementation project(':commerce-catalog:wiring:commerce-catalog-export-wiring')
+    implementation project(':platform:aws:autoscaling')
+    implementation project(':product:port:product-export')
+    implementation project(':inventory:port:inventory-export')
+    implementation project(':product:wiring:product-export-wiring')
+    implementation project(':inventory:wiring:inventory-export-wiring')
     implementation project(":platform:aws:ddb")
     implementation project(":promotion:contract:promotion-contract")
     implementation project(":promotion:port:promotion-register-port")
     implementation project(":promotion:app:promotion-register-app")
     implementation project(":promotion:infra:promotion-register-infra")
     implementation project(":promotion:domain:promotion-domain")
+    implementation project(":notification:port:notification-export")
+    implementation project(":notification:wiring:notification-export-wiring")
     
-    implementation project(":promotion:port:promotion-query-port")
-    implementation project(":promotion:wiring:promotion-query-export-wiring")
-    implementation project(":user:port:user-export")
-    implementation project(":user:wiring:user-export-wiring")
-    implementation project(":order:port:order-export")
-    implementation project(":order:wiring:order-export-wiring")
-
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

@@ -13,6 +13,8 @@ dependencies {
     implementation project(":comment:port:comment-export")
     implementation project(":meme-emoji:port:meme-emoji-export")
     implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
+    implementation project(":emoji-item-entitlement:wiring:emoji-item-entitlement-export-wiring")
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-export")
     implementation project(":post:wiring:post-export-wiring")
@@ -24,7 +26,6 @@ dependencies {
 
     implementation project(":common:utils")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

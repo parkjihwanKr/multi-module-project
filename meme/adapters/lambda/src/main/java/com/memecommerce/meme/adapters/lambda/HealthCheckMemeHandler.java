@@ -4,7 +4,9 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -21,10 +23,10 @@ public class HealthCheckMemeHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
-    ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
-
+    long startedAtNanos = System.nanoTime();
     try {
+      ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
+
       // (?�택) ?�우???�출 ?�인???�한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
@@ -39,11 +41,16 @@ public class HealthCheckMemeHandler
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
       // CheckoutMemeHandler?� ?�일?�게 ?��? Success Response ?�용
-      return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, context == null ? null : context.getAwsRequestId());
 
-    } catch (Exception e) {
-      log.error("meme health check error", e);
-      return ApiErrorResponses.serverError("SERVER-ERROR", safe(e.getMessage()), t0);
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      log.error("meme health check error", exception);
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 

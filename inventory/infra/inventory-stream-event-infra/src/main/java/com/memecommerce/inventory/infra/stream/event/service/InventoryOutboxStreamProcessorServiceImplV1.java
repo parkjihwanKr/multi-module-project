@@ -14,6 +14,34 @@ public class InventoryOutboxStreamProcessorServiceImplV1
   private final SqsClient sqs;
   private final String queueUrl;
   private final ObjectMapper objectMapper;
+  private software.amazon.awssdk.services.dynamodb.DynamoDbClient ddb;
+  private String outboxTable;
+
+  public InventoryOutboxStreamProcessorServiceImplV1(SqsClient sqs, String queueUrl, ObjectMapper objectMapper,
+      software.amazon.awssdk.services.dynamodb.DynamoDbClient ddb, String outboxTable) {
+    this(sqs, queueUrl, objectMapper);
+    this.ddb = java.util.Objects.requireNonNull(ddb);
+    this.outboxTable = java.util.Objects.requireNonNull(outboxTable);
+  }
+
+  @Override
+  public void recordStockChanges(List<com.memecommerce.inventory.port.stream.event.usecase.message.InventoryStockChangedMessage> messages) {
+    for (var message : messages) {
+      if (ddb == null) throw new IllegalStateException("재고 변경 Outbox 저장이 구성되지 않았습니다.");
+      var s = software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS(message.inventoryId());
+      var time = software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromN(Long.toString(message.occurredAt()));
+      try {
+        ddb.putItem(software.amazon.awssdk.services.dynamodb.model.PutItemRequest.builder().tableName(outboxTable)
+            .item(java.util.Map.of("id", software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS("STOCK#" + message.eventId()),
+                "type", software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS("INVENTORY_STOCK_CHANGED"),
+                "status", software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS(STATUS_PENDING),
+                "productId", s, "createdAt", time, "updatedAt", time))
+            .conditionExpression("attribute_not_exists(id)").build());
+      } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException ignored) {
+        // 동일 Stream 이벤트 재전달은 기존 Outbox를 유지한다.
+      }
+    }
+  }
 
   public InventoryOutboxStreamProcessorServiceImplV1(
       SqsClient sqs, String queueUrl, ObjectMapper objectMapper) {

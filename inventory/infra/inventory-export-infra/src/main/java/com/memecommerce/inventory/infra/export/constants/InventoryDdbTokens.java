@@ -5,7 +5,7 @@ public final class InventoryDdbTokens {
   private InventoryDdbTokens() {
   }
 
-  public static final String NAME_PRODUCT_ID = "#productId";
+  public static final String NAME_ID = "#id";
   public static final String NAME_AVAILABLE_QTY = "#availableQty";
   public static final String NAME_RESERVED_QTY = "#reservedQty";
   public static final String NAME_TOTAL_QTY = "#totalQty";

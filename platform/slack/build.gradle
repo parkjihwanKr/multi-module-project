@@ -1,0 +1,2 @@
+// Slack 알림은 AWS::Chatbot::SlackChannelConfiguration으로 구성한다.
+// 주문 Lambda의 런타임 의존성이나 Webhook 전송 코드를 추가하지 않는다.

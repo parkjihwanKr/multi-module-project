@@ -1,6 +1,7 @@
 package com.memecommerce.order.contract.usecase.response;
 
 import java.time.Instant;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,7 +16,7 @@ public class PatchOrderResponse {
   private final String orderedSub;
   private final String idempotencyKey;
   private final String orderStatus;
-  private final Instant expiresAt;
+  private final String expiresAt;
 
   public static PatchOrderResponse of(
       String orderId,
@@ -36,7 +37,7 @@ public class PatchOrderResponse {
         .itemOwnerSub(itemOwnerSub)
         .idempotencyKey(idempotencyKey)
         .orderStatus(orderStatus)
-        .expiresAt(expiresAt)
+        .expiresAt(UseCaseSupport.isoInstant(expiresAt))
         .build();
   }
 }

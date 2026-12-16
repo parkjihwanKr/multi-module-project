@@ -6,6 +6,7 @@ import com.memecommerce.notification.infra.export.repository.NotificationOutboun
 import com.memecommerce.notification.infra.export.service.NotificationOutboundPortImplV1;
 import com.memecommerce.notification.infra.export.validator.NotificationOutboundValidator;
 import com.memecommerce.notification.port.export.service.NotificationOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -20,13 +21,16 @@ public class NotificationExportWiring {
   private NotificationExportWiring(){}
   private static final String NOTIFICATION_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("NOTIFICATION_TABLE_OUTBOX_NAME"))
-          .orElse("memeowhub-notifications-outbox");
+          .orElse("memeowhub-notification-outbox-dev");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile NotificationOutboundPortV1 cachedOutboundPort;
-  private static volatile NotificationOutboundDdbAdapterV1 cachedAdapter;
-  private static volatile NotificationOutboundValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(NotificationExportWiring.class);
+  private static final LazyWiring<NotificationOutboundPortV1> cachedOutboundPort =
+      new LazyWiring<>(NotificationExportWiring.class);
+  private static final LazyWiring<NotificationOutboundDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(NotificationExportWiring.class);
+  private static final LazyWiring<NotificationOutboundValidator> cachedValidator =
+      new LazyWiring<>(NotificationExportWiring.class);
 
   private static Clock clock() {
     return UTC_CLOCK;
@@ -36,44 +40,20 @@ public class NotificationExportWiring {
     return outboundPort(ddbClient());
   }
 
-  public static NotificationOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient){
-    NotificationOutboundPortV1 local = cachedOutboundPort;
-    if (local != null) return local;
-
-    synchronized (NotificationExportWiring.class) {
-      if (cachedOutboundPort == null) {
-        cachedOutboundPort = new NotificationOutboundPortImplV1(
-            clock(), adapter(dynamoDbClient)
-        );
-      }
-      return cachedOutboundPort;
-    }
+  public static NotificationOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
+    return cachedOutboundPort.get(
+        () -> new NotificationOutboundPortImplV1(clock(), adapter(dynamoDbClient)));
   }
 
-  private static NotificationOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient){
-    NotificationOutboundDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return local;
-
-    synchronized (NotificationExportWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter = new NotificationOutboundDdbAdapterV1(
-            dynamoDbClient, NOTIFICATION_OUTBOX_TABLE, validator()
-        );
-      }
-      return cachedAdapter;
-    }
+  private static NotificationOutboundDdbAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
+    return cachedAdapter.get(
+        () ->
+            new NotificationOutboundDdbAdapterV1(
+                dynamoDbClient, NOTIFICATION_OUTBOX_TABLE, validator()));
   }
 
-  private static NotificationOutboundValidator validator(){
-    NotificationOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (NotificationExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new NotificationOutboundValidator();
-      }
-      return cachedValidator;
-    }
+  private static NotificationOutboundValidator validator() {
+    return cachedValidator.get(() -> new NotificationOutboundValidator());
   }
 
   private static DynamoDbClient ddbClient() {
@@ -81,21 +61,12 @@ public class NotificationExportWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (NotificationExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

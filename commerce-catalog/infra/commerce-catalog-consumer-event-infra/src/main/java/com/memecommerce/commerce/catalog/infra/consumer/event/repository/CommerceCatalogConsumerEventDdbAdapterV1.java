@@ -54,13 +54,73 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       if (isAlreadyProjected(command)) {
         return;
       }
-      throw new CommerceCatalogCustomException(
-          CommerceCatalogExceptionCode.ALREADY_EXISTS
-      );
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.ALREADY_EXISTS);
     } catch (DynamoDbException exception) {
-      throw new CommerceCatalogCustomException(
-          CommerceCatalogExceptionCode.DDB_OPERATION_FAILED
-      );
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
+  }
+
+  public void patchStockStatus(
+      String productId, String status, long productVersion, Instant occurredAt) {
+    if (!java.util.Set.of("ON_SALE", "TEMPORARILY_SOLD_OUT", "SOLD_OUT", "SALE_ENDED")
+            .contains(status)
+        || productVersion <= 0) throw new IllegalArgumentException("상품 재고 상태 이벤트가 올바르지 않습니다.");
+    // 임시 품절은 ON_SALE 목록 인덱스에 남겨 목록과 상세에서 계속 조회한다.
+    String indexStatus = "TEMPORARILY_SOLD_OUT".equals(status) ? "ON_SALE" : status;
+    Map<String, AttributeValue> key = CommerceCatalogRepositorySupport.pk("PRODUCT#" + productId);
+    try {
+      dynamoDbClient.updateItem(
+          UpdateItemRequest.builder()
+              .tableName(table)
+              .key(key)
+              .conditionExpression(
+                  "attribute_exists(id) AND sourceType = :source AND"
+                      + " (attribute_not_exists(stockProductVersion) OR stockProductVersion < :pv)"
+                      + " AND (attribute_not_exists(updatedAt) OR updatedAt <= :at) AND #st IN"
+                      + " (:sale, :temporary, :sold)")
+              .updateExpression(
+                  "SET #st = :status, catalogStatus = :index, sourceStatus = :index, "
+                      + "updatedAt = :at, stockProductVersion = :pv ADD ver :one")
+              .expressionAttributeNames(Map.of("#st", "status"))
+              .expressionAttributeValues(
+                  Map.of(
+                      ":source",
+                      AttributeValue.fromS("PRODUCT"),
+                      ":pv",
+                      AttributeValue.fromN(Long.toString(productVersion)),
+                      ":at",
+                      AttributeValue.fromN(Long.toString(occurredAt.toEpochMilli())),
+                      ":status",
+                      AttributeValue.fromS(status),
+                      ":index",
+                      AttributeValue.fromS("PRODUCT#" + indexStatus),
+                      ":sale",
+                      AttributeValue.fromS("ON_SALE"),
+                      ":temporary",
+                      AttributeValue.fromS("TEMPORARILY_SOLD_OUT"),
+                      ":sold",
+                      AttributeValue.fromS("SOLD_OUT"),
+                      ":one",
+                      AttributeValue.fromN("1")))
+              .build());
+    } catch (ConditionalCheckFailedException exception) {
+      var current =
+          dynamoDbClient
+              .getItem(
+                  GetItemRequest.builder().tableName(table).key(key).consistentRead(true).build())
+              .item();
+      if (current.isEmpty())
+        throw new IllegalStateException("상품 카탈로그 생성 이벤트를 먼저 처리해야 합니다.", exception);
+      // 중복·역순 전달 또는 판매 종료/검수/삭제 상태는 재고 이벤트로 덮어쓰지 않는다.
+      var currentStatus = current.get("status");
+      var currentVersion = current.get("stockProductVersion");
+      var updated = current.get("updatedAt");
+      if (currentVersion != null && Long.parseLong(currentVersion.n()) >= productVersion) return;
+      if (updated != null && Long.parseLong(updated.n()) > occurredAt.toEpochMilli()) return;
+      if (currentStatus != null
+          && java.util.Set.of("SALE_ENDED", "DELETED", "REJECTED", "POLICY_VIOLATION").contains(currentStatus.s()))
+        return;
+      throw new IllegalStateException("상품 카탈로그 판매 상태 반영 후 재고 이벤트를 재시도해야 합니다.", exception);
     }
   }
 
@@ -71,7 +131,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       dynamoDbClient.updateItem(
           UpdateItemRequest.builder()
               .tableName(table)
-              .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogDdbItemMapper.catalogId(command)))
+              .key(
+                  CommerceCatalogRepositorySupport.pk(
+                      CommerceCatalogDdbItemMapper.catalogId(command)))
               .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsSourceAndNotStale())
               .updateExpression(CommerceCatalogDdbExpressions.updatePatchCatalogFields())
               .expressionAttributeNames(
@@ -84,7 +146,10 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
                       CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
                       CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
                       CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
+                      CommerceCatalogDdbSchema.FIELD_OWNER_NICKNAME,
+                      CommerceCatalogDdbSchema.FIELD_IMAGE_KEY_LIST,
                       CommerceCatalogDdbSchema.FIELD_NAME,
+                      CommerceCatalogDdbSchema.FIELD_SEARCH_NAME_KEY,
                       CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
                       CommerceCatalogDdbSchema.FIELD_CATEGORY,
                       CommerceCatalogDdbSchema.FIELD_COLOR,
@@ -98,12 +163,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
                       CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
                       CommerceCatalogDdbSchema.FIELD_SALE_START_AT,
                       CommerceCatalogDdbSchema.FIELD_SALE_END_AT,
-                      CommerceCatalogDdbSchema.FIELD_VER
-                  )
-              )
+                      CommerceCatalogDdbSchema.FIELD_VER))
               .expressionAttributeValues(CommerceCatalogDdbItemMapper.toPatchValues(command))
-              .build()
-      );
+              .build());
     } catch (ConditionalCheckFailedException exception) {
       if (isStaleProjection(command)) {
         return;
@@ -113,7 +175,6 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
     }
   }
-
 
   public boolean approve(CommerceCatalogCommand command) {
     validator.requireCommand(command);
@@ -140,16 +201,13 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
     }
   }
 
-
   public void reject(CommerceCatalogCommand command) {
     updateStatus(command);
   }
 
-
   public void delete(CommerceCatalogCommand command) {
     updateStatus(command);
   }
-
 
   public void restore(CommerceCatalogCommand command) {
     updateStatus(command);
@@ -167,18 +225,19 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       dynamoDbClient.updateItem(
           UpdateItemRequest.builder()
               .tableName(outboxTable)
-              .key(Map.of(
-                  CommerceCatalogOutboxFields.FIELD_ID,
-                  AttributeValue.fromS(outboxId)))
+              .key(Map.of(CommerceCatalogOutboxFields.FIELD_ID, AttributeValue.fromS(outboxId)))
               .conditionExpression("attribute_exists(#id)")
               .updateExpression("SET #status = :processed, #updatedAt = :updatedAt")
-              .expressionAttributeNames(Map.of(
-                  "#id", CommerceCatalogOutboxFields.FIELD_ID,
-                  "#status", CommerceCatalogOutboxFields.FIELD_STATUS,
-                  "#updatedAt", CommerceCatalogOutboxFields.FIELD_UPDATED_AT))
-              .expressionAttributeValues(Map.of(
-                  ":processed", AttributeValue.fromS(CommerceCatalogOutboxStatusValue.PROCESSED),
-                  ":updatedAt", AttributeValue.fromS(processedAt.toString())))
+              .expressionAttributeNames(
+                  Map.of(
+                      "#id", CommerceCatalogOutboxFields.FIELD_ID,
+                      "#status", CommerceCatalogOutboxFields.FIELD_STATUS,
+                      "#updatedAt", CommerceCatalogOutboxFields.FIELD_UPDATED_AT))
+              .expressionAttributeValues(
+                  Map.of(
+                      ":processed",
+                          AttributeValue.fromS(CommerceCatalogOutboxStatusValue.PROCESSED),
+                      ":updatedAt", AttributeValue.fromS(processedAt.toString())))
               .build());
     } catch (DynamoDbException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
@@ -192,7 +251,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       dynamoDbClient.updateItem(
           UpdateItemRequest.builder()
               .tableName(table)
-              .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogDdbItemMapper.catalogId(command)))
+              .key(
+                  CommerceCatalogRepositorySupport.pk(
+                      CommerceCatalogDdbItemMapper.catalogId(command)))
               .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsSourceAndNotStale())
               .updateExpression(CommerceCatalogDdbExpressions.updateSetStatusFields())
               .expressionAttributeNames(
@@ -205,12 +266,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
                       CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
                       CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
                       CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
-                      CommerceCatalogDdbSchema.FIELD_VER
-                  )
-              )
+                      CommerceCatalogDdbSchema.FIELD_VER))
               .expressionAttributeValues(CommerceCatalogDdbItemMapper.toStatusValues(command))
-              .build()
-      );
+              .build());
       return true;
     } catch (ConditionalCheckFailedException exception) {
       if (isStaleProjection(command)) {
@@ -226,10 +284,7 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
     Map<String, String> names = new LinkedHashMap<>();
 
     for (String field : fields) {
-      names.put(
-          CommerceCatalogDdbExpressions.nameOfCatalogField(field),
-          field
-      );
+      names.put(CommerceCatalogDdbExpressions.nameOfCatalogField(field), field);
     }
 
     return names;
@@ -241,7 +296,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       return false;
     }
 
-    return isSameSource(item, command) && !isIncomingNewer(item, command);
+    return isSameSource(item, command)
+        && ("POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+            || !isIncomingNewer(item, command));
   }
 
   private boolean isStaleProjection(CommerceCatalogCommand command) {
@@ -250,7 +307,8 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
       return false;
     }
 
-    return !isIncomingNewer(item, command);
+    return "POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+        || !isIncomingNewer(item, command);
   }
 
   private Map<String, AttributeValue> getCurrentItem(CommerceCatalogCommand command) {
@@ -259,7 +317,9 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
           dynamoDbClient.getItem(
               GetItemRequest.builder()
                   .tableName(table)
-                  .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogDdbItemMapper.catalogId(command)))
+                  .key(
+                      CommerceCatalogRepositorySupport.pk(
+                          CommerceCatalogDdbItemMapper.catalogId(command)))
                   .consistentRead(true)
                   .build());
 
@@ -271,10 +331,13 @@ public class CommerceCatalogConsumerEventDdbAdapterV1 {
 
   private boolean isSameSource(Map<String, AttributeValue> item, CommerceCatalogCommand command) {
     return command.getId().equals(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_ID))
-        && command.getSourceType().equals(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE));
+        && command
+            .getSourceType()
+            .equals(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE));
   }
 
-  private boolean isIncomingNewer(Map<String, AttributeValue> item, CommerceCatalogCommand command) {
+  private boolean isIncomingNewer(
+      Map<String, AttributeValue> item, CommerceCatalogCommand command) {
     Long currentUpdatedAt = readLong(item, CommerceCatalogDdbSchema.FIELD_UPDATED_AT);
     Long incomingUpdatedAt = parseEpochMillis(command.getProjectedAt());
     return currentUpdatedAt == null || incomingUpdatedAt > currentUpdatedAt;

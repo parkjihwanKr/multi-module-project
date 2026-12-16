@@ -84,7 +84,6 @@ jobs:
       FILE_TABLE_NAME: memeowhub-files-dev
       FILE_OUTBOX_TABLE_NAME: memeowhub-file-outbox-dev
       FILE_OUTBOX_QUEUE_URL: ${{ secrets.FILE_OUTBOX_QUEUE_URL_DEV }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -131,14 +130,13 @@ jobs:
             "FileOutboxTableName=${FILE_OUTBOX_TABLE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
           )
           if [[ -n "${FILE_OUTBOX_QUEUE_URL}" ]]; then
             PARAMETER_OVERRIDES+=("FileOutboxQueueUrl=${FILE_OUTBOX_QUEUE_URL}")
           fi
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":inventory:wiring:inventory-export-wiring")
     implementation project(":file:infra:file-event-infra")
     implementation project(":file:infra:file-infra")
     implementation project(":file:infra:file-outbox-infra")
@@ -11,10 +13,14 @@ dependencies {
     implementation project(":emoji:port:emoji-export")
     implementation project(":user:port:user-export")
     implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":notification:port:notification-port")
     implementation project(":product:wiring:product-export-wiring")
     implementation project(":emoji:wiring:emoji-export-wiring")
     implementation project(":user:wiring:user-export-wiring")
     implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+    implementation project(":notification:wiring:notification-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
 
     implementation project(":platform:json")
     implementation project(":platform:aws:ddb")
@@ -22,10 +28,4 @@ dependencies {
     implementation project(":platform:aws:sqs")
     implementation project(":platform:aws:ddb-codec")
     implementation "software.amazon.awssdk:dynamodb"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

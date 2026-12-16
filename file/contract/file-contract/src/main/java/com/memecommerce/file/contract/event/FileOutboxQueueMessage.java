@@ -14,7 +14,11 @@ public final class FileOutboxQueueMessage {
 
   @Builder
   public FileOutboxQueueMessage(
-      String outboxId, String fileId, String eventType, String reason, Map<String, Object> payload) {
+      String outboxId,
+      String fileId,
+      String eventType,
+      String reason,
+      Map<String, Object> payload) {
     this.outboxId = outboxId;
     this.fileId = fileId;
     this.eventType = eventType;
@@ -23,7 +27,11 @@ public final class FileOutboxQueueMessage {
   }
 
   public static FileOutboxQueueMessage of(
-      String outboxId, String fileId, String eventType, String reason, Map<String, Object> payload) {
+      String outboxId,
+      String fileId,
+      String eventType,
+      String reason,
+      Map<String, Object> payload) {
     return FileOutboxQueueMessage.builder()
         .outboxId(outboxId)
         .fileId(fileId)

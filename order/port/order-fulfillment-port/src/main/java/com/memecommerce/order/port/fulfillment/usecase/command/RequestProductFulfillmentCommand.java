@@ -1,14 +1,17 @@
 package com.memecommerce.order.port.fulfillment.usecase.command;
 
+import com.memecommerce.common.contract.ValidationAssert;
+
 public record RequestProductFulfillmentCommand(
     String orderId, String sellerSub, String idempotencyKey) {
   public RequestProductFulfillmentCommand {
-    if (orderId == null
-        || orderId.isBlank()
-        || sellerSub == null
-        || sellerSub.isBlank()
-        || idempotencyKey == null
-        || idempotencyKey.isBlank())
-      throw new IllegalArgumentException("orderId, sellerSub, idempotencyKey are required");
+    orderId = ValidationAssert.requireNonBlank("orderId", orderId);
+    sellerSub = ValidationAssert.requireNonBlank("sellerSub", sellerSub);
+    idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+  }
+
+  public static RequestProductFulfillmentCommand of(
+      String orderId, String sellerSub, String idempotencyKey) {
+    return new RequestProductFulfillmentCommand(orderId, sellerSub, idempotencyKey);
   }
 }

@@ -11,6 +11,7 @@ import com.memecommerce.memeemoji.contract.app.RejectMemeEmojiApplicationService
 import com.memecommerce.memeemoji.contract.app.SubmitMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiRequesterFinalRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
@@ -54,8 +55,13 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   }
 
   @Override
-  public ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request) {
-    return approveMemeEmojiApplicationService.approveFinal(request);
+  public ApproveMemeEmojiFinalResponse approveFinalByRequester(ApproveMemeEmojiRequesterFinalRequest request) {
+    return approveMemeEmojiApplicationService.approveFinalByRequester(request);
+  }
+
+  @Override
+  public ApproveMemeEmojiFinalResponse approveFinalByAdmin(ApproveMemeEmojiFinalRequest request) {
+    return approveMemeEmojiApplicationService.approveFinalByAdmin(request);
   }
 
   @Override

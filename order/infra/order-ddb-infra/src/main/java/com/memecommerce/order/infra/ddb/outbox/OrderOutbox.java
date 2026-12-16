@@ -22,31 +22,57 @@ public final class OrderOutbox {
   private final Instant updatedAt;
   private final String lastError;
 
-  public String getId() { return id; }
+  public String getId() {
+    return id;
+  }
 
-  public String getOrderId() { return orderId; }
+  public String getOrderId() {
+    return orderId;
+  }
 
-  public String getIdempotencyKey() { return idempotencyKey; }
+  public String getIdempotencyKey() {
+    return idempotencyKey;
+  }
 
-  public String getTargetId() { return targetId; }
+  public String getTargetId() {
+    return targetId;
+  }
 
-  public Long getQty() { return qty; }
+  public Long getQty() {
+    return qty;
+  }
 
-  public String getOrderedSub() { return orderedSub; }
+  public String getOrderedSub() {
+    return orderedSub;
+  }
 
-  public OrderOutboxStatus getStatus() { return status; }
+  public OrderOutboxStatus getStatus() {
+    return status;
+  }
 
-  public String getNextStatus() { return nextStatus; }
+  public String getNextStatus() {
+    return nextStatus;
+  }
 
-  public OrderOutboxType getType() { return type; }
+  public OrderOutboxType getType() {
+    return type;
+  }
 
-  public String getPayload() { return payload; }
+  public String getPayload() {
+    return payload;
+  }
 
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
-  public String getLastError() { return lastError; }
+  public String getLastError() {
+    return lastError;
+  }
 
   public static String cancelOutboxId(String orderId) {
     return "ORDER_CANCELLED#" + orderId;
@@ -69,21 +95,74 @@ public final class OrderOutbox {
 
     public Builder() {}
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder orderId(String v) { this.orderId = v; return this; }
-    public Builder idempotencyKey(String v) { this.idempotencyKey = v; return this; }
-    public Builder targetId(String v) { this.targetId = v; return this; }
-    public Builder qty(Long v) { this.qty = v; return this; }
-    public Builder orderedSub(String v) { this.orderedSub = v; return this; }
-    public Builder status(OrderOutboxStatus v) { this.status = v; return this; }
-    public Builder nextStatus(String v) { this.nextStatus = v; return this; }
-    public Builder type(OrderOutboxType v) { this.type = v; return this; }
-    public Builder payload(String v) { this.payload = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder lastError(String v) { this.lastError = v; return this; }
+    public Builder id(String v) {
+      this.id = v;
+      return this;
+    }
 
-    public static Builder builder() { return new Builder(); }
+    public Builder orderId(String v) {
+      this.orderId = v;
+      return this;
+    }
+
+    public Builder idempotencyKey(String v) {
+      this.idempotencyKey = v;
+      return this;
+    }
+
+    public Builder targetId(String v) {
+      this.targetId = v;
+      return this;
+    }
+
+    public Builder qty(Long v) {
+      this.qty = v;
+      return this;
+    }
+
+    public Builder orderedSub(String v) {
+      this.orderedSub = v;
+      return this;
+    }
+
+    public Builder status(OrderOutboxStatus v) {
+      this.status = v;
+      return this;
+    }
+
+    public Builder nextStatus(String v) {
+      this.nextStatus = v;
+      return this;
+    }
+
+    public Builder type(OrderOutboxType v) {
+      this.type = v;
+      return this;
+    }
+
+    public Builder payload(String v) {
+      this.payload = v;
+      return this;
+    }
+
+    public Builder createdAt(Instant v) {
+      this.createdAt = v;
+      return this;
+    }
+
+    public Builder updatedAt(Instant v) {
+      this.updatedAt = v;
+      return this;
+    }
+
+    public Builder lastError(String v) {
+      this.lastError = v;
+      return this;
+    }
+
+    public static Builder builder() {
+      return new Builder();
+    }
 
     public OrderOutbox build() {
       return new OrderOutbox(
@@ -99,8 +178,7 @@ public final class OrderOutbox {
           payload,
           createdAt,
           updatedAt,
-          lastError
-      );
+          lastError);
     }
   }
 

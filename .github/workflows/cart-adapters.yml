@@ -69,16 +69,16 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${BUCKET_BASE}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${BUCKET_BASE}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           fi
-      - name: Build cart adapters fat jar
+      - name: Build cart adapters ZIP and dependency layer
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+        run: ./gradlew ${GRADLE_PROJECT}:layeredLambdaZip --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
       - name: Derive S3 bucket and key
         id: s3
         shell: bash
@@ -91,13 +91,13 @@ jobs:
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-      - name: Upload cart adapters jar
+      - name: Upload cart adapters ZIP packages
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+          ZIP_PATH="${MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found in ${MODULE_DIR}/build/distributions"
             exit 1
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"

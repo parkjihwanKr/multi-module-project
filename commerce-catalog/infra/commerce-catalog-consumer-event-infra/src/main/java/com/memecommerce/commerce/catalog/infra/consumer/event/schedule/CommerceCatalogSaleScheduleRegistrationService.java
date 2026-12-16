@@ -42,12 +42,20 @@ public final class CommerceCatalogSaleScheduleRegistrationService {
     this.clock = Objects.requireNonNull(clock);
   }
 
-  public void register(String sourceType, String sourceId, Instant saleStartAt, Instant saleEndAt) {
+  public void register(
+      String sourceType,
+      String sourceId,
+      Instant saleStartAt,
+      Instant saleEndAt,
+      String sourceStatus) {
     if (saleStartAt == null || saleEndAt == null || !saleEndAt.isAfter(saleStartAt)) {
       throw new IllegalArgumentException("sale window must have an end after its start");
     }
     Instant now = Instant.now(clock);
-    registerOrPublish(sourceType, sourceId, "START", saleStartAt, saleEndAt, saleStartAt, now);
+    // 상품은 즉시 판매 승인된 경우에도 START에서 재고 상태를 동기화한다.
+    if ("PRODUCT".equals(sourceType) || saleStartAt.isAfter(now) || !"ON_SALE".equals(sourceStatus)) {
+      registerOrPublish(sourceType, sourceId, "START", saleStartAt, saleEndAt, saleStartAt, now);
+    }
     registerOrPublish(sourceType, sourceId, "END", saleStartAt, saleEndAt, saleEndAt, now);
     registerOrPublish(sourceType, sourceId, "DELETE", saleStartAt, saleEndAt,
         saleEndAt.plusSeconds(365L * 24L * 60L * 60L), now);
@@ -72,6 +80,7 @@ public final class CommerceCatalogSaleScheduleRegistrationService {
     CreateScheduleRequest request = CreateScheduleRequest.builder()
         .name(name).groupName(schedulerGroup)
         .scheduleExpression("at(" + AT_FORMAT.format(scheduledAt) + ")")
+        .scheduleExpressionTimezone("UTC")
         .flexibleTimeWindow(FlexibleTimeWindow.builder().mode(FlexibleTimeWindowMode.OFF).build())
         .actionAfterCompletion(ActionAfterCompletion.DELETE)
         .target(Target.builder().arn(queueArn).roleArn(schedulerRoleArn).input(input).build())

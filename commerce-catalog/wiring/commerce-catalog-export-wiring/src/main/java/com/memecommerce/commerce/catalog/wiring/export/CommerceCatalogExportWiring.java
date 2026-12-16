@@ -4,6 +4,7 @@ import com.memecommerce.commerce.catalog.infra.export.repository.CommerceCatalog
 import com.memecommerce.commerce.catalog.infra.export.service.CommerceCatalogQueryOutboundPortImplV1;
 import com.memecommerce.commerce.catalog.infra.export.validator.CommerceCatalogOutboundValidator;
 import com.memecommerce.commerce.catalog.port.export.service.CommerceCatalogQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -15,45 +16,30 @@ public class CommerceCatalogExportWiring {
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_TABLE"))
       .orElse("memeowhub-commerce-catalog-dev");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile CommerceCatalogQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile CommerceCatalogDdbOutboundAdapterV1 cachedRepository;
-  private static volatile CommerceCatalogOutboundValidator cachedValidator;
+  private static final LazyWiring<CommerceCatalogQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(CommerceCatalogExportWiring.class);
+  private static final LazyWiring<CommerceCatalogDdbOutboundAdapterV1> cachedRepository =
+      new LazyWiring<>(CommerceCatalogExportWiring.class);
+  private static final LazyWiring<CommerceCatalogOutboundValidator> cachedValidator =
+      new LazyWiring<>(CommerceCatalogExportWiring.class);
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
-  public static CommerceCatalogQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient){
-    CommerceCatalogQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) {
-      return local;
-    }
-    synchronized (CommerceCatalogExportWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CommerceCatalogQueryOutboundPortImplV1(adapter(dynamoDbClient));
-      }
-      return cachedQueryOutboundPort;
-    }
-  }
-  
-  private static CommerceCatalogDdbOutboundAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
-    CommerceCatalogDdbOutboundAdapterV1 local = cachedRepository;
-    if (local != null) return local;
 
-    synchronized (CommerceCatalogExportWiring.class) {
-      if (cachedRepository != null) return cachedRepository;
-      cachedRepository = new CommerceCatalogDdbOutboundAdapterV1(dynamoDbClient, COMMERCE_CATALOG_TABLE, validator());
-      return cachedRepository;
-    }
+  public static CommerceCatalogQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
+    return cachedQueryOutboundPort.get(
+        () -> new CommerceCatalogQueryOutboundPortImplV1(adapter(dynamoDbClient)));
+  }
+
+  private static CommerceCatalogDdbOutboundAdapterV1 adapter(DynamoDbClient dynamoDbClient) {
+    return cachedRepository.get(
+        () ->
+            new CommerceCatalogDdbOutboundAdapterV1(
+                dynamoDbClient, COMMERCE_CATALOG_TABLE, validator()));
   }
 
   private static CommerceCatalogOutboundValidator validator() {
-    CommerceCatalogOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (CommerceCatalogExportWiring.class) {
-      if (cachedValidator != null) return cachedValidator;
-      cachedValidator = new CommerceCatalogOutboundValidator();
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new CommerceCatalogOutboundValidator());
   }
-
 }

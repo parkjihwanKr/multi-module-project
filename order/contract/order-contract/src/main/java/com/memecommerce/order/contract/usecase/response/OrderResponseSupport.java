@@ -6,8 +6,7 @@ import java.time.format.DateTimeFormatter;
 
 public final class OrderResponseSupport {
 
-  private OrderResponseSupport() {
-  }
+  private OrderResponseSupport() {}
 
   public static String isoInstant(Instant instant) {
     return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
@@ -17,4 +16,3 @@ public final class OrderResponseSupport {
     return value == null ? null : value.toPlainString();
   }
 }
-

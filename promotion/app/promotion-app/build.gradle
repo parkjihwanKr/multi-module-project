@@ -5,4 +5,10 @@ dependencies {
     implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:port:promotion-query-port")
     implementation project(":promotion:contract:promotion-contract")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

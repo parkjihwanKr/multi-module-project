@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Cost-optimized MemeCommerce Session - KMS + DynamoDB"
+
+Parameters:
+  SessionBillingMode:
+    Type: String
+    Default: PAY_PER_REQUEST
+    AllowedValues: [PROVISIONED, PAY_PER_REQUEST]
+  SessionReadCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionWriteCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionIndexReadCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionIndexWriteCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+
+Conditions:
+  SessionProvisionedCapacity: !Equals [!Ref SessionBillingMode, PROVISIONED]
+
+Resources:
+  SessionRefreshTokenKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub "Session refresh-token encryption key (${DeployEnv})"
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      Tags:
+        - Key: Domain
+          Value: session
+        - Key: Environment
+          Value: !Ref DeployEnv
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableAccountIamPolicies
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+  SessionRefreshTokenKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub "alias/memeowhub-session-refresh-${DeployEnv}"
+      TargetKeyId: !Ref SessionRefreshTokenKey
+
+  SessionTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-sessions-${DeployEnv}"
+      BillingMode: !Ref SessionBillingMode
+      ProvisionedThroughput: !If
+        - SessionProvisionedCapacity
+        - ReadCapacityUnits: !Ref SessionReadCapacityUnits
+          WriteCapacityUnits: !Ref SessionWriteCapacityUnits
+        - !Ref AWS::NoValue
+      AttributeDefinitions:
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: sessionType
+          AttributeType: S
+        - AttributeName: sessionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userSub
+          KeyType: HASH
+        - AttributeName: sessionType
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: sessionId-index
+          KeySchema:
+            - AttributeName: sessionId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput: !If
+            - SessionProvisionedCapacity
+            - ReadCapacityUnits: !Ref SessionIndexReadCapacityUnits
+              WriteCapacityUnits: !Ref SessionIndexWriteCapacityUnits
+            - !Ref AWS::NoValue
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Domain
+          Value: session
+        - Key: Environment
+          Value: !Ref DeployEnv
+
+Outputs:
+  SessionTableName:
+    Description: "Session DynamoDB table name"
+    Value: !Ref SessionTable
+
+  SessionTableArn:
+    Description: "Session DynamoDB table ARN"
+    Value: !GetAtt SessionTable.Arn
+
+  SessionKmsKeyArn:
+    Description: "KMS key ARN for session refresh-token encryption"
+    Value: !GetAtt SessionRefreshTokenKey.Arn

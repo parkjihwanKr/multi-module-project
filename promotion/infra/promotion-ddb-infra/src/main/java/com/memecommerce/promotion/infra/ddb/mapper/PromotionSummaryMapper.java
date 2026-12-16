@@ -22,9 +22,9 @@ public final class PromotionSummaryMapper {
         .paymentPendingCount(intValue(item, PromotionDdbSchema.FIELD_PAYMENT_PENDING_COUNT))
         .draftSubmittedCount(
             intValue(item, PromotionDdbSchema.FIELD_DRAFT_SUBMITTED_COUNT, "requestedCount"))
-        .scheduledCount(intValue(item, PromotionDdbSchema.FIELD_SCHEDULED_COUNT))
+        .scheduledCount(intValue(item, PromotionDdbSchema.FIELD_COMING_SOON_COUNT))
         .inProgressCount(
-            intValue(item, PromotionDdbSchema.FIELD_IN_PROGRESS_COUNT, "activeCount"))
+            intValue(item, PromotionDdbSchema.FIELD_ACTIVE_COUNT, "activeCount"))
         .endedCount(intValue(item, PromotionDdbSchema.FIELD_ENDED_COUNT))
         .draftRejectedCount(
             intValue(item, PromotionDdbSchema.FIELD_DRAFT_REJECTED_COUNT, "rejectedCount"))

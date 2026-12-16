@@ -96,7 +96,7 @@ public final class NotificationDdbConstants {
   public static final String VALUE_PROCESSING = ":processing";
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID =
-      "attribute_not_exists(" + FIELD_ID + ")";
+      "attribute_not_exists(" + NAME_ID + ")";
   public static final String CONDITION_ATTRIBUTE_EXISTS_ID =
       "attribute_exists(" + NAME_ID + ")";
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_READ_AT =

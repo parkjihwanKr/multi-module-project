@@ -7,8 +7,9 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
-    api project(':common:error')
-    api project(":payment:api:payment-api")
+    implementation project(':common:error')
+    implementation project(":payment:api:payment-api")
+    implementation project(":payment:contract:payment-contract")
     implementation project(":payment:wiring:payment-wiring")
 
     implementation project(":platform:json")
@@ -28,10 +29,4 @@ tasks.named('test') {
 
 tasks.named('shadowJar') {
     mergeServiceFiles()
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

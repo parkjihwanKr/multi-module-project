@@ -16,8 +16,7 @@ public class EmojiFileCleanupCommand {
 
   @Builder
   private EmojiFileCleanupCommand(
-      String userSub, List<String> pkList, List<String> skList,
-      List<FileSnapshot> fileSnapshots) {
+      String userSub, List<String> pkList, List<String> skList, List<FileSnapshot> fileSnapshots) {
     this.userSub = userSub;
     this.pkList = pkList;
     this.skList = skList;
@@ -38,11 +37,7 @@ public class EmojiFileCleanupCommand {
   }
 
   public static EmojiFileCleanupCommand of(
-      String userSub,
-      List<String> pkList,
-      List<String> skList,
-      List<FileSnapshot> fileSnapshots
-  ) {
+      String userSub, List<String> pkList, List<String> skList, List<FileSnapshot> fileSnapshots) {
     return EmojiFileCleanupCommand.builder()
         .userSub(userSub)
         .pkList(pkList)

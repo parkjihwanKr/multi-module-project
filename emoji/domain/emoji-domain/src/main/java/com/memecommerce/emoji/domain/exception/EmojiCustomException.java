@@ -11,5 +11,10 @@ public class EmojiCustomException extends BusinessException {
   public EmojiCustomException(EmojiExceptionCode ex, String customMessage){
     super(ex.getCode(), customMessage, ex.getStatus());
   }
+
+  public EmojiCustomException(EmojiExceptionCode ex, Throwable cause) {
+    super(ex.getCode(), ex.getMessage(), ex.getStatus());
+    initCause(cause);
+  }
 }
 

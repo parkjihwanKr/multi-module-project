@@ -1,0 +1,11 @@
+dependencies {
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    api project(":notification:port:notification-email-port")
+    implementation project(":notification:app:notification-email-app")
+    implementation project(":notification:infra:notification-email-infra")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:ses")
+    implementation project(":common:contract")
+    implementation "software.amazon.awssdk:dynamodb"
+}

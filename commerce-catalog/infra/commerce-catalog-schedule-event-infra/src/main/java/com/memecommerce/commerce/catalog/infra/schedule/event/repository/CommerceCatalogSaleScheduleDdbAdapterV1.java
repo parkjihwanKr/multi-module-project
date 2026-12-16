@@ -72,10 +72,17 @@ public final class CommerceCatalogSaleScheduleDdbAdapterV1 {
             nextSourceStatus,
             now);
 
+    String condition = CommerceCatalogDdbExpressions.conditionExistsIdAndExpectedStatus();
+    if (sourceType == CommerceCatalogSourceType.PRODUCT && nextStatus == CommerceCatalogStatus.SALE_ENDED) {
+      expressionAttributeValues.put(":temporary", AttributeValue.fromS("TEMPORARILY_SOLD_OUT"));
+      expressionAttributeValues.put(":sold", AttributeValue.fromS("SOLD_OUT"));
+      condition = condition.replace(CommerceCatalogDdbTokens.NAME_STATUS + " = " + CommerceCatalogDdbTokens.VALUE_EXPECTED_STATUS,
+          CommerceCatalogDdbTokens.NAME_STATUS + " IN (" + CommerceCatalogDdbTokens.VALUE_EXPECTED_STATUS + ", :temporary, :sold)");
+    }
     UpdateItemRequest updateItemRequest = UpdateItemRequest.builder()
         .tableName(commerceCatalogTable)
         .key(key)
-        .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsIdAndExpectedStatus())
+        .conditionExpression(condition)
         .updateExpression(CommerceCatalogDdbExpressions.updateSetStatusWithoutVer())
         .expressionAttributeNames(expressionAttributeNames)
         .expressionAttributeValues(expressionAttributeValues)
@@ -88,9 +95,13 @@ public final class CommerceCatalogSaleScheduleDdbAdapterV1 {
     } catch (ConditionalCheckFailedException exception) {
       // 원본 상태 전환 뒤 catalog 갱신 전에 실패한 메시지는 재시도된다.
       // 이때 catalog가 이미 목표 상태라면 중복 메시지이므로 성공으로 종료한다.
-      if (isAlreadyAtStatus(exception.item(), nextStatus)) {
+      if (isAlreadyAtStatus(exception.item(), nextStatus)
+          || isAlreadyAtStatus(exception.item(), CommerceCatalogStatus.POLICY_VIOLATION)) {
         return;
       }
+      if (sourceType == CommerceCatalogSourceType.PRODUCT && nextStatus == CommerceCatalogStatus.ON_SALE
+          && (isAlreadyAtStatus(exception.item(), CommerceCatalogStatus.TEMPORARILY_SOLD_OUT)
+              || isAlreadyAtStatus(exception.item(), CommerceCatalogStatus.SOLD_OUT))) return;
       throw exception;
     }
   }

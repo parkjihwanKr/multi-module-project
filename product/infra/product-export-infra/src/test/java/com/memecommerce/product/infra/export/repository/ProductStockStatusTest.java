@@ -20,7 +20,25 @@ class ProductStockStatusTest {
 
   @Test
   void oneEmptyOptionDoesNotBlockAnotherAvailableOption() throws Exception {
-    verifyStatus("ON_SALE", "ON_SALE", 0, 3, 4, 0);
+    reads(
+        product("ON_SALE", List.of("p#BLACK#M", "p#BLACK#L")),
+        Map.of("p#BLACK#M", stock(0, 3), "p#BLACK#L", stock(4, 0)));
+    adapter.synchronize("p", now);
+    verify(ddb, never()).transactWriteItems(any(TransactWriteItemsRequest.class));
+    verify(ddb, never()).updateItem(any(UpdateItemRequest.class));
+  }
+
+  @Test
+  void repeatedStockEventsWithUnchangedStatusDoNotWriteProductOrCatalog() {
+    for (String status : List.of("ON_SALE", "TEMPORARILY_SOLD_OUT", "SOLD_OUT")) {
+      long available = "ON_SALE".equals(status) ? 4 : 0;
+      long reserved = "TEMPORARILY_SOLD_OUT".equals(status) ? 2 : 0;
+      reads(product(status, List.of("p#BLACK#M")), Map.of("p#BLACK#M", stock(available, reserved)));
+      adapter.synchronize("p", now);
+      adapter.synchronize("p", now.plusSeconds(1));
+    }
+    verify(ddb, never()).transactWriteItems(any(TransactWriteItemsRequest.class));
+    verify(ddb, never()).updateItem(any(UpdateItemRequest.class));
   }
 
   @Test
@@ -95,7 +113,7 @@ class ProductStockStatusTest {
             });
     adapter.synchronize("p", now);
     var tx = ArgumentCaptor.forClass(TransactWriteItemsRequest.class);
-    verify(ddb, times(2)).transactWriteItems(tx.capture());
+    verify(ddb, times(1)).transactWriteItems(tx.capture());
     assertEquals(
         "SOLD_OUT",
         tx.getAllValues()
@@ -106,9 +124,9 @@ class ProductStockStatusTest {
             .expressionAttributeValues()
             .get(":next")
             .s());
-    assertEquals(
-        "ON_SALE",
-        tx.getValue().transactItems().get(0).update().expressionAttributeValues().get(":next").s());
+    // 재조회 결과가 기존 ON_SALE과 같으면 추가 쓰기 없이 종료한다.
+    assertEquals(4, mockingDetails(ddb).getInvocations().stream()
+        .filter(call -> "getItem".equals(call.getMethod().getName())).count());
   }
 
   @Test
@@ -117,7 +135,7 @@ class ProductStockStatusTest {
         java.util.stream.IntStream.range(0, 120).mapToObj(i -> "p#COLOR" + i + "#M").toList();
     Map<String, Map<String, AttributeValue>> stocks = new HashMap<>();
     ids.forEach(id -> stocks.put(id, stock(1, 0)));
-    reads(product("ON_SALE", ids), stocks);
+    reads(product("TEMPORARILY_SOLD_OUT", ids), stocks);
     adapter.synchronize("p", now);
     assertTrue(transaction().transactItems().size() <= 100);
     verify(ddb, times(121)).getItem(any(GetItemRequest.class));
@@ -158,7 +176,7 @@ class ProductStockStatusTest {
                   .item(
                       "products".equals(get.tableName())
                           ? product
-                          : stocks.get(get.key().get("productId").s()))
+                          : stocks.get(get.key().get("id").s()))
                   .build();
             });
   }

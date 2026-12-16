@@ -7,6 +7,7 @@ import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 
 public interface UserQueryOutboundPortV1 {
   void validateUserOrThrow(String sub);
+  String getEmail(String sub);
   UserSnapshot getUserSnapshot(String sub);
   void validateSellerOrAdminOrThrow(String sub);
   void validateSellerOrIllustratorOrAdminOrThrow(String sub);

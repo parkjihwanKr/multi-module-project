@@ -34,21 +34,29 @@ public class InventoryOutboxConsumerRepositoryV1 {
   }
 
   public boolean tryMarkProcessing(String outboxId, Instant now) {
+    return tryMarkProcessing(outboxId, now, false);
+  }
+
+  public boolean tryMarkProcessing(String outboxId, Instant now, boolean recoverExpiredProcessing) {
+    Map<String, AttributeValue> values = new java.util.HashMap<>(Map.of(
+        ":pending", s(STATUS_PENDING), ":failed", s(STATUS_FAILED),
+        ":processing", s(STATUS_PROCESSING), ":now", n(now)));
+    String condition = "attribute_exists(#id) AND (#st = :pending OR #st = :failed";
+    if (recoverExpiredProcessing) {
+      condition += " OR (#st = :processing AND #updatedAt < :leaseExpired)";
+      values.put(":leaseExpired", n(now.minusSeconds(120)));
+    }
+    condition += ")";
     try {
       ddbClient.updateItem(
           UpdateItemRequest.builder()
               .tableName(outboxTable)
               .key(key(outboxId))
-              .conditionExpression("attribute_exists(#id) AND (#st = :pending OR #st = :failed)")
+              .conditionExpression(condition)
               .updateExpression("SET #st = :processing, #updatedAt = :now")
               .expressionAttributeNames(
                   Map.of("#id", FIELD_ID, "#st", FIELD_STATUS, "#updatedAt", FIELD_UPDATED_AT))
-              .expressionAttributeValues(
-                  Map.of(
-                      ":pending", s(STATUS_PENDING),
-                      ":failed", s(STATUS_FAILED),
-                      ":processing", s(STATUS_PROCESSING),
-                      ":now", n(now)))
+              .expressionAttributeValues(values)
               .build());
       return true;
     } catch (ConditionalCheckFailedException e) {

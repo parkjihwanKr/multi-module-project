@@ -12,7 +12,7 @@ public final class ProductInventoryKey {
     return code;
   }
   public static String sizeOption(String value) {
-    return option(value);
+    return value == null ? null : ProductSizeCode.normalize(value);
   }
   public static String of(String productId, String color, String size) {
     if (productId == null || productId.isBlank()) throw new IllegalArgumentException("상품 ID는 필수입니다.");

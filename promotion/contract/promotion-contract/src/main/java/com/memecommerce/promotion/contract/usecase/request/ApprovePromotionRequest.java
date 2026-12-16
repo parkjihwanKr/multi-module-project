@@ -14,20 +14,22 @@ public class ApprovePromotionRequest {
   private final String cancelReason;
 
   @Builder
-  private ApprovePromotionRequest(String sub, String role, String id, boolean flags, String cancelReason){
+  private ApprovePromotionRequest(
+      String sub, String role, String id, boolean flags, String cancelReason) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.role = validateAdminRole(role);
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.flags = flags;
-    this.cancelReason = flags ? null : ValidationAssert.requireNonBlank("cancelReason", cancelReason);
+    this.cancelReason =
+        flags ? null : ValidationAssert.requireNonBlank("cancelReason", cancelReason);
   }
 
-  public static ApprovePromotionRequest of(String sub, String role, String id){
+  public static ApprovePromotionRequest of(String sub, String role, String id) {
     return of(sub, role, id, true, null);
   }
 
   public static ApprovePromotionRequest of(
-      String sub, String role, String id, boolean flags, String cancelReason){
+      String sub, String role, String id, boolean flags, String cancelReason) {
     return ApprovePromotionRequest.builder()
         .sub(sub)
         .role(role)

@@ -4,10 +4,11 @@ import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.contract.app.DeletePromotionApplicationServiceV1;
 import com.memecommerce.promotion.contract.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -18,15 +19,14 @@ public class DeletePromotionApplicationServiceImplV1 implements
   private final PromotionCommandServiceV1 commandService;
   private final PromotionPolicies policies;
 
-  private final UserQueryOutboundPortV1 userQueryOutboundPort;
-
   @Override
   public void softDeleteOrRestore(SoftDeleteOrRestorePromotionRequest request) {
-    // 1) 판매자 권한 검증
-    userQueryOutboundPort.validateSellerOrThrow(request.getSub());
-
-    // 2) 삭제/복원 대상 Promotion 조회
+    // 1) 삭제/복원 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 2) 요청자와 프로모션 등록자의 sub가 일치하지 않는 경우
+    if (!before.getUserSub().equals(request.getSub()))
+      throw new PromotionCustomException(PromotionExceptionCode.UNAUTHORIZED);
 
     // 3) Promotion 삭제/복원 정책 검증
     policies.validateSoftDeleteOrRestore(before, request.isFlags());

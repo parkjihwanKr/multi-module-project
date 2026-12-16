@@ -1,6 +1,8 @@
 package com.memecommerce.order.infra.create.repository;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.infra.create.mapper.CreateOrderOutboxCompensateDdbRequestMapper;
 import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
 import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import com.memecommerce.order.port.create.compensate.command.CreateOrderOutboxPrepareCompensateCommand;
@@ -10,7 +12,6 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 public class CreateOrderOutboxCompensateDdbAdapterV1 {
   private final ObjectMapper objectMapper;
@@ -28,25 +29,30 @@ public class CreateOrderOutboxCompensateDdbAdapterV1 {
     String outboxId = OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode() + "#" + req.getOrderId();
 
     Map<String, Object> payload = new LinkedHashMap<>();
-    payload.put("id", outboxId);
-    payload.put("type", OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode());
-    payload.put("status", OrderDdbSchema.OUTBOX_STATUS_PENDING);
-    payload.put("orderId", req.getOrderId());
-    payload.put("idempotencyKey", req.getIdempotencyKey());
-    payload.put("targetId", req.getTargetId());
-    payload.put("orderedSub", req.getOrderedSub());
-    payload.put("reservedQty", req.getReservedQty());
-    payload.put("prepareMode", req.getPrepareMode());
-    payload.put("inventoryAction", req.getInventoryAction());
-    payload.put("inventoryApplied", req.isInventoryApplied());
-    payload.put("appliedDelta", req.getAppliedDelta());
-    payload.put("invRollbackFailed", req.isInvRollbackFailed());
-    payload.put("holdDone", req.isHoldDone());
-    payload.put("holdRollbackFailed", req.isHoldRollbackFailed());
-    payload.put("createdAt", now.toEpochMilli());
+    payload.put(OrderDdbSchema.FIELD_ID, outboxId);
+    payload.put(OrderDdbSchema.FIELD_TYPE, OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode());
+    payload.put(OrderDdbSchema.FIELD_STATUS, OrderDdbSchema.OUTBOX_STATUS_PENDING);
+    payload.put(OrderDdbSchema.FIELD_ORDER_ID, req.getOrderId());
+    payload.put(OrderDdbSchema.FIELD_IDEMPOTENCY_KEY, req.getIdempotencyKey());
+    payload.put(OrderDdbSchema.FIELD_TARGET_ID, req.getTargetId());
+    payload.put(OrderDdbSchema.FIELD_ORDERED_SUB, req.getOrderedSub());
+    payload.put(OrderDdbSchema.FIELD_RESERVED_QTY, req.getReservedQty());
+    payload.put(OrderDdbSchema.FIELD_PREPARE_MODE, req.getPrepareMode());
+    payload.put(OrderDdbSchema.FIELD_INVENTORY_ACTION, req.getInventoryAction());
+    payload.put(OrderDdbSchema.FIELD_INVENTORY_APPLIED, req.isInventoryApplied());
+    payload.put(OrderDdbSchema.FIELD_APPLIED_DELTA, req.getAppliedDelta());
+    payload.put(OrderDdbSchema.FIELD_INV_ROLLBACK_FAILED, req.isInvRollbackFailed());
+    payload.put(OrderDdbSchema.FIELD_HOLD_DONE, req.isHoldDone());
+    payload.put(OrderDdbSchema.FIELD_HOLD_ROLLBACK_FAILED, req.isHoldRollbackFailed());
+    payload.put(OrderDdbSchema.FIELD_CREATED_AT, now.toEpochMilli());
 
-    putOutbox(outboxId, req.getOrderId(), req.getIdempotencyKey(),
-        OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode(), payload, now);
+    putOutbox(
+        outboxId,
+        req.getOrderId(),
+        req.getIdempotencyKey(),
+        OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode(),
+        payload,
+        now);
   }
 
   private void putOutbox(
@@ -57,24 +63,19 @@ public class CreateOrderOutboxCompensateDdbAdapterV1 {
       Map<String, Object> payload,
       Instant now) {
     Map<String, AttributeValue> item = new LinkedHashMap<>();
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(orderId));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(idempotencyKey));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(type));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(payloadJson(payload)));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, n(0L));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_ID, CreateOrderOutboxCompensateDdbRequestMapper.s(outboxId));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, CreateOrderOutboxCompensateDdbRequestMapper.s(orderId));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, CreateOrderOutboxCompensateDdbRequestMapper.s(idempotencyKey));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, CreateOrderOutboxCompensateDdbRequestMapper.s(type));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, CreateOrderOutboxCompensateDdbRequestMapper.s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, CreateOrderOutboxCompensateDdbRequestMapper.s(payloadJson(payload)));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, CreateOrderOutboxCompensateDdbRequestMapper.n(0L));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, CreateOrderOutboxCompensateDdbRequestMapper.n(now.toEpochMilli()));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, CreateOrderOutboxCompensateDdbRequestMapper.n(now.toEpochMilli()));
 
     try {
       dynamoDbClient.putItem(
-          PutItemRequest.builder()
-              .tableName(orderOutboxTable)
-              .item(item)
-              .conditionExpression("attribute_not_exists(#id)")
-              .expressionAttributeNames(Map.of("#id", OrderDdbSchema.OUTBOX_FIELD_ID))
-              .build());
+          CreateOrderOutboxCompensateDdbRequestMapper.buildPutOutboxPutItem(this.orderOutboxTable, item));
     } catch (ConditionalCheckFailedException ignored) {
       // 동일 보상 outbox가 이미 있으면 재시도 상황으로 보고 멱등 처리한다.
     }
@@ -84,15 +85,8 @@ public class CreateOrderOutboxCompensateDdbAdapterV1 {
     try {
       return objectMapper.writeValueAsString(payload);
     } catch (Exception e) {
-      throw new IllegalStateException("주문 보상 outbox payload 직렬화에 실패했습니다.", e);
+      throw OrderCustomException.operationFailed("주문 보상 outbox payload 직렬화에 실패했습니다.", e);
     }
   }
 
-  private static AttributeValue s(String value) {
-    return AttributeValue.fromS(value);
-  }
-
-  private static AttributeValue n(long value) {
-    return AttributeValue.fromN(Long.toString(value));
-  }
 }

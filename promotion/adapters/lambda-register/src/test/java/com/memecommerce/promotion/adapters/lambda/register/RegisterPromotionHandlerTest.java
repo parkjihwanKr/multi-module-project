@@ -47,13 +47,26 @@ class RegisterPromotionHandlerTest {
         "프로모션 종료 일시는 대상 상품 판매 종료 일시보다 늦을 수 없습니다.");
   }
 
+  @Test
+  void rejectsForbiddenSymbolsAndProfanityBeforeCallingApplicationService() {
+    RegisterPromotionApplicationServiceV1 service = request -> {
+      throw new AssertionError("거부된 입력은 등록 서비스에 전달되면 안 됩니다.");
+    };
+    for (String invalid : new String[] {"프로모션#1", "<script>", "씨-발"}) {
+      var request = event("PRODUCT", "product-1");
+      request.setBody(request.getBody().replace("프로모션-1", invalid));
+      var result = new RegisterPromotionHandler(service).handleRequest(request, context());
+      assertEquals(400, result.getStatusCode());
+    }
+  }
+
   private static void assertAcceptedTarget(String targetType, String targetId) {
     AtomicReference<RegisterPromotionRequest> captured = new AtomicReference<>();
     RegisterPromotionApplicationServiceV1 service = request -> {
       captured.set(request);
       return RegisterPromotionResponse.of(
           "promotion-1", targetType, targetId, "대상 이름", "seller-1", "MAIN_BANNER",
-          "DRAFT_SUBMITTED", "프로모션#1", "프로모션#1", "35000",
+          "DRAFT_SUBMITTED", "프로모션-1", "프로모션-1", "35000",
           "2026-09-20T15:00:00Z", "2026-09-27T14:59:00Z",
           "2026-08-01T00:00:00Z", "2026-08-01T00:00:00Z");
     };
@@ -103,7 +116,7 @@ class RegisterPromotionHandlerTest {
     event.setBody("""
         {"targetType":"%s","targetId":"%s","targetName":"대상 이름","targetStatus":"ON_SALE",
         "targetSaleStartAt":"2026-09-15T00:00:00Z","targetSaleEndAt":"2026-09-30T23:59:59Z",
-        "type":"MAIN_BANNER","title":"프로모션#1","description":"프로모션#1",
+        "type":"MAIN_BANNER","title":"프로모션-1","description":"프로모션-1",
         "promotionFee":"35000","startAt":"%s","endAt":"%s","timeZone":"Asia/Seoul"}
         """.formatted(targetType, targetId, promotionStartAt, promotionEndAt));
     var authorizer = new APIGatewayV2HTTPEvent.RequestContext.Authorizer();

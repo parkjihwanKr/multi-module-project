@@ -25,6 +25,17 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
   private final InventoryOutboxConsumerRepositoryV1 outboxRepository;
   private final InventoryAtomicRepositoryV1 inventoryAtomicRepository;
   private final InventoryReservationReleaseInboxRepositoryV1 reservationReleaseInboxRepository;
+  private java.util.function.Consumer<String> stockStatusSync = id -> {
+    throw new IllegalStateException("상품 재고 상태 동기화가 구성되지 않았습니다.");
+  };
+
+  public InventoryOutboxConsumeProcessorServiceImplV1(Clock clock,
+      InventoryOutboxConsumerRepositoryV1 outboxRepository, InventoryAtomicRepositoryV1 inventoryAtomicRepository,
+      InventoryReservationReleaseInboxRepositoryV1 reservationReleaseInboxRepository,
+      java.util.function.Consumer<String> stockStatusSync) {
+    this(clock, outboxRepository, inventoryAtomicRepository, reservationReleaseInboxRepository);
+    this.stockStatusSync = java.util.Objects.requireNonNull(stockStatusSync);
+  }
 
   public InventoryOutboxConsumeProcessorServiceImplV1(
       Clock clock,
@@ -49,12 +60,13 @@ public class InventoryOutboxConsumeProcessorServiceImplV1
       return;
     }
     Instant now = now();
-    if (!outboxRepository.tryMarkProcessing(message.id(), now)) {
+    if (!outboxRepository.tryMarkProcessing(message.id(), now, "INVENTORY_STOCK_CHANGED".equals(message.type()))) {
       return;
     }
 
     try {
       switch (message.type()) {
+        case "INVENTORY_STOCK_CHANGED" -> stockStatusSync.accept(requireNonBlank("productId", message.productId()));
         case TYPE_PREPARE -> applyPrepareInventory(message, now);
         case TYPE_CONFIRM_PAYMENT ->
             inventoryAtomicRepository.consume(

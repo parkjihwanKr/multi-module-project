@@ -15,4 +15,3 @@ final class ProductResponseSupport {
     return value == null ? null : value.toPlainString();
   }
 }
-

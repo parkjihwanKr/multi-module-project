@@ -27,5 +27,4 @@ public class PrepareOrderValidator {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
-
 }

@@ -1,5 +1,7 @@
 package com.memecommerce.platform.lambda.http.auth;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -14,7 +16,7 @@ public final class CookieUtils {
       String domain, boolean secure) {
     boolean hostOnly = name != null && name.startsWith("__Host-");
     if (hostOnly && !secure) {
-      throw new IllegalArgumentException("__Host- cookies require Secure");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "__Host- 쿠키에는 Secure 설정이 필요합니다.");
     }
 
     StringBuilder sb = new StringBuilder();

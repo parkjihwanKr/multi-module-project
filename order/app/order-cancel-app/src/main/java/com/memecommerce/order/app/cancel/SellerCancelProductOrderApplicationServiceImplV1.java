@@ -25,8 +25,8 @@ public class SellerCancelProductOrderApplicationServiceImplV1
   private static final String SELLER_CANCELLED_EVENT = "ORDER_SELLER_CANCELLED";
   private static final String ADMIN_TARGET_KEY = "ADMIN";
 
-  private final OrderQueryServiceV1 orderQueryService;
-  private final RefundOrderServiceV1 refundOrderService;
+  private final OrderQueryServiceV1 queryService;
+  private final RefundOrderServiceV1 refundService;
   private final NotificationOutboundPortV1 notificationOutboundPort;
 
   @Override
@@ -34,7 +34,7 @@ public class SellerCancelProductOrderApplicationServiceImplV1
     // 1) ROLE_SELLER 권한과 주문 소유권을 검증한다.
     if (!request.getRole().equals("ROLE_SELLER") && !request.getRole().equals("SELLER"))
       throw new OrderCustomException(OrderExceptionCode.UNAUTHORIZED);
-    Order order = orderQueryService.getById(request.getOrderId());
+    Order order = queryService.getById(request.getOrderId());
     validateSellerProductOrder(request, order);
 
     // 2) 판매자 재고 부족 취소는 출고 전 결제 완료 주문에서만 환불 처리한다.
@@ -44,7 +44,7 @@ public class SellerCancelProductOrderApplicationServiceImplV1
     String refundIdempotencyKey =
         OrderAssert.normalizeRefundingIdempotencyKey(request.getIdempotencyKey());
     Order result =
-        refundOrderService.refund(
+        refundService.refund(
             RefundSyncOrderCommand.of(
                 order.getOrderedSub(),
                 order.getId(),

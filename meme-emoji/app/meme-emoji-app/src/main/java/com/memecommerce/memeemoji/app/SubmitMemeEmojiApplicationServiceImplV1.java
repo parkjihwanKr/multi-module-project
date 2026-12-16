@@ -73,7 +73,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
                     imageRequest.getIsPrimary()))
                 .toList()));
 
-    // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
+    // 5) 최종안 대기 상태의 파일 업로드를 최종안 제출 상태로 전이한다.
     MemeEmojiPack created = memeEmojiCommandService.submitFinals(
         CreateMemeEmojiCommand.of(
             request.getId(),

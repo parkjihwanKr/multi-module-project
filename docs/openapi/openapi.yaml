@@ -362,15 +362,6 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/Ok"
-  /v1/emojis:
-    post:
-      tags: [Emojis]
-      summary: Create emoji
-      requestBody:
-        $ref: "#/components/requestBodies/JsonBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/Ok"
   /v1/emojis/{id}:
     get:
       tags: [Emojis]
@@ -560,9 +551,22 @@ paths:
   /v1/meme-emojis/{id}/final:
     patch:
       tags: [MemeEmojis]
-      summary: Approve meme emoji final
+      summary: Admin approves meme emoji final after requester approval
       parameters:
         - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}/approval-requests:
+    patch:
+      tags: [MemeEmojis]
+      summary: Requester approves meme emoji final
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
       responses:
         "200":
           $ref: "#/components/responses/Ok"

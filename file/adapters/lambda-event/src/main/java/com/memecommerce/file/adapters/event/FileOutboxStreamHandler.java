@@ -7,20 +7,21 @@ import com.memecommerce.file.adapters.event.converter.FileOutboxStreamCommandCon
 import com.memecommerce.file.contract.app.FileEventApplicationServiceV1;
 import com.memecommerce.file.contract.request.PublishFileOutboxToQueueRequest;
 import com.memecommerce.file.wiring.event.FileEventWiring;
+import java.util.Objects;
 
 public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Void> {
 
-  private final FileEventApplicationServiceV1 fileEventApplicationService;
+  private final FileEventApplicationServiceV1 applicationService;
 
   public FileOutboxStreamHandler() {
     this(FileEventWiring.fileEventApplicationService());
   }
 
-  public FileOutboxStreamHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
-    if (fileEventApplicationService == null) {
+  public FileOutboxStreamHandler(FileEventApplicationServiceV1 applicationService) {
+    if (applicationService == null) {
       throw new IllegalArgumentException("fileEventApplicationService is required");
     }
-    this.fileEventApplicationService = fileEventApplicationService;
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -30,7 +31,7 @@ public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Vo
     }
 
     PublishFileOutboxToQueueRequest cmd = FileOutboxStreamCommandConverter.toCommand(event);
-    fileEventApplicationService.publishFileOutbox(cmd);
+    applicationService.publishFileOutbox(cmd);
     return null;
   }
 }

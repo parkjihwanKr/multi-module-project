@@ -1,9 +1,10 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
+    implementation "software.amazon.awssdk:dynamodb"
     implementation project(":inventory:port:inventory-stream-event-port")
     implementation project(":inventory:infra:inventory-stream-event-infra")
 
     implementation project(":platform:json")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:sqs"
     implementation "software.amazon.awssdk:url-connection-client"
 }

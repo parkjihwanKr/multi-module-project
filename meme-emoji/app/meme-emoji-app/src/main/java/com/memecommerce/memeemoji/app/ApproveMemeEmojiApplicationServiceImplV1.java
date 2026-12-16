@@ -9,10 +9,12 @@ import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.payload.MemeEmojiCatalogPayload;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
 import com.memecommerce.memeemoji.contract.app.ApproveMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiRequesterFinalRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
 import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiFinalResponse;
@@ -20,7 +22,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -76,7 +78,7 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     // 4) CommerceCatalog
     String catalogPayloadToJson = null;
     String catalogOutboxId = null;
-    if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(nextStatus)) {
+    if (MemeEmojiPackStatus.FINAL_PENDING.equals(nextStatus)) {
       String ownerNickname = userQueryOutboundPort.getNickname(before.getOwnerSub());
       catalogPayloadToJson = commerceCatalogOutboxOutboundPort.serialize(
           SerializeProductCatalogCommand.ofMemeEmojiDraft(
@@ -122,26 +124,62 @@ public class ApproveMemeEmojiApplicationServiceImplV1
   }
 
   @Override
-  public ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request) {
-    // 1) 요청 사용자의 신원과 최종 승인 대상 엔티티를 조회
+  public ApproveMemeEmojiFinalResponse approveFinalByRequester(ApproveMemeEmojiRequesterFinalRequest request) {
+    // 1) 요청자와 최종안 제출 대상을 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmojiTargetSnapshot targetSnapshot = getTargetSnapshot(request.getId());
     MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
 
-    // 2) final 승인 정책 기준으로 역할과 상태를 검증
-    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isOwner = identity.getSub().equals(before.getOwnerSub());
-    policies.approveFinal().validateCanApproveFinal(isAdmin, isOwner, before);
+    policies.approveFinalByRequester().validateCanApproveFinal(before, isOwner);
 
-    // 3) 이번 승인 주체와 다음 상태를 계산
-    MemeEmojiApprovalActor actor = resolveFinalApprovalActor(isAdmin, isOwner);
+    List<MemeEmojiImageRef> decidedImageRefs = applyFinalImageDecisions(before, request.getImageDecisions());
+    if (hasRejectedImage(request.getImageDecisions())) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.INVALID_ARGUMENT);
+    }
+    MemeEmojiPack after = memeEmojiCommandService.approveFinal(
+        ApproveMemeEmojiFinalCommand.ofRequester(
+            before.getId(), before.getStatus(), MemeEmojiPackStatus.FINAL_OWNER_APPROVED,
+            decidedImageRefs, request.getName(), request.getDescription(), request.getSaleStartAt(),
+            request.getSaleEndAt(), request.getPrice(), request.getTags()));
+    return ApproveMemeEmojiFinalResponse.of(
+        after.getId(), after.getStatus().getCode(), UseCaseSupport.isoInstant(after.getUpdatedAt()));
+  }
+
+  @Override
+  public ApproveMemeEmojiFinalResponse approveFinalByAdmin(ApproveMemeEmojiFinalRequest request) {
+    // 1) 관리자와 요청자 1차 승인 완료 대상을 조회
+    UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    MemeEmojiTargetSnapshot targetSnapshot = getTargetSnapshot(request.getId());
+    MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
+
+    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
+    policies.approveFinalByAdmin().validateCanApproveFinal(before, isAdmin);
+
+    return approveFinal(
+        request,
+        identity,
+        targetSnapshot,
+        MemeEmojiApprovalActor.ADMIN,
+        MemeEmojiPackStatus.PAYMENT_PENDING);
+  }
+
+  private ApproveMemeEmojiFinalResponse approveFinal(
+      ApproveMemeEmojiFinalRequest request,
+      UserIdentitySnapshot identity,
+      MemeEmojiTargetSnapshot targetSnapshot,
+      MemeEmojiApprovalActor actor,
+      MemeEmojiPackStatus nextStatus) {
+    MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
+
+    // 2) 이미지 승인 결과를 반영
     List<MemeEmojiImageRef> decidedImageRefs = applyFinalImageDecisions(
         before,
         request.getImageDecisions());
 
-    // 4) command 로 승인 상태를 반영
+    // 3) 반려 이미지가 있으면 최종안을 반려
     if (hasRejectedImage(request.getImageDecisions())) {
-      MemeEmojiPackCancelReason reason = resolveFirstRejectReason(request.getImageDecisions());
+      MemeEmojiPackCommissionRejectReason reason = resolveFirstRejectReason(request.getImageDecisions());
       RejectMemeEmojiTxnResult rejectResult = memeEmojiTxnService.rejectFinal(
           RejectMemeEmojiFinalTxnCommand.of(
               before.getId(), before.getOwnerSub(), before.getName(), actor, before.getStatus(),
@@ -161,8 +199,8 @@ public class ApproveMemeEmojiApplicationServiceImplV1
           .build();
     }
 
-    MemeEmojiPackStatus nextStatus = resolveFinalApproveStatus(actor, before);
-    if (MemeEmojiPackStatus.ACTIVE.equals(nextStatus)) {
+    // 4) 요청자 1차 승인 후에만 관리자 2차 승인 및 결제 대기 상태로 전이
+    if (MemeEmojiPackStatus.PAYMENT_PENDING.equals(nextStatus)) {
       ApproveMemeEmojiTxnResult approveResult = memeEmojiTxnService.approveFinal(
           ApproveMemeEmojiFinalTxnCommand.of(
               before.getId(), before.getOwnerSub(), before.getName(), actor, before.getStatus(),
@@ -188,16 +226,9 @@ public class ApproveMemeEmojiApplicationServiceImplV1
             nextStatus,
             decidedImageRefs));
 
-    // 5) 최종안 승인 알림은 실제 최종 상태가 확정된 경우에만 이모지 담당자에게 전송
-    //    - ACTIVE 로 끝난 경우 최종 승인 완료 알림 전송
-    //    - 중간 상태(FINAL_ADMIN_APPROVED, FINAL_OWNER_APPROVED) 에서는 알림을 보내지 않음
-    memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
-        identity,
-        targetSnapshot.getMemeSnapshot(),
-        targetSnapshot.getEmojiPackSnapshot(),
-        after);
+    // 5) 요청자 1차 승인 단계에서는 최종 승인 알림을 보내지 않음
 
-    // 6) 승인 결과를 응답 모델로 변환해 반환
+    // 6) 요청자 1차 승인 결과를 반환
     return ApproveMemeEmojiFinalResponse.of(
         after.getId(), after.getStatus().getCode(),
         UseCaseSupport.isoInstant(after.getUpdatedAt()));
@@ -213,34 +244,13 @@ public class ApproveMemeEmojiApplicationServiceImplV1
       MemeEmojiApprovalActor actor, MemeEmojiPack memeEmojiPack) {
     if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
       return Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByIllustrator())
-          ? MemeEmojiPackStatus.DRAFT_APPROVED
+          ? MemeEmojiPackStatus.FINAL_PENDING
           : MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED;
     }
     if (MemeEmojiApprovalActor.ILLUSTRATOR.equals(actor)) {
       return Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByAdmin())
-          ? MemeEmojiPackStatus.DRAFT_APPROVED
+          ? MemeEmojiPackStatus.FINAL_PENDING
           : MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED;
-    }
-    throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
-  }
-
-  private MemeEmojiApprovalActor resolveFinalApprovalActor(boolean isAdmin, boolean isOwner) {
-    if (isAdmin) return MemeEmojiApprovalActor.ADMIN;
-    if (isOwner) return MemeEmojiApprovalActor.OWNER;
-    throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
-  }
-
-  private MemeEmojiPackStatus resolveFinalApproveStatus(
-      MemeEmojiApprovalActor actor, MemeEmojiPack memeEmojiPack) {
-    if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmojiPack.getFinalApprovedByOwner())
-          ? MemeEmojiPackStatus.ACTIVE
-          : MemeEmojiPackStatus.FINAL_ADMIN_APPROVED;
-    }
-    if (MemeEmojiApprovalActor.OWNER.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmojiPack.getFinalApprovedByAdmin())
-          ? MemeEmojiPackStatus.ACTIVE
-          : MemeEmojiPackStatus.FINAL_OWNER_APPROVED;
     }
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
   }
@@ -249,14 +259,14 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     return decisions.stream().anyMatch(decision -> !decision.isApprove());
   }
 
-  private MemeEmojiPackCancelReason resolveFirstRejectReason(
+  private MemeEmojiPackCommissionRejectReason resolveFirstRejectReason(
       List<FinalMemeEmojiImageDecisionRequest> decisions) {
     return decisions.stream()
         .filter(decision -> !decision.isApprove())
         .map(FinalMemeEmojiImageDecisionRequest::getRejectReason)
-        .map(MemeEmojiPackCancelReason::fromCode)
+        .map(MemeEmojiPackCommissionRejectReason::fromCode)
         .findFirst()
-        .orElse(MemeEmojiPackCancelReason.OTHER);
+        .orElse(MemeEmojiPackCommissionRejectReason.OTHER);
   }
 
   private List<MemeEmojiImageRef> applyFinalImageDecisions(
@@ -277,33 +287,8 @@ public class ApproveMemeEmojiApplicationServiceImplV1
       List<MemeEmojiImageRef> imageRefs,
       MemeEmojiPackStatus status) {
     String ownerNickname = userQueryOutboundPort.getNickname(memeEmojiPack.getOwnerSub());
-    return commerceCatalogOutboxOutboundPort.serialize(
-        SerializeProductCatalogCommand.of(
-            memeEmojiPack.getId(),
-            memeEmojiPack.getName(),
-            memeEmojiPack.getDescription(),
-            memeEmojiPack.getPrice().toPlainString(),
-            null,
-            null,
-            memeEmojiPack.getOwnerSub(),
-            ownerNickname,
-            resolveCoverImageKey(imageRefs),
-            memeEmojiPack.getTags().stream().map(CatalogTag::getCode).toList(),
-            memeEmojiPack.isSearchable(),
-            memeEmojiPack.getSearchBoostScore(),
-            status.getCode(),
-            UseCaseSupport.isoInstant(memeEmojiPack.getCreatedAt()),
-            UseCaseSupport.isoInstant(memeEmojiPack.getSaleStartAt()),
-            UseCaseSupport.isoInstant(memeEmojiPack.getSaleEndAt())));
-  }
-
-  private String resolveCoverImageKey(List<MemeEmojiImageRef> imageRefs) {
-    return imageRefs.stream()
-        .filter(MemeEmojiImageRef::isPrimary)
-        .filter(ref -> MemeEmojiImageRefStatus.APPROVED.equals(ref.getStatus()))
-        .map(MemeEmojiImageRef::getKey)
-        .findFirst()
-        .orElse(null);
+    return MemeEmojiCatalogPayload.of(memeEmojiPack, imageRefs, ownerNickname, status)
+        .toJson(commerceCatalogOutboxOutboundPort);
   }
 
   private MemeEmojiImageRef applyFinalImageDecision(

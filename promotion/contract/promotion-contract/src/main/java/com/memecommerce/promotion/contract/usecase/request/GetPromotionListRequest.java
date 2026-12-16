@@ -25,7 +25,7 @@ public class GetPromotionListRequest {
     int requestedSize = size == null || size <= 0 ? DEFAULT_SIZE : size;
     this.size = Math.min(requestedSize, MAX_SIZE);
     this.type = ValidationAssert.trimToNull(type);
-    this.status = status == null ? "IN_PROGRESS" : status;
+    this.status = status == null ? "ACTIVE" : status;
     this.displayAt = displayAt == null ? Instant.now() : displayAt;
   }
 
@@ -38,7 +38,7 @@ public class GetPromotionListRequest {
     return GetPromotionListRequest.builder()
         .size(size)
         .type(type)
-        .status(status == null || status.isBlank() ? "IN_PROGRESS" : status)
+        .status(status == null || status.isBlank() ? "ACTIVE" : status)
         .displayAt(displayAt)
         .build();
   }

@@ -54,7 +54,8 @@ public abstract class PaymentOutboxItemMapper {
     return Long.parseLong(attributeValue.n());
   }
 
-  private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+  private static Instant instantEpochMillisValue(
+      Map<String, AttributeValue> item, String fieldName) {
     Long epochMillis = longValue(item, fieldName);
     return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
   }

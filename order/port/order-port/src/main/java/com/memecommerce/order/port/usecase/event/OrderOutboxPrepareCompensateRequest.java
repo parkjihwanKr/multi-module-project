@@ -23,11 +23,18 @@ public class OrderOutboxPrepareCompensateRequest {
   private final boolean holdRollbackFailed;
 
   private OrderOutboxPrepareCompensateRequest(
-      String orderId, String idempotencyKey,
-      String targetId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String orderId,
+      String idempotencyKey,
+      String targetId,
+      String orderedSub,
+      Long reservedQty,
+      PrepareMode prepareMode,
       String inventoryAction,
-      long appliedDelta, boolean holdDone, boolean inventoryApplied,
-      boolean invRollbackFailed, boolean holdRollbackFailed) {
+      long appliedDelta,
+      boolean holdDone,
+      boolean inventoryApplied,
+      boolean invRollbackFailed,
+      boolean holdRollbackFailed) {
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
 
     this.orderId = orderId;
@@ -46,11 +53,18 @@ public class OrderOutboxPrepareCompensateRequest {
   }
 
   public static OrderOutboxPrepareCompensateRequest of(
-      String orderId, String idempotencyKey,
-      String targetId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String orderId,
+      String idempotencyKey,
+      String targetId,
+      String orderedSub,
+      Long reservedQty,
+      PrepareMode prepareMode,
       String inventoryAction,
-      long appliedDelta, boolean holdDone, boolean inventoryApplied,
-      boolean invRollbackFailed, boolean holdRollbackFailed) {
+      long appliedDelta,
+      boolean holdDone,
+      boolean inventoryApplied,
+      boolean invRollbackFailed,
+      boolean holdRollbackFailed) {
 
     return OrderOutboxPrepareCompensateRequest.builder()
         .orderId(orderId)

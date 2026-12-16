@@ -7,7 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.response.GetCommerceCatalogItemResponse;
 import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -15,6 +15,7 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
+import java.util.Objects;
 
 // Lambda Func name : get-no-auth-commerce-catalog-item-adapters
 // Route Path : GET /v1/commerce-catalogs/{id}
@@ -27,38 +28,41 @@ public class GetNoAuthCommerceCatalogItemHandler
     this(CatalogWiring.applicationService());
   }
 
-  public GetNoAuthCommerceCatalogItemHandler(CommerceCatalogApplicationServiceV1 applicationService){
-    this.applicationService = applicationService;
+  public GetNoAuthCommerceCatalogItemHandler(
+      CommerceCatalogApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    long t0 = System.nanoTime();
-
-    var httpRequest = new ApiGwV2RequestAdapter(event);
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long startedAtNanos = System.nanoTime();
+    var jvmBefore = CatalogJvmDiagnostics.start(context);
     try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       if ("OPTIONS".equalsIgnoreCase(httpRequest.method())) {
-        return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+        return ApiSuccessResponses.noContents(
+            startedAtNanos, (context == null ? null : context.getAwsRequestId()));
       }
 
-      // 2) Route Path id 추출
+      // 1) Route Path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       GetCommerceCatalogItemResponse response = applicationService.getItem(id);
       StandardResponse<GetCommerceCatalogItemResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BusinessException be) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
-          be.getErrorCode(),
-          be.getMessage(),
-          t0);
-    } catch (IllegalArgumentException e) {
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);
-    } catch (Exception e) {
-      return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "이커머스 통합 상품 조회를 하지 못했습니다.", t0);
+          ErrorCode.VALID_ERROR.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
+    } finally {
+      CatalogJvmDiagnostics.finish(context, jvmBefore);
     }
   }
 }

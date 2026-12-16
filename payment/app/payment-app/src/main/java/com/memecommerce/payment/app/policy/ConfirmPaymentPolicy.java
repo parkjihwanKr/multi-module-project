@@ -12,6 +12,6 @@ public interface ConfirmPaymentPolicy {
       PaymentConfirmTargetSnapshot targetSnapshot,
       ConfirmProviderResult providerConfirmResult,
       String confirmIdempotencyKey);
-  void targetPlan(
-      String providerStatus, BigDecimal requestAmount, Long providerResultAmount);
+
+  void targetPlan(String providerStatus, BigDecimal requestAmount, Long providerResultAmount);
 }

@@ -23,6 +23,8 @@ public class RefundOrderItemMapper {
       cancelReasonCode = readS(attrs, OrderDdbSchema.FIELD_CANCEL_REASON_CODE);
     }
 
+    if (attrs.containsKey(OrderDdbSchema.FIELD_LINES))
+      return com.memecommerce.order.infra.ddb.mapper.OrderItemMapper.toDomain(attrs);
     return Order.builder()
         .id(readS(attrs, OrderDdbSchema.FIELD_ID))
         .orderType(OrderType.from(readS(attrs, OrderDdbSchema.FIELD_ORDER_TYPE)))
@@ -43,6 +45,7 @@ public class RefundOrderItemMapper {
         .price(readBigDecimal(attrs, OrderDdbSchema.FIELD_PRICE))
         .totalPrice(readBigDecimal(attrs, OrderDdbSchema.FIELD_TOTAL_PRICE))
         .paidAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_PAID_AT))
+        .completedAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_COMPLETED_AT))
         .ver(readLong(attrs, OrderDdbSchema.FIELD_VER))
         .itemOwnerSub(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_SUB))
         .itemOwnerNickname(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME))

@@ -14,7 +14,7 @@ public final class OrderOutboxConsumeConverter {
 
   public static ConsumeOrderOutboxCommand toCommand(SQSEvent event) {
     if (event == null || event.getRecords() == null || event.getRecords().isEmpty())
-      return new ConsumeOrderOutboxCommand(List.of());
+      return ConsumeOrderOutboxCommand.of(List.of());
 
     List<OrderOutboxConsumeCommandMessage> out = new ArrayList<>(event.getRecords().size());
 
@@ -26,21 +26,18 @@ public final class OrderOutboxConsumeConverter {
 
       Map<String, Object> envelope = Jsons.parseObjectOrNull(body);
       if (envelope == null) {
-        // 
         envelope = new LinkedHashMap<>();
         envelope.put("rawBody", body);
       }
 
-      out.add(new OrderOutboxConsumeCommandMessage(
-          m.getMessageId(),
-          m.getReceiptHandle(),
-          body,
-          envelope
-      ));
+      out.add(
+          new OrderOutboxConsumeCommandMessage(
+              m.getMessageId(), m.getReceiptHandle(), body, envelope));
     }
 
-    return new ConsumeOrderOutboxCommand(out);
+    return ConsumeOrderOutboxCommand.of(out);
   }
+
   private static boolean isBlank(String s) {
     return s == null || s.isBlank();
   }

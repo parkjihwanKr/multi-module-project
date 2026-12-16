@@ -1,0 +1,6 @@
+dependencies {
+    api "software.amazon.awssdk:s3vectors"
+    api "software.amazon.awssdk:s3"
+    implementation "software.amazon.awssdk:url-connection-client"
+}
+

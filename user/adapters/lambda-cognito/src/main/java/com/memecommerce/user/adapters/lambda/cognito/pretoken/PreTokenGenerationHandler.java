@@ -19,16 +19,21 @@ public class PreTokenGenerationHandler
     String sub = required(attributes, CognitoUserPoolConstants.Attr.SUB);
     Map<String, String> claims = new HashMap<>();
     claims.put(CognitoUserPoolConstants.Claims.USER_ID, sub);
-    claims.put(CognitoUserPoolConstants.Claims.ID,
+    claims.put(
+        CognitoUserPoolConstants.Claims.ID,
         attributes.getOrDefault(CognitoUserPoolConstants.Attr.CUSTOM_ID, sub));
-    claims.put(CognitoUserPoolConstants.Claims.NAME,
+    claims.put(
+        CognitoUserPoolConstants.Claims.NAME,
         attributes.getOrDefault(CognitoUserPoolConstants.Attr.NAME, ""));
-    claims.put(CognitoUserPoolConstants.Claims.ROLE,
-        attributes.getOrDefault(CognitoUserPoolConstants.Attr.CUSTOM_ROLE,
-            CognitoUserPoolConstants.Role.DEFAULT_ROLE));
-    claims.put(CognitoUserPoolConstants.Claims.NICKNAME,
+    claims.put(
+        CognitoUserPoolConstants.Claims.ROLE,
+        attributes.getOrDefault(
+            CognitoUserPoolConstants.Attr.CUSTOM_ROLE, CognitoUserPoolConstants.Role.DEFAULT_ROLE));
+    claims.put(
+        CognitoUserPoolConstants.Claims.NICKNAME,
         attributes.getOrDefault(CognitoUserPoolConstants.Attr.NICKNAME, ""));
-    claims.put(CognitoUserPoolConstants.Claims.PUB_ID,
+    claims.put(
+        CognitoUserPoolConstants.Claims.PUB_ID,
         attributes.getOrDefault(CognitoUserPoolConstants.Attr.CUSTOM_PUB_ID, ""));
 
     Map<String, Object> accessTokenGeneration = new HashMap<>();

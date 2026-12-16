@@ -17,15 +17,12 @@ class ProductUploadOptionsTest {
       new FileUploadWorkflowPayloadConverter(json);
 
   @Test
-  void preservesListsOfAnyLengthWhenBindingPresignedKeys() throws Exception {
+  void rejectsDuplicateOptionsWhenBindingPresignedKeys() throws Exception {
     Map<String, Object> payload = payload();
     payload.put("color", Collections.nCopies(100, "BLACK"));
     payload.put("size", List.of("S", "M", "L"));
     payload.put("variants", List.of(Map.of("color", "BLACK", "size", "M", "quantity", 3)));
-    var bound = json.readTree(bind(payload));
-    assertEquals(100, bound.path("color").size());
-    assertEquals(json.valueToTree(List.of("S", "M", "L")), bound.path("size"));
-    assertEquals("public/image.png", bound.path("imageKeyList").get(0).asText());
+    assertThrows(FileCustomException.class, () -> bind(payload));
   }
 
   @Test
@@ -37,6 +34,36 @@ class ProductUploadOptionsTest {
     assertThrows(FileCustomException.class, () -> bind(payload));
     payload.put("color", List.of("BLACK", 1));
     assertThrows(FileCustomException.class, () -> bind(payload));
+  }
+
+  @Test
+  void requiresVariantQuantitiesForMultipleOptions() {
+    Map<String, Object> payload = payload();
+    payload.put("color", List.of("BLACK", "GRAY", "BEIGE"));
+    payload.put("size", List.of("S", "M", "L", "XL", "XXL"));
+    payload.put("quantity", 10);
+
+    FileCustomException exception = assertThrows(FileCustomException.class, () -> bind(payload));
+    assertEquals("여러 상품 옵션에는 variants별 수량을 지정해야 합니다.", exception.getCause().getMessage());
+  }
+
+  @Test
+  void bindsEverySelectedCombinationWithMatchingTotalQuantity() throws Exception {
+    Map<String, Object> payload = payload();
+    List<String> colors = List.of("BLACK", "GRAY", "BEIGE");
+    List<String> sizes = List.of("S", "M", "L", "XL", "XXL");
+    payload.put("color", colors);
+    payload.put("size", sizes);
+    payload.put("quantity", 10);
+    payload.put("variants", colors.stream().flatMap(color -> sizes.stream().map(size ->
+        Map.of("color", color, "size", size, "quantity",
+            "BLACK".equals(color) && "S".equals(size) ? 4 :
+                "GRAY".equals(color) && "M".equals(size) ? 6 : 0))).toList());
+
+    var bound = json.readTree(bind(payload));
+    assertEquals(15, bound.path("variants").size());
+    assertEquals(10, bound.path("quantity").asLong());
+    assertEquals("public/image.png", bound.path("coverImageKey").asText());
   }
 
   private String bind(Map<String, Object> payload) throws Exception {

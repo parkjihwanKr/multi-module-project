@@ -7,6 +7,7 @@ import com.memecommerce.emoji.port.export.service.EmojiCommandOutboundPortV1;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.emoji.port.export.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.export.usecase.command.PatchEmojiPackStatusCommand;
+import com.memecommerce.emoji.port.export.usecase.command.PatchEmojiPackOwnerNicknameCommand;
 import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import java.time.Clock;
@@ -85,6 +86,11 @@ public class EmojiCommandOutboundPortImplV1 implements EmojiCommandOutboundPortV
   @Override
   public EmojiPackSnapshot patchSaleEndedStatus(PatchEmojiPackStatusCommand command) {
     return toSnapshot(adapter.patchStatus(command, Instant.now(clock)));
+  }
+
+  @Override
+  public void patchOwnerNickname(PatchEmojiPackOwnerNicknameCommand command) {
+    adapter.patchOwnerNickname(command, Instant.now(clock));
   }
 
   private EmojiPackSnapshot toSnapshot(EmojiPack emojiPack){

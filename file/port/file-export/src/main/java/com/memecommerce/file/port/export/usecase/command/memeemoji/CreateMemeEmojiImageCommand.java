@@ -12,17 +12,15 @@ public class CreateMemeEmojiImageCommand {
   private final List<FileItem> fileRequests;
 
   @Builder
-  private CreateMemeEmojiImageCommand(String userSub, String memeEmojiId,
-      List<FileItem> fileRequests) {
+  private CreateMemeEmojiImageCommand(
+      String userSub, String memeEmojiId, List<FileItem> fileRequests) {
     this.userSub = userSub;
     this.memeEmojiId = memeEmojiId;
     this.fileRequests = fileRequests;
   }
 
   public static CreateMemeEmojiImageCommand of(
-      String userSub,
-      String memeEmojiId,
-      List<FileItem> fileRequests) {
+      String userSub, String memeEmojiId, List<FileItem> fileRequests) {
     return CreateMemeEmojiImageCommand.builder()
         .userSub(userSub)
         .memeEmojiId(memeEmojiId)
@@ -40,8 +38,7 @@ public class CreateMemeEmojiImageCommand {
 
     @Builder
     public FileItem(
-        long size, String mimeType, String fileKey,
-        String originalFilename, Boolean isPrimary) {
+        long size, String mimeType, String fileKey, String originalFilename, Boolean isPrimary) {
       this.size = size;
       this.mimeType = mimeType;
       this.fileKey = fileKey;
@@ -50,8 +47,7 @@ public class CreateMemeEmojiImageCommand {
     }
 
     public static FileItem of(
-        long size, String mimeType, String fileKey,
-        String originalFilename, Boolean isPrimary) {
+        long size, String mimeType, String fileKey, String originalFilename, Boolean isPrimary) {
       return FileItem.builder()
           .size(size)
           .mimeType(mimeType)

@@ -3,6 +3,7 @@ package com.memecommerce.inventory.wiring.stream.event;
 import com.memecommerce.inventory.infra.stream.event.service.InventoryOutboxStreamProcessorServiceImplV1;
 import com.memecommerce.inventory.port.stream.event.service.InventoryOutboxStreamProcessorServiceV1;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
@@ -20,22 +21,20 @@ public class InventoryStreamEventWiring {
       Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_QUEUE_URL"))
           .filter(value -> !value.isBlank())
           .orElseThrow(() -> new IllegalStateException("INVENTORY_OUTBOX_QUEUE_URL is required"));
-  private static volatile InventoryOutboxStreamProcessorServiceV1 cachedService;
+  private static final LazyWiring<InventoryOutboxStreamProcessorServiceV1> cachedService =
+      new LazyWiring<>(InventoryStreamEventWiring.class);
 
   public static InventoryOutboxStreamProcessorServiceV1 service() {
-    InventoryOutboxStreamProcessorServiceV1 local = cachedService;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryStreamEventWiring.class) {
-      if (cachedService == null) {
-        cachedService =
+    return cachedService.get(
+        () ->
             new InventoryOutboxStreamProcessorServiceImplV1(
-                createSqsClient(), OUTBOX_QUEUE_URL, JsonMapperFactory.defaultMapper());
-      }
-      return cachedService;
-    }
+                createSqsClient(),
+                OUTBOX_QUEUE_URL,
+                JsonMapperFactory.defaultMapper(),
+                com.memecommerce.platform.aws.ddb.AwsDdbClients.ddbClient(),
+                Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE_NAME"))
+                    .or(() -> Optional.ofNullable(System.getenv("INVENTORY_OUTBOX_TABLE")))
+                    .orElse("memeowhub-inventory-outbox-dev")));
   }
 
   private static SqsClient createSqsClient() {
@@ -51,13 +50,14 @@ public class InventoryStreamEventWiring {
   private static SdkHttpClient httpClient() {
     return UrlConnectionHttpClient.builder()
         .connectionTimeout(Duration.ofSeconds(2))
-        .socketTimeout(Duration.ofSeconds(5))
+        .socketTimeout(Duration.ofSeconds(2))
         .build();
   }
 
   private static ClientOverrideConfiguration clientOverrideConfiguration() {
     return ClientOverrideConfiguration.builder()
         .apiCallAttemptTimeout(Duration.ofSeconds(3))
+        .apiCallTimeout(Duration.ofSeconds(10))
         .retryPolicy(RetryPolicy.defaultRetryPolicy())
         .build();
   }

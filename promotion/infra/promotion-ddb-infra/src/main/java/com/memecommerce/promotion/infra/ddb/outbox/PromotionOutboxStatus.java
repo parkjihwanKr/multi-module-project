@@ -15,10 +15,9 @@ public enum PromotionOutboxStatus {
   DONE("DONE"),
   FAILED("FAILED");
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
-  PromotionOutboxStatus(String code){
+  PromotionOutboxStatus(String code) {
     this.code = code;
   }
 
@@ -39,11 +38,9 @@ public enum PromotionOutboxStatus {
     return PENDING;
   }
 
-  public static PromotionOutboxStatus fromCode(String code){
+  public static PromotionOutboxStatus fromCode(String code) {
     Set<PromotionOutboxStatus> statusSet = Set.of(PENDING, PUBLISHED, PROCESSING, DONE, FAILED);
-    for (PromotionOutboxStatus status : statusSet)
-      if (status.getCode().equals(code))
-        return status;
+    for (PromotionOutboxStatus status : statusSet) if (status.getCode().equals(code)) return status;
     throw new PromotionCustomException(PromotionExceptionCode.NOT_EXIST_STATUS);
   }
 }

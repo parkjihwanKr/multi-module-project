@@ -6,6 +6,7 @@ public final class PromotionFinalImagePayloadFields {
 
   public static final String PROMOTION_ID = "promotionId";
   public static final String PROMOTION_IMAGE = "promotionImage";
+  public static final String MOBILE_PROMOTION_IMAGE = "mobilePromotionImage";
   public static final String KEY = "key";
   public static final String CONTENT_TYPE = "contentType";
   public static final String SIZE = "size";

@@ -147,14 +147,14 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
         .anyMatch(ref -> MemeEmojiImageRefStatus.REJECTED.equals(ref.getStatus()));
     MemeEmojiPackStatus nextStatus = hasRejectedImage
         ? MemeEmojiPackStatus.FINAL_REJECTED
-        : MemeEmojiPackStatus.FINAL_PENDING;
+        : MemeEmojiPackStatus.FINAL_SUBMIT;
 
     MemeEmojiPack patched = memeEmojiCommandService.patchFinalImage(
         PatchMemeEmojiFinalImageCommand.of(
             before.getId(),
             before.getStatus(),
             nextStatus,
-            hasRejectedImage ? before.getCancelReason() : null,
+            hasRejectedImage ? before.getCommissionRejectReason() : null,
             hasRejectedImage,
             patchedImageRefs));
 

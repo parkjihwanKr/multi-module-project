@@ -1,5 +1,11 @@
 package com.memecommerce.user.wiring;
 
+import com.memecommerce.user.infra.repository.UserEmailAtomicRepositoryImplV1;
+import com.memecommerce.user.infra.cognito.service.UserEmailIdentityAdapterV1;
+import com.memecommerce.user.wiring.auth.refresh.AuthRefreshWiring;
+import com.memecommerce.session.wiring.SessionWiring;
+import com.memecommerce.user.app.UserEmailApplicationServiceImplV1;
+import com.memecommerce.user.contract.app.UserEmailApplicationServiceV1;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
@@ -16,6 +22,7 @@ import com.memecommerce.user.infra.validator.UserValidator;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -24,15 +31,38 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 public final class UserWiring {
   private UserWiring(){}
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile UserValidator cachedValidator;
-  private static volatile UserServiceV1 cachedService;
-  private static volatile UserQueryRepositoryV1 cachedCrudRepo;
-  private static volatile UserAtomicRepositoryV1 cachedAtomicRepo;
-  private static volatile PatchUserPolicyV1 cachedPatchUserPolicy;
-  private static volatile UserApplicationServiceV1 cachedApplicationService;
+
+  public static UserEmailApplicationServiceV1 emailApplicationService() {
+    return EmailHolder.SERVICE;
+  }
+
+  private static final class EmailHolder {
+    private static final UserEmailApplicationServiceV1 SERVICE =
+        new UserEmailApplicationServiceImplV1(
+            SessionWiring.sessionQueryOutboundPort(ddbClient()),
+            SessionWiring.sessionCommandOutboundPort(ddbClient()),
+            AuthRefreshWiring.service(ddbClient()),
+            new UserEmailIdentityAdapterV1(CognitoIdentityProviderClients.create()),
+            new UserEmailAtomicRepositoryImplV1(ddbClient(), ENV_TABLE, UTC_CLOCK),
+            UTC_CLOCK);
+  }
+
+  private static final LazyWiring<UserValidator> cachedValidator =
+      new LazyWiring<>(UserWiring.class);
+  private static final LazyWiring<UserServiceV1> cachedService = new LazyWiring<>(UserWiring.class);
+  private static final LazyWiring<UserQueryRepositoryV1> cachedCrudRepo =
+      new LazyWiring<>(UserWiring.class);
+  private static final LazyWiring<UserAtomicRepositoryV1> cachedAtomicRepo =
+      new LazyWiring<>(UserWiring.class);
+  private static final LazyWiring<PatchUserPolicyV1> cachedPatchUserPolicy =
+      new LazyWiring<>(UserWiring.class);
+  private static final LazyWiring<UserApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(UserWiring.class);
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
       .orElse("memeowhub-users");
+  private static final String USER_OUTBOX_TABLE = Optional.ofNullable(System.getenv("USER_OUTBOX_TABLE"))
+      .orElse("memeowhub-user-outbox");
   private static final String COGNITO_USER_POOL_ID = System.getenv("COGNITO_USER_POOL_ID");
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
@@ -42,83 +72,42 @@ public final class UserWiring {
   }
 
   private static UserValidator validator() {
-    UserValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new UserValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new UserValidator());
   }
 
   private static UserServiceV1 userService(DynamoDbClient dynamoDbClient) {
-    UserServiceV1 local = cachedService;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedService == null) {
-        cachedService = new UserServiceImplV1(
-            clock(), null, queryRepo(dynamoDbClient), atomicRepo(dynamoDbClient));
-      }
-      return cachedService;
-    }
+    return cachedService.get(
+        () ->
+            new UserServiceImplV1(
+                clock(), null, queryRepo(dynamoDbClient), atomicRepo(dynamoDbClient)));
   }
 
   private static PatchUserPolicyV1 patchUserPolicy() {
-    PatchUserPolicyV1 local = cachedPatchUserPolicy;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedPatchUserPolicy == null) {
-        cachedPatchUserPolicy = new PatchUserPolicyImplV1();
-      }
-      return cachedPatchUserPolicy;
-    }
+    return cachedPatchUserPolicy.get(() -> new PatchUserPolicyImplV1());
   }
 
   private static UserQueryRepositoryV1 queryRepo(DynamoDbClient dynamoDbClient) {
-    UserQueryRepositoryV1 local = cachedCrudRepo;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedCrudRepo == null) {
-        cachedCrudRepo = new UserQueryRepositoryImplV1(
-            dynamoDbClient, ENV_TABLE, validator());
-      }
-      return cachedCrudRepo;
-    }
+    return cachedCrudRepo.get(
+        () -> new UserQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator()));
   }
 
   private static UserAtomicRepositoryV1 atomicRepo(DynamoDbClient dynamoDbClient) {
-    UserAtomicRepositoryV1 local = cachedAtomicRepo;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedAtomicRepo == null) {
-        cachedAtomicRepo = new UserAtomicRepositoryImplV1(dynamoDbClient, ENV_TABLE, validator());
-      }
-      return cachedAtomicRepo;
-    }
+    return cachedAtomicRepo.get(
+        () ->
+            new UserAtomicRepositoryImplV1(
+                dynamoDbClient, ENV_TABLE, USER_OUTBOX_TABLE, validator()));
   }
 
   private static UserApplicationServiceV1 applicationService(
-      DynamoDbClient dynamoDbClient,
-      FileOutboundPortV1 fileOutboundPort) {
-    UserApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedApplicationService == null) {
-        cachedApplicationService
-            = new UserApplicationServiceImplV1(
-                userService(dynamoDbClient), fileOutboundPort, patchUserPolicy(),
+      DynamoDbClient dynamoDbClient, FileOutboundPortV1 fileOutboundPort) {
+    return cachedApplicationService.get(
+        () ->
+            new UserApplicationServiceImplV1(
+                userService(dynamoDbClient),
+                fileOutboundPort,
+                patchUserPolicy(),
                 new CognitoUserAttributeCommandPortImplV1(
-                    CognitoIdentityProviderClients.create(), COGNITO_USER_POOL_ID));
-      }
-      return cachedApplicationService;
-    }
+                    CognitoIdentityProviderClients.create(), COGNITO_USER_POOL_ID)));
   }
 
   public static UserApplicationServiceV1 applicationService() {

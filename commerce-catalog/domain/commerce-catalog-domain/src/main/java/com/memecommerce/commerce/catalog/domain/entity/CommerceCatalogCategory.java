@@ -30,7 +30,13 @@ public enum CommerceCatalogCategory {
   AUTOMOTIVE("AUTOMOTIVE"),
   GIFT("GIFT"),
   CUSTOM("CUSTOM"),
-  ETC("ETC");
+  ETC("ETC"),
+  HOODIE("HOODIE"),
+  TOP("TOP"),
+  BOTTOM("BOTTOM"),
+  OUTER("OUTER"),
+  SHOES("SHOES"),
+  BAG("BAG");
 
   private final String code;
 

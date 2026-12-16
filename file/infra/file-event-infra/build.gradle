@@ -1,4 +1,7 @@
 dependencies {
+    testImplementation project(":common:api")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
     implementation project(":file:infra:file-ddb-infra")
     implementation project(":file:domain:file-domain")
     implementation project(":file:port:file-port")
@@ -10,3 +13,5 @@ dependencies {
     implementation project(":platform:aws:s3")
     implementation project(":platform:aws:sqs")
 }
+
+tasks.named('test') { useJUnitPlatform() }

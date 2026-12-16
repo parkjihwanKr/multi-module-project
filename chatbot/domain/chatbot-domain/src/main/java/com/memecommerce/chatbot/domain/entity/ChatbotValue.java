@@ -1,0 +1,15 @@
+package com.memecommerce.chatbot.domain.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum ChatbotValue {
+  BODY_LIMIT(12000), FILTER_GROUP_LIMIT(5), CLASSIFICATION_TOKENS(64), GUIDE_QUERY_TOKENS(500), GUIDE_TOKENS(1600),
+  MESSAGE_LIMIT(1000), FILTER_LIMIT(10), CATALOG_ID_LIMIT(256), CARD_LIMIT(6),
+  CANDIDATE_LIMIT(20), CATALOG_BUDGET_SECONDS(22), METADATA_BYTES_LIMIT(1024),
+  CLASSIFICATION_SECONDS(6), RETRIEVAL_SECONDS(8), GUIDE_SECONDS(20), GUIDE_RESULT_LIMIT(4);
+
+  private final int value;
+}

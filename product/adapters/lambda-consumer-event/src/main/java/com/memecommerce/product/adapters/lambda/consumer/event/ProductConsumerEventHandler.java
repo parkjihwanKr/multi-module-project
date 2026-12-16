@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.product.adapters.lambda.consumer.event.converter.ProductConsumerEventConverter;
 import com.memecommerce.product.contract.app.ProductConsumerEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductConsumerEventQueueMessage;
@@ -13,18 +14,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class ProductConsumerEventHandler
-    implements RequestHandler<SQSEvent, SQSBatchResponse> {
+public class ProductConsumerEventHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
 
-  private final ProductConsumerEventApplicationServiceV1 productEventApplicationService;
+  private final ProductConsumerEventApplicationServiceV1 applicationService;
 
   public ProductConsumerEventHandler() {
     this(ProductConsumerEventWiring.applicationService());
   }
 
-  public ProductConsumerEventHandler(
-      ProductConsumerEventApplicationServiceV1 productEventApplicationService) {
-    this.productEventApplicationService = Objects.requireNonNull(productEventApplicationService);
+  public ProductConsumerEventHandler(ProductConsumerEventApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService);
   }
 
   @Override
@@ -34,22 +33,43 @@ public class ProductConsumerEventHandler
     }
 
     List<BatchItemFailure> failures = new ArrayList<>();
+    boolean previousFailed = false;
 
     for (SQSEvent.SQSMessage record : event.getRecords()) {
       if (record == null) continue;
 
+      // 1) FIFO 배치 실패 이후의 메시지는 다음 수신으로 넘겨 순서를 유지한다.
+      if (previousFailed) {
+        failures.add(new BatchItemFailure(record.getMessageId()));
+        continue;
+      }
+
       try {
-        ProductConsumerEventQueueMessage message =
-            ProductConsumerEventConverter.toMessage(record);
-        productEventApplicationService.consume(message);
-      } catch (Exception e) {
+        ProductConsumerEventQueueMessage message = ProductConsumerEventConverter.toMessage(record);
+        applicationService.consume(message);
+      } catch (BusinessException exception) {
+        previousFailed = true;
         failures.add(new BatchItemFailure(record.getMessageId()));
         if (context != null && context.getLogger() != null) {
-          context.getLogger().log(
-              "FAILED productDraftCreated messageId="
-                  + record.getMessageId()
-                  + " err="
-                  + e.getMessage());
+          context
+              .getLogger()
+              .log(
+                  "FAILED productDraftCreated messageId="
+                      + record.getMessageId()
+                      + " err="
+                      + exception.getMessage());
+        }
+      } catch (Exception exception) {
+        previousFailed = true;
+        failures.add(new BatchItemFailure(record.getMessageId()));
+        if (context != null && context.getLogger() != null) {
+          context
+              .getLogger()
+              .log(
+                  "FAILED productDraftCreated messageId="
+                      + record.getMessageId()
+                      + " err="
+                      + exception.getMessage());
         }
       }
     }

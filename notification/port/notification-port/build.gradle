@@ -1,4 +1,5 @@
 dependencies {
+    api project(":notification:port:notification-export")
     api project(":common:contract")
     api project(':notification:domain:notification-domain')
     api project(":common:types")

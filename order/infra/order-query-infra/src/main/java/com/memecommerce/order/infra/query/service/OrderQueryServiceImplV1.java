@@ -5,7 +5,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.query.repository.OrderQueryRepositoryV1;
+import com.memecommerce.order.infra.query.repository.OrderQueryDdbAdapterV1;
 import com.memecommerce.order.port.query.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.query.usecase.GetMyOrderPageQuery;
 import com.memecommerce.order.port.query.usecase.GetMyProductOrderPageQuery;
@@ -14,12 +14,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
-  private final OrderQueryRepositoryV1 orderQueryRepository;
+  private final OrderQueryDdbAdapterV1 adapter;
 
   @Override
   public Order getById(String id) {
-    return orderQueryRepository.findById(id).orElseThrow(
-        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+    return adapter
+        .findById(id)
+        .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 
   @Override
@@ -28,11 +29,8 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
     PageRequest normalizedPageRequest =
         PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
-    return orderQueryRepository.findMyProductOrderPage(
-        query.getItemOwnerSub(),
-        query.getStatus(),
-        query.getOrderTypes(),
-        normalizedPageRequest);
+    return adapter.findMyProductOrderPage(
+        query.getItemOwnerSub(), query.getStatus(), query.getOrderTypes(), normalizedPageRequest);
   }
 
   @Override
@@ -41,7 +39,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
     PageRequest normalizedPageRequest =
         PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
-    return orderQueryRepository.findMyOrderPage(
+    return adapter.findMyOrderPage(
         query.getOrderedSub(), query.getStatus(), query.getOrderTypes(), normalizedPageRequest);
   }
 }

@@ -21,8 +21,7 @@ public class OrderFactory {
       String shippingMemo,
       long unitPrice,
       long totalPrice,
-      Instant now
-  ) {
+      Instant now) {
     return Order.builder()
         .id(orderId)
         .orderType(orderType)
@@ -37,6 +36,16 @@ public class OrderFactory {
         .recipientAddress(recipientAddress)
         .recipientPhoneNumber(recipientPhoneNumber)
         .shippingMemo(shippingMemo)
+        .createdAt(now)
+        .updatedAt(now)
+        .ver(1L)
+        .isDeleted(Boolean.FALSE)
+        .build();
+  }
+
+  public Order prepared(Order before, Instant now) {
+    return before.toBuilder()
+        .status(OrderStatus.PAYMENT_PENDING)
         .createdAt(now)
         .updatedAt(now)
         .ver(1L)

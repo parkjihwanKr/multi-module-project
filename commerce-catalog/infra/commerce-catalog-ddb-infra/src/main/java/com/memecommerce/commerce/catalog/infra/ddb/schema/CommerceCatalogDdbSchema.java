@@ -16,6 +16,7 @@ public final class CommerceCatalogDdbSchema {
   public static final String FIELD_OWNER_NICKNAME = "ownerNickname";
   public static final String FIELD_OWNER_EMOJI_ITEM_KEY = "ownerEmojiItemKey";
   public static final String FIELD_NAME = "name";
+  public static final String FIELD_SEARCH_NAME_KEY = "searchNameKey";
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_CATEGORY = "category";
   public static final String FIELD_COLOR = "color";
@@ -27,6 +28,7 @@ public final class CommerceCatalogDdbSchema {
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_TAGS = "tags";
   public static final String FIELD_VIEW_COUNT = "viewCount";
+  public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String FIELD_SEARCHABLE = "searchable";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
@@ -40,4 +42,5 @@ public final class CommerceCatalogDdbSchema {
   public static final String INDEX_SOURCE_STATUS_UPDATED_AT = "SourceStatusUpdatedAtIndex";
   public static final String INDEX_CATEGORY_UPDATED_AT = "CategoryUpdatedAtIndex";
   public static final String INDEX_OWNER_EMOJI_ITEM_UPDATED_AT = "OwnerEmojiItemUpdatedAtIndex";
+  public static final String INDEX_NAME_CREATED_AT = "NameCreatedAtIndex";
 }

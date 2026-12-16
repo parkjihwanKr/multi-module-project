@@ -1,17 +1,18 @@
 package com.memecommerce.promotion.infra.schedule.service;
 
 import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.infra.schedule.repository.PromotionScheduleRepositoryV1;
-import com.memecommerce.promotion.infra.schedule.usecase.command.RecordPromotionPerformanceCommand;
+import com.memecommerce.promotion.infra.schedule.repository.PromotionScheduleDdbAdapterV1;
+import com.memecommerce.promotion.port.schedule.service.PromotionScheduleServiceV1;
+import com.memecommerce.promotion.port.schedule.usecase.command.RecordPromotionPerformanceCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class PromotionScheduleServiceImplV1 implements PromotionScheduleServiceV1{
+public class PromotionScheduleServiceImplV1 implements PromotionScheduleServiceV1 {
   private final Clock clock;
-  private final PromotionScheduleRepositoryV1 repository;
+  private final PromotionScheduleDdbAdapterV1 repository;
 
   @Override
   public int softDelete(List<Promotion> softDeleteTargets) {
@@ -24,7 +25,7 @@ public class PromotionScheduleServiceImplV1 implements PromotionScheduleServiceV
   }
 
   @Override
-  public Promotion recordStartPerformance(RecordPromotionPerformanceCommand command){
+  public Promotion recordStartPerformance(RecordPromotionPerformanceCommand command) {
     return repository.recordStartPerformance(command, getNow());
   }
 
@@ -33,7 +34,7 @@ public class PromotionScheduleServiceImplV1 implements PromotionScheduleServiceV
     return repository.recordEndPerformance(command, getNow());
   }
 
-  private Instant getNow(){
+  private Instant getNow() {
     return Instant.now(clock);
   }
 }

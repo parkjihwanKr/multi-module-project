@@ -7,8 +7,10 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 
 public final class OrderAssert {
   private OrderAssert() {}
+
   private static final String PREPARE_PREFIX = "PREPARE";
   private static final String REFUNDING_PREFIX = "REFUNDING";
+
   public static String normalizeStatusOrNull(String rawStatus) {
     if (rawStatus == null) return null;
 
@@ -18,8 +20,9 @@ public final class OrderAssert {
     return OrderStatus.findByCodeOrName(trimmed)
         .map(OrderStatus::getCode)
         .orElseThrow(
-            () -> new OrderCustomException(
-                OrderExceptionCode.INVALID_STATUS, "invalid status: " + rawStatus));
+            () ->
+                new OrderCustomException(
+                    OrderExceptionCode.INVALID_STATUS, "invalid status: " + rawStatus));
   }
 
   public static String requireIdempotencyKey(String fieldName, String rawIdempotencyKey) {
@@ -27,11 +30,13 @@ public final class OrderAssert {
   }
 
   public static void assertPrepareIdempotencyKey(String idemKey) {
-    assertIdempotencyKeyPrefix(idemKey, PREPARE_PREFIX, OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+    assertIdempotencyKeyPrefix(
+        idemKey, PREPARE_PREFIX, OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
   }
 
   public static String normalizePrepareIdempotencyKey(String rawIdempotencyKey) {
-    String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
+    String idempotencyKey =
+        DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
     if (idempotencyKey.startsWith(PREPARE_PREFIX + "#")) {
       assertPrepareIdempotencyKey(idempotencyKey);
       return idempotencyKey;
@@ -47,12 +52,10 @@ public final class OrderAssert {
         idemKey, REFUNDING_PREFIX, OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
   }
 
-  /**
-   * HTTP 요청에서 받은 환불 멱등 키를 내부 처리 키로 정규화한다.
-   * client는 원본 키만 전달하고, 프로세스 접두어는 서버가 소유한다.
-   */
+  /** HTTP 요청에서 받은 환불 멱등 키를 내부 처리 키로 정규화한다. client는 원본 키만 전달하고, 프로세스 접두어는 서버가 소유한다. */
   public static String normalizeRefundingIdempotencyKey(String rawIdempotencyKey) {
-    String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
+    String idempotencyKey =
+        DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
     if (idempotencyKey.startsWith(REFUNDING_PREFIX + "#")) {
       assertRefundingIdempotencyKey(idempotencyKey);
       return idempotencyKey;

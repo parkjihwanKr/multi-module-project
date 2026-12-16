@@ -12,13 +12,10 @@ public class RefundOrderResponse {
   private final String targetId;
   private final String idempotencyKey;
   private final String status;
+  private final boolean reviewPending;
 
   public static RefundOrderResponse of(
-      String orderId,
-      String targetType,
-      String targetId,
-      String idempotencyKey,
-      String status) {
+      String orderId, String targetType, String targetId, String idempotencyKey, String status) {
     ValidationAssert.requireNonBlank("orderId", orderId);
 
     return RefundOrderResponse.builder()

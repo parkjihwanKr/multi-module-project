@@ -85,6 +85,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/promotion/promotion.yml
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -108,17 +109,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          VALIDATION_KEY="cloudformation/promotion/validation/${GITHUB_SHA}.yml"
+          aws s3 cp "${TEMPLATE_FILE}" "s3://${ARTIFACT_BUCKET}/${VALIDATION_KEY}"
+          aws cloudformation validate-template \
+            --template-url "https://s3.${AWS_REGION}.amazonaws.com/${ARTIFACT_BUCKET}/${VALIDATION_KEY}"
 
   deploy:
     needs: validate
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: public-json-deploy-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      cancel-in-progress: false
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/promotion/promotion.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      DEPLOYMENT_NONCE: ${{ github.sha }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-promotion-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       REGISTER_ARTIFACT_KEY: ${{ inputs.register_artifact_key || github.event.inputs.register_artifact_key }}
@@ -130,7 +139,6 @@ jobs:
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
-      TOSS_BASE_URL: https://api.tosspayments.com
       API_NAME: api-promotion
       PROMOTION_TABLE_NAME: memeowhub-promotions-dev
       PROMOTION_OUTBOX_TABLE_NAME: memeowhub-promotions-outbox-dev
@@ -138,12 +146,14 @@ jobs:
       USERS_TABLE_NAME: memeowhub-users-dev
       PRODUCTS_TABLE_NAME: memeowhub-products-dev
       ORDERS_TABLE_NAME: memeowhub-orders-dev
+      # The order application currently uses this shared, unsuffixed outbox table name.
+      ORDERS_OUTBOX_TABLE_NAME: memeowhub-orders-outbox
       COMMERCE_METRIC_TABLE_NAME: memeowhub-commerce-metric-dev
       PAYMENT_TABLE_NAME: memeowhub-payments-dev
       PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
       NOTIFICATION_TABLE_NAME: memeowhub-notifications-dev
+      NOTIFICATION_OUTBOX_TABLE_NAME: memeowhub-notification-outbox-dev
       NOTIFICATION_OUTBOX_QUEUE_URL: ${{ secrets.NOTIFICATION_OUTBOX_QUEUE_URL_DEV }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       CLEANUP_MEMORY_SIZE: "512"
@@ -172,6 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${DEPLOYMENT_NONCE:?DEPLOYMENT_NONCE is required}"
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
@@ -188,27 +199,39 @@ jobs:
           : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
           : "${PRODUCTS_TABLE_NAME:?PRODUCTS_TABLE_NAME is required}"
           : "${ORDERS_TABLE_NAME:?ORDERS_TABLE_NAME is required}"
+          : "${ORDERS_OUTBOX_TABLE_NAME:?ORDERS_OUTBOX_TABLE_NAME is required}"
           : "${COMMERCE_METRIC_TABLE_NAME:?COMMERCE_METRIC_TABLE_NAME is required}"
           : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
           : "${PAYMENT_OUTBOX_TABLE_NAME:?PAYMENT_OUTBOX_TABLE_NAME is required}"
           : "${NOTIFICATION_TABLE_NAME:?NOTIFICATION_TABLE_NAME is required}"
+          : "${NOTIFICATION_OUTBOX_TABLE_NAME:?NOTIFICATION_OUTBOX_TABLE_NAME is required}"
+      - name: Ensure shared public JSON bucket
+        shell: pwsh
+        run: |
+          $publicJson = & ./scripts/ensure-public-json.ps1 -DeployEnv $env:DEPLOY_ENV -Region $env:AWS_REGION
+          "PUBLIC_JSON_BUCKET_NAME=$($publicJson.BucketName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
           PARAMETER_OVERRIDES=(
+            "PublicBucketName=${PUBLIC_JSON_BUCKET_NAME}"
             "ApiName=${API_NAME}"
             "DeployEnv=${DEPLOY_ENV}"
+            "DeploymentNonce=${DEPLOYMENT_NONCE}"
             "PromotionTableName=${PROMOTION_TABLE_NAME}"
             "PromotionOutboxTableName=${PROMOTION_OUTBOX_TABLE_NAME}"
             "DailyPromotionPerformanceTableName=${DAILY_PROMOTION_PERFORMANCE_TABLE_NAME}"
             "UsersTableName=${USERS_TABLE_NAME}"
             "ProductsTableName=${PRODUCTS_TABLE_NAME}"
             "OrdersTableName=${ORDERS_TABLE_NAME}"
+            "OrdersOutboxTableName=${ORDERS_OUTBOX_TABLE_NAME}"
             "CommerceMetricTableName=${COMMERCE_METRIC_TABLE_NAME}"
             "PaymentTableName=${PAYMENT_TABLE_NAME}"
             "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
             "NotificationTableName=${NOTIFICATION_TABLE_NAME}"
+            "NotificationOutboxTableName=${NOTIFICATION_OUTBOX_TABLE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
             "RegisterArtifactKey=${REGISTER_ARTIFACT_KEY}"
@@ -218,12 +241,10 @@ jobs:
             "ScheduleArtifactKey=${SCHEDULE_ARTIFACT_KEY}"
             "StreamEventArtifactKey=${STREAM_EVENT_ARTIFACT_KEY}"
             "ConsumerEventArtifactKey=${CONSUMER_EVENT_ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
             "CleanupMemorySize=${CLEANUP_MEMORY_SIZE}"
             "CleanupTimeout=${CLEANUP_TIMEOUT}"
-            "TossBaseUrl=${TOSS_BASE_URL}"
           )
           if [[ -n "${NOTIFICATION_OUTBOX_QUEUE_URL}" ]]; then
             PARAMETER_OVERRIDES+=("NotificationOutboxQueueUrl=${NOTIFICATION_OUTBOX_QUEUE_URL}")
@@ -231,9 +252,11 @@ jobs:
           if [[ -n "${TOSS_SECRET_KEY}" ]]; then
             PARAMETER_OVERRIDES+=("TossSecretKey=${TOSS_SECRET_KEY}")
           fi
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
+            --s3-bucket "${ARTIFACT_BUCKET}" \
+            --s3-prefix "cloudformation/promotion/${DEPLOY_ENV}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides "${PARAMETER_OVERRIDES[@]}"

@@ -9,10 +9,12 @@ public final class PromotionDdbExpressions {
 
   public static final String NAME_ID = PromotionDdbTokens.NAME_ID;
   public static final String NAME_TARGET_ID = PromotionDdbTokens.NAME_TARGET_ID;
+  public static final String NAME_TARGET_NAME = PromotionDdbTokens.NAME_TARGET_NAME;
   public static final String NAME_TARGET_STATUS = PromotionDdbTokens.NAME_TARGET_STATUS;
   public static final String NAME_TARGET_SALE_START_AT = PromotionDdbTokens.NAME_TARGET_SALE_START_AT;
   public static final String NAME_TARGET_SALE_END_AT = PromotionDdbTokens.NAME_TARGET_SALE_END_AT;
   public static final String NAME_USER_SUB = PromotionDdbTokens.NAME_USER_SUB;
+  public static final String NAME_OWNER_NICKNAME = PromotionDdbTokens.NAME_OWNER_NICKNAME;
   public static final String NAME_TYPE = PromotionDdbTokens.NAME_TYPE;
   public static final String NAME_STATUS = PromotionDdbTokens.NAME_STATUS;
   public static final String NAME_PREVIOUS_STATUS = PromotionDdbTokens.NAME_PREVIOUS_STATUS;
@@ -22,6 +24,10 @@ public final class PromotionDdbExpressions {
   public static final String NAME_START_AT = PromotionDdbTokens.NAME_START_AT;
   public static final String NAME_END_AT = PromotionDdbTokens.NAME_END_AT;
   public static final String NAME_CANCEL_REASON = PromotionDdbTokens.NAME_CANCEL_REASON;
+  public static final String NAME_REJECT_REASON = PromotionDdbTokens.NAME_REJECT_REASON;
+  public static final String NAME_REJECT_REASON_DETAIL = PromotionDdbTokens.NAME_REJECT_REASON_DETAIL;
+  public static final String NAME_REFUND_REASON = PromotionDdbTokens.NAME_REFUND_REASON;
+  public static final String NAME_IMAGE_REF = PromotionDdbTokens.NAME_IMAGE_REF;
   public static final String NAME_UPDATED_AT = PromotionDdbTokens.NAME_UPDATED_AT;
   public static final String NAME_DELETED_AT = PromotionDdbTokens.NAME_DELETED_AT;
   public static final String NAME_VIEW_COUNT = PromotionDdbTokens.NAME_VIEW_COUNT;
@@ -34,13 +40,24 @@ public final class PromotionDdbExpressions {
   public static final String NAME_CREATED_AT = PromotionDdbTokens.NAME_CREATED_AT;
 
   public static final String VALUE_TARGET_ID = PromotionDdbTokens.VALUE_TARGET_ID;
+  public static final String VALUE_TARGET_NAME = PromotionDdbTokens.VALUE_TARGET_NAME;
   public static final String VALUE_TARGET_STATUS = PromotionDdbTokens.VALUE_TARGET_STATUS;
   public static final String VALUE_TARGET_SALE_START_AT = PromotionDdbTokens.VALUE_TARGET_SALE_START_AT;
   public static final String VALUE_TARGET_SALE_END_AT = PromotionDdbTokens.VALUE_TARGET_SALE_END_AT;
   public static final String VALUE_USER_SUB = PromotionDdbTokens.VALUE_USER_SUB;
+  public static final String VALUE_OWNER_NICKNAME = PromotionDdbTokens.VALUE_OWNER_NICKNAME;
   public static final String VALUE_TYPE = PromotionDdbTokens.VALUE_TYPE;
   public static final String VALUE_STATUS = PromotionDdbTokens.VALUE_STATUS;
   public static final String VALUE_EXPECTED_STATUS = PromotionDdbTokens.VALUE_EXPECTED_STATUS;
+  public static final String VALUE_DRAFT_SUBMITTED = PromotionDdbTokens.VALUE_DRAFT_SUBMITTED;
+  public static final String VALUE_DRAFT_REJECTED = PromotionDdbTokens.VALUE_DRAFT_REJECTED;
+  public static final String VALUE_FINALS_PENDING = PromotionDdbTokens.VALUE_FINALS_PENDING;
+  public static final String VALUE_FINALS_REQUESTER_PENDING =
+      PromotionDdbTokens.VALUE_FINALS_REQUESTER_PENDING;
+  public static final String VALUE_FINALS_REQUESTER_REJECTED =
+      PromotionDdbTokens.VALUE_FINALS_REQUESTER_REJECTED;
+  public static final String VALUE_FINALS_ADMIN_REJECTED =
+      PromotionDdbTokens.VALUE_FINALS_ADMIN_REJECTED;
   public static final String VALUE_PREVIOUS_STATUS = PromotionDdbTokens.VALUE_PREVIOUS_STATUS;
   public static final String VALUE_TITLE = PromotionDdbTokens.VALUE_TITLE;
   public static final String VALUE_DESCRIPTION = PromotionDdbTokens.VALUE_DESCRIPTION;
@@ -48,6 +65,10 @@ public final class PromotionDdbExpressions {
   public static final String VALUE_START_AT = PromotionDdbTokens.VALUE_START_AT;
   public static final String VALUE_END_AT = PromotionDdbTokens.VALUE_END_AT;
   public static final String VALUE_CANCEL_REASON = PromotionDdbTokens.VALUE_CANCEL_REASON;
+  public static final String VALUE_REJECT_REASON = PromotionDdbTokens.VALUE_REJECT_REASON;
+  public static final String VALUE_REJECT_REASON_DETAIL = PromotionDdbTokens.VALUE_REJECT_REASON_DETAIL;
+  public static final String VALUE_REFUND_REASON = PromotionDdbTokens.VALUE_REFUND_REASON;
+  public static final String VALUE_IMAGE_REF = PromotionDdbTokens.VALUE_IMAGE_REF;
   public static final String VALUE_UPDATED_AT = PromotionDdbTokens.VALUE_UPDATED_AT;
   public static final String VALUE_DELETED_AT = PromotionDdbTokens.VALUE_DELETED_AT;
   public static final String VALUE_DISPLAY_AT = PromotionDdbTokens.VALUE_DISPLAY_AT;
@@ -55,8 +76,8 @@ public final class PromotionDdbExpressions {
   public static final String VALUE_DELETED_AT_THRESHOLD = PromotionDdbTokens.VALUE_DELETED_AT_THRESHOLD;
   public static final String VALUE_UPDATED_AT_CANDIDATE_THRESHOLD =
       PromotionDdbTokens.VALUE_UPDATED_AT_CANDIDATE_THRESHOLD;
-  public static final String VALUE_SCHEDULED = PromotionDdbTokens.VALUE_SCHEDULED;
-  public static final String VALUE_IN_PROGRESS = PromotionDdbTokens.VALUE_IN_PROGRESS;
+  public static final String VALUE_COMING_SOON = PromotionDdbTokens.VALUE_COMING_SOON;
+  public static final String VALUE_ACTIVE = PromotionDdbTokens.VALUE_ACTIVE;
   public static final String VALUE_ENDED = PromotionDdbTokens.VALUE_ENDED;
   public static final String VALUE_VIEW_COUNT = PromotionDdbTokens.VALUE_VIEW_COUNT;
   public static final String VALUE_ORDER_COUNT = PromotionDdbTokens.VALUE_ORDER_COUNT;
@@ -80,6 +101,24 @@ public final class PromotionDdbExpressions {
     return conditionExistsIdAndMatchUserSub() + " AND " + NAME_STATUS + " = " + VALUE_EXPECTED_STATUS;
   }
 
+  public static String conditionExistsIdAndMatchUserSubAndPatchableDraftStatus() {
+    return conditionExistsIdAndMatchUserSub() + " AND ("
+        + NAME_STATUS + " = " + VALUE_DRAFT_SUBMITTED + " OR "
+        + NAME_STATUS + " = " + VALUE_DRAFT_REJECTED + " OR "
+        + NAME_STATUS + " = " + VALUE_FINALS_REQUESTER_REJECTED + " OR "
+        + NAME_STATUS + " = " + VALUE_FINALS_ADMIN_REJECTED + ")";
+  }
+
+  public static String conditionExistsIdAndMatchDraftSubmittedStatus() {
+    return "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = "
+        + VALUE_DRAFT_SUBMITTED;
+  }
+
+  public static String conditionExistsIdAndMatchFinalsPendingStatus() {
+    return "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = "
+        + VALUE_FINALS_PENDING;
+  }
+
   public static String conditionExistsIdAndMatchUserSubAndNotDeleted() {
     return conditionExistsIdAndMatchUserSub() + " AND attribute_not_exists(" + NAME_DELETED_AT + ")";
   }
@@ -94,12 +133,16 @@ public final class PromotionDdbExpressions {
 
   public static String conditionRecordPerformance(boolean start) {
     return "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = "
-        + (start ? VALUE_SCHEDULED : VALUE_IN_PROGRESS)
+        + (start ? VALUE_COMING_SOON : VALUE_ACTIVE)
         + " AND attribute_not_exists(" + NAME_CAPTURED_AT + ")";
   }
 
   public static String keyStatusAndStartAtLte() {
     return NAME_STATUS + " = " + VALUE_STATUS + " AND " + NAME_START_AT + " <= " + VALUE_DISPLAY_AT;
+  }
+
+  public static String keyStatus() {
+    return NAME_STATUS + " = " + VALUE_STATUS;
   }
 
   public static String keyStatusAndUpdatedAtLte() {
@@ -113,6 +156,10 @@ public final class PromotionDdbExpressions {
 
   public static String filterNotDeleted() {
     return "attribute_not_exists(" + NAME_DELETED_AT + ")";
+  }
+
+  public static String filterStatusExists() {
+    return "attribute_exists(" + NAME_STATUS + ")";
   }
 
   public static String filterEndAtGteDisplayAt() {
@@ -130,6 +177,10 @@ public final class PromotionDdbExpressions {
   public static String filterRegistrationOverlap() {
     return NAME_END_AT + " >= " + VALUE_START_AT + " AND " + filterTypeEquals()
         + " AND " + filterNotDeleted();
+  }
+
+  public static String filterRegistrationOverlapAllTypes() {
+    return NAME_END_AT + " >= " + VALUE_START_AT + " AND " + filterNotDeleted();
   }
 
   public static String filterDeletedAtLte() {
@@ -154,6 +205,14 @@ public final class PromotionDdbExpressions {
 
   public static String updateRestore() {
     return "SET " + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " REMOVE " + NAME_DELETED_AT;
+  }
+
+  public static String updateSubmitFinalImage() {
+    return UPDATE_SET_PREFIX
+        + NAME_IMAGE_REF + UPDATE_ASSIGN + VALUE_IMAGE_REF + ", "
+        + NAME_PREVIOUS_STATUS + UPDATE_ASSIGN + NAME_STATUS + ", "
+        + NAME_STATUS + UPDATE_ASSIGN + VALUE_FINALS_REQUESTER_PENDING + ", "
+        + NAME_UPDATED_AT + UPDATE_ASSIGN + VALUE_UPDATED_AT;
   }
 
   public static String updateCreatePromotionSummary(boolean hasStatusCount) {
@@ -198,13 +257,14 @@ public final class PromotionDdbExpressions {
         + NAME_CAPTURED_AT + " = " + VALUE_CAPTURED_AT + ", "
         + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT;
     return base + ", " + NAME_PREVIOUS_STATUS + " = " + NAME_STATUS
-        + ", " + NAME_STATUS + " = " + (start ? VALUE_IN_PROGRESS : VALUE_ENDED);
+        + ", " + NAME_STATUS + " = " + (start ? VALUE_ACTIVE : VALUE_ENDED);
   }
 
   public static Map<String, String> namesForFields() {
     Map<String, String> names = new LinkedHashMap<>();
     names.put(NAME_ID, PromotionDdbSchema.FIELD_ID);
     names.put(NAME_TARGET_ID, PromotionDdbSchema.FIELD_TARGET_ID);
+    names.put(NAME_TARGET_NAME, PromotionDdbSchema.FIELD_TARGET_NAME);
     names.put(NAME_TARGET_STATUS, PromotionDdbSchema.FIELD_TARGET_STATUS);
     names.put(NAME_TARGET_SALE_START_AT, PromotionDdbSchema.FIELD_TARGET_SALE_START_AT);
     names.put(NAME_TARGET_SALE_END_AT, PromotionDdbSchema.FIELD_TARGET_SALE_END_AT);
@@ -220,6 +280,16 @@ public final class PromotionDdbExpressions {
     names.put(NAME_CANCEL_REASON, PromotionDdbSchema.FIELD_CANCEL_REASON);
     names.put(NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT);
     names.put(NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
+    return names;
+  }
+
+  public static Map<String, String> namesForSubmitFinalImage() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(NAME_ID, PromotionDdbSchema.FIELD_ID);
+    names.put(NAME_IMAGE_REF, PromotionDdbSchema.FIELD_IMAGE_REF);
+    names.put(NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);
+    names.put(NAME_PREVIOUS_STATUS, PromotionDdbSchema.FIELD_PREVIOUS_STATUS);
+    names.put(NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT);
     return names;
   }
 

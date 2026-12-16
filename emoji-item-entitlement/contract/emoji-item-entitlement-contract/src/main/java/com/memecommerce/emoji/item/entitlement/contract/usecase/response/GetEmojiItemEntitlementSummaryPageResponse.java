@@ -21,6 +21,9 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
   private final String primaryImageKey;
   private final String emojiItemCoverImageKey;
   private final List<String> emojiItemImageKeyList;
+  private final List<ReactionImage> reactionImages;
+
+  public record ReactionImage(String id, String imageKey) {}
   private final String ownerSub;
   private final String ownerNickname;
   private final String purchasedAt;
@@ -42,6 +45,7 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
       String primaryImageKey,
       String emojiItemCoverImageKey,
       List<String> emojiItemImageKeyList,
+      List<ReactionImage> reactionImages,
       String ownerSub,
       String ownerNickname,
       String purchasedAt,
@@ -60,6 +64,7 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
     this.primaryImageKey = primaryImageKey;
     this.emojiItemCoverImageKey = emojiItemCoverImageKey;
     this.emojiItemImageKeyList = emojiItemImageKeyList == null ? List.of() : List.copyOf(emojiItemImageKeyList);
+    this.reactionImages = List.copyOf(reactionImages);
     this.ownerSub = ownerSub;
     this.ownerNickname = ownerNickname;
     this.purchasedAt = purchasedAt;
@@ -81,6 +86,7 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
       String primaryImageKey,
       String emojiItemCoverImageKey,
       List<String> emojiItemImageKeyList,
+      List<ReactionImage> reactionImages,
       String ownerSub,
       String ownerNickname,
       Instant purchasedAt,
@@ -100,6 +106,7 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
         .primaryImageKey(primaryImageKey)
         .emojiItemCoverImageKey(emojiItemCoverImageKey)
         .emojiItemImageKeyList(emojiItemImageKeyList)
+        .reactionImages(reactionImages)
         .ownerSub(ownerSub)
         .ownerNickname(ownerNickname)
         .purchasedAt(UseCaseSupport.isoInstant(purchasedAt))

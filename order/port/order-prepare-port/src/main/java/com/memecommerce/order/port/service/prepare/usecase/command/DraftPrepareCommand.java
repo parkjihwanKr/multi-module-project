@@ -27,11 +27,24 @@ public class DraftPrepareCommand {
   private final String shippingMemo;
 
   @Builder
-  private DraftPrepareCommand(String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long quantity, long unitPrice,
+  private DraftPrepareCommand(
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long quantity,
+      long unitPrice,
       long totalPrice,
-      String itemName, String itemDescription, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String itemName,
+      String itemDescription,
+      String itemCoverImageKey,
+      String itemOwnerSub,
+      String itemOwnerNickname,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     this.prevOrderId = prevOrderId;
     this.currentOrderId = currentOrderId;
@@ -54,9 +67,17 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, String targetId, long unitPrice, long totalPrice, long quantity,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      String targetId,
+      long unitPrice,
+      long totalPrice,
+      long quantity,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return of(
         prevOrderId,
@@ -80,11 +101,23 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long unitPrice, long totalPrice,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long unitPrice,
+      long totalPrice,
       long quantity,
-      String itemName, String itemDescription, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String itemName,
+      String itemDescription,
+      String itemCoverImageKey,
+      String itemOwnerSub,
+      String itemOwnerNickname,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return DraftPrepareCommand.builder()
         .prevOrderId(prevOrderId)
@@ -109,10 +142,18 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long unitPrice, long totalPrice,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long unitPrice,
+      long totalPrice,
       long quantity,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return of(
         prevOrderId,

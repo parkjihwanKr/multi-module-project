@@ -1,0 +1,1752 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Burst Payment - on-demand tables for 50 requests per second"
+
+# 기존 도메인 스택을 업데이트한다. 동일한 테이블 이름으로 별도 스택을 생성하지 않는다.
+Parameters:
+  ApiBurstMappingApiId:
+    Type: String
+    Default: ''
+    Description: Stable lifecycle dispatcher API; empty selects the original API
+  ApiBurstMappingStage:
+    Type: String
+    Default: dev
+  DisableDirectApiEndpoint:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+  BurstInventoryTableName:
+    Type: String
+    Default: memeowhub-burst-inventory-dev
+  BurstInventoryOutboxTableName:
+    Type: String
+    Default: memeowhub-burst-inventory-outbox-dev
+  BurstReservationTableName:
+    Type: String
+    Default: memeowhub-burst-reservations-dev
+  BurstReservationOutboxTableName:
+    Type: String
+    Default: memeowhub-burst-reservations-outbox-dev
+  BurstProductTableName:
+    Type: String
+    Default: memeowhub-burst-products-dev
+  EnableBurstProvisionedConcurrency:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Enable scheduled provisioned concurrency for the order payment API; false uses SnapStart"
+
+  BaselineProvisionedConcurrency:
+    Type: Number
+    Default: 1
+    MinValue: 1
+
+  BurstProvisionedConcurrency:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: "Thursday 16:10 Asia/Seoul preallocated payment execution environments"
+
+  BurstMaxProvisionedConcurrency:
+    Type: Number
+    Default: 200
+    MinValue: 1
+
+  BurstConcurrencyTargetUtilization:
+    Type: Number
+    Default: 0.7
+    MinValue: 0.1
+    MaxValue: 0.9
+
+  PaymentOutboxConsumerMaxConcurrency:
+    Type: Number
+    Default: 10
+    MinValue: 2
+    MaxValue: 1000
+    Description: "Maximum concurrent SQS consumers for payment follow-up processing"
+
+  ApiName:
+    Type: String
+    Description: "Base name for API Gateway HTTP API"
+    Default: "api-payment"
+
+  DeployEnv:
+    Type: String
+    Description: "Environment name used for stage and naming (dev|prod)"
+    Default: "dev"
+
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing bootstrap jar (for first create)"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing the HTTP payment Lambda jar"
+
+  BurstConfirmArtifactKey:
+    Type: String
+    Description: "Dedicated lambda-burst-confirm fatJar S3 key"
+
+  EventArtifactKey:
+    Type: String
+    Description: "S3 key containing the payment outbox event Lambda jar"
+
+
+  MemorySize:
+    Type: Number
+    Default: 1536
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  PaymentTableName:
+    Type: String
+    Default: "memeowhub-payments-dev"
+
+  PaymentOutboxTableName:
+    Type: String
+    Default: "memeowhub-payments-outbox-dev"
+
+  OrderTableName:
+    Type: String
+    Default: "memeowhub-orders-dev"
+
+  CartTableName:
+    Type: String
+    Default: "memeowhub-carts-dev"
+
+  OrderOutboxTableName:
+    Type: String
+    Default: "memeowhub-orders-outbox-dev"
+
+  ProductTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+
+  InventoryTableName:
+    Type: String
+    Default: "memeowhub-inventory-dev"
+
+  ReservationTableName:
+    Type: String
+    Default: "memeowhub-reservations-dev"
+
+  InventoryOutboxTableName:
+    Type: String
+    Default: "memeowhub-inventory-outbox-dev"
+
+  ReservationOutboxTableName:
+    Type: String
+    Default: "memeowhub-reservations-outbox-dev"
+
+  EmojiTableName:
+    Type: String
+    Default: "memeowhub-emojis-dev"
+
+  MemeEmojiTableName:
+    Type: String
+    Default: "memeowhub-meme-emojis-dev"
+
+  PromotionTableName:
+    Type: String
+    Default: "memeowhub-promotions-dev"
+
+  PromotionOutboxTableName:
+    Type: String
+    Default: "memeowhub-promotions-outbox-dev"
+
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memeowhub-commerce-catalog-outbox-dev"
+
+
+  TossSecretKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: "Toss Payments secret key"
+
+
+  CreateCustomDomainMapping:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: "Whether to map /v1/payments on the shared API custom domain"
+
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedBurstConfirmArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${BurstConfirmArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${EventArtifactKey}:.layered.zip:-legacy']], '']
+  UseApiBurstMapping: !Not [!Equals [!Ref ApiBurstMappingApiId, '']]
+  DisableDirectApi: !Equals [!Ref DisableDirectApiEndpoint, 'true']
+  IsDevelopment: !Equals [!Ref DeployEnv, "dev"]
+  UseBurstProvisionedConcurrency: !And
+    - !Not [!Condition IsDevelopment]
+    - !Equals [!Ref EnableBurstProvisionedConcurrency, "true"]
+  HasCommerceCatalogOutboxTableName: !Not [!Equals [!Ref CommerceCatalogOutboxTableName, ""]]
+  UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-payment-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedBurstConfirmArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedBurstConfirmArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-payment-burstconfirm-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${BurstConfirmArtifactKey}.layer.zip'
+
+  PackagedEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-payment-event-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${EventArtifactKey}.layer.zip'
+
+  PaymentRetryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName:
+        Fn::Sub: memeowhub-payment-retries-${DeployEnv}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: retryPartition
+        AttributeType: S
+      - AttributeName: nextRetryAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: RetryDueIndex
+        KeySchema:
+        - AttributeName: retryPartition
+          KeyType: HASH
+        - AttributeName: nextRetryAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  RetryPersistencePolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName:
+        Fn::Sub: retry-persistence-${DeployEnv}
+      Roles:
+      - Ref: PaymentLambdaRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action:
+          - dynamodb:GetItem
+          - dynamodb:PutItem
+          - dynamodb:UpdateItem
+          - dynamodb:Query
+          - dynamodb:TransactWriteItems
+          Resource:
+          - Fn::GetAtt:
+            - PaymentRetryTable
+            - Arn
+          - Fn::Sub: ${PaymentRetryTable.Arn}/index/*
+        - Effect: Allow
+          Action: sqs:ChangeMessageVisibility
+          Resource:
+            Fn::GetAtt:
+            - PaymentOutboxQueue
+            - Arn
+  RetryRecoveryFn:
+    Type: AWS::Lambda::Function
+    DependsOn: RetryPersistencePolicy
+    Properties:
+      FunctionName:
+        Fn::Sub: recover-payments-adapters-${DeployEnv}
+      Runtime:
+        Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}
+      Handler: com.memecommerce.payment.adapters.lambda.event.RecoverPaymentRetryHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - PaymentLambdaRole
+        - Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: EventArtifactKey
+      MemorySize: 1536
+      Timeout: 60
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME:
+            Ref: OrderTableName
+          CARTS_TABLE:
+            Ref: CartTableName
+          ORDER_OUTBOX_TABLE_NAME:
+            Ref: OrderOutboxTableName
+          INVENTORY_TABLE:
+            Ref: InventoryTableName
+          RESERVATION_TABLE_NAME:
+            Ref: ReservationTableName
+          ENV_TABLE:
+            Ref: PaymentsTable
+          ENV_OUT_BOX:
+            Ref: PaymentsOutboxTable
+          PAYMENT_PROVIDER: toss
+          PAYMENT_TABLE_NAME:
+            Ref: PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME:
+            Ref: PaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL:
+            Ref: PaymentOutboxQueue
+          EMOJIS_TABLE:
+            Ref: EmojiTableName
+          MEME_EMOJIS_TABLE:
+            Ref: MemeEmojiTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE:
+            Fn::If:
+            - HasCommerceCatalogOutboxTableName
+            - Ref: CommerceCatalogOutboxTableName
+            - Fn::Sub: memeowhub-commerce-catalog-outbox-${DeployEnv}
+          EMOJI_ITEM_ENTITLEMENT_TABLE:
+            Fn::Sub: memeowhub-emoji-item-entitlements-${DeployEnv}
+          TOSS_BASE_URL:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}
+          TOSS_SECRET_KEY:
+            Ref: TossSecretKey
+          PAYMENT_RETRY_TABLE:
+            Ref: PaymentRetryTable
+  RetryRecoverySchedule0:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Arn:
+          Fn::GetAtt:
+          - RetryRecoveryFn
+          - Arn
+        Id: PG_CONFIRM
+        Input: '{"stage":"PG_CONFIRM"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+          MaximumEventAgeInSeconds: 300
+  RetryRecoveryPermission0:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: RetryRecoveryFn
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - RetryRecoverySchedule0
+        - Arn
+  RetryRecoverySchedule1:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Arn:
+          Fn::GetAtt:
+          - RetryRecoveryFn
+          - Arn
+        Id: PAYMENT_OUTBOX
+        Input: '{"stage":"PAYMENT_OUTBOX"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+          MaximumEventAgeInSeconds: 300
+  RetryRecoveryPermission1:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: RetryRecoveryFn
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - RetryRecoverySchedule1
+        - Arn
+  RetryRecoveryInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName:
+        Ref: RetryRecoveryFn
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 300
+
+  # Payment entity
+  # - PK  : id
+  # - GSI : paymentKeyIdIndex (paymentKeyId)
+  PaymentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref PaymentTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: paymentKeyId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: updatedAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ArchiveStatusUpdatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: KEYS_ONLY
+        - IndexName: paymentKeyIdIndex
+          KeySchema:
+            - AttributeName: paymentKeyId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # PaymentOutbox entity
+  # - PK  : id
+  # - GSI : orderIdIndex (orderId)
+  # - DDB Stream ?ъ슜
+  PaymentsOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref PaymentOutboxTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: orderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: orderIdIndex
+          KeySchema:
+            - AttributeName: orderId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  # DLQ for payment outbox processing
+  PaymentOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-payment-outbox-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  # Main queue for payment outbox processing
+  # DDB Stream -> StreamHandler -> SQS -> ConsumerHandler
+  PaymentOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-payment-outbox-${DeployEnv}"
+      VisibilityTimeout: 360
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PaymentOutboxDlq.Arn
+        maxReceiveCount: 20
+
+  PaymentOutboxStreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-payment-stream-failure-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  # Lambda execution role
+  PaymentLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-payment-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
+
+      Policies:
+
+        # CloudWatch logs
+        - PolicyName: payment-lambda-basic-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+
+        # DynamoDB access
+        - PolicyName: payment-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              # Payments table CRUD
+              - Sid: PaymentTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt PaymentsTable.Arn
+                  - !Sub "${PaymentsTable.Arn}/index/*"
+
+              # Payment outbox CRUD
+              - Sid: PaymentOutboxCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt PaymentsOutboxTable.Arn
+                  - !Sub "${PaymentsOutboxTable.Arn}/index/*"
+
+              # Transaction support
+              - Sid: PaymentTxn
+                Effect: Allow
+                Action:
+                  - dynamodb:ConditionCheckItem
+                  - dynamodb:GetItem
+                Resource:
+                  - !GetAtt PaymentsTable.Arn
+                  - !GetAtt PaymentsOutboxTable.Arn
+
+              # Stream read permission
+              - Sid: RegistrationCatalogOutbox
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:ConditionCheckItem
+                Resource: !Sub
+                  - "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TableName}"
+                  - TableName: !If [HasCommerceCatalogOutboxTableName, !Ref CommerceCatalogOutboxTableName, !Sub "memeowhub-commerce-catalog-outbox-${DeployEnv}"]
+
+              # Stream read permission
+              - Sid: PaymentOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt PaymentsOutboxTable.StreamArn
+
+              # Cross-domain reads/writes used by payment confirmation and outbox follow-up.
+              - Sid: PaymentCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:ConditionCheckItem
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionOutboxTableName}/index/*"
+
+              # Payment outbox consumer grants and updates emoji/meme-emoji ownership.
+              - Sid: PaymentEmojiItemEntitlementWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-${DeployEnv}"
+
+              - Sid: PaymentCartConfirmation
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}"
+
+        # SQS access
+        - PolicyName: payment-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              # Publish / consume permission
+              - Sid: PaymentOutboxQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt PaymentOutboxQueue.Arn
+                  - !GetAtt PaymentOutboxDlq.Arn
+                  - !GetAtt PaymentOutboxStreamFailureDlq.Arn
+
+  # HTTP API for payment
+  PaymentHttpApiV2:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-v2-${DeployEnv}"
+      DisableExecuteApiEndpoint: !If [DisableDirectApi, true, false]
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - Idempotency-Key
+        AllowMethods:
+          - POST
+          - OPTIONS
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+
+  PaymentSessionAuthorizerV2:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      Name: !Sub "payment-session-authorizer-v2-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+  PaymentHttpStageV2:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # Confirms an order payment through the configured PG and persists Payment.
+  ConfirmOrderPaymentFnV2:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-payment-adapters-v2-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmPaymentHandlerV2::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE: !Ref PaymentRetryTable
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
+          PAYMENT_TABLE_NAME: !Ref PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          ORDER_TABLE_NAME: !Ref OrderTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTableName
+          PRODUCTS_TABLE: !Ref ProductTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTableName
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+          PROMOTION_TABLE: !Ref PromotionTableName
+          PROMOTION_OUTBOX_TABLE: !Ref PromotionOutboxTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !If [HasCommerceCatalogOutboxTableName, !Ref CommerceCatalogOutboxTableName, !Sub "memeowhub-commerce-catalog-outbox-${DeployEnv}"]
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+          CORS_ORIGIN: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+          CORS_ALLOW_METHODS: "POST,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization,Idempotency-Key"
+
+  # API Gateway는 SnapStart snapshot이 완료된 published version(alias)을 호출한다.
+  ConfirmOrderPaymentFnV2Version:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ConfirmOrderPaymentFnV2
+      Description: !Sub "confirm-payment-v2-${ArtifactKey}"
+
+  ConfirmOrderPaymentFnV2Alias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ConfirmOrderPaymentFnV2
+      FunctionVersion: !GetAtt ConfirmOrderPaymentFnV2Version.Version
+      Name: live
+
+  ConfirmOrderPaymentIntegrationV2:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      IntegrationType: AWS_PROXY
+      # AWS::Lambda::Alias는 Arn 속성을 노출하지 않으며, Ref가 Alias ARN을 반환한다.
+      IntegrationUri: !Ref ConfirmOrderPaymentFnV2Alias
+      PayloadFormatVersion: "2.0"
+
+  RouteConfirmOrderPaymentV2:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      RouteKey: "POST /confirm"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PaymentSessionAuthorizerV2
+      Target: !Sub "integrations/${ConfirmOrderPaymentIntegrationV2}"
+
+  PaymentApiMappingV2:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - RouteConfirmOrderPaymentV2
+    Properties:
+      ApiId: !If [UseApiBurstMapping, !Ref ApiBurstMappingApiId, !Ref PaymentHttpApiV2]
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
+      Stage: !If [UseApiBurstMapping, !Ref ApiBurstMappingStage, !Ref PaymentHttpStageV2]
+      ApiMappingKey: v2/payments
+
+  PermissionSessionAuthorizerFromPaymentApiV2:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApiV2}/authorizers/${PaymentSessionAuthorizerV2}"
+
+  ConfirmOrderPaymentPermissionV2:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmOrderPaymentFnV2Alias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApiV2}/*/*/confirm"
+
+  # Confirms an order payment through the configured PG and persists Payment.
+  BurstConfirmPaymentFnV2:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "burst-confirm-payments-adapters-v2-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.payment.adapters.lambda.burst.confirm.BurstConfirmPaymentHandlerV2::handleRequest"
+      Role: !GetAtt BurstPaymentLambdaRole.Arn
+      Layers: !If [UsePackagedBurstConfirmArtifactKey, [!Ref PackagedBurstConfirmArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref BurstConfirmArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: !If [UseBurstProvisionedConcurrency, None, PublishedVersions]
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE:
+            Ref: BurstPaymentRetryTable
+          ENV_TABLE:
+            Ref: BurstPaymentsTable
+          ENV_OUT_BOX:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_PROVIDER: toss
+          PAYMENT_TABLE_NAME:
+            Ref: BurstPaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME:
+            Ref: BurstPaymentsOutboxTable
+          ORDER_TABLE_NAME:
+            Ref: OrderTableName
+          ORDER_OUTBOX_TABLE_NAME:
+            Ref: OrderOutboxTableName
+          PRODUCTS_TABLE:
+            Ref: BurstProductTableName
+          INVENTORY_TABLE:
+            Ref: BurstInventoryTableName
+          RESERVATION_TABLE_NAME:
+            Ref: BurstReservationTableName
+          INVENTORY_OUTBOX_TABLE_NAME:
+            Ref: BurstInventoryOutboxTableName
+          INVENTORY_OUTBOX_TABLE:
+            Ref: BurstInventoryOutboxTableName
+          RESERVATION_OUTBOX_TABLE_NAME:
+            Ref: BurstReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE:
+            Ref: BurstReservationOutboxTableName
+          EMOJIS_TABLE:
+            Ref: EmojiTableName
+          MEME_EMOJIS_TABLE:
+            Ref: MemeEmojiTableName
+          PROMOTION_TABLE:
+            Ref: PromotionTableName
+          PROMOTION_OUTBOX_TABLE:
+            Ref: PromotionOutboxTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE:
+            Fn::If:
+            - HasCommerceCatalogOutboxTableName
+            - Ref: CommerceCatalogOutboxTableName
+            - Fn::Sub: memeowhub-commerce-catalog-outbox-${DeployEnv}
+          TOSS_BASE_URL:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}
+          TOSS_SECRET_KEY:
+            Ref: TossSecretKey
+          CORS_ORIGIN:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}
+          CORS_ALLOW_METHODS: POST,OPTIONS
+          CORS_ALLOW_HEADERS: Content-Type,Authorization,Idempotency-Key
+          PAYMENT_STORAGE_SCOPE: BURST
+
+  BurstConfirmPaymentFnV2Version:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref BurstConfirmPaymentFnV2
+      Description: !Sub "confirm-payment-v2-${BurstConfirmArtifactKey};policy=dev-snapstart-v1"
+
+  BurstConfirmPaymentFnV2Alias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref BurstConfirmPaymentFnV2
+      FunctionVersion: !GetAtt BurstConfirmPaymentFnV2Version.Version
+      Name: live
+      ProvisionedConcurrencyConfig: !If
+        - UseBurstProvisionedConcurrency
+        - ProvisionedConcurrentExecutions: !Ref BaselineProvisionedConcurrency
+        - !Ref AWS::NoValue
+
+  BurstConfirmPaymentIntegrationV2:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      IntegrationType: AWS_PROXY
+      # AWS::Lambda::Alias는 Arn 속성을 노출하지 않으며, Ref가 Alias ARN을 반환한다.
+      IntegrationUri: !Ref BurstConfirmPaymentFnV2Alias
+      PayloadFormatVersion: "2.0"
+
+  RouteBurstConfirmPaymentV2:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PaymentHttpApiV2
+      RouteKey: "POST /burst/confirm"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PaymentSessionAuthorizerV2
+      Target: !Sub "integrations/${BurstConfirmPaymentIntegrationV2}"
+
+  BurstConfirmPaymentPermissionV2:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref BurstConfirmPaymentFnV2Alias
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApiV2}/*/*/burst/confirm"
+
+  PaymentOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "payment-outbox-stream-handler-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.payment.adapters.lambda.event.PaymentOutboxStreamHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref EventArtifactKey
+      MemorySize: 1536
+      Timeout: 30
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE: !Ref PaymentRetryTable
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+          PAYMENT_OUTBOX_QUEUE_ARN: !GetAtt PaymentOutboxQueue.Arn
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  PaymentOutboxStreamFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PaymentOutboxStreamFn
+      Description: !Sub "payment-outbox-stream-${EventArtifactKey}"
+
+  PaymentOutboxStreamFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PaymentOutboxStreamFn
+      FunctionVersion: !GetAtt PaymentOutboxStreamFnVersion.Version
+      Name: live
+
+  # Event source mapping for DynamoDB Stream
+  PaymentOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt PaymentsOutboxTable.StreamArn
+      FunctionName: !Ref PaymentOutboxStreamFnAlias
+      Enabled: true
+      MaximumRetryAttempts: 3
+      BisectBatchOnFunctionError: true
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt PaymentOutboxStreamFailureDlq.Arn
+
+  # Consumer handler for payment outbox queue
+  PaymentOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "payment-outbox-consumer-handler-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.payment.adapters.lambda.event.PaymentOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref EventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE: !Ref PaymentRetryTable
+          ORDER_TABLE_NAME: !Ref OrderTableName
+          CARTS_TABLE: !Ref CartTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
+          PAYMENT_TABLE_NAME: !Ref PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !If [HasCommerceCatalogOutboxTableName, !Ref CommerceCatalogOutboxTableName, !Sub "memeowhub-commerce-catalog-outbox-${DeployEnv}"]
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
+          TOSS_BASE_URL: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}}
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  PaymentOutboxConsumerFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PaymentOutboxConsumerFn
+      Description: !Sub "payment-outbox-consumer-${EventArtifactKey}"
+
+  PaymentOutboxConsumerFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref PaymentOutboxConsumerFn
+      FunctionVersion: !GetAtt PaymentOutboxConsumerFnVersion.Version
+      Name: live
+
+  # SQS event source mapping for consumer
+  PaymentOutboxConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt PaymentOutboxQueue.Arn
+      FunctionName: !Ref PaymentOutboxConsumerFnAlias
+      BatchSize: 10
+      Enabled: true
+      ScalingConfig:
+        MaximumConcurrency: !Ref PaymentOutboxConsumerMaxConcurrency
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  BurstPaymentConcurrencyTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: UseBurstProvisionedConcurrency
+    DependsOn: BurstConfirmPaymentFnV2Alias
+    Properties:
+      ServiceNamespace: lambda
+      ScalableDimension: lambda:function:ProvisionedConcurrency
+      ResourceId: !Sub "function:${BurstConfirmPaymentFnV2}:live"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lambda.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_LambdaConcurrency"
+      MinCapacity: !Ref BaselineProvisionedConcurrency
+      MaxCapacity: !Ref BaselineProvisionedConcurrency
+      SuspendedState:
+        DynamicScalingInSuspended: true
+        DynamicScalingOutSuspended: true
+        ScheduledScalingSuspended: true
+
+  BurstPaymentConcurrencyPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: UseBurstProvisionedConcurrency
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-payment-concurrency-utilization"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref BurstPaymentConcurrencyTarget
+      TargetTrackingScalingPolicyConfiguration:
+        TargetValue: !Ref BurstConcurrencyTargetUtilization
+        PredefinedMetricSpecification:
+          PredefinedMetricType: LambdaProvisionedConcurrencyUtilization
+        ScaleOutCooldown: 60
+        ScaleInCooldown: 300
+        DisableScaleIn: false
+
+  BurstPaymentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName:
+        Fn::Sub: memeowhub-burst-payments-${DeployEnv}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: paymentKeyId
+        AttributeType: S
+      - AttributeName: status
+        AttributeType: S
+      - AttributeName: updatedAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: ArchiveStatusUpdatedAtIndex
+        KeySchema:
+          - AttributeName: status
+            KeyType: HASH
+          - AttributeName: updatedAt
+            KeyType: RANGE
+        Projection:
+          ProjectionType: KEYS_ONLY
+      - IndexName: paymentKeyIdIndex
+        KeySchema:
+        - AttributeName: paymentKeyId
+          KeyType: HASH
+        Projection:
+          ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+  BurstPaymentsOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName:
+        Fn::Sub: memeowhub-burst-payments-outbox-${DeployEnv}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: orderId
+        AttributeType: S
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: orderIdIndex
+        KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+        Projection:
+          ProjectionType: ALL
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+  BurstPaymentRetryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName:
+        Fn::Sub: memeowhub-burst-payment-retries-${DeployEnv}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: id
+        AttributeType: S
+      - AttributeName: retryPartition
+        AttributeType: S
+      - AttributeName: nextRetryAt
+        AttributeType: N
+      KeySchema:
+      - AttributeName: id
+        KeyType: HASH
+      GlobalSecondaryIndexes:
+      - IndexName: RetryDueIndex
+        KeySchema:
+        - AttributeName: retryPartition
+          KeyType: HASH
+        - AttributeName: nextRetryAt
+          KeyType: RANGE
+        Projection:
+          ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+  BurstPaymentOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName:
+        Fn::Sub: memeowhub-burst-payment-outbox-dlq-${DeployEnv}
+      MessageRetentionPeriod: 1209600
+  BurstPaymentOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName:
+        Fn::Sub: memeowhub-burst-payment-outbox-${DeployEnv}
+      VisibilityTimeout: 360
+      RedrivePolicy:
+        deadLetterTargetArn:
+          Fn::GetAtt:
+          - BurstPaymentOutboxDlq
+          - Arn
+        maxReceiveCount: 20
+  BurstPaymentOutboxStreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName:
+        Fn::Sub: memeowhub-burst-payment-stream-failure-dlq-${DeployEnv}
+      MessageRetentionPeriod: 1209600
+  BurstPaymentLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - lambda.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      Policies:
+      - PolicyName: payment-lambda-basic-logs
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: Logs
+            Effect: Allow
+            Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource: '*'
+      - PolicyName: payment-dynamodb
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: PaymentTableCrud
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:DescribeTable
+            Resource:
+            - Fn::GetAtt:
+              - BurstPaymentsTable
+              - Arn
+            - Fn::Sub: ${PaymentsTable.Arn}/index/*
+          - Sid: PaymentOutboxCrud
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:DescribeTable
+            Resource:
+            - Fn::GetAtt:
+              - BurstPaymentsOutboxTable
+              - Arn
+            - Fn::Sub: ${PaymentsOutboxTable.Arn}/index/*
+          - Sid: PaymentTxn
+            Effect: Allow
+            Action:
+            - dynamodb:ConditionCheckItem
+            - dynamodb:GetItem
+            Resource:
+            - Fn::GetAtt:
+              - BurstPaymentsTable
+              - Arn
+            - Fn::GetAtt:
+              - BurstPaymentsOutboxTable
+              - Arn
+          - Sid: RegistrationCatalogOutbox
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:ConditionCheckItem
+            Resource:
+              Fn::Sub:
+              - arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TableName}
+              - TableName:
+                  Fn::If:
+                  - HasCommerceCatalogOutboxTableName
+                  - Ref: CommerceCatalogOutboxTableName
+                  - Fn::Sub: memeowhub-commerce-catalog-outbox-${DeployEnv}
+          - Sid: PaymentOutboxStreamRead
+            Effect: Allow
+            Action:
+            - dynamodb:DescribeStream
+            - dynamodb:GetRecords
+            - dynamodb:GetShardIterator
+            - dynamodb:ListStreams
+            Resource:
+            - Fn::GetAtt:
+              - BurstPaymentsOutboxTable
+              - StreamArn
+          - Sid: PaymentCrossDomainTables
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:DescribeTable
+            - dynamodb:ConditionCheckItem
+            - dynamodb:GetItem
+            Resource:
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstInventoryTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstInventoryTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstInventoryOutboxTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstInventoryOutboxTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstReservationTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstReservationTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstReservationOutboxTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstReservationOutboxTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}/index/*
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionOutboxTableName}
+            - Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionOutboxTableName}/index/*
+          - Sid: PaymentEmojiItemEntitlementWrite
+            Effect: Allow
+            Action:
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            Resource:
+              Fn::Sub: arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-${DeployEnv}
+          - Sid: PaymentCartConfirmation
+            Effect: Allow
+            Action:
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}
+      - PolicyName: payment-sqs
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: PaymentOutboxQueuePublishConsume
+            Effect: Allow
+            Action:
+            - sqs:SendMessage
+            - sqs:ReceiveMessage
+            - sqs:DeleteMessage
+            - sqs:ChangeMessageVisibility
+            - sqs:GetQueueAttributes
+            - sqs:GetQueueUrl
+            Resource:
+            - Fn::GetAtt:
+              - BurstPaymentOutboxQueue
+              - Arn
+            - Fn::GetAtt:
+              - BurstPaymentOutboxDlq
+              - Arn
+            - Fn::GetAtt:
+              - BurstPaymentOutboxStreamFailureDlq
+              - Arn
+  BurstPaymentOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: burst-payment-outbox-stream-handler-${DeployEnv}
+      Runtime:
+        Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}
+      Handler: com.memecommerce.payment.adapters.lambda.event.PaymentOutboxStreamHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - BurstPaymentLambdaRole
+        - Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: EventArtifactKey
+      MemorySize: 1536
+      Timeout: 30
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE:
+            Ref: BurstPaymentRetryTable
+          ENV_TABLE:
+            Ref: BurstPaymentsTable
+          ENV_OUT_BOX:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_PROVIDER: toss
+          PAYMENT_OUTBOX_TABLE_NAME:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL:
+            Ref: BurstPaymentOutboxQueue
+          PAYMENT_OUTBOX_QUEUE_ARN:
+            Fn::GetAtt:
+            - BurstPaymentOutboxQueue
+            - Arn
+          TOSS_BASE_URL:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}
+          TOSS_SECRET_KEY:
+            Ref: TossSecretKey
+          PAYMENT_STORAGE_SCOPE: BURST
+  BurstPaymentOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: burst-payment-outbox-consumer-handler-${DeployEnv}
+      Runtime:
+        Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}
+      Handler: com.memecommerce.payment.adapters.lambda.event.PaymentOutboxConsumerHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - BurstPaymentLambdaRole
+        - Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: EventArtifactKey
+      MemorySize:
+        Ref: MemorySize
+      Timeout: 60
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          PAYMENT_RETRY_TABLE:
+            Ref: BurstPaymentRetryTable
+          ORDER_TABLE_NAME:
+            Ref: OrderTableName
+          CARTS_TABLE:
+            Ref: CartTableName
+          ORDER_OUTBOX_TABLE_NAME:
+            Ref: OrderOutboxTableName
+          INVENTORY_TABLE:
+            Ref: BurstInventoryTableName
+          RESERVATION_TABLE_NAME:
+            Ref: BurstReservationTableName
+          ENV_TABLE:
+            Ref: BurstPaymentsTable
+          ENV_OUT_BOX:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_PROVIDER: toss
+          PAYMENT_TABLE_NAME:
+            Ref: BurstPaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL:
+            Ref: BurstPaymentOutboxQueue
+          EMOJIS_TABLE:
+            Ref: EmojiTableName
+          MEME_EMOJIS_TABLE:
+            Ref: MemeEmojiTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE:
+            Fn::If:
+            - HasCommerceCatalogOutboxTableName
+            - Ref: CommerceCatalogOutboxTableName
+            - Fn::Sub: memeowhub-commerce-catalog-outbox-${DeployEnv}
+          EMOJI_ITEM_ENTITLEMENT_TABLE:
+            Fn::Sub: memeowhub-emoji-item-entitlements-${DeployEnv}
+          TOSS_BASE_URL:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}
+          TOSS_SECRET_KEY:
+            Ref: TossSecretKey
+          PAYMENT_STORAGE_SCOPE: BURST
+  BurstPaymentOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn:
+        Fn::GetAtt:
+        - BurstPaymentsOutboxTable
+        - StreamArn
+      FunctionName:
+        Ref: BurstPaymentOutboxStreamFnAlias
+      Enabled: true
+      MaximumRetryAttempts: 3
+      BisectBatchOnFunctionError: true
+      DestinationConfig:
+        OnFailure:
+          Destination:
+            Fn::GetAtt:
+            - BurstPaymentOutboxStreamFailureDlq
+            - Arn
+  BurstPaymentOutboxConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn:
+        Fn::GetAtt:
+        - BurstPaymentOutboxQueue
+        - Arn
+      FunctionName:
+        Ref: BurstPaymentOutboxConsumerFnAlias
+      BatchSize: 10
+      Enabled: true
+      ScalingConfig:
+        MaximumConcurrency:
+          Ref: PaymentOutboxConsumerMaxConcurrency
+      FunctionResponseTypes:
+      - ReportBatchItemFailures
+  BurstRetryRecoveryFn:
+    Type: AWS::Lambda::Function
+    DependsOn: BurstRetryPersistencePolicy
+    Properties:
+      FunctionName:
+        Fn::Sub: burst-recover-payments-adapters-${DeployEnv}
+      Runtime:
+        Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}
+      Handler: com.memecommerce.payment.adapters.lambda.event.RecoverPaymentRetryHandler::handleRequest
+      Role:
+        Fn::GetAtt:
+        - BurstPaymentLambdaRole
+        - Arn
+      Layers: !If [UsePackagedEventArtifactKey, [!Ref PackagedEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket:
+          Ref: ArtifactBucket
+        S3Key:
+          Ref: EventArtifactKey
+      MemorySize: 1536
+      Timeout: 60
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME:
+            Ref: OrderTableName
+          CARTS_TABLE:
+            Ref: CartTableName
+          ORDER_OUTBOX_TABLE_NAME:
+            Ref: OrderOutboxTableName
+          INVENTORY_TABLE:
+            Ref: BurstInventoryTableName
+          RESERVATION_TABLE_NAME:
+            Ref: BurstReservationTableName
+          ENV_TABLE:
+            Ref: BurstPaymentsTable
+          ENV_OUT_BOX:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_PROVIDER: toss
+          PAYMENT_TABLE_NAME:
+            Ref: BurstPaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME:
+            Ref: BurstPaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL:
+            Ref: BurstPaymentOutboxQueue
+          EMOJIS_TABLE:
+            Ref: EmojiTableName
+          MEME_EMOJIS_TABLE:
+            Ref: MemeEmojiTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE:
+            Fn::If:
+            - HasCommerceCatalogOutboxTableName
+            - Ref: CommerceCatalogOutboxTableName
+            - Fn::Sub: memeowhub-commerce-catalog-outbox-${DeployEnv}
+          EMOJI_ITEM_ENTITLEMENT_TABLE:
+            Fn::Sub: memeowhub-emoji-item-entitlements-${DeployEnv}
+          TOSS_BASE_URL:
+            Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: TossBaseUrl}
+          TOSS_SECRET_KEY:
+            Ref: TossSecretKey
+          PAYMENT_RETRY_TABLE:
+            Ref: BurstPaymentRetryTable
+          PAYMENT_STORAGE_SCOPE: BURST
+  BurstRetryPersistencePolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName:
+        Fn::Sub: retry-persistence-${DeployEnv}
+      Roles:
+      - Ref: BurstPaymentLambdaRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action:
+          - dynamodb:GetItem
+          - dynamodb:PutItem
+          - dynamodb:UpdateItem
+          - dynamodb:Query
+          - dynamodb:TransactWriteItems
+          Resource:
+          - Fn::GetAtt:
+            - BurstPaymentRetryTable
+            - Arn
+          - Fn::Sub: ${PaymentRetryTable.Arn}/index/*
+        - Effect: Allow
+          Action: sqs:ChangeMessageVisibility
+          Resource:
+            Fn::GetAtt:
+            - BurstPaymentOutboxQueue
+            - Arn
+  BurstRetryRecoverySchedule0:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Arn:
+          Fn::GetAtt:
+          - BurstRetryRecoveryFn
+          - Arn
+        Id: PG_CONFIRM
+        Input: '{"stage":"PG_CONFIRM"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+          MaximumEventAgeInSeconds: 300
+  BurstRetryRecoveryPermission0:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: BurstRetryRecoveryFn
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - BurstRetryRecoverySchedule0
+        - Arn
+  BurstRetryRecoverySchedule1:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+      - Arn:
+          Fn::GetAtt:
+          - BurstRetryRecoveryFn
+          - Arn
+        Id: PAYMENT_OUTBOX
+        Input: '{"stage":"PAYMENT_OUTBOX"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+          MaximumEventAgeInSeconds: 300
+  BurstRetryRecoveryPermission1:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: BurstRetryRecoveryFn
+      Principal: events.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - BurstRetryRecoverySchedule1
+        - Arn
+  BurstRetryRecoveryInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName:
+        Ref: BurstRetryRecoveryFn
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 300
+  BurstPaymentOutboxStreamFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: BurstPaymentOutboxStreamFn
+      Description:
+        Fn::Sub: payment-outbox-stream-${EventArtifactKey}
+  BurstPaymentOutboxStreamFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName:
+        Ref: BurstPaymentOutboxStreamFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - BurstPaymentOutboxStreamFnVersion
+        - Version
+      Name: live
+  BurstPaymentOutboxConsumerFnVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName:
+        Ref: BurstPaymentOutboxConsumerFn
+      Description:
+        Fn::Sub: payment-outbox-consumer-${EventArtifactKey}
+  BurstPaymentOutboxConsumerFnAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName:
+        Ref: BurstPaymentOutboxConsumerFn
+      FunctionVersion:
+        Fn::GetAtt:
+        - BurstPaymentOutboxConsumerFnVersion
+        - Version
+      Name: live
+
+  BurstPaymentSnapshotReadPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub burst-payment-snapshot-read-${DeployEnv}
+      Roles: [!Ref BurstPaymentLambdaRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:BatchGetItem, dynamodb:ConditionCheckItem]
+          Resource:
+          - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstProductTableName}
+          - !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${BurstProductTableName}/index/*
+
+Outputs:
+
+  PaymentTableName:
+    Description: "Payment DynamoDB table name"
+    Value: !Ref PaymentsTable
+
+  PaymentTableArn:
+    Description: "Payment DynamoDB table ARN"
+    Value: !GetAtt PaymentsTable.Arn
+
+  PaymentsOutboxTableName:
+    Description: "Payment outbox DynamoDB table name"
+    Value: !Ref PaymentsOutboxTable
+
+  PaymentsOutboxTableArn:
+    Description: "Payment outbox DynamoDB table ARN"
+    Value: !GetAtt PaymentsOutboxTable.Arn
+
+  PaymentsOutboxTableStreamArn:
+    Description: "Payment outbox stream ARN"
+    Value: !GetAtt PaymentsOutboxTable.StreamArn
+
+  PaymentOutboxQueueName:
+    Description: "Payment outbox queue name"
+    Value: !GetAtt PaymentOutboxQueue.QueueName
+
+  PaymentOutboxQueueArn:
+    Description: "Payment outbox queue ARN"
+    Value: !GetAtt PaymentOutboxQueue.Arn
+
+  PaymentOutboxDlqName:
+    Description: "Payment outbox DLQ name"
+    Value: !GetAtt PaymentOutboxDlq.QueueName
+
+  PaymentOutboxStreamFnName:
+    Description: "Payment outbox stream lambda"
+    Value: !Ref PaymentOutboxStreamFn
+
+  PaymentOutboxConsumerFnName:
+    Description: "Payment outbox consumer lambda"
+    Value: !Ref PaymentOutboxConsumerFn
+
+  ConfirmOrderPaymentFnV2Name:
+    Description: "Confirm line order payment lambda"
+    Value: !Ref ConfirmOrderPaymentFnV2
+
+  PaymentApiV2Id:
+    Description: "HTTP API id for line order payment"
+    Value: !Ref PaymentHttpApiV2
+
+  PaymentApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+
+  BurstConfirmPaymentFnV2Name:
+    Description: "Dedicated burst order payment confirmation function"
+    Value: !Ref BurstConfirmPaymentFnV2
+  BurstConfirmPaymentRoute:
+    Description: "Custom-domain route for burst order payment confirmation"
+    Value: "POST /v2/payments/burst/confirm"
+
+  BurstPaymentsTableName:
+    Value:
+      Ref: BurstPaymentsTable

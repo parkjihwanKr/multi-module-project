@@ -1,8 +1,9 @@
 package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
-import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
+import com.memecommerce.order.infra.repository.OrderTxnDdbAdapterV1;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
 import com.memecommerce.order.port.usecase.event.OrderOutboxConfirmPaymentFailureRequest;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
@@ -17,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensateServiceV1 {
   private final Clock clock;
   private final ObjectMapper om;
-  private final OrderTxnRepositoryV2 orderTxnRepository;
+  private final OrderTxnDdbAdapterV1 adapter;
 
   @Override
   public void request(OrderOutboxPrepareCompensateRequest req) {
@@ -40,7 +41,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
     payload.put("holdRollbackFailed", req.isHoldRollbackFailed());
     payload.put("createdAt", Instant.now(clock).toEpochMilli());
 
-    orderTxnRepository.putPrepareOutboxRequested(
+    adapter.putPrepareOutboxRequested(
         PrepareOutboxCommand.of(
             id,
             req.getIdempotencyKey(),
@@ -64,7 +65,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
     payload.put("failureReason", req.getFailureReason());
     payload.put("createdAt", Instant.now(clock).toEpochMilli());
 
-    orderTxnRepository.putPrepareOutboxRequested(
+    adapter.putPrepareOutboxRequested(
         PrepareOutboxCommand.of(
             id,
             req.getIdempotencyKey(),
@@ -85,7 +86,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
     try {
       return om.writeValueAsString(payload);
     } catch (Exception e) {
-      throw new IllegalStateException("Failed to serialize order outbox payload", e);
+      throw OrderCustomException.operationFailed("Failed to serialize order outbox payload", e);
     }
   }
 }

@@ -4,7 +4,9 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -14,14 +16,10 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * NotificationHealthCheckHandler
- * - Lambda func name : health-check-Notification-adapters
- * - Route Path : GET /v1/notifications/health
- * - 목적: Notification ?�메??"?�스 체크(bootstrap)" ?�용 ?�들??
- * - ?�칙:
- *   1) ?��? ?�존???�출 금�?(DB/Redis/?� ?�비??SSM ??
- *   2) DI/무거??초기??금�? (cold start 비용 최소??
- *   3) 빠르�?200 OK + ?��? ?�답 ?�맷 ?��?
+ * NotificationHealthCheckHandler - Lambda func name : health-check-Notification-adapters - Route
+ * Path : GET /v1/notifications/health - 목적: Notification ?�메??"?�스 체크(bootstrap)" ?�용 ?�들?? - ?�칙:
+ * 1) ?��? ?�존???�출 금�?(DB/Redis/?� ?�비??SSM ?? 2) DI/무거??초기??금�? (cold start 비용 최소?? 3) 빠르�?200 OK
+ * + ?��? ?�답 ?�맷 ?��?
  */
 @Slf4j
 public class HealthCheckNotificationHandler
@@ -31,10 +29,10 @@ public class HealthCheckNotificationHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
-    ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
-
+    long startedAtNanos = System.nanoTime();
     try {
+      ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
+
       // (?�택) ?�우???�출 ?�인???�한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
@@ -49,11 +47,16 @@ public class HealthCheckNotificationHandler
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
       // CheckoutNotificationHandler?� ?�일?�게 ?��? Success Response ?�용
-      return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, context == null ? null : context.getAwsRequestId());
 
-    } catch (Exception e) {
-      log.error("Notification health check error", e);
-      return ApiErrorResponses.serverError("SERVER-ERROR", safe(e.getMessage()), t0);
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      log.error("Notification health check error", exception);
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 

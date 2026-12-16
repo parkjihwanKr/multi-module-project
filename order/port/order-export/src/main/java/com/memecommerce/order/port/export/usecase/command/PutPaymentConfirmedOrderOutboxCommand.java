@@ -19,9 +19,16 @@ public class PutPaymentConfirmedOrderOutboxCommand {
 
   @Builder
   private PutPaymentConfirmedOrderOutboxCommand(
-      String orderId, String targetId, String orderedSub,
-      String idempotencyKey, String nextStatus, Long productQty, String paymentId,
-      String paymentKey, Long amount, String currency) {
+      String orderId,
+      String targetId,
+      String orderedSub,
+      String idempotencyKey,
+      String nextStatus,
+      Long productQty,
+      String paymentId,
+      String paymentKey,
+      Long amount,
+      String currency) {
     this.orderId = requireNonBlank("orderId", orderId);
     this.targetId = requireNonBlank("targetId", targetId);
     this.orderedSub = requireNonBlank("orderedSub", orderedSub);
@@ -35,15 +42,39 @@ public class PutPaymentConfirmedOrderOutboxCommand {
   }
 
   public static PutPaymentConfirmedOrderOutboxCommand of(
-      String orderId, String targetId, String orderedSub, String idempotencyKey, String nextStatus,
-      Long productQty, String paymentId, String paymentKey, Long amount) {
-    return of(orderId, targetId, orderedSub, idempotencyKey, nextStatus, productQty, paymentId, paymentKey,
-        amount, "KRW");
+      String orderId,
+      String targetId,
+      String orderedSub,
+      String idempotencyKey,
+      String nextStatus,
+      Long productQty,
+      String paymentId,
+      String paymentKey,
+      Long amount) {
+    return of(
+        orderId,
+        targetId,
+        orderedSub,
+        idempotencyKey,
+        nextStatus,
+        productQty,
+        paymentId,
+        paymentKey,
+        amount,
+        "KRW");
   }
 
   public static PutPaymentConfirmedOrderOutboxCommand of(
-      String orderId, String targetId, String orderedSub, String idempotencyKey, String nextStatus,
-      Long productQty, String paymentId, String paymentKey, Long amount, String currency) {
+      String orderId,
+      String targetId,
+      String orderedSub,
+      String idempotencyKey,
+      String nextStatus,
+      Long productQty,
+      String paymentId,
+      String paymentKey,
+      Long amount,
+      String currency) {
     return PutPaymentConfirmedOrderOutboxCommand.builder()
         .orderId(orderId)
         .targetId(targetId)

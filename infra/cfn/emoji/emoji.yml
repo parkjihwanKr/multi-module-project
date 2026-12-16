@@ -13,12 +13,12 @@ Parameters:
 
   ArtifactKey:
     Type: String
-    Description: "S3 key containing deployment jar"
+    Description: "S3 key for the emoji command Lambda artifact"
 
-  Runtime:
+  QueryArtifactKey:
     Type: String
-    Default: java17
-    AllowedValues: [java17]
+    MinLength: 1
+    Description: "S3 key for the emoji query Lambda artifact"
 
   MemorySize:
     Type: Number
@@ -62,10 +62,6 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
 
-  ApiCustomDomainName:
-    Type: String
-    Default: "api.prod.memeowhub.com"
-    Description: "Existing shared API Gateway custom domain name"
 
   CreateApiMapping:
     Type: String
@@ -80,13 +76,32 @@ Mappings:
       DomainName: "api-prod.memeowhub.com"
 
 Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
   UseCustomDomain: !And
     - !Condition HasApiCertificateArn
     - !Equals [!Ref CreateCustomDomain, "true"]
   UseApiMapping: !Equals [!Ref CreateApiMapping, "true"]
-
+  UsePackagedQueryArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${QueryArtifactKey}:.layered.zip:-legacy']], '']
 Resources:
+  PackagedQueryArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedQueryArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-emoji-query-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${QueryArtifactKey}.layer.zip'
+
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-emoji-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   EmojiLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -210,7 +225,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - "https://memeowhub.com"
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
         AllowCredentials: true
         AllowHeaders:
           - authorization
@@ -261,7 +276,7 @@ Resources:
     DependsOn: EmojiHttpStage
     Properties:
       ApiId: !Ref EmojiHttpApi
-      DomainName: !Ref ApiCustomDomainName
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
       Stage: !Ref EmojiHttpStage
       ApiMappingKey: v1/emojis
 
@@ -278,37 +293,17 @@ Resources:
         DNSName: !GetAtt EmojiApiCustomDomain.RegionalDomainName
         HostedZoneId: !GetAtt EmojiApiCustomDomain.RegionalHostedZoneId
 
-  CreateEmojiAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "memeowhub-create-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiPackHandler::handleRequest"
-      Role: !GetAtt EmojiLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          DEPLOY_ENV: !Ref DeployEnv
-          EMOJIS_TABLE: !Ref EmojiTable
-          USERS_TABLE: !Sub "memeowhub-users-${DeployEnv}"
-          FILE_TABLE_NAME: !Sub "memeowhub-files-${DeployEnv}"
-          FILE_OUTBOX_TABLE_NAME: !Sub "memeowhub-file-outbox-${DeployEnv}"
-          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
-
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-get-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       SnapStart:
@@ -327,7 +322,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref GetEmojiAdaptersFn
-      Description: !Sub "artifact=${ArtifactKey}"
+      Description: !Sub "artifact=${QueryArtifactKey}"
 
   GetEmojiAdaptersAlias:
     Type: AWS::Lambda::Alias
@@ -340,12 +335,13 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-get-emojis-summary-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiPackSummaryPageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -361,9 +357,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-patch-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -382,9 +379,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-patch-emoji-image-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiImageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -403,9 +401,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-replace-primary-emoji-image-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.ReplacePrimaryEmojiImageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -424,9 +423,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-approve-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -445,9 +445,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-restore-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -466,9 +467,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-soft-delete-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -487,9 +489,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-health-check-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -508,9 +511,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-refund-emoji-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.emoji.adapters.lambda.RefundEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -524,14 +528,6 @@ Resources:
           FILE_TABLE_NAME: !Sub "memeowhub-files-${DeployEnv}"
           FILE_OUTBOX_TABLE_NAME: !Sub "memeowhub-file-outbox-${DeployEnv}"
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
-
-  IntegCreateEmoji:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref EmojiHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateEmojiAdaptersFn.Arn}/invocations"
-      PayloadFormatVersion: "2.0"
 
   IntegGetEmoji:
     Type: AWS::ApiGatewayV2::Integration
@@ -612,15 +608,6 @@ Resources:
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
-
-  RouteCreateEmoji:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref EmojiHttpApi
-      RouteKey: "POST /"
-      AuthorizationType: CUSTOM
-      AuthorizerId: !Ref EmojiSessionAuthorizer
-      Target: !Sub "integrations/${IntegCreateEmoji}"
 
   RouteGetEmoji:
     Type: AWS::ApiGatewayV2::Route
@@ -747,14 +734,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/authorizers/${EmojiSessionAuthorizer}"
 
-  PermissionCreateEmoji:
-    Type: AWS::Lambda::Permission
-    Properties:
-      FunctionName: !Ref CreateEmojiAdaptersFn
-      Action: lambda:InvokeFunction
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
-
   PermissionGetEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -867,10 +846,6 @@ Outputs:
         - "https://${ApiDomain}"
         - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
       - ""
-
-  FnCreateEmoji:
-    Description: "Create emoji lambda function name"
-    Value: !Ref CreateEmojiAdaptersFn
 
   FnGetEmoji:
     Description: "Get emoji lambda function name"

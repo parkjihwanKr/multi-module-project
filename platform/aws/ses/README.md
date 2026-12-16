@@ -23,11 +23,14 @@ ScheduleEmailResult result = scheduler.schedule(ScheduleEmailCommand.of(
 String scheduleArn = result.getScheduleArn();
 ```
 
-- 미래 Instant로 UTC 일회성 `at(...)` 예약을 등록하고 완료 후 자동 삭제한다. 소수 초는 버린다.
+- 실행할 Instant를 기준으로 일회성 `at(...)` 예약을 등록하고 완료 후 자동 삭제한다. 소수 초는 버린다.
 - Scheduler는 60초 정밀도이다. 즉시 발송 또는 초 단위 실시간 전달용으로 사용하지 않는다.
 - 결과는 예약 등록 ARN이며 SES 메시지 ID나 실제 발송/배달 완료가 아니다.
 - 이름/그룹은 영문, 숫자, _, ., -로 1~64자이다. 동일 이벤트는 동일 이름을 사용한다.
 - 동일 그룹/이름/시각/본문의 재시도에는 동일 clientToken을 사용한다. 기존 예약 수정은 별도 UpdateSchedule 처리가 필요하다.
+- `scheduleIfAbsent(...)`는 GetSchedule로 동일 내용의 기존 예약을 확인해 재사용한다. 호출 역할에 `scheduler:GetSchedule`도 필요하다.
+- 예약 시각이 지났고 기존 예약을 찾을 수 없으면 중복 발송 방지를 위해 재등록하지 않는다. 상위 Consumer는 DLQ와 전달 이력을 확인해 복구한다.
+- 플랫폼 오류는 `GlobalCustomException`으로 전달한다. 예약 요청 실패는 `EMAIL_SCHEDULE_FAILED`, 내용 충돌은 `EMAIL_SCHEDULE_CONFLICT`, 지난 예약의 재등록 차단은 `EMAIL_SCHEDULE_EXPIRED`이다. AWS SDK 원인 예외와 상태 코드는 `getCause()`로 확인한다. Consumer는 예외를 성공 처리하지 않고 기존 SQS 재시도 흐름을 유지한다.
 - 자동 삭제 후 재생성까지 막지는 않는다. 상위 Outbox에서 영속 멱등성 상태를 관리한다. 대상 재시도로 중복 이메일이 발생할 수 있다.
 - 텍스트 전용은 `SendEmailCommand.text(...)`, HTML 전용은 `html(...)`이다. `of(...)`의 사용하지 않는 본문은 빈 문자열이며 모든 필드는 null을 허용하지 않는다.
 - 주소는 표시 이름 없는 단일 이메일 주소이다. HTML 이스케이프와 템플릿 렌더링은 호출자 책임이다.

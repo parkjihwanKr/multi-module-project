@@ -1,16 +1,12 @@
 dependencies {
     implementation project(":commerce-catalog:port:commerce-catalog-consumer-event-port")
-    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
     implementation project(":commerce-catalog:infra:commerce-catalog-consumer-event-infra")
-    implementation project(':commerce-catalog:infra:commerce-catalog-search-infra')
 
     implementation project(":platform:json")
     implementation project(":platform:aws:ddb")
     implementation project(":platform:aws:sqs")
     implementation project(":platform:aws:scheduler")
-    implementation project(':platform:aws:opensearch')
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:scheduler"
 }

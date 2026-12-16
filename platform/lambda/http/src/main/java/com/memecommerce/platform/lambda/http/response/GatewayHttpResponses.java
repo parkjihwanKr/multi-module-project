@@ -6,28 +6,14 @@ import java.util.Map;
 public final class GatewayHttpResponses {
   private GatewayHttpResponses() {}
 
-  public static GatewayHttpResponse json(
-      int status,
-      Map<String, String> headers,
-      Object body
-  ) {
+  public static GatewayHttpResponse json(int status, Map<String, String> headers, Object body) {
     return GatewayHttpResponse.of(
-        status,
-        withJsonContentType(headers),
-        Jsons.stringifyOrNull(body)
-    );
+        status, withJsonContentType(headers), Jsons.stringifyOrNull(body));
   }
 
   public static GatewayHttpResponse jsonString(
-      int status,
-      Map<String, String> headers,
-      String json
-  ) {
-    return GatewayHttpResponse.of(
-        status,
-        withJsonContentType(headers),
-        json == null ? "" : json
-    );
+      int status, Map<String, String> headers, String json) {
+    return GatewayHttpResponse.of(status, withJsonContentType(headers), json == null ? "" : json);
   }
 
   private static Map<String, String> withJsonContentType(Map<String, String> headers) {

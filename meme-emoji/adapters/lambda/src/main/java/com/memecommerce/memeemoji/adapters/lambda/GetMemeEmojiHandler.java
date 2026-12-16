@@ -4,8 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -26,49 +26,51 @@ import java.util.Objects;
  * */
 public class GetMemeEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
+  private final MemeEmojiApplicationServiceV1 applicationService;
 
   public GetMemeEmojiHandler() {
     this(MemeEmojiWiring.applicationService());
   }
 
-  public GetMemeEmojiHandler(MemeEmojiApplicationServiceV1 memeApplicationService){
-    this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
+  public GetMemeEmojiHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
+    this.applicationService = Objects.requireNonNull(memeApplicationService);
   }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     // 1) 시간 조회
-    long t0 = System.nanoTime();
-
-    var httpRequest = new ApiGwV2RequestAdapter(event);
+    long startedAtNanos = System.nanoTime();
     try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
       // 3) Route Path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) 밈모지 조회 요청
-      GetMemeEmojiResponse response
-          = memeEmojiApplicationService.get(
-              MemeEmojiApiConverter.toGetRequest(sub, id));
+      GetMemeEmojiResponse response =
+          applicationService.get(MemeEmojiApiConverter.toGetRequest(sub, id));
 
       // 5) 밈모지 조회 최종 응답
       StandardResponse<GetMemeEmojiResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (IllegalArgumentException iae) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (BusinessException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
-    }catch (Exception e) {
-      return ApiErrorResponses.serverError(ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 }
-

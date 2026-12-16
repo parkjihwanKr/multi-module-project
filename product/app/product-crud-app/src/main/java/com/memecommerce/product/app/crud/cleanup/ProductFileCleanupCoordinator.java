@@ -1,5 +1,6 @@
 package com.memecommerce.product.app.crud.cleanup;
 
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.file.port.export.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.export.usecase.command.product.EnqueueProductFileCleanupCommand;
@@ -7,7 +8,6 @@ import com.memecommerce.file.port.export.usecase.command.product.ReplaceProductF
 import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
-import com.memecommerce.common.types.S3ObjectMeta;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -20,8 +20,7 @@ public class ProductFileCleanupCoordinator {
       CreateProductDraftRequest request,
       UserIdentitySnapshot user,
       String productId,
-      String ownerPubId
-  ) {
+      String ownerPubId) {
     EnqueueProductFileCleanupCommand cleanupHandle =
         fileOutboundPort.createProductFilesWithCleanupHandle(
             CreateProductFilesCommand.of(
@@ -37,9 +36,7 @@ public class ProductFileCleanupCoordinator {
   }
 
   public ProductFileWork replaceFilesIfChanged(
-      PatchProductRequest request,
-      UserIdentitySnapshot user
-  ) {
+      PatchProductRequest request, UserIdentitySnapshot user) {
     boolean changeCerts = request.getCertificates() != null;
     boolean changeImages = request.getImages() != null;
 
@@ -50,10 +47,7 @@ public class ProductFileCleanupCoordinator {
     EnqueueProductFileCleanupCommand cleanupHandle =
         fileOutboundPort.replaceProductFilesWithCleanupHandle(
             ReplaceProductFilesCommand.of(
-                request.getCertificates(),
-                request.getImages(),
-                user.getSub(),
-                user.getNickname()));
+                request.getCertificates(), request.getImages(), user.getSub(), user.getNickname()));
 
     return ProductFileWork.of(cleanupHandle);
   }
@@ -70,9 +64,7 @@ public class ProductFileCleanupCoordinator {
     }
   }
 
-  private static List<S3ObjectMeta> fileMetas(
-      List<S3ObjectMeta> provided, List<String> keys
-  ) {
+  private static List<S3ObjectMeta> fileMetas(List<S3ObjectMeta> provided, List<String> keys) {
     if (provided != null && !provided.isEmpty()) {
       return provided;
     }

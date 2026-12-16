@@ -12,7 +12,7 @@ import java.util.List;
 
 public class PromotionValidator {
 
-  public void validatePatch(PatchPromotionCommand command, Instant now){
+  public void validatePatch(PatchPromotionCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
     requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
@@ -20,8 +20,7 @@ public class PromotionValidator {
 
     if (!hasPatchField(command)) {
       throw new PromotionCustomException(
-          PromotionExceptionCode.REQUIRED_FIELDS,
-          "수정할 프로모션 필드가 필요합니다.");
+          PromotionExceptionCode.REQUIRED_FIELDS, "수정할 프로모션 필드가 필요합니다.");
     }
 
     if (command.getPromotionFee() != null) {
@@ -35,10 +34,9 @@ public class PromotionValidator {
           PromotionDdbSchema.FIELD_END_AT,
           command.getEndAt());
     }
-
   }
 
-  public void validateRestore(SoftDeleteOrRestorePromotionCommand command, Instant now){
+  public void validateRestore(SoftDeleteOrRestorePromotionCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
     requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
@@ -47,7 +45,7 @@ public class PromotionValidator {
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
   }
 
-  public void validateSoftDelete(SoftDeleteOrRestorePromotionCommand command, Instant now){
+  public void validateSoftDelete(SoftDeleteOrRestorePromotionCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
     requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
@@ -82,7 +80,6 @@ public class PromotionValidator {
         || command.getEndAt() != null
         || command.getCancelReason() != null;
   }
-
 
   public void requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {

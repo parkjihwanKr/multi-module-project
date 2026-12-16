@@ -14,10 +14,7 @@ public class GetPromotionPerformanceRequest {
     this.id = id;
   }
 
-  public static GetPromotionPerformanceRequest of(String sub, String id){
-    return GetPromotionPerformanceRequest.builder()
-        .sub(sub)
-        .id(id)
-        .build();
+  public static GetPromotionPerformanceRequest of(String sub, String id) {
+    return GetPromotionPerformanceRequest.builder().sub(sub).id(id).build();
   }
 }

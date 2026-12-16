@@ -21,7 +21,7 @@ public class ConfirmOrderPaymentResponse {
       String providerStatus,
       String orderStatus,
       String reservationStatus,
-      Long amount){
+      Long amount) {
     this.orderId = orderId;
     this.paymentId = paymentId;
     this.paymentStatus = paymentStatus;
@@ -38,8 +38,9 @@ public class ConfirmOrderPaymentResponse {
       String providerStatus,
       String orderStatus,
       String reservationStatus,
-      Long amount){
-    return from(orderId, paymentId, paymentStatus, providerStatus, orderStatus, reservationStatus, amount);
+      Long amount) {
+    return from(
+        orderId, paymentId, paymentStatus, providerStatus, orderStatus, reservationStatus, amount);
   }
 
   public static ConfirmOrderPaymentResponse paymentSucceed(
@@ -49,8 +50,9 @@ public class ConfirmOrderPaymentResponse {
       String providerStatus,
       String orderStatus,
       String reservationStatus,
-      Long amount){
-    return from(orderId, paymentId, paymentStatus, providerStatus, orderStatus, reservationStatus, amount);
+      Long amount) {
+    return from(
+        orderId, paymentId, paymentStatus, providerStatus, orderStatus, reservationStatus, amount);
   }
 
   private static ConfirmOrderPaymentResponse from(

@@ -16,6 +16,7 @@ public class GetReactionSummaryPageQuery {
   private final ReactionEmojiType emojiType;
   private final ReactionPageSort sort;
   private final PageRequest pageRequest;
+  private final String viewerSub;
 
   @Builder
   private GetReactionSummaryPageQuery(
@@ -23,7 +24,8 @@ public class GetReactionSummaryPageQuery {
       String targetId,
       ReactionEmojiType emojiType,
       ReactionPageSort sort,
-      PageRequest pageRequest) {
+      PageRequest pageRequest, String viewerSub) {
+    this.viewerSub = viewerSub;
 
     // 1) target 식별 값 검증
     this.targetType = ValidationAssert.requireNonNull("targetType", targetType);
@@ -53,11 +55,13 @@ public class GetReactionSummaryPageQuery {
   }
 
   public static GetReactionSummaryPageQuery from(GetReactionSummaryPageRequest request) {
-    return GetReactionSummaryPageQuery.of(
-        request.getTargetType(),
-        request.getTargetId(),
-        request.getEmojiType(),
-        request.getSort(),
-        request.getPageRequest());
+    return GetReactionSummaryPageQuery.builder()
+        .targetType(request.getTargetType())
+        .targetId(request.getTargetId())
+        .emojiType(request.getEmojiType())
+        .sort(request.getSort())
+        .pageRequest(request.getPageRequest())
+        .viewerSub(request.getViewerSub())
+        .build();
   }
 }

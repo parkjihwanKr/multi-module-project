@@ -1,4 +1,5 @@
 dependencies {
+    api project(':promotion:domain:promotion-domain')
     implementation project(":common:contract")
     implementation project(":common:types")
 }

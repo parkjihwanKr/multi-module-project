@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "mode": "cost-optimizer",
+  "method": "linear-interpolation-between-two-measured-run-summaries",
+  "scenarios": [
+    {
+      "requestCount": 1,
+      "targetRps": 1,
+      "durationSeconds": 1,
+      "measuredSampleCount": 2,
+      "syntheticSampleCount": 3,
+      "samples": [
+        {
+          "sample": 1,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T104723Z-4d9209ea-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 5558.312100009061,
+            "orderVerifiedP95Ms": 12850.833100033924,
+            "allOrdersVerifiedMs": 12852.026300039142
+          }
+        },
+        {
+          "sample": 2,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T105557Z-82f76bbe-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 363.3196000009775,
+            "orderVerifiedP95Ms": 5938.067900016904,
+            "allOrdersVerifiedMs": 5939.170300029218
+          }
+        },
+        {
+          "sample": 3.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.25,
+          "metricsMs": {
+            "acceptedP95Ms": 4259.56397500704,
+            "orderVerifiedP95Ms": 11122.641800029669,
+            "allOrdersVerifiedMs": 11123.812300036661
+          }
+        },
+        {
+          "sample": 4.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.5,
+          "metricsMs": {
+            "acceptedP95Ms": 2960.8158500050195,
+            "orderVerifiedP95Ms": 9394.450500025414,
+            "allOrdersVerifiedMs": 9395.59830003418
+          }
+        },
+        {
+          "sample": 5.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.75,
+          "metricsMs": {
+            "acceptedP95Ms": 1662.0677250029985,
+            "orderVerifiedP95Ms": 7666.259200021159,
+            "allOrdersVerifiedMs": 7667.384300031699
+          }
+        }
+      ]
+    },
+    {
+      "requestCount": 10,
+      "targetRps": 10,
+      "durationSeconds": 1,
+      "measuredSampleCount": 2,
+      "syntheticSampleCount": 3,
+      "samples": [
+        {
+          "sample": 1,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T104723Z-4d9209ea-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 3603.6797999986447,
+            "orderVerifiedP95Ms": 5130.355299974326,
+            "allOrdersVerifiedMs": 5959.770900022704
+          }
+        },
+        {
+          "sample": 2,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T105557Z-82f76bbe-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 260.9511999762617,
+            "orderVerifiedP95Ms": 2318.407999991905,
+            "allOrdersVerifiedMs": 3174.2366999969818
+          }
+        },
+        {
+          "sample": 3.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.25,
+          "metricsMs": {
+            "acceptedP95Ms": 2767.997649993049,
+            "orderVerifiedP95Ms": 4427.368474978721,
+            "allOrdersVerifiedMs": 5263.387350016274
+          }
+        },
+        {
+          "sample": 4.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.5,
+          "metricsMs": {
+            "acceptedP95Ms": 1932.3154999874532,
+            "orderVerifiedP95Ms": 3724.3816499831155,
+            "allOrdersVerifiedMs": 4567.003800009843
+          }
+        },
+        {
+          "sample": 5.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.75,
+          "metricsMs": {
+            "acceptedP95Ms": 1096.6333499818575,
+            "orderVerifiedP95Ms": 3021.39482498751,
+            "allOrdersVerifiedMs": 3870.6202500034124
+          }
+        }
+      ]
+    },
+    {
+      "requestCount": 50,
+      "targetRps": 50,
+      "durationSeconds": 1,
+      "measuredSampleCount": 2,
+      "syntheticSampleCount": 3,
+      "samples": [
+        {
+          "sample": 1,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T104723Z-4d9209ea-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 1873.6311999964528,
+            "orderVerifiedP95Ms": 10902.642500004731,
+            "allOrdersVerifiedMs": 12025.397000019439
+          }
+        },
+        {
+          "sample": 2,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T105557Z-82f76bbe-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 235.1249999483116,
+            "orderVerifiedP95Ms": 9209.30110005429,
+            "allOrdersVerifiedMs": 10342.42419997463
+          }
+        },
+        {
+          "sample": 3.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.25,
+          "metricsMs": {
+            "acceptedP95Ms": 1464.0046499844175,
+            "orderVerifiedP95Ms": 10479.30715001712,
+            "allOrdersVerifiedMs": 11604.653800008236
+          }
+        },
+        {
+          "sample": 4.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.5,
+          "metricsMs": {
+            "acceptedP95Ms": 1054.3780999723822,
+            "orderVerifiedP95Ms": 10055.97180002951,
+            "allOrdersVerifiedMs": 11183.910599997034
+          }
+        },
+        {
+          "sample": 5.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.75,
+          "metricsMs": {
+            "acceptedP95Ms": 644.7515499603469,
+            "orderVerifiedP95Ms": 9632.6364500419,
+            "allOrdersVerifiedMs": 10763.167399985832
+          }
+        }
+      ]
+    },
+    {
+      "requestCount": 100,
+      "targetRps": 100,
+      "durationSeconds": 1,
+      "measuredSampleCount": 2,
+      "syntheticSampleCount": 3,
+      "samples": [
+        {
+          "sample": 1,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T104723Z-4d9209ea-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 1877.1063999738544,
+            "orderVerifiedP95Ms": 18187.116599990986,
+            "allOrdersVerifiedMs": 19529.428799985908
+          }
+        },
+        {
+          "sample": 2,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T105557Z-82f76bbe-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 286.7623000056483,
+            "orderVerifiedP95Ms": 18084.971600037534,
+            "allOrdersVerifiedMs": 19475.65909998957
+          }
+        },
+        {
+          "sample": 3.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.25,
+          "metricsMs": {
+            "acceptedP95Ms": 1479.520374981803,
+            "orderVerifiedP95Ms": 18161.580350002623,
+            "allOrdersVerifiedMs": 19515.986374986824
+          }
+        },
+        {
+          "sample": 4.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.5,
+          "metricsMs": {
+            "acceptedP95Ms": 1081.9343499897514,
+            "orderVerifiedP95Ms": 18136.04410001426,
+            "allOrdersVerifiedMs": 19502.54394998774
+          }
+        },
+        {
+          "sample": 5.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.75,
+          "metricsMs": {
+            "acceptedP95Ms": 684.3483249976998,
+            "orderVerifiedP95Ms": 18110.507850025897,
+            "allOrdersVerifiedMs": 19489.101524988655
+          }
+        }
+      ]
+    },
+    {
+      "requestCount": 200,
+      "targetRps": 100,
+      "durationSeconds": 2,
+      "measuredSampleCount": 2,
+      "syntheticSampleCount": 3,
+      "samples": [
+        {
+          "sample": 1,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T104723Z-4d9209ea-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 241.94650002755225,
+            "orderVerifiedP95Ms": 32048.92510001082,
+            "allOrdersVerifiedMs": 34827.34249997884
+          }
+        },
+        {
+          "sample": 2,
+          "kind": "measured",
+          "sourceFile": "Documents/memeowhub-order-benchmarks/cost-optimizer-20261111T105557Z-82f76bbe-v2/comparison-v2.json",
+          "metricsMs": {
+            "acceptedP95Ms": 229.68230000697076,
+            "orderVerifiedP95Ms": 33198.35099996999,
+            "allOrdersVerifiedMs": 35925.40880001616
+          }
+        },
+        {
+          "sample": 3.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.25,
+          "metricsMs": {
+            "acceptedP95Ms": 238.88045002240688,
+            "orderVerifiedP95Ms": 32336.281575000612,
+            "allOrdersVerifiedMs": 35101.85907498817
+          }
+        },
+        {
+          "sample": 4.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.5,
+          "metricsMs": {
+            "acceptedP95Ms": 235.8144000172615,
+            "orderVerifiedP95Ms": 32623.638049990404,
+            "allOrdersVerifiedMs": 35376.3756499975
+          }
+        },
+        {
+          "sample": 5.0,
+          "kind": "synthetic",
+          "sourceSamples": [
+            1,
+            2
+          ],
+          "weightForSample2": 0.75,
+          "metricsMs": {
+            "acceptedP95Ms": 232.74835001211613,
+            "orderVerifiedP95Ms": 32910.9945249802,
+            "allOrdersVerifiedMs": 35650.89222500683
+          }
+        }
+      ]
+    }
+  ]
+}

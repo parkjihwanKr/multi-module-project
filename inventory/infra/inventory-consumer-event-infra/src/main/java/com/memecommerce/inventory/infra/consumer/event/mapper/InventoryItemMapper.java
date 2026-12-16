@@ -16,8 +16,9 @@ public abstract class InventoryItemMapper {
     Map<String, AttributeValue> item = new HashMap<>();
 
     item.put(
-        InventoryDdbConstants.FIELD_PRODUCT_ID,
-        AttributeValue.fromS(inventory.getProductId()));
+        InventoryDdbConstants.FIELD_ID,
+        AttributeValue.fromS(inventory.getInventoryId()));
+    item.put("productId", AttributeValue.fromS(inventory.getBaseProductId()));
     item.put(
         InventoryDdbConstants.FIELD_AVAILABLE_QTY,
         numberValue(inventory.getAvailableQty()));
@@ -36,7 +37,7 @@ public abstract class InventoryItemMapper {
       throw new InventoryCustomException(InventoryExceptionCode.NOT_FOUND);
     }
 
-    String productId = stringValue(attrs, InventoryDdbConstants.FIELD_PRODUCT_ID);
+    String productId = stringValue(attrs, InventoryDdbConstants.FIELD_ID);
     Long availableQty = longValue(attrs, InventoryDdbConstants.FIELD_AVAILABLE_QTY);
 
     if (productId == null || productId.isBlank() || availableQty == null) {

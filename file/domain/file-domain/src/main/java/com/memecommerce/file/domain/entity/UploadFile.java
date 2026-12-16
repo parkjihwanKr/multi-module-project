@@ -27,8 +27,7 @@ public final class UploadFile {
       Long size,
       Instant createdAt,
       String nickname,
-      String productId
-  ) {
+      String productId) {
     this.userSub = userSub;
     this.fileId = fileId;
     this.pubId = pubId;
@@ -119,8 +118,7 @@ public final class UploadFile {
     private String nickname;
     private String productId;
 
-    private Builder() {
-    }
+    private Builder() {}
 
     public Builder userSub(String value) {
       this.userSub = value;
@@ -189,8 +187,7 @@ public final class UploadFile {
           size,
           createdAt,
           nickname,
-          productId
-      );
+          productId);
     }
   }
 }

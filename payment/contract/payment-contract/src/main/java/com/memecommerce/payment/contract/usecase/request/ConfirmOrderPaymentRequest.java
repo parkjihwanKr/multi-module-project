@@ -13,7 +13,6 @@ public class ConfirmOrderPaymentRequest {
   private final String idempotencyKey;
   private final String provider;
   private final String paymentKey;
-  private final Long amount;
   private final String currency;
 
   @Builder
@@ -23,17 +22,16 @@ public class ConfirmOrderPaymentRequest {
       String idempotencyKey,
       String provider,
       String paymentKey,
-      Long amount,
       String currency) {
-    PaymentRequestSupport.allowCurrency(currency);
+    String normalizedCurrency = currency == null || currency.isBlank() ? "KRW" : currency;
+    PaymentRequestSupport.allowCurrency(normalizedCurrency);
 
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    this.provider = provider;
+    this.provider = ValidationAssert.requireNonBlank("provider", provider);
     this.paymentKey = ValidationAssert.requireNonBlank("paymentKey", paymentKey);
-    this.amount = ValidationAssert.requirePositive("amount", amount);
-    this.currency = ValidationAssert.requireNonBlank("currency", currency);
+    this.currency = normalizedCurrency;
   }
 
   public static ConfirmOrderPaymentRequest of(
@@ -42,7 +40,6 @@ public class ConfirmOrderPaymentRequest {
       String idempotencyKey,
       String provider,
       String paymentKey,
-      Long amount,
       String currency) {
 
     return ConfirmOrderPaymentRequest.builder()
@@ -51,7 +48,6 @@ public class ConfirmOrderPaymentRequest {
         .idempotencyKey(idempotencyKey)
         .provider(provider)
         .paymentKey(paymentKey)
-        .amount(amount)
         .currency(currency)
         .build();
   }

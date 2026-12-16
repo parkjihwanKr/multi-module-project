@@ -56,20 +56,16 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     PatchUserPlan plan = patchUserPolicy.plan(request, before, nicknameAvailable);
 
     // 3) 사용자 정보 수정
-    User after = userService.patch(plan.getCommand());
+    User after = plan.isNicknameChanged()
+        ? userService.patchWithNicknameOutbox(plan.getCommand(), before)
+        : userService.patch(plan.getCommand());
 
     cognitoUserAttributeCommandPort.updateCustomAttributes(
         UpdateCognitoUserAttributesCommand.of(
             after.getSub(), after.getId(), after.getSub(), after.getRole().getAuthority(),
             after.getNickname(), after.getPubId()));
 
-    // 4) 프로필 파일 메타 동기화
-    if (plan.isNicknameChanged()) {
-      fileOutboundPort.replaceUserFile(
-          ReplaceUserFileCommand.of(after.getSub(), after.getPubId(), after.getNickname()));
-    }
-
-    // 5) 응답 반환
+    // 4) 응답 반환
     return PatchUserResponse.of(
         after.getName(), after.getGender().getCode(), after.getNickname(),
         after.getPhoneNumber(), after.getAddress(), after.getEmail());

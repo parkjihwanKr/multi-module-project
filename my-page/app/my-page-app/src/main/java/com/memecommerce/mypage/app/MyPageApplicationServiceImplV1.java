@@ -1,12 +1,13 @@
 package com.memecommerce.mypage.app;
 
-import com.memecommerce.cart.port.export.service.CartQueryOutboundPortV1;
+import com.memecommerce.cart.port.export.service.CartOutboundPortV1;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.contract.usecase.request.GetMyPageRequest;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse.OrderSummaryHistoryResponse;
+import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse.OrderHistoryResponse;
 import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.order.port.export.snapshot.OrderHistorySummarySnapshot;
 import com.memecommerce.order.port.export.snapshot.OrderSummaryHistorySnapshot;
@@ -15,8 +16,6 @@ import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.port.export.service.PromotionQueryOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.MyPageUserIdentitySnapshot;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -25,14 +24,15 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
   private final ProductQueryOutboundPortV1 productQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort;
-  private final CartQueryOutboundPortV1 cartQueryOutboundPort;
+  private final CartOutboundPortV1 cartQueryOutboundPort;
   private final PromotionQueryOutboundPortV1 promotionQueryOutboundPort;
   private final OrderOutboundPortV1 orderQueryOutboundPort;
   @Override
   public GetMyPageResponse getMyPage(GetMyPageRequest request){
-    // 1) 마이 페이지에서 다른 DB들 요청
+    // 1) 인증된 사용자의 프로필 조회
     MyPageUserIdentitySnapshot userIdentitySnapshot
         = userQueryOutboundPort.getMyPageIdentitySnapshot(request.getSub());
+    // 2) 각 BC의 조회 포트로 요약 수와 최근 주문 조회
     Integer myCartTotalCount = cartQueryOutboundPort.getMyCartTotalCount(
         userIdentitySnapshot.getSub());
     Integer myProductTotalCount = productQueryOutboundPort.getMyProductTotalCount(
@@ -46,7 +46,7 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
     OrderSummaryHistorySnapshot orderSummaryHistorySnapshot
         = orderQueryOutboundPort.getSummaryHistorySnapshotBySub(userIdentitySnapshot.getSub());
 
-    // 2) 마이 페이지 최종 응답
+    // 3) 화면에서 사용하는 응답 계약으로 변환
     return GetMyPageResponse.from(
         userIdentitySnapshot.getSub(),
         userIdentitySnapshot.getNickname(),
@@ -85,26 +85,26 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
         .deletedCount(summary.getDeletedCount())
         .updatedAt(summary.getUpdatedAt())
         .histories(snapshot.getHistories().stream()
-            .map(this::toOrderHistorySummaryMap)
+            .map(this::toOrderHistoryResponse)
             .toList())
         .build();
   }
 
-  private Map<String, Object> toOrderHistorySummaryMap(
+  private OrderHistoryResponse toOrderHistoryResponse(
       OrderHistorySummarySnapshot snapshot) {
-    Map<String, Object> history = new LinkedHashMap<>();
-    history.put("id", snapshot.getId());
-    history.put("orderedSub", snapshot.getOrderedSub());
-    history.put("orderType", snapshot.getOrderType());
-    history.put("targetId", snapshot.getTargetId());
-    history.put("itemName", snapshot.getItemName());
-    history.put("itemCoverImageKey", snapshot.getItemCoverImageKey());
-    history.put("status", snapshot.getStatus());
-    history.put("totalPrice", snapshot.getTotalPrice());
-    history.put("quantity", snapshot.getQuantity());
-    history.put("createdAt", snapshot.getCreatedAt());
-    history.put("paidAt", snapshot.getPaidAt());
-    history.put("updatedAt", snapshot.getUpdatedAt());
-    return history;
+    return OrderHistoryResponse.builder()
+        .id(snapshot.getId())
+        .orderedSub(snapshot.getOrderedSub())
+        .orderType(snapshot.getOrderType())
+        .targetId(snapshot.getTargetId())
+        .itemName(snapshot.getItemName())
+        .itemCoverImageKey(snapshot.getItemCoverImageKey())
+        .status(snapshot.getStatus())
+        .totalPrice(snapshot.getTotalPrice())
+        .quantity(snapshot.getQuantity())
+        .createdAt(snapshot.getCreatedAt())
+        .paidAt(snapshot.getPaidAt())
+        .updatedAt(snapshot.getUpdatedAt())
+        .build();
   }
 }

@@ -8,7 +8,7 @@ import java.util.Set;
 
 public class RejectMemeEmojiFinalPolicyImplV1 implements RejectMemeEmojiFinalPolicy {
   private static final Set<MemeEmojiPackStatus> REJECTABLE = Set.of(
-      MemeEmojiPackStatus.FINAL_PENDING,
+      MemeEmojiPackStatus.FINAL_SUBMIT,
       MemeEmojiPackStatus.FINAL_ADMIN_APPROVED,
       MemeEmojiPackStatus.FINAL_OWNER_APPROVED);
 

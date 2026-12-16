@@ -9,8 +9,7 @@ public record ProductConsumerEventQueueMessage(
     String productName,
     String ownerNickname,
     String catalogOutboxId,
-    String catalogPayloadJson
-) {
+    String catalogPayloadJson) {
   public static ProductConsumerEventQueueMessage of(
       String type,
       String eventType,

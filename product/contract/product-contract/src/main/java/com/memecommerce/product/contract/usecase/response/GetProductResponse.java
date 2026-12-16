@@ -1,7 +1,7 @@
 package com.memecommerce.product.contract.usecase.response;
 
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,8 +14,9 @@ public class GetProductResponse {
   private final String price;
   private final String status;
   private final String categories;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
+  private final List<ProductVariantStockResponse> variants;
   private final String ownerNickname;
   private final String createdAt;
   private final List<String> tags;
@@ -28,19 +29,33 @@ public class GetProductResponse {
 
   @Builder
   private GetProductResponse(
-      String id, String name, String description, String price, String status,
-      String categories, String color, String size, String ownerNickname, String createdAt,
-      List<String> tags, List<String> certificatesToString,
+      String id,
+      String name,
+      String description,
+      String price,
+      String status,
+      String categories,
+      List<String> color,
+      List<String> size,
+      List<ProductVariantStockResponse> variants,
+      String ownerNickname,
+      String createdAt,
+      List<String> tags,
+      List<String> certificatesToString,
       String coverImageKey,
-      String thumbnailProductImageKey, List<String> imageKeyList, boolean certVisibility, long viewCount) {
+      String thumbnailProductImageKey,
+      List<String> imageKeyList,
+      boolean certVisibility,
+      long viewCount) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.price = price;
     this.status = status;
     this.categories = categories;
-    this.color = color;
-    this.size = size;
+    this.color = color == null ? List.of() : List.copyOf(color);
+    this.size = size == null ? List.of() : List.copyOf(size);
+    this.variants = variants == null ? List.of() : List.copyOf(variants);
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;
     this.tags = tags;
@@ -53,11 +68,24 @@ public class GetProductResponse {
   }
 
   public static GetProductResponse ofOwner(
-      String id, String name, String description, String price, String status,
-      String categories, String color, String size, String ownerNickname, Instant createdAt,
-      List<String> tags, List<String> certificateKeyList,
-      List<String> imageKeyList, String coverImageKey,
-      String thumbnailProductImageKey, boolean certVisibility, long viewCount) {
+      String id,
+      String name,
+      String description,
+      String price,
+      String status,
+      String categories,
+      List<String> color,
+      List<String> size,
+      List<ProductVariantStockResponse> variants,
+      String ownerNickname,
+      Instant createdAt,
+      List<String> tags,
+      List<String> certificateKeyList,
+      List<String> imageKeyList,
+      String coverImageKey,
+      String thumbnailProductImageKey,
+      boolean certVisibility,
+      long viewCount) {
     return GetProductResponse.builder()
         .id(id)
         .name(name)
@@ -67,6 +95,7 @@ public class GetProductResponse {
         .categories(categories)
         .color(color)
         .size(size)
+        .variants(variants)
         .ownerNickname(ownerNickname)
         .createdAt(toIsoInstantString(createdAt))
         .tags(tags)
@@ -80,10 +109,23 @@ public class GetProductResponse {
   }
 
   public static GetProductResponse ofPublic(
-      String id, String name, String description, String price, String status,
-      String categories, String color, String size, String ownerNickname, Instant createdAt,
-      List<String> tags, List<String> imageKeyList, String coverImageKey,
-      String thumbnailProductImageKey, boolean certVisibility, long viewCount) {
+      String id,
+      String name,
+      String description,
+      String price,
+      String status,
+      String categories,
+      List<String> color,
+      List<String> size,
+      List<ProductVariantStockResponse> variants,
+      String ownerNickname,
+      Instant createdAt,
+      List<String> tags,
+      List<String> imageKeyList,
+      String coverImageKey,
+      String thumbnailProductImageKey,
+      boolean certVisibility,
+      long viewCount) {
     return GetProductResponse.builder()
         .id(id)
         .name(name)
@@ -93,6 +135,7 @@ public class GetProductResponse {
         .categories(categories)
         .color(color)
         .size(size)
+        .variants(variants)
         .ownerNickname(ownerNickname)
         .createdAt(toIsoInstantString(createdAt))
         .tags(tags)
@@ -105,6 +148,6 @@ public class GetProductResponse {
   }
 
   private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
+    return UseCaseSupport.isoInstant(instant);
   }
 }

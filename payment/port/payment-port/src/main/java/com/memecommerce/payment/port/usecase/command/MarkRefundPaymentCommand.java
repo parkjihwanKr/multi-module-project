@@ -20,8 +20,7 @@ public class MarkRefundPaymentCommand {
     this.paymentKeyId = ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId);
   }
 
-  public static MarkRefundPaymentCommand of(
-      String id, long ver, Instant now, String paymentKeyId) {
+  public static MarkRefundPaymentCommand of(String id, long ver, Instant now, String paymentKeyId) {
     return MarkRefundPaymentCommand.builder()
         .id(id)
         .ver(ver)

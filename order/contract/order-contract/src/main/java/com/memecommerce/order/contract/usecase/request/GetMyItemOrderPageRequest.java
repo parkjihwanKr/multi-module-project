@@ -9,6 +9,8 @@ import lombok.Getter;
 
 @Getter
 public class GetMyItemOrderPageRequest {
+  private static final String ALL_ORDER_TYPES = "ALL";
+
   private final String sub;
   private final String status;
   private final List<String> orderTypeCodes;
@@ -16,10 +18,7 @@ public class GetMyItemOrderPageRequest {
 
   @Builder
   private GetMyItemOrderPageRequest(
-      String sub,
-      String status,
-      String type,
-      PageRequest pageRequest) {
+      String sub, String status, String type, PageRequest pageRequest) {
     ValidationAssert.requireNonBlank("sub", sub);
     ValidationAssert.requireNonNull("pageRequest", pageRequest);
 
@@ -29,26 +28,25 @@ public class GetMyItemOrderPageRequest {
     this.pageRequest = pageRequest;
   }
 
-  public static GetMyItemOrderPageRequest of(
-      String sub,
-      String status,
-      PageRequest pageRequest) {
+  public static GetMyItemOrderPageRequest of(String sub, String status, PageRequest pageRequest) {
     return new GetMyItemOrderPageRequest(sub, status, null, pageRequest);
   }
 
   public static GetMyItemOrderPageRequest of(
-      String sub,
-      String status,
-      String type,
-      PageRequest pageRequest) {
+      String sub, String status, String type, PageRequest pageRequest) {
     return new GetMyItemOrderPageRequest(sub, status, type, pageRequest);
   }
 
   private static List<String> orderTypeCodesOf(String rawType) {
-    if (rawType == null || rawType.isBlank()) {
+    String normalizedType = OrderContractAssert.normalizeCodeOrNull(rawType);
+    if (normalizedType == null || ALL_ORDER_TYPES.equals(normalizedType)) {
       return null;
     }
 
-    return List.of(OrderContractAssert.normalizeCodeOrNull(rawType));
+    if ("EMOJI_ITEM".equals(normalizedType)) {
+      return List.of("EMOJI", "MEME_EMOJI");
+    }
+
+    return List.of(normalizedType);
   }
 }

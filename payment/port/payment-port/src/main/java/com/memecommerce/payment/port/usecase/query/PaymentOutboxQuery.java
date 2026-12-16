@@ -27,9 +27,18 @@ public final class PaymentOutboxQuery {
 
   @Builder
   private PaymentOutboxQuery(
-      String id, String eventType, PaymentOutboxStatusPort status,
-      String paymentId, String targetType, String targetId,
-      String orderId, String orderedSub, String idempotencyKey, Long ver, Instant createdAt, Instant updatedAt){
+      String id,
+      String eventType,
+      PaymentOutboxStatusPort status,
+      String paymentId,
+      String targetType,
+      String targetId,
+      String orderId,
+      String orderedSub,
+      String idempotencyKey,
+      Long ver,
+      Instant createdAt,
+      Instant updatedAt) {
     this.id = id;
     this.eventType = eventType;
     this.status = status;
@@ -43,10 +52,20 @@ public final class PaymentOutboxQuery {
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
   }
+
   public static PaymentOutboxQuery of(
-      String id, String eventType, PaymentOutboxStatusPort status,
-      String paymentId, String targetType, String targetId,
-      String orderId, String orderedSub, String idempotencyKey, Long ver, Instant createdAt, Instant updatedAt) {
+      String id,
+      String eventType,
+      PaymentOutboxStatusPort status,
+      String paymentId,
+      String targetType,
+      String targetId,
+      String orderId,
+      String orderedSub,
+      String idempotencyKey,
+      Long ver,
+      Instant createdAt,
+      Instant updatedAt) {
     return PaymentOutboxQuery.builder()
         .id(id)
         .eventType(eventType)
@@ -78,5 +97,4 @@ public final class PaymentOutboxQuery {
         result.getCreatedAt(),
         result.getUpdatedAt());
   }
-
 }

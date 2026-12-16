@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface CommerceCatalogQueryRepositoryV1 {
   PageResult<CommerceCatalog> getSummaryPage(GetCommerceCatalogSummaryQuery query);
   Optional<CommerceCatalog> findById(String id);
+  boolean checkDuplicateName(String name);
 }

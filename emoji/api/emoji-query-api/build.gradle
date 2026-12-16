@@ -1,0 +1,3 @@
+dependencies {
+    api project(":emoji:port:emoji-query-port")
+}

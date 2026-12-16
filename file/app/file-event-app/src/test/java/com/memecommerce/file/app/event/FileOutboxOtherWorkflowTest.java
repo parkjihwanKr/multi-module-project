@@ -89,9 +89,13 @@ class FileOutboxOtherWorkflowTest {
                     "owner",
                     "promotionImage",
                     Map.of(
-                        "key", "public/promotion.png", "contentType", "image/png", "size", 123L))));
+                        "key", "public/promotion.png", "contentType", "image/png", "size", 123L),
+                    "mobilePromotionImage", Map.of("key", "public/mobile.webp", "contentType", "image/webp", "size", 50L))));
     assertTrue(checked.get());
-    assertEquals("public/promotion.png", promotionFile.get().fileKey());
+    assertEquals("public/mobile.webp", promotionFile.get().fileKey());
+    assertEquals("public/promotion.png", promotion.get().image().key());
+    assertEquals("public/mobile.webp", promotion.get().mobileImage().key());
+    assertEquals(50L, promotion.get().mobileImage().size());
     assertNotNull(promotion.get());
     assertTrue(completed.get());
   }
@@ -187,11 +191,11 @@ class FileOutboxOtherWorkflowTest {
                 case "createPromotionImageFile" -> {
                   promotionFile.set((CreatePromotionImageFileEventCommand) args[0]);
                   yield new PromotionImageFileEventSnapshot(
-                      "file-1",
+                      "file-" + ((CreatePromotionImageFileEventCommand) args[0]).fileKey(),
                       "public-bucket",
-                      "public/promotion.png",
-                      "image/png",
-                      123L,
+                      ((CreatePromotionImageFileEventCommand) args[0]).fileKey(),
+                      ((CreatePromotionImageFileEventCommand) args[0]).contentType(),
+                      ((CreatePromotionImageFileEventCommand) args[0]).size(),
                       Instant.now());
                 }
                 case "completeWorkflow" -> {

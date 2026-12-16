@@ -1,5 +1,6 @@
 package com.memecommerce.product.infra.ddb.outbox;
 
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -104,7 +105,7 @@ public final class ProductOutbox {
 
   private static String requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " must not be blank");
+      throw ProductCustomException.invalidArgument(fieldName + " must not be blank");
     }
     return value;
   }

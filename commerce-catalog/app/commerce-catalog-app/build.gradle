@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":common:contract")
     implementation project(":common:types")
     implementation project(":commerce-catalog:port:commerce-catalog-port")
     implementation project(":commerce-catalog:domain:commerce-catalog-domain")

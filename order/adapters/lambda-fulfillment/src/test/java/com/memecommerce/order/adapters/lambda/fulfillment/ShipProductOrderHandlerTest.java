@@ -53,7 +53,7 @@ class ShipProductOrderHandlerTest {
 
   private static APIGatewayV2HTTPEvent event(String role, String idempotencyKey) {
     APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-    event.setPathParameters(Map.of("orderId", "order-1"));
+    event.setPathParameters(Map.of("id", "order-1"));
     event.setHeaders(Map.of("Idempotency-Key", idempotencyKey));
     APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT jwt =
         new APIGatewayV2HTTPEvent.RequestContext.Authorizer.JWT();

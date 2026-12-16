@@ -39,7 +39,10 @@ class PrepareOrderLineQueueRoutingTest {
 
     assertEquals(
         202,
-        new PrepareOrderLineHandler(app, () -> queue)
+        new PrepareOrderLineHandler(app, () -> new com.memecommerce.order.app.prepare.ProductOrderQueueApplicationServiceImplV1(queue,
+        () -> org.mockito.Mockito.mock(com.memecommerce.order.contract.app.PrepareOrderApplicationServiceV1.class),
+        new com.memecommerce.order.infra.prepare.queue.ProductOrderMessageServiceImplV1(
+            com.memecommerce.platform.json.JsonMapperFactory.defaultMapper())))
             .handleRequest(event, context)
             .getStatusCode());
     verify(queue).enqueue(any());

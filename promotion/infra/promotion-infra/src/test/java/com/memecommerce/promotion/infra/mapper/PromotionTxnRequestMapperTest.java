@@ -16,6 +16,23 @@ import org.junit.jupiter.api.Test;
 class PromotionTxnRequestMapperTest {
 
   @Test
+  void finalApprovalApprovesBothStoredImagesWithoutLosingMetadata() {
+    var now = Instant.parse("2026-10-26T00:00:00Z");
+    var pending = software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromM(java.util.Map.of(
+        "key", software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS("mobile.png"),
+        "status", software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromS("PENDING")));
+    var update = PromotionTxnRequestMapper.buildPatchPromotionUpdate("table",
+        PatchPromotionCommand.approveFinal("promotion-1", draftPromotion(), true, null, null),
+        now, PromotionStatus.REQUESTER_APPROVED);
+    var approved = PromotionTxnRequestMapper.approveImages(update,
+        java.util.Map.of("imageRef", pending, "mobileImageRef", pending), now);
+    for (String field : java.util.List.of("imageRef", "mobileImageRef")) {
+      assertEquals("APPROVED", approved.expressionAttributeValues().get(":" + field).m().get("status").s());
+      assertEquals("mobile.png", approved.expressionAttributeValues().get(":" + field).m().get("key").s());
+    }
+  }
+
+  @Test
   void approvalUpdateRequiresDraftSubmittedAndWritesPaymentPending() {
     var update = PromotionTxnRequestMapper.buildPatchPromotionUpdate(
         "PromotionTable", PatchPromotionCommand.approve("promotion-1", draftPromotion()),

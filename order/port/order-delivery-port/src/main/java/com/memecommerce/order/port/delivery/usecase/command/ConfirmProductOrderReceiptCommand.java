@@ -9,4 +9,9 @@ public record ConfirmProductOrderReceiptCommand(
     orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
   }
+
+  public static ConfirmProductOrderReceiptCommand of(
+      String orderId, String orderedSub, String idempotencyKey) {
+    return new ConfirmProductOrderReceiptCommand(orderId, orderedSub, idempotencyKey);
+  }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 public final class MemeEmojiAssert {
 
   private static final int MAX_IMAGE_COUNT = 10;
+  private static final int MAX_FINAL_IMAGE_COUNT = 11;
 
   private MemeEmojiAssert() {}
 
@@ -43,9 +44,19 @@ public final class MemeEmojiAssert {
 
   public static List<MemeEmojiImageRef> requireMemeEmojiImageRefs(
       List<MemeEmojiImageRef> memeEmojiImageRefs) {
+    return requireImageRefs(memeEmojiImageRefs, MAX_IMAGE_COUNT);
+  }
+
+  public static List<MemeEmojiImageRef> requireFinalImageRefs(
+      List<MemeEmojiImageRef> memeEmojiImageRefs) {
+    return requireImageRefs(memeEmojiImageRefs, MAX_FINAL_IMAGE_COUNT);
+  }
+
+  private static List<MemeEmojiImageRef> requireImageRefs(
+      List<MemeEmojiImageRef> memeEmojiImageRefs, int maxCount) {
     ValidationAssert.requireNonNull("memeEmojiImageRefs", memeEmojiImageRefs);
-    if (memeEmojiImageRefs.isEmpty() || memeEmojiImageRefs.size() > MAX_IMAGE_COUNT) {
-      throw new IllegalArgumentException("memeEmojiImageRefs must contain 1 to 10 items.");
+    if (memeEmojiImageRefs.isEmpty() || memeEmojiImageRefs.size() > maxCount) {
+      throw new IllegalArgumentException("memeEmojiImageRefs must contain 1 to " + maxCount + " items.");
     }
     return List.copyOf(memeEmojiImageRefs);
   }
@@ -70,8 +81,8 @@ public final class MemeEmojiAssert {
   public static List<FinalMemeEmojiImageDecisionRequest> requireFinalImageDecisions(
       List<FinalMemeEmojiImageDecisionRequest> imageDecisions) {
     ValidationAssert.requireNonNull("imageDecisions", imageDecisions);
-    if (imageDecisions.isEmpty() || imageDecisions.size() > MAX_IMAGE_COUNT) {
-      throw new IllegalArgumentException("imageDecisions must contain 1 to 10 items.");
+    if (imageDecisions.isEmpty() || imageDecisions.size() > MAX_FINAL_IMAGE_COUNT) {
+      throw new IllegalArgumentException("imageDecisions must contain 1 to " + MAX_FINAL_IMAGE_COUNT + " items.");
     }
     return List.copyOf(imageDecisions);
   }

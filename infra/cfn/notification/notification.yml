@@ -25,9 +25,12 @@ Parameters:
     Type: String
     Description: "Notification consumer event Lambda artifact key"
 
-  Runtime:
+  EmailDeliveryEnabled:
     Type: String
-    Default: java17
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: "Enable only after deploying notification-email.yml and updated stream artifact"
+
 
   MemorySize:
     Type: Number
@@ -43,7 +46,7 @@ Parameters:
 
   ApiCustomDomainName:
     Type: String
-    Default: "api.prod.memeowhub.com"
+    Default: '__shared__'
     Description: "Existing API Gateway custom domain name used by clients"
 
   CreateCustomDomainMapping:
@@ -54,12 +57,46 @@ Parameters:
       - "false"
     Description: "Whether to map /v1/notifications on the shared API custom domain"
 
+
   SessionAuthorizerArn:
     Type: String
     Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-notification-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-notification-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-notification-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
   NotificationTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -156,8 +193,10 @@ Resources:
 
   NotificationOutboxTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: "memeowhub-notifications-outbox"
+      TableName: !Sub "memeowhub-notification-outbox-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -294,7 +333,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - "*"
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
         AllowHeaders:
           - authorization
           - content-type
@@ -307,6 +346,7 @@ Resources:
           - OPTIONS
         ExposeHeaders:
           - content-type
+        AllowCredentials: true
         MaxAge: 86400
 
   NotificationSessionAuthorizer:
@@ -337,13 +377,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "health-check-notification-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.HealthCheckNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 512
       Timeout: 10
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -355,13 +396,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-notification-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.GetNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -375,13 +417,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-notification-summary-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.GetNotificationSummaryPageHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -395,13 +438,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "delete-notification-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.DeleteNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -415,13 +459,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "mark-notification-read-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.MarkNotificationReadHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -435,13 +480,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "send-broadcast-notification-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.SendBroadcastNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -455,18 +501,20 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "notification-outbox-stream-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.stream.NotificationOutboxStreamHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 1536
       Timeout: 30
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref StreamEventArtifactKey
       Environment:
         Variables:
+          NOTIFICATION_EMAIL_DELIVERY_ENABLED: !Ref EmailDeliveryEnabled
           DEPLOY_ENV: !Ref DeployEnv
           NOTIFICATION_TABLE_NAME: !Ref NotificationTable
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
@@ -475,13 +523,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "notification-outbox-consume-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.notification.adapters.lambda.consumer.NotificationOutboxConsumeHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 1536
       Timeout: 60
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ConsumerEventArtifactKey
@@ -674,7 +723,7 @@ Resources:
     Condition: UseCustomDomainMapping
     Properties:
       ApiId: !Ref NotificationHttpApi
-      DomainName: !Ref ApiCustomDomainName
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
       Stage: !Ref NotificationHttpApiStage
       ApiMappingKey: v1/notifications
 
@@ -762,4 +811,4 @@ Outputs:
   NotificationCustomDomainName:
     Condition: UseCustomDomainMapping
     Description: "shared API custom domain name"
-    Value: !Ref ApiCustomDomainName
+    Value: !Join ["", [{Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}]]

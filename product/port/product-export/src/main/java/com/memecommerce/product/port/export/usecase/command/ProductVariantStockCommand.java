@@ -26,8 +26,7 @@ public final class ProductVariantStockCommand {
   }
 
   public static String sizeCode(String value) {
-    String code = ProductInventoryKey.option(value);
-    return "XLL".equals(code) ? "XXL" : code;
+    return ProductInventoryKey.sizeOption(value);
   }
 
   public static List<ProductVariantStockCommand> fromPayload(

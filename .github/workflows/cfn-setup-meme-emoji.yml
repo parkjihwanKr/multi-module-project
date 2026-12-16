@@ -89,7 +89,6 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-meme-emoji-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-meme-emoji
@@ -209,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -224,7 +223,6 @@ jobs:
               CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
               MemesTableName="${MEMES_TABLE_NAME}" \
               EmojisTableName="${EMOJIS_TABLE_NAME}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \

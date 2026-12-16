@@ -1,7 +1,8 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByAdminPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByRequesterPolicy;
 import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.get.GetMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.patch.PatchMemeEmojiPolicy;
@@ -15,7 +16,8 @@ public interface MemeEmojiPolicies {
   ApproveMemeEmojiDraftPolicy approveDraft();
   RejectMemeEmojiDraftPolicy rejectDraft();
   CreateMemeEmojiPolicy create();
-  ApproveMemeEmojiFinalPolicy approveFinal();
+  ApproveMemeEmojiFinalByRequesterPolicy approveFinalByRequester();
+  ApproveMemeEmojiFinalByAdminPolicy approveFinalByAdmin();
   RejectMemeEmojiFinalPolicy rejectFinal();
   GetMemeEmojiPolicy get();
   ModerateMemeEmojiDraftPolicy moderateDraft();

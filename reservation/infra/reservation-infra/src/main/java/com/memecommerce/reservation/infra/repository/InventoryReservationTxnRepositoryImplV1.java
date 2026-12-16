@@ -133,6 +133,7 @@ public class InventoryReservationTxnRepositoryImplV1 implements InventoryReserva
         "#expiresAt", EXPIRES_AT,
         "#updatedAt", UPDATED_AT,
         "#releasedAt", RELEASED_AT,
+        "#parentOrderId", "parentOrderId",
         "#ttl", TTL,
         "#ver", VER);
     Map<String, AttributeValue> values = Map.of(
@@ -148,7 +149,7 @@ public class InventoryReservationTxnRepositoryImplV1 implements InventoryReserva
         .updateExpression(
             "SET #status = :expired, #updatedAt = :now, #releasedAt = :now, #ttl = :zero ADD #ver :inc")
         .conditionExpression(
-            "attribute_exists(#pk) AND #status = :held AND #expiresAt <= :now")
+            "attribute_exists(#pk) AND attribute_not_exists(#parentOrderId) AND #status = :held AND #expiresAt <= :now")
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .build();
@@ -186,7 +187,15 @@ public class InventoryReservationTxnRepositoryImplV1 implements InventoryReserva
               .build());
       return true;
     } catch (TransactionCanceledException e) {
-      return false;
+      // 1) 다른 실행이 이미 처리한 예약만 건너뛰고 일시 장애는 재시도한다.
+      var reasons = e.cancellationReasons();
+      if (reasons != null && !reasons.isEmpty()
+          && reasons.stream().anyMatch(reason -> "ConditionalCheckFailed".equals(reason.code()))
+          && reasons.stream().allMatch(reason -> reason.code() == null
+              || "None".equals(reason.code()) || "ConditionalCheckFailed".equals(reason.code()))) {
+        return false;
+      }
+      throw e;
     }
   }
 

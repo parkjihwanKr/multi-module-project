@@ -5,6 +5,7 @@ import com.memecommerce.order.infra.fulfillment.service.FulfillmentOrderServiceI
 import com.memecommerce.order.infra.fulfillment.validator.RequestProductFulfillmentOrderValidator;
 import com.memecommerce.order.port.fulfillment.service.FulfillmentOrderServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -22,56 +23,31 @@ public final class RequestProductFulfillmentOrderWiring {
 
   private RequestProductFulfillmentOrderWiring() {}
 
-  private static volatile FulfillmentOrderServiceV1 cachedService;
-  private static volatile RequestProductFulfillmentOrderDdbAdapterV1 cachedAdapter;
-  private static volatile RequestProductFulfillmentOrderValidator cachedValidator;
-  private static volatile DynamoDbClient cachedDdbClient;
+  private static final LazyWiring<FulfillmentOrderServiceV1> cachedService =
+      new LazyWiring<>(RequestProductFulfillmentOrderWiring.class);
+  private static final LazyWiring<RequestProductFulfillmentOrderDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(RequestProductFulfillmentOrderWiring.class);
+  private static final LazyWiring<RequestProductFulfillmentOrderValidator> cachedValidator =
+      new LazyWiring<>(RequestProductFulfillmentOrderWiring.class);
+  private static final LazyWiring<DynamoDbClient> cachedDdbClient =
+      new LazyWiring<>(RequestProductFulfillmentOrderWiring.class);
 
   public static FulfillmentOrderServiceV1 fulfillmentService() {
-    FulfillmentOrderServiceV1 local = cachedService;
-    if (local != null) return local;
-    synchronized (RequestProductFulfillmentOrderWiring.class) {
-      if (cachedService == null) {
-        cachedService = new FulfillmentOrderServiceImplV1(UTC_CLOCK, adapter());
-      }
-      return cachedService;
-    }
+    return cachedService.get(() -> new FulfillmentOrderServiceImplV1(UTC_CLOCK, adapter()));
   }
 
   private static RequestProductFulfillmentOrderDdbAdapterV1 adapter() {
-    RequestProductFulfillmentOrderDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return local;
-    synchronized (RequestProductFulfillmentOrderWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter =
+    return cachedAdapter.get(
+        () ->
             new RequestProductFulfillmentOrderDdbAdapterV1(
-                ddbClient(), ORDERS_TABLE, ORDER_OUTBOX_TABLE, validator());
-      }
-      return cachedAdapter;
-    }
+                ddbClient(), ORDERS_TABLE, ORDER_OUTBOX_TABLE, validator()));
   }
 
   private static RequestProductFulfillmentOrderValidator validator() {
-    RequestProductFulfillmentOrderValidator local = cachedValidator;
-    if (local != null) return local;
-    synchronized (RequestProductFulfillmentOrderWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new RequestProductFulfillmentOrderValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new RequestProductFulfillmentOrderValidator());
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-    synchronized (RequestProductFulfillmentOrderWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient = AwsDdbClients.ddbClient();
-      }
-      return cachedDdbClient;
-    }
+    return cachedDdbClient.get(() -> AwsDdbClients.ddbClient());
   }
 }

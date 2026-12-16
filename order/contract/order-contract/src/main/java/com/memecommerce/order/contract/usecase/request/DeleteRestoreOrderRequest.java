@@ -11,17 +11,13 @@ public class DeleteRestoreOrderRequest {
   private final boolean flag;
 
   @Builder
-  private DeleteRestoreOrderRequest(String id, String sub, boolean flag){
+  private DeleteRestoreOrderRequest(String id, String sub, boolean flag) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.flag = flag;
   }
 
-  public static DeleteRestoreOrderRequest of(String id, String sub, boolean flag){
-    return DeleteRestoreOrderRequest.builder()
-        .id(id)
-        .sub(sub)
-        .flag(flag)
-        .build();
+  public static DeleteRestoreOrderRequest of(String id, String sub, boolean flag) {
+    return DeleteRestoreOrderRequest.builder().id(id).sub(sub).flag(flag).build();
   }
 }

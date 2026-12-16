@@ -39,6 +39,9 @@ class GetPromotionApplicationServiceImplV1Test {
         .imageRef(PromotionImageRef.of(
             "file-1", "private-bucket", "promotion/final.png", "image/png", 1024L,
             true, PromotionImageRefStatus.PENDING, null, now, now))
+        .mobileImageRef(PromotionImageRef.of(
+            "file-mobile", "public-bucket", "promotion/mobile.png", "image/png", 512L,
+            false, PromotionImageRefStatus.PENDING, null, now, now))
         .build();
     PromotionQueryServiceV1 queryService = proxy(PromotionQueryServiceV1.class,
         (proxy, method, args) -> "getById".equals(method.getName())
@@ -54,6 +57,8 @@ class GetPromotionApplicationServiceImplV1Test {
     assertEquals("file-1", response.getImageRef().getFileId());
     assertEquals("promotion/final.png", response.getImageRef().getFileKey());
     assertEquals("PENDING", response.getImageRef().getStatus());
+    assertEquals("file-mobile", response.getMobileImageRef().getFileId());
+    assertEquals("promotion/mobile.png", response.getMobileImageRef().getFileKey());
   }
 
   @Test

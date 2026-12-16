@@ -57,12 +57,54 @@ class ProductUploadWorkflowIntegrationTest {
         json);
   }
 
+  @Test void shoesPersistNumericOptionsAcrossPresignConsumerAndCatalogOutbox() throws Exception {
+    verifyWorkflow("SHOES", List.of("BLACK", "WHITE"), List.of("230", "235", "300"),
+        List.of(variant("BLACK", "230", 3), variant("WHITE", "235", 4), variant("WHITE", "300", 1)));
+  }
+
+  @Test void booksPersistOneDefaultInventoryWithoutFakeBlackMediumOptions() throws Exception {
+    verifyWorkflow("BOOK", List.of("DEFAULT"), List.of("ONE_SIZE"), List.of(variant("DEFAULT", "ONE_SIZE", 7)));
+  }
+
+  @Test void measuredFurnitureSizesSurviveBothStages() throws Exception {
+    verifyWorkflow("FURNITURE", List.of("BROWN"), List.of("DIMENSIONS_1200X600X750_MM"),
+        List.of(variant("BROWN", "DIMENSIONS_1200X600X750_MM", 2)));
+  }
+
+  @Test void waistRingAndPaperCodesSurviveBothStages() throws Exception {
+    // 각 실행은 독립적인 handler와 저장 대역을 사용한다.
+    new ProductUploadWorkflowIntegrationTest().verifyWorkflow("BOTTOM", List.of("DEFAULT"), List.of("WAIST_28_IN"), List.of(variant("DEFAULT", "WAIST_28_IN", 2)));
+    new ProductUploadWorkflowIntegrationTest().verifyWorkflow("ACCESSORY", List.of("DEFAULT"), List.of("RING_12"), List.of(variant("DEFAULT", "RING_12", 3)));
+    new ProductUploadWorkflowIntegrationTest().verifyWorkflow("STATIONERY", List.of("DEFAULT"), List.of("A5"), List.of(variant("DEFAULT", "A5", 4)));
+  }
+
+  @Test void shoeClothingMismatchFailsBeforeUrlsOrOutboxAreCreated() throws Exception {
+    var payload = workflow(List.of("BLACK"), List.of("M"), List.of(variant("BLACK", "M", 3)));
+    payload.put("category", "SHOES");
+    assertEquals(400, handler().handleRequest(event(payload), context).getStatusCode());
+    verifyNoInteractions(presign, uploads, ddb);
+  }
+
   @Test
   void manyColorsOneSizeTraversesSyncAndAsyncAndPersistsSeparateStocks() throws Exception {
     verifyWorkflow(
         List.of("BLACK", "WHITE"),
         List.of("M"),
         List.of(variant("BLACK", "M", 3), variant("WHITE", "M", 4)));
+  }
+
+  @Test
+  void allColorsAndSizesPersistEveryVariantAcrossSyncAndAsyncStages() throws Exception {
+    List<String> colors = List.of(
+        "BLACK", "WHITE", "GRAY", "BEIGE", "BROWN", "NAVY", "BLUE",
+        "RED", "PINK", "GREEN", "YELLOW", "ORANGE", "PURPLE");
+    List<String> sizes = List.of("S", "M", "L", "XL", "XXL");
+    List<Map<String, Object>> variants = colors.stream()
+        .flatMap(color -> sizes.stream().map(size -> variant(color, size, 1)))
+        .toList();
+
+    assertEquals(65, variants.size());
+    verifyWorkflow(colors, sizes, variants);
   }
 
   @Test
@@ -120,7 +162,14 @@ class ProductUploadWorkflowIntegrationTest {
 
   private void verifyWorkflow(Object colors, Object sizes, List<Map<String, Object>> variants)
       throws Exception {
-    var response = handler().handleRequest(event(workflow(colors, sizes, variants)), context);
+    verifyWorkflow("GOODS", colors, sizes, variants);
+  }
+
+  private void verifyWorkflow(String category, Object colors, Object sizes, List<Map<String, Object>> variants)
+      throws Exception {
+    var input = workflow(colors, sizes, variants);
+    input.put("category", category);
+    var response = handler().handleRequest(event(input), context);
     assertEquals(200, response.getStatusCode(), response.getBody());
     ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
     ArgumentCaptor<String> outboxId = ArgumentCaptor.forClass(String.class);
@@ -143,7 +192,7 @@ class ProductUploadWorkflowIntegrationTest {
         .thenAnswer(
             call -> {
               PutItemRequest put = call.getArgument(0);
-              inventories.put(put.item().get("productId").s(), put.item());
+              inventories.put(put.item().get("id").s(), put.item());
               return PutItemResponse.builder().build();
             });
     when(ddb.transactWriteItems(any(TransactWriteItemsRequest.class)))
@@ -205,7 +254,7 @@ class ProductUploadWorkflowIntegrationTest {
       String key = id + "#" + variant.get("color") + "#" + variant.get("size");
       var stock = inventories.get(key);
       assertNotNull(stock, key);
-      assertEquals(id, stock.get("baseProductId").s());
+      assertEquals(id, stock.get("productId").s());
       assertEquals(variant.get("quantity").toString(), stock.get("availableQty").n());
       assertEquals("0", stock.get("reservedQty").n());
     }
@@ -223,6 +272,7 @@ class ProductUploadWorkflowIntegrationTest {
         json.readTree(tx.getValue().transactItems().get(3).put().item().get("payload").s());
     assertEquals(bound.path("color"), catalog.path("color"));
     assertEquals(bound.path("size"), catalog.path("size"));
+    assertEquals(category, catalog.path("category").asText());
     verify(processor).completeWorkflow(outboxId.getValue());
   }
 

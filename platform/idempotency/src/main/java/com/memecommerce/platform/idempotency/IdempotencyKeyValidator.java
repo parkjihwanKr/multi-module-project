@@ -1,5 +1,7 @@
 package com.memecommerce.platform.idempotency;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -19,19 +21,19 @@ public final class IdempotencyKeyValidator {
    * - allowed characters: A-Za-z0-9 . _ : -
    *
    * @return trimmed valid idempotency key
-   * @throws IllegalArgumentException when the key is invalid
+   * @throws GlobalCustomException 멱등성 키가 올바르지 않은 경우
    */
   public static String requireValid(String raw) {
     if (raw == null || raw.isBlank()) {
-      throw new IllegalArgumentException(HEADER + " header is required");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, HEADER + " 헤더는 필수입니다.");
     }
     String v = raw.trim();
     if (v.length() < MIN || v.length() > MAX) {
-      throw new IllegalArgumentException(HEADER + " length must be between 8 and 128");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, HEADER + "는 8~128자여야 합니다.");
     }
     if (!PATTERN.matcher(v).matches()) {
-      throw new IllegalArgumentException(
-          HEADER + " only allows A-Za-z0-9 . _ : -");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR,
+          HEADER + "에는 영문, 숫자, ., _, :, -만 사용할 수 있습니다.");
     }
     return v;
   }
@@ -43,8 +45,8 @@ public final class IdempotencyKeyValidator {
   public static String requireValidRaw(String raw) {
     String v = requireValid(raw);
     if (parsePrefixOrNull(v) != null) {
-      throw new IllegalArgumentException(
-          HEADER + " must be sent without a process prefix");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR,
+          HEADER + "는 작업 접두어 없이 전달해야 합니다.");
     }
     return v;
   }
@@ -77,8 +79,8 @@ public final class IdempotencyKeyValidator {
 
     String prefix = parsePrefixOrNull(idemKey);
     if (prefix == null || !allowedPrefixes.contains(prefix)) {
-      throw new IllegalArgumentException(
-          HEADER + " prefix is not allowed. allowed=" + allowedPrefixes);
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR,
+          HEADER + "의 접두어가 허용되지 않습니다. 허용 접두어=" + allowedPrefixes);
     }
   }
 }

@@ -15,6 +15,7 @@ import com.memecommerce.reservation.port.repository.InventoryReservationAtomicRe
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
 import com.memecommerce.reservation.port.service.InventoryReservationExpiryServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -40,17 +41,29 @@ public final class InventoryReservationWiring {
   private static final String RESERVATION_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("RESERVATION_OUTBOX_QUEUE_URL"))
           .orElse("reservation.outbox.fifo");
-  private static volatile InventoryReservationFactory cachedInventoryReservationFactory;
-  private static volatile InventoryReservationCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile InventoryReservationOutboxStreamProcessorServiceV1 cachedStreamProcessorService;
-  private static volatile InventoryReservationExpiryServiceV1 cachedExpiryService;
-  private static volatile InventoryReservationQueryRepositoryV1 cachedInventoryReservationQueryRepository;
-  private static volatile InventoryReservationAtomicRepositoryV1 cachedInventoryReservationAtomicRepository;
-  private static volatile InventoryReservationTxnRepositoryV1 cachedInventoryReservationTxnRepository;
-  private static volatile InventoryReservationOutboxRepositoryV1 cachedInventoryReservationOutboxRepository;
-  private static volatile SqsClient cachedSqs;
-  private static volatile SdkHttpClient cachedSqsHttpClient;
-  private static volatile ObjectMapper cachedObjectMapper;
+  private static final LazyWiring<InventoryReservationFactory> cachedInventoryReservationFactory =
+      new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationOutboxStreamProcessorServiceV1>
+      cachedStreamProcessorService = new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationExpiryServiceV1> cachedExpiryService =
+      new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationQueryRepositoryV1>
+      cachedInventoryReservationQueryRepository =
+          new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationAtomicRepositoryV1>
+      cachedInventoryReservationAtomicRepository =
+          new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationTxnRepositoryV1>
+      cachedInventoryReservationTxnRepository = new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<InventoryReservationOutboxRepositoryV1>
+      cachedInventoryReservationOutboxRepository =
+          new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<SqsClient> cachedSqs =
+      new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<SdkHttpClient> cachedSqsHttpClient =
+      new LazyWiring<>(InventoryReservationWiring.class);
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(InventoryReservationWiring.class);
 
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
@@ -62,17 +75,7 @@ public final class InventoryReservationWiring {
   }
 
   private static InventoryReservationFactory inventoryReservationFactory() {
-    InventoryReservationFactory local = cachedInventoryReservationFactory;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedInventoryReservationFactory == null) {
-        cachedInventoryReservationFactory = new InventoryReservationFactory();
-      }
-      return cachedInventoryReservationFactory;
-    }
+    return cachedInventoryReservationFactory.get(() -> new InventoryReservationFactory());
   }
 
   public static InventoryReservationOutboxStreamProcessorServiceV1 consumeProcessorService() {
@@ -80,146 +83,89 @@ public final class InventoryReservationWiring {
   }
 
   public static InventoryReservationExpiryServiceV1 expiryService() {
-    InventoryReservationExpiryServiceV1 local = cachedExpiryService;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedExpiryService == null) {
-        cachedExpiryService = new InventoryReservationExpiryServiceImplV1(
-            inventoryReservationQueryRepository(ddbClient()),
-            inventoryReservationTxnRepository(ddbClient()),
-            clock());
-      }
-      return cachedExpiryService;
-    }
+    return cachedExpiryService.get(
+        () ->
+            new InventoryReservationExpiryServiceImplV1(
+                inventoryReservationQueryRepository(ddbClient()),
+                inventoryReservationTxnRepository(ddbClient()),
+                clock(),
+                Integer.parseInt(
+                    System.getenv().getOrDefault("RESERVATION_EXPIRY_PAGE_SIZE", "25")),
+                Integer.parseInt(
+                    System.getenv().getOrDefault("RESERVATION_EXPIRY_MAX_PAGES", "10")),
+                Duration.ofSeconds(
+                    Long.parseLong(
+                        System.getenv().getOrDefault("RESERVATION_EXPIRY_BUDGET_SECONDS", "45")))));
   }
 
   public static InventoryReservationOutboxStreamProcessorServiceV1 streamProcessorService() {
-    InventoryReservationOutboxStreamProcessorServiceV1 local = cachedStreamProcessorService;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedStreamProcessorService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedStreamProcessorService =
-            new InventoryReservationOutboxStreamProcessorServiceImplV1(
-                clock(),
-                inventoryReservationFactory(),
-                inventoryReservationQueryRepository(dynamoDbClient),
-                inventoryReservationAtomicRepository(dynamoDbClient),
-                inventoryReservationOutboxRepository(dynamoDbClient),
-                sqsClient(),
-                RESERVATION_OUTBOX_QUEUE_URL,
-                objectMapper());
-      }
-      return cachedStreamProcessorService;
-    }
+    return cachedStreamProcessorService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new InventoryReservationOutboxStreamProcessorServiceImplV1(
+              clock(),
+              inventoryReservationFactory(),
+              inventoryReservationQueryRepository(dynamoDbClient),
+              inventoryReservationAtomicRepository(dynamoDbClient),
+              inventoryReservationOutboxRepository(dynamoDbClient),
+              sqsClient(),
+              RESERVATION_OUTBOX_QUEUE_URL,
+              objectMapper());
+        });
   }
 
   private static InventoryReservationQueryRepositoryV1 inventoryReservationQueryRepository(
       DynamoDbClient dynamoDbClient) {
-    InventoryReservationQueryRepositoryV1 local = cachedInventoryReservationQueryRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedInventoryReservationQueryRepository == null) {
-        cachedInventoryReservationQueryRepository =
-            new InventoryReservationQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE);
-      }
-      return cachedInventoryReservationQueryRepository;
-    }
+    return cachedInventoryReservationQueryRepository.get(
+        () -> new InventoryReservationQueryRepositoryImplV1(dynamoDbClient, ENV_TABLE));
   }
 
-  private static InventoryReservationAtomicRepositoryV1 inventoryReservationAtomicRepository(DynamoDbClient dynamoDbClient) {
-    InventoryReservationAtomicRepositoryV1 local = cachedInventoryReservationAtomicRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedInventoryReservationAtomicRepository == null) {
-        cachedInventoryReservationAtomicRepository =
-            new InventoryReservationAtomicRepositoryImplV1(dynamoDbClient, ENV_TABLE);
-      }
-      return cachedInventoryReservationAtomicRepository;
-    }
+  private static InventoryReservationAtomicRepositoryV1 inventoryReservationAtomicRepository(
+      DynamoDbClient dynamoDbClient) {
+    return cachedInventoryReservationAtomicRepository.get(
+        () -> new InventoryReservationAtomicRepositoryImplV1(dynamoDbClient, ENV_TABLE));
   }
 
-  private static InventoryReservationTxnRepositoryV1 inventoryReservationTxnRepository(DynamoDbClient dynamoDbClient) {
-    InventoryReservationTxnRepositoryV1 local = cachedInventoryReservationTxnRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedInventoryReservationTxnRepository == null) {
-        cachedInventoryReservationTxnRepository =
+  private static InventoryReservationTxnRepositoryV1 inventoryReservationTxnRepository(
+      DynamoDbClient dynamoDbClient) {
+    return cachedInventoryReservationTxnRepository.get(
+        () ->
             new InventoryReservationTxnRepositoryImplV1(
-                dynamoDbClient, ENV_TABLE, RESERVATION_OUTBOX_TABLE);
-      }
-      return cachedInventoryReservationTxnRepository;
-    }
+                dynamoDbClient, ENV_TABLE, RESERVATION_OUTBOX_TABLE));
   }
 
-  private static InventoryReservationOutboxRepositoryV1 inventoryReservationOutboxRepository(DynamoDbClient dynamoDbClient) {
-    InventoryReservationOutboxRepositoryV1 local = cachedInventoryReservationOutboxRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedInventoryReservationOutboxRepository == null) {
-        cachedInventoryReservationOutboxRepository =
-            new InventoryReservationOutboxRepositoryV1(dynamoDbClient, RESERVATION_OUTBOX_TABLE);
-      }
-      return cachedInventoryReservationOutboxRepository;
-    }
+  private static InventoryReservationOutboxRepositoryV1 inventoryReservationOutboxRepository(
+      DynamoDbClient dynamoDbClient) {
+    return cachedInventoryReservationOutboxRepository.get(
+        () -> new InventoryReservationOutboxRepositoryV1(dynamoDbClient, RESERVATION_OUTBOX_TABLE));
   }
 
   private static SqsClient sqsClient() {
-    SqsClient local = cachedSqs;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedSqs == null) {
-        SqsClientBuilder builder =
-            SqsClient.builder()
-                .httpClient(sqsHttpClient())
-                .credentialsProvider(DefaultCredentialsProvider.create())
-                .overrideConfiguration(sqsOverrideConfiguration());
-        region().ifPresent(builder::region);
-        cachedSqs = builder.build();
-      }
-      return cachedSqs;
-    }
+    return cachedSqs.get(
+        () -> {
+          SqsClientBuilder builder =
+              SqsClient.builder()
+                  .httpClient(sqsHttpClient())
+                  .credentialsProvider(DefaultCredentialsProvider.create())
+                  .overrideConfiguration(sqsOverrideConfiguration());
+          region().ifPresent(builder::region);
+          return builder.build();
+        });
   }
 
   private static SdkHttpClient sqsHttpClient() {
-    SdkHttpClient local = cachedSqsHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedSqsHttpClient == null) {
-        cachedSqsHttpClient =
+    return cachedSqsHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofSeconds(2))
-                .socketTimeout(Duration.ofSeconds(5))
-                .build();
-      }
-      return cachedSqsHttpClient;
-    }
+                .socketTimeout(Duration.ofSeconds(2))
+                .build());
   }
 
   private static ClientOverrideConfiguration sqsOverrideConfiguration() {
     return ClientOverrideConfiguration.builder()
         .apiCallAttemptTimeout(Duration.ofSeconds(3))
+        .apiCallTimeout(Duration.ofSeconds(10))
         .retryPolicy(RetryPolicy.defaultRetryPolicy())
         .build();
   }
@@ -233,16 +179,6 @@ public final class InventoryReservationWiring {
   }
 
   private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = new ObjectMapper();
-      }
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> new ObjectMapper());
   }
 }

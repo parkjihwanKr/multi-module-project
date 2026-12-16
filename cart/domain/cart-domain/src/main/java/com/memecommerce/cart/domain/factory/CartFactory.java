@@ -10,11 +10,7 @@ public class CartFactory {
   public Cart of(
       String userSub, CartItemType itemType,
       String itemId, String title,
-      String thumbnailImageKey, long quantity, 
-      BigDecimal unitPrice, Instant now) {
-
-    BigDecimal safeUnitPrice = unitPrice == null ? BigDecimal.ZERO : unitPrice;
-    BigDecimal totalPrice = safeUnitPrice.multiply(BigDecimal.valueOf(quantity));
+      String thumbnailImageKey, BigDecimal unitPrice, Instant now) {
 
     return Cart.builder()
         .id(generateId())
@@ -23,9 +19,7 @@ public class CartFactory {
         .itemId(itemId)
         .title(title)
         .thumbnailImageKey(thumbnailImageKey)
-        .quantity(quantity)
-        .unitPrice(safeUnitPrice)
-        .totalPrice(totalPrice)
+        .unitPrice(unitPrice)
         .selected(true)
         .createdAt(now)
         .updatedAt(now)

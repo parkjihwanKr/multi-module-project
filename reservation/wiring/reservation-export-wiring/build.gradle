@@ -3,6 +3,5 @@ dependencies {
     implementation project(":reservation:infra:reservation-export-infra")
 
     implementation project(":platform:aws:ddb")
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }

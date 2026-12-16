@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":inventory:port:inventory-export")
     implementation project(":order:port:order-port")
     implementation project(":order:port:order-query-port")
     implementation project(":order:contract:order-contract")

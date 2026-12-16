@@ -4,6 +4,7 @@ public final class ProductDdbSchema {
 
   private ProductDdbSchema() {}
 
+  public static final String FIELD_INVENTORY_IDS = "inventoryIds";
   public static final String FIELD_ID = "id";
   public static final String FIELD_PRODUCT_ID = "productId";
   public static final String FIELD_USER_SUB = "userSub";
@@ -11,11 +12,10 @@ public final class ProductDdbSchema {
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_CATEGORIES = "categories";
+  // 색상·사이즈 코드는 DynamoDB L 타입으로 저장한다.
   public static final String FIELD_COLOR = "color";
   public static final String FIELD_SIZE = "size";
   public static final String FIELD_TAGS = "tags";
-  public static final String FIELD_SEARCHABLE = "searchable";
-  public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String FIELD_TOTAL_COUNT = "totalCount";
   public static final String FIELD_ACTIVE_COUNT = "activeCount";
   public static final String FIELD_ON_SALE_COUNT = "onSaleCount";
@@ -50,5 +50,4 @@ public final class ProductDdbSchema {
   public static final String INDEX_UPDATED_AT = "UpdatedAtIndex";
 
   public static final String UNIQUE_PRODUCT_NAME_PREFIX = "UNIQUE#PRODUCT_NAME#";
-
 }

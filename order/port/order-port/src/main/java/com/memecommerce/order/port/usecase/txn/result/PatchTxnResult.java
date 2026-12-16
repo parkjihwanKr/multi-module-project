@@ -15,8 +15,12 @@ public class PatchTxnResult {
   private final String orderStatus;
 
   public static PatchTxnResult of(
-      String orderId, String idempotencyKey, long expiresAtMillis,
-      String targetId, Long newQty, String orderStatus){
+      String orderId,
+      String idempotencyKey,
+      long expiresAtMillis,
+      String targetId,
+      Long newQty,
+      String orderStatus) {
     return PatchTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
@@ -28,8 +32,7 @@ public class PatchTxnResult {
   }
 
   public static PatchTxnResult of(
-      String orderId, String idempotencyKey,
-      String targetId, Long newQty, String orderStatus) {
+      String orderId, String idempotencyKey, String targetId, Long newQty, String orderStatus) {
     return PatchTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)

@@ -13,21 +13,30 @@ import com.memecommerce.notification.port.repository.NotificationQueryRepository
 import com.memecommerce.notification.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notification.port.service.NotificationQueryServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class NotificationWiring {
 
   private static final String NOTIFICATION_TABLE_NAME =
       Optional.ofNullable(System.getenv("NOTIFICATION_TABLE_NAME"))
           .orElse("memeowhub-notifications");
-  private static volatile NotificationValidator cachedValidator;
-  private static volatile NotificationApplicationServiceV1 cachedApplicationService;
-  private static volatile NotificationQueryRepositoryV1 cachedQueryRepository;
-  private static volatile NotificationAtomicRepositoryImplV1 cachedAtomicRepository;
-  private static volatile NotificationCommandServiceV1 cachedCommandService;
-  private static volatile NotificationCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile NotificationQueryServiceV1 cachedQueryService;
+  private static final LazyWiring<NotificationValidator> cachedValidator =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationQueryRepositoryV1> cachedQueryRepository =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationAtomicRepositoryImplV1> cachedAtomicRepository =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationCommandServiceV1> cachedCommandService =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(NotificationWiring.class);
+  private static final LazyWiring<NotificationQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(NotificationWiring.class);
 
   private NotificationWiring() {}
 
@@ -37,100 +46,53 @@ public final class NotificationWiring {
   }
 
   public static NotificationApplicationServiceV1 applicationService() {
-    NotificationApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedApplicationService == null) {
-        cachedApplicationService = new NotificationApplicationServiceImplV1(
-            notificationQueryService(),
-            notificationCommandService()
-        );
-      }
-      return cachedApplicationService;
-    }
+    return cachedApplicationService.get(
+        () ->
+            new NotificationApplicationServiceImplV1(
+                notificationQueryService(), notificationCommandService()));
   }
 
   private static NotificationValidator validator() {
-    NotificationValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new NotificationValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new NotificationValidator());
   }
 
   public static NotificationCommandServiceV1 notificationCommandService() {
-    NotificationCommandServiceV1 local = cachedCommandService;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedCommandService == null) {
-        cachedCommandService = new NotificationCommandServiceImplV1(clock(), atomicRepo());
-      }
-      return cachedCommandService;
-    }
+    return cachedCommandService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new NotificationCommandServiceImplV1(clock(), atomicRepo(dynamoDbClient));
+        });
   }
 
   /**
-   * 다른 bounded context가 알림을 생성할 때 사용하는 명령 포트다.
-   * NotificationApplicationService를 노출하지 않아 port 계약을 유지한다.
+   * 다른 bounded context가 알림을 생성할 때 사용하는 명령 포트다. NotificationApplicationService를 노출하지 않아 port 계약을
+   * 유지한다.
    */
-  public static NotificationCommandOutboundPortV1 commandOutboundPort() {
-    NotificationCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new NotificationCommandOutboundPortImplV1(clock(), atomicRepo());
-      }
-      return cachedCommandOutboundPort;
-    }
+  public static NotificationCommandOutboundPortV1 commandOutboundPort(
+      DynamoDbClient dynamoDbClient) {
+    return cachedCommandOutboundPort.get(
+        () -> new NotificationCommandOutboundPortImplV1(clock(), atomicRepo(dynamoDbClient)));
   }
 
   public static NotificationQueryServiceV1 notificationQueryService() {
-    NotificationQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new NotificationQueryServiceImplV1(notificationQueryRepository());
-      }
-      return cachedQueryService;
-    }
+    return cachedQueryService.get(
+        () -> new NotificationQueryServiceImplV1(notificationQueryRepository()));
   }
 
   public static NotificationQueryRepositoryV1 notificationQueryRepository() {
-    NotificationQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository =
+    return cachedQueryRepository.get(
+        () ->
             new NotificationQueryRepositoryImplV1(
-                AwsDdbClients.ddbClient(), NOTIFICATION_TABLE_NAME, validator());
-      }
-      return cachedQueryRepository;
-    }
+                AwsDdbClients.ddbClient(), NOTIFICATION_TABLE_NAME, validator()));
   }
 
-  public static NotificationAtomicRepositoryImplV1 atomicRepo() {
-    NotificationAtomicRepositoryImplV1 local = cachedAtomicRepository;
-    if (local != null) return local;
-
-    synchronized (NotificationWiring.class) {
-      if (cachedAtomicRepository == null) {
-        cachedAtomicRepository =
+  public static NotificationAtomicRepositoryImplV1 atomicRepo(DynamoDbClient dynamoDbClient) {
+    return cachedAtomicRepository.get(
+        () ->
             new NotificationAtomicRepositoryImplV1(
-                AwsDdbClients.ddbClient(),
+                dynamoDbClient,
                 requireNonBlank("NOTIFICATION_TABLE_NAME", NOTIFICATION_TABLE_NAME),
-                validator());
-      }
-      return cachedAtomicRepository;
-    }
+                validator()));
   }
 
   private static String requireNonBlank(String name, String value) {
@@ -138,5 +100,9 @@ public final class NotificationWiring {
       throw new IllegalStateException("Missing required env: " + name);
     }
     return value.trim();
+  }
+
+  private static DynamoDbClient ddbClient() {
+    return AwsDdbClients.ddbClient();
   }
 }

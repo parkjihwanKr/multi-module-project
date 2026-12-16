@@ -12,20 +12,16 @@ public class CreateEmojiFileItemCommand {
   private final String originalFilename;
 
   @Builder
-  private CreateEmojiFileItemCommand(long size, String mimeType, String fileKey,
-      String originalFilename) {
+  private CreateEmojiFileItemCommand(
+      long size, String mimeType, String fileKey, String originalFilename) {
     this.size = size;
     this.mimeType = mimeType;
     this.fileKey = fileKey;
     this.originalFilename = originalFilename;
   }
 
-
   public static CreateEmojiFileItemCommand of(
-      long size,
-      String mimeType,
-      String fileKey,
-      String originalFilename) {
+      long size, String mimeType, String fileKey, String originalFilename) {
     return CreateEmojiFileItemCommand.builder()
         .size(size)
         .mimeType(mimeType)

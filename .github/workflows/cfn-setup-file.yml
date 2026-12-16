@@ -89,8 +89,10 @@ jobs:
       FILE_EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
       ENABLE_FILE_OUTBOX_CONSUMERS: ${{ inputs.enable_file_outbox_consumers || 'true' }}
 
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       USER_STACK_NAME: memeowhub-user-${{ inputs.deploy_env || 'dev' }}
+      PRODUCT_STACK_NAME: memeowhub-product-${{ inputs.deploy_env || 'dev' }}
+      INVENTORY_STACK_NAME: memeowhub-inventory-${{ inputs.deploy_env || 'dev' }}
+      COMMERCE_CATALOG_STACK_NAME: memeowhub-commerce-catalog-${{ inputs.deploy_env || 'dev' }}
       USERS_TABLE_NAME: memeowhub-users-${{ inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
@@ -132,6 +134,30 @@ jobs:
 
           echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
 
+      - name: Resolve product draft table names
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          resolve_output() {
+            local stack_name="$1"
+            local output_key="$2"
+            local value
+            value="$(aws cloudformation describe-stacks \
+              --stack-name "${stack_name}" \
+              --query "Stacks[0].Outputs[?OutputKey=='${output_key}'].OutputValue | [0]" \
+              --output text)"
+            if [[ -z "${value}" || "${value}" == "None" ]]; then
+              echo "${output_key} output is missing from ${stack_name}" >&2
+              exit 1
+            fi
+            printf '%s' "${value}"
+          }
+
+          echo "PRODUCTS_TABLE_NAME=$(resolve_output "${PRODUCT_STACK_NAME}" ProductsTableName)" >> "$GITHUB_ENV"
+          echo "INVENTORY_TABLE_NAME=$(resolve_output "${INVENTORY_STACK_NAME}" InventoryTableName)" >> "$GITHUB_ENV"
+          echo "COMMERCE_CATALOG_OUTBOX_TABLE_NAME=$(resolve_output "${COMMERCE_CATALOG_STACK_NAME}" CommerceCatalogOutboxTableName)" >> "$GITHUB_ENV"
+
       - name: Set file bucket names
         shell: bash
         run: |
@@ -159,8 +185,11 @@ jobs:
           PARAMETER_OVERRIDES=(
             DeployEnv="${DEPLOY_ENV}"
             UsersTableName="${USERS_TABLE_NAME}"
+            ProductsTableName="${PRODUCTS_TABLE_NAME}"
+            InventoryTableName="${INVENTORY_TABLE_NAME}"
+            CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
             CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
-            ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
+            ApiCustomDomainName="__shared__"
             SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}"
             EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
           )
@@ -186,7 +215,7 @@ jobs:
           fi
 
           set +e
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

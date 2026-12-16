@@ -1,5 +1,7 @@
 package com.memecommerce.platform.aws.cognito;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -21,7 +23,7 @@ public final class CognitoHttpClients {
   private static final Base64.Encoder B64 = Base64.getEncoder();
 
   private CognitoHttpClients() {
-    throw new IllegalStateException("Utility class");
+    throw new GlobalCustomException(GlobalExceptionCode.PLATFORM_CONFIGURATION_ERROR, "유틸리티 클래스는 생성할 수 없습니다.");
   }
 
   public static final SdkHttpClient COGNITO =

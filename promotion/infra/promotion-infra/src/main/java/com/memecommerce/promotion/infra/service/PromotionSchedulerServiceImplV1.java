@@ -1,18 +1,17 @@
 package com.memecommerce.promotion.infra.service;
 
-import com.memecommerce.platform.aws.scheduler.SchedulerClients;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.port.service.PromotionSchedulerServiceV1;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.services.scheduler.SchedulerClient;
+import software.amazon.awssdk.services.scheduler.model.ActionAfterCompletion;
 import software.amazon.awssdk.services.scheduler.model.CreateScheduleRequest;
 import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindow;
 import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindowMode;
 import software.amazon.awssdk.services.scheduler.model.Target;
-import software.amazon.awssdk.services.scheduler.SchedulerClient;
-import software.amazon.awssdk.services.scheduler.model.ActionAfterCompletion;
 
 @RequiredArgsConstructor
 public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServiceV1 {
@@ -25,7 +24,7 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
   private final String schedulerRoleArn;
 
   @Override
-  public void schedule(Promotion promotion){
+  public void schedule(Promotion promotion) {
     createPromotionSchedule(
         scheduleName(START_PROCESS, promotion.getId()),
         promotion.getStartAt(),
@@ -41,11 +40,7 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
   private void createPromotionSchedule(String scheduleName, Instant fireAt, String payload) {
     // 1) Scheduler Target 생성
     Target target =
-        Target.builder()
-            .arn(targetLambdaArn)
-            .roleArn(schedulerRoleArn)
-            .input(payload)
-            .build();
+        Target.builder().arn(targetLambdaArn).roleArn(schedulerRoleArn).input(payload).build();
 
     // 2) 1회성 at 스케줄 생성
     CreateScheduleRequest request =
@@ -54,9 +49,7 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
             .groupName(SCHEDULE_GROUP_NAME)
             .scheduleExpression(toAtExpression(fireAt))
             .flexibleTimeWindow(
-                FlexibleTimeWindow.builder()
-                    .mode(FlexibleTimeWindowMode.OFF)
-                    .build())
+                FlexibleTimeWindow.builder().mode(FlexibleTimeWindowMode.OFF).build())
             .target(target)
             .actionAfterCompletion(ActionAfterCompletion.DELETE)
             .build();
@@ -84,14 +77,14 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
   private String promotionPayload(String process, Promotion promotion) {
     // 1) Scheduler가 Lambda로 전달할 payload 생성
     return """
-        {
-          "process": "%s",
-          "promotionId": "%s",
-          "targetType": "%s",
-          "targetId": "%s",
-          "scheduledAt": "%s"
-        }
-        """
+           {
+             "process": "%s",
+             "promotionId": "%s",
+             "targetType": "%s",
+             "targetId": "%s",
+             "scheduledAt": "%s"
+           }
+           """
         .formatted(
             process,
             promotion.getId(),

@@ -16,11 +16,8 @@ public class GetProductDetailsRequest {
     this.sub = sub;
     this.id = ValidationAssert.requireNonBlank("id", id);
   }
-  
+
   public static GetProductDetailsRequest of(String sub, String id) {
-    return GetProductDetailsRequest.builder()
-        .id(id)
-        .sub(sub)
-        .build();
+    return GetProductDetailsRequest.builder().id(id).sub(sub).build();
   }
 }

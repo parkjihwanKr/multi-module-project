@@ -24,4 +24,9 @@ public class CommerceCatalogQueryServiceImplV1 implements CommerceCatalogQuerySe
     return queryRepository.findById(id).orElseThrow(
         () -> new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND));
   }
+
+  @Override
+  public boolean checkDuplicateName(String name) {
+    return queryRepository.checkDuplicateName(name);
+  }
 }

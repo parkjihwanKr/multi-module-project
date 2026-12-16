@@ -4,8 +4,8 @@ import com.memecommerce.promotion.app.schedule.policy.ProcessPromotionSchedulePo
 import com.memecommerce.promotion.contract.app.PromotionRetentionApplicationServiceV1;
 import com.memecommerce.promotion.contract.usecase.response.CleanupPromotionResponse;
 import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.infra.schedule.service.PromotionScheduleServiceV1;
 import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
+import com.memecommerce.promotion.port.schedule.service.PromotionScheduleServiceV1;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -25,9 +25,8 @@ public class PromotionRetentionApplicationServiceImplV1
     Instant now = Instant.now(clock);
 
     int softDeletedCount = softDeleteExpiredPromotions(now);
-    int hardDeletedCount = hardDeleteExpiredPromotions(now);
-
-    return CleanupPromotionResponse.of(softDeletedCount, hardDeletedCount);
+    // 원본의 물리 삭제는 S3 아카이브를 검증하는 워커가 수행한다.
+    return CleanupPromotionResponse.of(softDeletedCount, 0);
   }
 
   private int softDeleteExpiredPromotions(Instant now) {
@@ -37,14 +36,5 @@ public class PromotionRetentionApplicationServiceImplV1
     if (softDeleteTargets.isEmpty()) return 0;
 
     return scheduleService.softDelete(softDeleteTargets);
-  }
-
-  private int hardDeleteExpiredPromotions(Instant now) {
-    List<Promotion> promotions = queryService.getHardDeleteTargets(now);
-    List<Promotion> hardDeleteTargets = policy.filterHardDeleteTargets(promotions, now);
-
-    if (hardDeleteTargets.isEmpty()) return 0;
-
-    return scheduleService.hardDelete(hardDeleteTargets);
   }
 }

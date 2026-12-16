@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.commerce.catalog.infra.search.ddb.constants.CommerceCatalogSearchDdbExpressions;
 import com.memecommerce.commerce.catalog.infra.search.doc.CatalogSearchPageSupport;
-import com.memecommerce.commerce.catalog.port.search.usecase.command.SearchCatalogsCommand;
+import com.memecommerce.commerce.catalog.port.search.usecase.request.SearchCatalogsRequest;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -36,7 +36,7 @@ public final class AlgoliaCatalogSearchRequestMapper {
             + "/query");
   }
 
-  public String toRequestBody(SearchCatalogsCommand command) {
+  public String toRequestBody(SearchCatalogsRequest command) {
     ObjectNode body = objectMapper.createObjectNode();
 
     // 1) 검색어 설정
@@ -78,7 +78,7 @@ public final class AlgoliaCatalogSearchRequestMapper {
     return APPLICATION_JSON;
   }
 
-  private String toFilters(SearchCatalogsCommand command) {
+  private String toFilters(SearchCatalogsRequest command) {
     List<String> filters = new ArrayList<>();
 
     // 1) 검색 노출 상품만 조회

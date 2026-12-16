@@ -1,10 +1,14 @@
 dependencies {
+    implementation project(":platform:json")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-junit-jupiter:5.11.0"
     implementation project(":meme-emoji:infra:meme-emoji-infra")
     implementation project(":meme-emoji:infra:meme-emoji-ddb-infra")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
     implementation project(":meme-emoji:port:meme-emoji-export")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }
+
+tasks.named('test') { useJUnitPlatform() }

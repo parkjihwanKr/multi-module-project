@@ -15,11 +15,11 @@ public class CreateCartCommand {
   private final String title;
   private final String thumbnailImageKey;
   private final BigDecimal unitPrice;
-  private final Long quantity;
   @Builder
   private CreateCartCommand(
       String sub, CartItemType itemType, String itemId,
-      String title, String thumbnailImageKey, BigDecimal unitPrice, Long quantity) {
+      String title, String thumbnailImageKey,
+      BigDecimal unitPrice) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.itemType = ValidationAssert.requireNonNull("itemType", itemType);
     this.itemId = ValidationAssert.requireNonBlank("itemId", itemId);
@@ -27,12 +27,12 @@ public class CreateCartCommand {
     this.thumbnailImageKey
         = ValidationAssert.requireNonBlank("thumbnailImageKey", thumbnailImageKey);
     this.unitPrice = ValidationAssert.requireNonNegative("unitPrice", unitPrice);
-    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
   }
 
   public static CreateCartCommand of(
       String sub, CartItemType cartItemType, String itemId,
-      String title, String thumbnailImageKey, BigDecimal unitPrice, Long quantity){
+      String title, String thumbnailImageKey,
+      BigDecimal unitPrice){
     return CreateCartCommand.builder()
         .sub(sub)
         .itemType(cartItemType)
@@ -40,7 +40,6 @@ public class CreateCartCommand {
         .title(title)
         .thumbnailImageKey(thumbnailImageKey)
         .unitPrice(unitPrice)
-        .quantity(quantity)
         .build();
   }
 }

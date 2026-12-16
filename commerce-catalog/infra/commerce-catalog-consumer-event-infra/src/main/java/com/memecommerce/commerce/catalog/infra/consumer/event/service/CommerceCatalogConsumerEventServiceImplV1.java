@@ -13,8 +13,6 @@ import com.memecommerce.commerce.catalog.port.consumer.event.service.CommerceCat
 import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.CommerceCatalogCommand;
 import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.ProjectCommerceCatalogCommand;
 import com.memecommerce.commerce.catalog.port.consumer.event.usecase.command.SerializeProductCatalogCommand;
-import com.memecommerce.commerce.catalog.port.search.service.CatalogSearchDocumentIndexOutboundPortV1;
-import com.memecommerce.commerce.catalog.port.search.usecase.command.UpsertCatalogSearchDocumentCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collections;
@@ -29,11 +27,25 @@ public class CommerceCatalogConsumerEventServiceImplV1
   private final Clock clock;
   private final ObjectMapper om;
   private final CommerceCatalogSaleScheduleRegistrationService saleScheduleRegistrationService;
-  private final CatalogSearchDocumentIndexOutboundPortV1 catalogSearchDocumentIndexOutboundPort;
 
   @Override
   public void projection(ProjectCommerceCatalogCommand command) {
     requireProjectCommand(command);
+
+    if ("STOCK_STATUS_CHANGED".equals(command.getEventType())) {
+      if (!"PRODUCT".equals(command.getSourceType())) throw new IllegalArgumentException("상품 재고 이벤트의 원본 유형이 다릅니다.");
+      try {
+        JsonNode payload = om.readTree(command.getPayloadJson());
+        if (!command.getSourceId().equals(payload.path("id").asText()))
+          throw new IllegalArgumentException("상품 재고 이벤트 식별자가 일치하지 않습니다.");
+        adapter.patchStockStatus(command.getSourceId(), payload.path("status").asText(),
+            payload.path("productVersion").asLong(), command.getOccurredAt());
+        adapter.markOutboxProcessed(command.getOutboxId(), Instant.now(clock));
+        return;
+      } catch (JsonProcessingException exception) {
+        throw new IllegalArgumentException("상품 재고 상태 이벤트가 올바르지 않습니다.", exception);
+      }
+    }
 
     SerializeProductCatalogCommand catalogCommand = deserialize(command.getPayloadJson());
 
@@ -70,13 +82,15 @@ public class CommerceCatalogConsumerEventServiceImplV1
       }
 
       case "APPROVED" -> {
-        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
+        projectedCommand = CommerceCatalogCommand.approve(
+            resolveApprovedStatus(baseCommand, Instant.now(clock)));
         boolean approvalProjected = adapter.approve(projectedCommand);
         if (approvalProjected) {
           saleScheduleRegistrationService.register(
               // Payload id는 validateSourceId에서 Outbox sourceId와 일치함을 확인한 실제 원본 식별자다.
               command.getSourceType(), catalogCommand.getId(),
-              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()),
+              catalogCommand.getStatus());
         }
       }
 
@@ -98,8 +112,25 @@ public class CommerceCatalogConsumerEventServiceImplV1
       }
 
       case "FINALS_APPROVED" -> {
-        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
-        adapter.approve(projectedCommand);
+        // 최종 관리 승인 시에는 초안 단계에서 만든 Catalog row에 판매 조건을 반영한다.
+        // 원본 PAYMENT_PENDING은 카탈로그 등록 대기로 저장하고 결제 전에는 노출하지 않는다.
+        projectedCommand = CommerceCatalogCommand.patch(
+            baseCommand.toBuilder().status("REGISTRATION_PENDING").build(),
+            catalogCommand.getName(),
+            catalogCommand.getDescription(),
+            catalogCommand.getPrice(),
+            catalogCommand.getCategory(),
+            catalogCommand.getColor(),
+            catalogCommand.getSize(),
+            catalogCommand.getCertificatesToString(),
+            catalogCommand.isCertVisibility(),
+            catalogCommand.getCoverImageKey(),
+            catalogCommand.getTags(),
+            false,
+            catalogCommand.getSearchBoostScore(),
+            catalogCommand.getSaleStartAt(),
+            catalogCommand.getSaleEndAt());
+        adapter.update(projectedCommand);
       }
 
       case "FINALS_REJECTED" -> {
@@ -108,12 +139,14 @@ public class CommerceCatalogConsumerEventServiceImplV1
       }
 
       case "PAYMENT_CONFIRMED" -> {
-        projectedCommand = CommerceCatalogCommand.approve(baseCommand);
+        projectedCommand = CommerceCatalogCommand.approve(
+            resolveApprovedStatus(baseCommand, Instant.now(clock)));
         boolean approvalProjected = adapter.approve(projectedCommand);
         if (approvalProjected) {
           saleScheduleRegistrationService.register(
               command.getSourceType(), catalogCommand.getId(),
-              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()));
+              Instant.parse(catalogCommand.getSaleStartAt()), Instant.parse(catalogCommand.getSaleEndAt()),
+              catalogCommand.getStatus());
         }
       }
 
@@ -141,18 +174,19 @@ public class CommerceCatalogConsumerEventServiceImplV1
     // 예외가 발생하면 SQS 부분 배치 실패로 반환되어 Outbox는 PENDING 상태로 남는다.
     adapter.markOutboxProcessed(command.getOutboxId(), Instant.now(clock));
 
-    // OpenSearch는 현재 배포에서 검증하지 않으므로 catalog projection 이후 문서를 등록하지 않는다.
-    // catalogSearchDocumentIndexOutboundPort.upsert(toSearchDocumentCommand(projectedCommand));
   }
 
-  private static UpsertCatalogSearchDocumentCommand toSearchDocumentCommand(
-      CommerceCatalogCommand command) {
-    return UpsertCatalogSearchDocumentCommand.of(
-        command.getSourceType() + "#" + command.getId(), command.getName(), command.getSourceType(),
-        command.getDescription(), command.getPrice(), command.getCategory(), command.getColor(),
-        command.getSize(), command.getTags(), command.getStatus(), command.isSearchable(),
-        command.getSearchBoostScore(), command.getCoverImageKey(), command.getOwnerNickname(),
-        command.getCreatedAt(), command.getProjectedAt());
+  static CommerceCatalogCommand resolveApprovedStatus(
+      CommerceCatalogCommand command,
+      Instant now) {
+    Instant saleStartAt = Instant.parse(command.getSaleStartAt());
+    Instant saleEndAt = Instant.parse(command.getSaleEndAt());
+    String status = !saleStartAt.isAfter(now) && saleEndAt.isAfter(now)
+        ? "ON_SALE"
+        : "COMING_SOON";
+    // sourceStatus GSI는 공개 Catalog 상태로 조회한다. 원본 PAYMENT_CONFIRMED를 유지하면
+    // MEME_EMOJI#ON_SALE 조건을 사용하는 ALL/MEME_EMOJI 목록에서 누락된다.
+    return command.toBuilder().status(status).sourceStatus(status).build();
   }
 
   private static CommerceCatalogCommand toCommerceCatalogCommand(
@@ -241,13 +275,13 @@ public class CommerceCatalogConsumerEventServiceImplV1
           textValue(rootNode, "description"),
           textValue(rootNode, "price"),
           textValue(rootNode, "category"),
-          textValue(rootNode, "color"),
-          textValue(rootNode, "size"),
+          optionCodes(rootNode, "color"),
+          optionCodes(rootNode, "size"),
           stringListValue(rootNode, "certificatesToString"),
           booleanValue(rootNode, "certVisibility"),
           textValue(rootNode, "ownerSub"),
           textValue(rootNode, "ownerNickname"),
-          textValue(rootNode, "thumbnailImageKey"),
+          firstTextValue(rootNode, "thumbnailImageKey", "coverImageKey"),
           stringListValue(rootNode, "tags"),
           booleanValue(rootNode, "searchable"),
           longValue(rootNode, "searchBoostScore"),
@@ -278,6 +312,24 @@ public class CommerceCatalogConsumerEventServiceImplV1
     }
 
     return fieldNode.textValue();
+  }
+
+  private static String firstTextValue(JsonNode rootNode, String... fieldNames) {
+    for (String fieldName : fieldNames) {
+      String value = textValue(rootNode, fieldName);
+      if (value != null) {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  private static List<String> optionCodes(JsonNode root, String field) {
+    JsonNode value = root.path(field);
+    if (value.isMissingNode() || value.isNull()) return List.of();
+    if (value.isTextual()) return List.of(value.textValue());
+    if (!value.isArray()) throw new IllegalArgumentException(field + "는 문자열 배열이어야 합니다.");
+    return toStringList(value, field);
   }
 
   private static List<String> stringListValue(

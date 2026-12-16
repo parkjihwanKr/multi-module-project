@@ -1,0 +1,16 @@
+[
+  {
+    "ResourceType": "AWS::S3::Bucket",
+    "LogicalResourceId": "DocumentBucket",
+    "ResourceIdentifier": {
+      "BucketName": "memeowhub-chatbot-*-ap-northeast-2-dev"
+    }
+  },
+  {
+    "ResourceType": "AWS::IAM::Role",
+    "LogicalResourceId": "KnowledgeRole",
+    "ResourceIdentifier": {
+      "RoleName": "memeowhub-chatbot-knowledge-role-dev"
+    }
+  }
+]

@@ -7,18 +7,18 @@ import java.util.List;
 
 public final class Product {
 
+  private final List<String> inventoryIds;
   private final String id;
   private final String userSub;
   private final String name;
   private final String description;
 
+  private final com.memecommerce.common.domain.pricing.TimeSaleDiscount timeSaleDiscount;
   private final BigDecimal price;
   private final ProductCategory category;
-  private final ProductColor color;
-  private final ProductSize size;
+  private final List<ProductColor> color;
+  private final List<ProductSize> size;
   private final List<CatalogTag> tags;
-  private final boolean searchable;
-  private final Long searchBoostScore;
 
   private final ProductStatus status;
   private final ProductStatus previousStatus;
@@ -39,17 +39,18 @@ public final class Product {
   private final String ownerNickname;
 
   private Product(Builder builder) {
+    this.inventoryIds =
+        builder.inventoryIds == null ? List.of() : List.copyOf(builder.inventoryIds);
     this.id = builder.id;
     this.userSub = builder.userSub;
     this.name = builder.name;
     this.description = builder.description;
     this.price = builder.price;
+    this.timeSaleDiscount = builder.timeSaleDiscount == null ? com.memecommerce.common.domain.pricing.TimeSaleDiscount.none() : builder.timeSaleDiscount;
     this.category = builder.category;
-    this.color = builder.color;
-    this.size = builder.size;
+    this.color = builder.color == null ? List.of() : List.copyOf(builder.color);
+    this.size = builder.size == null ? List.of() : List.copyOf(builder.size);
     this.tags = builder.tags;
-    this.searchable = builder.searchable;
-    this.searchBoostScore = builder.searchBoostScore;
     this.status = builder.status;
     this.previousStatus = builder.previousStatus;
     this.createdAt = builder.createdAt;
@@ -61,9 +62,10 @@ public final class Product {
     this.thumbnailProductImageKey = builder.thumbnailProductImageKey;
     this.imageKeyList = builder.imageKeyList;
     this.certificateKeyList = builder.certificateKeyList;
-    this.statusCreatedAt = builder.statusCreatedAt != null
-        ? builder.statusCreatedAt
-        : buildStatusCreatedAt(builder.status, builder.createdAt);
+    this.statusCreatedAt =
+        builder.statusCreatedAt != null
+            ? builder.statusCreatedAt
+            : buildStatusCreatedAt(builder.status, builder.createdAt);
     this.ver = builder.ver;
     this.ownerNickname = builder.ownerNickname;
   }
@@ -76,8 +78,15 @@ public final class Product {
     return status.getCode() + "#" + createdAt.toEpochMilli();
   }
 
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscount getTimeSaleDiscount() { return timeSaleDiscount; }
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscountRate getDiscountRate() { return timeSaleDiscount.getRate(); }
+
   public static Builder builder() {
     return new Builder();
+  }
+
+  public List<String> getInventoryIds() {
+    return inventoryIds;
   }
 
   public String getId() {
@@ -104,11 +113,11 @@ public final class Product {
     return category;
   }
 
-  public ProductColor getColor() {
+  public List<ProductColor> getColor() {
     return color;
   }
 
-  public ProductSize getSize() {
+  public List<ProductSize> getSize() {
     return size;
   }
 
@@ -116,13 +125,7 @@ public final class Product {
     return tags;
   }
 
-  public boolean isSearchable() {
-    return searchable;
-  }
 
-  public Long getSearchBoostScore() {
-    return searchBoostScore;
-  }
 
   public ProductStatus getStatus() {
     return status;
@@ -181,18 +184,24 @@ public final class Product {
   }
 
   public static final class Builder {
+    private List<String> inventoryIds;
+
+    public Builder inventoryIds(List<String> value) {
+      this.inventoryIds = value;
+      return this;
+    }
+
     private String id;
     private String userSub;
     private String name;
     private String description;
 
+    private com.memecommerce.common.domain.pricing.TimeSaleDiscount timeSaleDiscount;
     private BigDecimal price;
     private ProductCategory category;
-    private ProductColor color;
-    private ProductSize size;
+    private List<ProductColor> color;
+    private List<ProductSize> size;
     private List<CatalogTag> tags;
-    private boolean searchable;
-    private Long searchBoostScore;
 
     private ProductStatus status;
     private ProductStatus previousStatus;
@@ -234,6 +243,8 @@ public final class Product {
       return this;
     }
 
+    public Builder timeSaleDiscount(com.memecommerce.common.domain.pricing.TimeSaleDiscount value) { this.timeSaleDiscount = value; return this; }
+
     public Builder price(BigDecimal price) {
       this.price = price;
       return this;
@@ -249,13 +260,13 @@ public final class Product {
       return this;
     }
 
-    public Builder color(ProductColor color) {
-      this.color = color;
+    public Builder color(List<ProductColor> color) {
+      this.color = color == null ? List.of() : List.copyOf(color);
       return this;
     }
 
-    public Builder size(ProductSize size) {
-      this.size = size;
+    public Builder size(List<ProductSize> size) {
+      this.size = size == null ? List.of() : List.copyOf(size);
       return this;
     }
 
@@ -264,15 +275,7 @@ public final class Product {
       return this;
     }
 
-    public Builder searchable(boolean searchable) {
-      this.searchable = searchable;
-      return this;
-    }
 
-    public Builder searchBoostScore(Long searchBoostScore) {
-      this.searchBoostScore = searchBoostScore;
-      return this;
-    }
 
     public Builder status(ProductStatus status) {
       this.status = status;

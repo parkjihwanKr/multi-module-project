@@ -21,12 +21,12 @@ public class GetSummarizedProductResult {
   private List<String> imageListToString;
   private String coverImageKey;
   private List<String> imageKeyList;
-  // Not Null
+  // 필수 값
 
   private boolean certVisibility;
 
   public static PageResult<GetSummarizedProductResult> listOf(
-      List<Product> productItems, String nextCursor, boolean hasMore){
+      List<Product> productItems, String nextCursor, boolean hasMore) {
     return PageResult.of(
         productItems.stream().map(GetSummarizedProductResult::of).toList(), nextCursor, hasMore);
   }

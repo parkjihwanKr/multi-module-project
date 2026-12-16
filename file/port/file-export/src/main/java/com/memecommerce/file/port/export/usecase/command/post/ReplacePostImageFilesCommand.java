@@ -13,8 +13,11 @@ public final class ReplacePostImageFilesCommand {
   private final String nickname;
 
   @Builder
-  private ReplacePostImageFilesCommand(List<String> deleteFileKeys, List<S3ObjectMeta> fileMetaList,
-      String userSub, String nickname) {
+  private ReplacePostImageFilesCommand(
+      List<String> deleteFileKeys,
+      List<S3ObjectMeta> fileMetaList,
+      String userSub,
+      String nickname) {
     this.deleteFileKeys = deleteFileKeys;
     this.fileMetaList = fileMetaList;
     this.userSub = userSub;

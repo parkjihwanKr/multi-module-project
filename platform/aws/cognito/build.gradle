@@ -1,4 +1,4 @@
 dependencies {
-    implementation platform("software.amazon.awssdk:bom:2.42.4")
+    implementation project(":common:api")
     implementation "software.amazon.awssdk:url-connection-client"
 }

@@ -21,7 +21,7 @@ public enum ReactionExceptionCode {
       "리액션 생성 요청자와 인증된 사용자가 일치하지 않습니다."),
 
   CREATE_POST_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-004",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "REACTION-004",
       "리액션 대상 게시글이 요청한 게시글과 일치하지 않습니다."),
 
   CREATE_EMOJI_CONTEXT_MISMATCH(
@@ -57,11 +57,11 @@ public enum ReactionExceptionCode {
       "이미 존재하는 리액션입니다."),
 
   CREATE_COMMENT_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-013",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "REACTION-013",
       "리액션 대상 댓글이 요청한 댓글과 일치하지 않습니다."),
 
   NOT_MATCH_SUB(
-      DomainHttpStatus.UNAUTHORIZED.getValue(), "REACTION-014",
+      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-014",
       "리액션 소유자와 인증된 사용자가 일치하지 않습니다."),
 
   CANCEL_CONTEXT_REQUIRED(
@@ -69,7 +69,7 @@ public enum ReactionExceptionCode {
       "리액션 취소에 필요한 정보가 없습니다."),
 
   CANCEL_REACTION_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-016",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "REACTION-016",
       "취소 대상 리액션이 요청한 리액션과 일치하지 않습니다."),
 
   CANCEL_REQUESTER_MISMATCH(
@@ -81,9 +81,12 @@ public enum ReactionExceptionCode {
       "리액션 이모지 타입은 이모지 타입으로만 반환할 수 있습니다."),
 
   POST_DELETED_REQUEST_FORBIDDEN(
-      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-019",
+      DomainHttpStatus.CONFLICT.getValue(), "REACTION-019",
       "삭제된 게시글에는 리액션 요청을 수행할 수 없습니다."),
-  ;
+  ENTITLEMENT_REQUIRED(
+      DomainHttpStatus.FORBIDDEN.getValue(), "REACTION-020",
+      "보유 중인 이모지만 사용할 수 있습니다.");
+
 
   private final int httpStatus;
   private final String errorCode;

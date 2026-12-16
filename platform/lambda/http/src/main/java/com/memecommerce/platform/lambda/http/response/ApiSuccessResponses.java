@@ -7,9 +7,8 @@ public final class ApiSuccessResponses {
   private ApiSuccessResponses() {}
 
   public static APIGatewayV2HTTPResponse ok(Object payload, long t0, String requestId) {
-    Object responsePayload = payload == null || payload instanceof String
-        ? StandardResponse.ok()
-        : payload;
+    Object responsePayload =
+        payload == null || payload instanceof String ? StandardResponse.ok() : payload;
     GatewayHttpResponse r = WebResponses.ok(responsePayload, t0, requestId);
     return GatewayResponsesV2.toGateway(r);
   }

@@ -10,6 +10,10 @@ public interface OrderConsumerOutboxProcessorServiceV1 {
 
   void markDone(String outboxId);
 
+  void expireLineOrder(String orderId);
+
+  void markExpiryDone(String outboxId);
+
   void markFailed(String outboxId, String reason);
 
   void markStatusIfAwaitingPayment(String orderId, String nextStatus);

@@ -95,15 +95,12 @@ public class RefundPaymentTxnCommand {
 
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          errors.joinedMessage());
+          PaymentExceptionCode.REQUIRED_FIELDS, errors.joinedMessage());
     }
   }
 
   public static RefundPaymentTxnCommand from(
-      RefundPaymentCommand original,
-      RefundProviderResult providerResult,
-      Instant now) {
+      RefundPaymentCommand original, RefundProviderResult providerResult, Instant now) {
 
     ValidationAssert.requireNonNull("original", original);
     ValidationAssert.requireNonNull("providerResult", providerResult);

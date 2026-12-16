@@ -17,6 +17,7 @@ import com.memecommerce.memeemoji.port.export.constant.MemeEmojiFinalPayloadFiel
 import com.memecommerce.product.port.export.constant.ProductDraftPayloadFields;
 import com.memecommerce.product.port.export.usecase.command.CreateProductDraftCommand;
 import com.memecommerce.product.port.export.usecase.command.ProductVariantStockCommand;
+import com.memecommerce.product.port.export.usecase.command.ProductOptionSelection;
 import com.memecommerce.promotion.port.export.constant.PromotionFinalImagePayloadFields;
 import com.memecommerce.user.port.export.constant.UserWorkflowPayloadFields;
 import java.math.BigDecimal;
@@ -89,7 +90,11 @@ public final class FileOutboxWorkflowPayloadConverter {
           ValidationAssert.validateSalePeriod(saleStartAt, saleEndAt);
           return saleEndAt;
         });
-    long searchBoostScore = 0L;
+    var options = ProductOptionSelection.of(text(values, ProductDraftPayloadFields.CATEGORY),
+        optionCodes(values, ProductDraftPayloadFields.COLOR), optionCodes(values, ProductDraftPayloadFields.SIZE));
+    values.put(ProductDraftPayloadFields.CATEGORY, options.getCategory());
+    values.put(ProductDraftPayloadFields.COLOR, options.getColors());
+    values.put(ProductDraftPayloadFields.SIZE, options.getSizes());
     List<ProductVariantStockCommand> variants =
         ProductVariantStockCommand.fromPayload(
             values.get(ProductDraftPayloadFields.VARIANTS),
@@ -127,8 +132,6 @@ public final class FileOutboxWorkflowPayloadConverter {
                 values,
                 ProductDraftPayloadFields.CERTIFICATE_VISIBLE,
                 ProductDraftPayloadFields.IS_CERTIFICATE_VISIBLE))
-        .searchable(booleanValue(values, ProductDraftPayloadFields.SEARCHABLE))
-        .searchBoostScore(searchBoostScore)
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
         .commerceCatalogOutboxId(generateId())
@@ -142,8 +145,7 @@ public final class FileOutboxWorkflowPayloadConverter {
                 name,
                 price,
                 saleStartAt,
-                saleEndAt,
-                searchBoostScore))
+                saleEndAt))
         .build();
   }
 
@@ -230,8 +232,7 @@ public final class FileOutboxWorkflowPayloadConverter {
       String name,
       BigDecimal price,
       Instant saleStartAt,
-      Instant saleEndAt,
-      long searchBoostScore) {
+      Instant saleEndAt) {
     Map<String, Object> catalog = new LinkedHashMap<>();
     catalog.put(CommerceCatalogPayloadFields.ID, productId);
     catalog.put(CommerceCatalogPayloadFields.NAME, name);
@@ -267,10 +268,6 @@ public final class FileOutboxWorkflowPayloadConverter {
         textList(values, ProductDraftPayloadFields.IMAGE_KEY_LIST));
     catalog.put(
         CommerceCatalogPayloadFields.TAGS, textList(values, ProductDraftPayloadFields.TAGS));
-    catalog.put(
-        CommerceCatalogPayloadFields.SEARCHABLE,
-        booleanValue(values, ProductDraftPayloadFields.SEARCHABLE));
-    catalog.put(CommerceCatalogPayloadFields.SEARCH_BOOST_SCORE, searchBoostScore);
     catalog.put(CommerceCatalogPayloadFields.STATUS, "REVIEW_PENDING");
     catalog.put(CommerceCatalogPayloadFields.CREATED_AT, Instant.now(clock).toString());
     catalog.put(CommerceCatalogPayloadFields.SALE_START_AT, saleStartAt.toString());
@@ -338,7 +335,18 @@ public final class FileOutboxWorkflowPayloadConverter {
         new SubmitPromotionFinalImageWorkflow.PromotionImage(
             requiredText(image, PromotionFinalImagePayloadFields.KEY),
             requiredText(image, PromotionFinalImagePayloadFields.CONTENT_TYPE),
-            requiredLong(image, PromotionFinalImagePayloadFields.SIZE)));
+            requiredLong(image, PromotionFinalImagePayloadFields.SIZE)),
+        values.containsKey(PromotionFinalImagePayloadFields.MOBILE_PROMOTION_IMAGE)
+            ? promotionImage(values, PromotionFinalImagePayloadFields.MOBILE_PROMOTION_IMAGE) : null);
+  }
+
+  private static SubmitPromotionFinalImageWorkflow.PromotionImage promotionImage(
+      Map<String, Object> values, String field) {
+    var image = nestedValues(values, field, "PROMOTION_SUBMIT_FINAL_IMAGE");
+    return new SubmitPromotionFinalImageWorkflow.PromotionImage(
+        requiredText(image, PromotionFinalImagePayloadFields.KEY),
+        requiredText(image, PromotionFinalImagePayloadFields.CONTENT_TYPE),
+        requiredLong(image, PromotionFinalImagePayloadFields.SIZE));
   }
 
   public record RoleProofFilesPayload(String role, String message, List<S3ObjectMeta> fileMetas) {}

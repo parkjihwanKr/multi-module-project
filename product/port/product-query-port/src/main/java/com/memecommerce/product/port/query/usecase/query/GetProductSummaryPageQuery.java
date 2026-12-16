@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.query.usecase.query;
 
-import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import java.util.Arrays;
@@ -47,8 +47,7 @@ public class GetProductSummaryPageQuery {
       Long updatedFrom,
       Long updatedTo,
       List<ProductCategory> categories,
-      List<CatalogTag> tags
-  ) {
+      List<CatalogTag> tags) {
     this.pageRequest = pageRequest;
     this.ownerSub = ownerSub;
     this.mine = mine;
@@ -83,8 +82,7 @@ public class GetProductSummaryPageQuery {
       Long updatedFrom,
       Long updatedTo,
       String categories,
-      String tags
-  ) {
+      String tags) {
     return GetProductSummaryPageQuery.builder()
         .pageRequest(pageRequest)
         .ownerSub(ownerSub)
@@ -147,11 +145,12 @@ public class GetProductSummaryPageQuery {
     if (normalized == null) {
       return List.of();
     }
-    List<String> codes = Arrays.stream(normalized.split("[,&]"))
-        .map(String::trim)
-        .filter(code -> !code.isEmpty())
-        .map(code -> code.toUpperCase(Locale.ROOT))
-        .toList();
+    List<String> codes =
+        Arrays.stream(normalized.split("[,&]"))
+            .map(String::trim)
+            .filter(code -> !code.isEmpty())
+            .map(code -> code.toUpperCase(Locale.ROOT))
+            .toList();
     return codes.contains("ALL") ? List.of() : codes;
   }
 }

@@ -20,9 +20,6 @@ public class DeleteMemeEmojiImageCommand {
   }
 
   public static DeleteMemeEmojiImageCommand of(String userSub, List<String> fileKeys) {
-    return DeleteMemeEmojiImageCommand.builder()
-        .userSub(userSub)
-        .fileKeys(fileKeys)
-        .build();
+    return DeleteMemeEmojiImageCommand.builder().userSub(userSub).fileKeys(fileKeys).build();
   }
 }

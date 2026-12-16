@@ -20,7 +20,7 @@ public final class KeyStrategyFactory {
     String normalizedType = KeyStrategyUtils.normalize(type);
 
     if ((FileConstant.PRODUCT_IMAGE.equals(normalizedType)
-        || FileConstant.PRODUCT_CERT.equals(normalizedType))
+            || FileConstant.PRODUCT_CERT.equals(normalizedType))
         && KeyStrategyUtils.isBlank(productName)) {
       throw new IllegalArgumentException("productName is required for type: " + type);
     }
@@ -29,15 +29,13 @@ public final class KeyStrategyFactory {
       case FileConstant.PRODUCT_IMAGE -> new ProductImageKeyStrategy(productName);
       case FileConstant.PRODUCT_CERT -> new ProductCertKeyStrategy(productName);
       case FileConstant.ROLE_DOC -> new RoleDocKeyStrategy();
-//      case FileConstant.POST_ASSET_IMAGE -> new PostAssetImageKeyStrategy();
-//      case FileConstant.POST_ASSET_FILE -> new PostAssetFileKeyStrategy();
       case FileConstant.PROFILE_IMAGE -> new ProfileImageKeyStrategy();
       case FileConstant.EMOJI_DRAFT_IMAGE -> new EmojiDraftImageKeyStrategy();
       case FileConstant.EMOJI_PUBLIC_IMAGE -> new EmojiPublicImageKeyStrategy();
       case FileConstant.MEME_EMOJI_IMAGE -> new KeyStrategy.MemeEmojiImageKeyStrategy();
-      default -> throw new FileCustomException(
-          FileExceptionCode.UNSUPPORTED_TYPE,
-          "Unsupported upload type: " + type);
+      default ->
+          throw new FileCustomException(
+              FileExceptionCode.UNSUPPORTED_TYPE, "Unsupported upload type: " + type);
     };
   }
 }

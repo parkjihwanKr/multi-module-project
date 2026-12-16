@@ -20,30 +20,32 @@ public class ReactionApiConverter {
   public static CreateReactionRequest toCreateRequest(String sub, CreateOneDto dto) {
     ReactionTargetType parsedTargetType = ReactionTargetType.from(dto.getTargetType());
     ReactionEmojiType parsedEmojiType;
-    if (dto.getEmojiId() == null) {
-      parsedEmojiType = ReactionEmojiType.MEME_EMOJI;
-      return CreateReactionRequest.of(
-          sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getMemeEmojiId());
-    } else {
-      parsedEmojiType = ReactionEmojiType.EMOJI;
-      return CreateReactionRequest.of(
-          sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getEmojiId());
-    }
+    parsedEmojiType = dto.getEmojiId() == null ? ReactionEmojiType.MEME_EMOJI : ReactionEmojiType.EMOJI;
+    return CreateReactionRequest.builder()
+        .sub(sub)
+        .targetId(dto.getTargetId())
+        .targetType(parsedTargetType)
+        .emojiType(parsedEmojiType)
+        .reactionEmojiId(dto.getEmojiId() == null ? dto.getMemeEmojiId() : dto.getEmojiId())
+        .entitlementId(dto.getEntitlementId())
+        .build();
   }
 
   public static GetReactionSummaryPageRequest toGetSummaryPageRequest(
       String targetType, String targetId, String emojiType,
-      String sort, PageRequest pageRequest){
+      String sort, PageRequest pageRequest, String viewerSub){
     ReactionTargetType parsedTargetType = ReactionTargetType.from(targetType);
     ReactionEmojiType parsedEmojiType = ReactionEmojiType.from(emojiType);
     ReactionPageSort parsedSort = ReactionPageSort.from(sort);
 
-    return GetReactionSummaryPageRequest.of(
-        parsedTargetType,
-        targetId,
-        parsedEmojiType,
-        parsedSort,
-        pageRequest);
+    return GetReactionSummaryPageRequest.builder()
+        .targetType(parsedTargetType)
+        .targetId(targetId)
+        .emojiType(parsedEmojiType)
+        .sort(parsedSort)
+        .pageRequest(pageRequest)
+        .viewerSub(viewerSub)
+        .build();
   }
 
   public static PatchReactionRequest toPatchRequest(

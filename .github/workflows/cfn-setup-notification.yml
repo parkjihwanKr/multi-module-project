@@ -86,11 +86,9 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-notification-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      RUNTIME: java17
       MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-notification
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       CREATE_CUSTOM_DOMAIN_MAPPING: "true"
       AUTH_STACK_NAME: memeowhub-auth-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -137,7 +135,6 @@ jobs:
           echo "STACK_NAME=${STACK_NAME}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
-          echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}"
           echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}"
 
@@ -163,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -172,12 +169,11 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
               SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               ApiName="${API_NAME}" \
-              ApiCustomDomainName="${API_CUSTOM_DOMAIN}" \
+              ApiCustomDomainName="__shared__" \
               CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
 
       - name: Print stack status on failure

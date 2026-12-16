@@ -56,13 +56,14 @@ public class MemeEmojiFileService {
 
     return FileSnapshot.ofList(
         uploadFiles,
-        file -> FileSnapshot.of(
-            file.getFileId(),
-            file.getBucket(),
-            file.getKey(),
-            file.getContentType(),
-            file.getCreatedAt(),
-            file.getSize()));
+        file ->
+            FileSnapshot.of(
+                file.getFileId(),
+                file.getBucket(),
+                file.getKey(),
+                file.getContentType(),
+                file.getCreatedAt(),
+                file.getSize()));
   }
 
   public List<FileSnapshot> replaceMemeEmojiImageFiles(PatchMemeEmojiImageCommand command) {
@@ -71,13 +72,13 @@ public class MemeEmojiFileService {
     String userSub = command.getUserSub().trim();
     String requiredPrefix = validator.requiredMemeEmojiImagePrefix(command.getMemeEmojiId());
 
-    List<String> deleteKeys = adapter.listByUserAndType(userSub, FileConstant.MEME_EMOJI_IMAGE)
-        .stream()
-        .map(UploadFile::getKey)
-        .filter(Objects::nonNull)
-        .filter(key -> key.startsWith(requiredPrefix))
-        .distinct()
-        .toList();
+    List<String> deleteKeys =
+        adapter.listByUserAndType(userSub, FileConstant.MEME_EMOJI_IMAGE).stream()
+            .map(UploadFile::getKey)
+            .filter(Objects::nonNull)
+            .filter(key -> key.startsWith(requiredPrefix))
+            .distinct()
+            .toList();
 
     Instant now = Instant.now(clock);
     List<UploadFile> newUploadFiles = new ArrayList<>(cleaned.size());
@@ -101,11 +102,12 @@ public class MemeEmojiFileService {
       adapter.putAll(newUploadFiles);
     } catch (Exception e) {
       try {
-        List<String> newKeys = newUploadFiles.stream()
-            .map(UploadFile::getKey)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
+        List<String> newKeys =
+            newUploadFiles.stream()
+                .map(UploadFile::getKey)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
 
         if (!newKeys.isEmpty()) {
           objectStorage.deleteAllBatch(publicBucket, newKeys);
@@ -123,11 +125,8 @@ public class MemeEmojiFileService {
     if (!deleteKeys.isEmpty()) {
       List<UploadFile> oldFiles = adapter.findAllByUserAndKeys(userSub, deleteKeys);
 
-      List<String> oldFileIds = oldFiles.stream()
-          .map(UploadFile::getFileId)
-          .filter(Objects::nonNull)
-          .distinct()
-          .toList();
+      List<String> oldFileIds =
+          oldFiles.stream().map(UploadFile::getFileId).filter(Objects::nonNull).distinct().toList();
 
       if (!oldFileIds.isEmpty()) {
         adapter.deleteAll(userSub, oldFileIds);
@@ -136,13 +135,14 @@ public class MemeEmojiFileService {
 
     return FileSnapshot.ofList(
         newUploadFiles,
-        file -> FileSnapshot.of(
-            file.getFileId(),
-            file.getBucket(),
-            file.getKey(),
-            file.getContentType(),
-            file.getCreatedAt(),
-            file.getSize()));
+        file ->
+            FileSnapshot.of(
+                file.getFileId(),
+                file.getBucket(),
+                file.getKey(),
+                file.getContentType(),
+                file.getCreatedAt(),
+                file.getSize()));
   }
 
   public void deleteMemeEmojiImageFiles(DeleteMemeEmojiImageCommand command) {
@@ -155,14 +155,10 @@ public class MemeEmojiFileService {
 
     objectStorage.deleteAllBatch(publicBucket, deleteKeys);
 
-    List<UploadFile> oldFiles =
-        adapter.findAllByUserAndKeys(userSub, deleteKeys);
+    List<UploadFile> oldFiles = adapter.findAllByUserAndKeys(userSub, deleteKeys);
 
-    List<String> oldFileIds = oldFiles.stream()
-        .map(UploadFile::getFileId)
-        .filter(Objects::nonNull)
-        .distinct()
-        .toList();
+    List<String> oldFileIds =
+        oldFiles.stream().map(UploadFile::getFileId).filter(Objects::nonNull).distinct().toList();
 
     if (!oldFileIds.isEmpty()) {
       adapter.deleteAll(userSub, oldFileIds);

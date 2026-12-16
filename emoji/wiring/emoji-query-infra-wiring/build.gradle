@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":emoji:port:emoji-query-port")
+    implementation project(":emoji:infra:emoji-query-infra")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:json")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
+}

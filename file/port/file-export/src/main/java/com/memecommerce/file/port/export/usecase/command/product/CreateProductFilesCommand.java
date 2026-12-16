@@ -17,8 +17,14 @@ public final class CreateProductFilesCommand {
   private final String coverImageKey;
 
   @Builder
-  public CreateProductFilesCommand(List<S3ObjectMeta> certificates, List<S3ObjectMeta> images,
-      String userSub, String productId, String ownerPubId, String productName, String coverImageKey) {
+  public CreateProductFilesCommand(
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      String userSub,
+      String productId,
+      String ownerPubId,
+      String productName,
+      String coverImageKey) {
     this.certificates = certificates;
     this.images = images;
     this.userSub = userSub;
@@ -29,8 +35,13 @@ public final class CreateProductFilesCommand {
   }
 
   public static CreateProductFilesCommand of(
-      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images,
-      String userSub, String productId, String ownerPubId, String productName, String coverImageKey) {
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      String userSub,
+      String productId,
+      String ownerPubId,
+      String productName,
+      String coverImageKey) {
     return CreateProductFilesCommand.builder()
         .certificates(certificates)
         .images(images)

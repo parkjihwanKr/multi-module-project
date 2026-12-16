@@ -9,7 +9,9 @@ public final class PaymentOutboundOutboxDdbConstants {
   public static final String FIELD_PAYMENT_ID = "paymentId";
   public static final String FIELD_TARGET_TYPE = "targetType";
   public static final String FIELD_TARGET_ID = "targetId";
-  public static final String FIELD_PRODUCT_ID = "PRODUCTId";
+  public static final String FIELD_ORDER_ID = "orderId";
+  public static final String FIELD_ORDERED_SUB = "orderedSub";
+  public static final String FIELD_IDEMPOTENCY_KEY = "idempotencyKey";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";

@@ -8,6 +8,7 @@ import com.memecommerce.memeemoji.infra.export.validator.MemeEmojiOutboundValida
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiCommandOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -23,39 +24,30 @@ public class MemeEmojiExportWiring {
       Optional.ofNullable(System.getenv("MEME_EMOJIS_TABLE"))
           .orElse("memeowhub-meme-emojis");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile MemeEmojiQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile MemeEmojiCommandOutboundPortV1 cachedCommandOutboundPort;
-  private static volatile MemeEmojiQueryOutboundDdbAdapterV1 cachedDdbAdapter;
-  private static volatile MemeEmojiCommandOutboundDdbAdapterV1 cachedCommandDdbAdapter;
-  private static volatile MemeEmojiOutboundValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
+  private static final LazyWiring<MemeEmojiQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
+  private static final LazyWiring<MemeEmojiCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
+  private static final LazyWiring<MemeEmojiQueryOutboundDdbAdapterV1> cachedDdbAdapter =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
+  private static final LazyWiring<MemeEmojiCommandOutboundDdbAdapterV1> cachedCommandDdbAdapter =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
+  private static final LazyWiring<MemeEmojiOutboundValidator> cachedValidator =
+      new LazyWiring<>(MemeEmojiExportWiring.class);
 
   private static Clock clock() {
     return UTC_CLOCK;
   }
-  public static MemeEmojiQueryOutboundPortV1 outboundPort(){
-    MemeEmojiQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
 
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new MemeEmojiQueryOutboundPortImplV1(adapter());
-      }
-      return cachedQueryOutboundPort;
-    }
+  public static MemeEmojiQueryOutboundPortV1 outboundPort() {
+    return cachedQueryOutboundPort.get(() -> new MemeEmojiQueryOutboundPortImplV1(adapter()));
   }
 
-  public static MemeEmojiCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient){
-    MemeEmojiCommandOutboundPortV1 local = cachedCommandOutboundPort;
-    if (local != null) return local;
-
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort
-            = new MemeEmojiCommandOutboundPortImplV1(commandDdbAdapter(dynamoDbClient), clock());
-      }
-      return cachedCommandOutboundPort;
-    }
+  public static MemeEmojiCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient) {
+    return cachedCommandOutboundPort.get(
+        () -> new MemeEmojiCommandOutboundPortImplV1(commandDdbAdapter(dynamoDbClient), clock()));
   }
 
   public static MemeEmojiQueryOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
@@ -63,66 +55,37 @@ public class MemeEmojiExportWiring {
         new MemeEmojiQueryOutboundDdbAdapterV1(dynamoDbClient, MEME_EMOJIS_TABLE, validator()));
   }
 
-  private static MemeEmojiQueryOutboundDdbAdapterV1 adapter(){
-    MemeEmojiQueryOutboundDdbAdapterV1 local = cachedDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedDdbAdapter == null) {
-        cachedDdbAdapter = new MemeEmojiQueryOutboundDdbAdapterV1(
-            ddbClient(), MEME_EMOJIS_TABLE, validator()
-        );
-      }
-      return cachedDdbAdapter;
-    }
+  private static MemeEmojiQueryOutboundDdbAdapterV1 adapter() {
+    return cachedDdbAdapter.get(
+        () -> new MemeEmojiQueryOutboundDdbAdapterV1(ddbClient(), MEME_EMOJIS_TABLE, validator()));
   }
 
-  private static MemeEmojiCommandOutboundDdbAdapterV1 commandDdbAdapter(DynamoDbClient dynamoDbClient){
-    MemeEmojiCommandOutboundDdbAdapterV1 local = cachedCommandDdbAdapter;
-    if (local != null) return local;
-
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedCommandDdbAdapter == null) {
-        cachedCommandDdbAdapter = new MemeEmojiCommandOutboundDdbAdapterV1(
-            dynamoDbClient, MEME_EMOJIS_TABLE, validator()
-        );
-      }
-      return cachedCommandDdbAdapter;
-    }
+  private static MemeEmojiCommandOutboundDdbAdapterV1 commandDdbAdapter(
+      DynamoDbClient dynamoDbClient) {
+    return cachedCommandDdbAdapter.get(
+        () ->
+            new MemeEmojiCommandOutboundDdbAdapterV1(
+                dynamoDbClient,
+                MEME_EMOJIS_TABLE,
+                validator(),
+                System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE")));
   }
 
-  public static MemeEmojiOutboundValidator validator(){
-    MemeEmojiOutboundValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new MemeEmojiOutboundValidator();
-      }
-      return cachedValidator;
-    }
+  public static MemeEmojiOutboundValidator validator() {
+    return cachedValidator.get(() -> new MemeEmojiOutboundValidator());
   }
-  
+
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (MemeEmojiExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

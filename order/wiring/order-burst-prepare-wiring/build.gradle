@@ -1,0 +1,23 @@
+dependencies {
+  implementation project(':order:port:order-prepare-port')
+  implementation project(":commerce-catalog:wiring:commerce-catalog-export-wiring")
+  implementation project(":commerce-catalog:port:commerce-catalog-export")
+  implementation project(':inventory:port:inventory-export')
+  implementation project(':inventory:wiring:inventory-export-wiring')
+  implementation project(':platform:aws:autoscaling')
+  api project(":order:contract:order-contract")
+  implementation project(":order:app:order-burst-prepare-app")
+  implementation project(":order:infra:order-burst-prepare-infra")
+  implementation project(":order:infra:order-ddb-infra")
+  implementation project(":order:infra:order-prepare-infra")
+  implementation project(":order:port:order-burst-prepare-port")
+  implementation project(":product:port:product-export")
+  implementation project(":product:wiring:product-export-wiring")
+  implementation project(":user:port:user-export")
+  implementation project(":user:wiring:user-export-wiring")
+  implementation project(":platform:aws:ddb")
+  implementation project(":platform:aws:sqs")
+  implementation project(":platform:json")
+  implementation 'software.amazon.awssdk:dynamodb'
+  implementation 'software.amazon.awssdk:sqs'
+}

@@ -4,6 +4,5 @@ dependencies {
     implementation project(":common:types")
     implementation project(":platform:aws:ddb-codec")
 
-    api platform("software.amazon.awssdk:bom:2.35.0")
     api "software.amazon.awssdk:dynamodb"
 }

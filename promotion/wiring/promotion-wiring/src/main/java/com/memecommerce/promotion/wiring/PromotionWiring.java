@@ -1,15 +1,13 @@
 package com.memecommerce.promotion.wiring;
 
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
-import com.memecommerce.promotion.app.ApplyPromotionApplicationServiceImplV1;
+import com.memecommerce.promotion.app.ApprovePromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.DeletePromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PatchPromotionApplicationServiceImplV1;
-import com.memecommerce.promotion.app.RejectPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.policy.PromotionPoliciesImplV1;
-import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
-import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicyImplV1;
+import com.memecommerce.promotion.app.policy.apply.ApprovePromotionPolicy;
+import com.memecommerce.promotion.app.policy.apply.ApprovePromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
@@ -20,23 +18,21 @@ import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicyImplV1;
-import com.memecommerce.promotion.contract.app.ApplyPromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.app.ApprovePromotionApplicationServiceV1;
 import com.memecommerce.promotion.contract.app.DeletePromotionApplicationServiceV1;
 import com.memecommerce.promotion.contract.app.PatchPromotionApplicationServiceV1;
-import com.memecommerce.promotion.contract.app.RejectPromotionApplicationServiceV1;
-import com.memecommerce.promotion.infra.repository.PromotionTxnRepositoryImplV1;
+import com.memecommerce.promotion.infra.repository.PromotionTxnDdbAdapterV1;
 import com.memecommerce.promotion.infra.service.PromotionCommandServiceImplV1;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.wiring.query.export.PromotionQueryExportWiring;
-import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -44,211 +40,124 @@ public final class PromotionWiring {
   private PromotionWiring() {}
 
   private static final String PROMOTION_TABLE =
-      Optional.ofNullable(System.getenv("PROMOTION_TABLE"))
-          .orElse("memeowhub-promotions");
-  private static volatile PromotionValidator cachedValidator;
-  private static volatile PromotionTxnRepositoryImplV1 cachedTxnRepository;
-  private static volatile PromotionCommandServiceV1 cachedCommandService;
-  private static volatile RejectPromotionPolicy cachedRejectPolicy;
-  private static volatile ApplyPromotionPolicy cachedApplyPolicy;
-  private static volatile SoftDeleteOrRestorePromotionPolicy cachedSoftDeleteOrRestorePolicy;
-  private static volatile HardDeletePromotionPolicy cachedHardDeletePolicy;
-  private static volatile PromotionRegistrationPeriodPolicy cachedRegistrationPeriodPolicy;
-  private static volatile ProcessPromotionSchedulePolicy cachedProcessPromotionSchedulePolicy;
-  private static volatile PromotionPolicies cachedPolicies;
-  private static volatile DeletePromotionApplicationServiceV1 cachedDeleteApplicationService;
-  private static volatile PatchPromotionApplicationServiceV1 cachedPatchApplicationService;
-  private static volatile RejectPromotionApplicationServiceV1 cachedRejectApplicationService;
-  private static volatile ApplyPromotionApplicationServiceV1 cachedApplyApplicationService;
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
+      Optional.ofNullable(System.getenv("PROMOTION_TABLE")).orElse("memeowhub-promotions");
+  private static final LazyWiring<PromotionValidator> cachedValidator =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<PromotionTxnDdbAdapterV1> cachedTxnRepository =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<PromotionCommandServiceV1> cachedCommandService =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<RejectPromotionPolicy> cachedRejectPolicy =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<ApprovePromotionPolicy> cachedApplyPolicy =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<SoftDeleteOrRestorePromotionPolicy>
+      cachedSoftDeleteOrRestorePolicy = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<HardDeletePromotionPolicy> cachedHardDeletePolicy =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<PromotionRegistrationPeriodPolicy>
+      cachedRegistrationPeriodPolicy = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<ProcessPromotionSchedulePolicy>
+      cachedProcessPromotionSchedulePolicy = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<PromotionPolicies> cachedPolicies =
+      new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<DeletePromotionApplicationServiceV1>
+      cachedDeleteApplicationService = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<PatchPromotionApplicationServiceV1>
+      cachedPatchApplicationService = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<ApprovePromotionApplicationServiceV1>
+      cachedApplyApplicationService = new LazyWiring<>(PromotionWiring.class);
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(PromotionWiring.class);
   private static final Clock UTC_CLOCK = Clock.systemUTC();
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
   public static PromotionValidator validator() {
-    PromotionValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedValidator != null) return cachedValidator;
-      cachedValidator = new PromotionValidator();
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new PromotionValidator());
   }
 
-  private static PromotionTxnRepositoryImplV1 txnRepository(DynamoDbClient dynamoDbClient) {
-    PromotionTxnRepositoryImplV1 local = cachedTxnRepository;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedTxnRepository != null) return cachedTxnRepository;
-      cachedTxnRepository = new PromotionTxnRepositoryImplV1(PROMOTION_TABLE, dynamoDbClient, validator());
-      return cachedTxnRepository;
-    }
+  private static PromotionTxnDdbAdapterV1 txnRepository(DynamoDbClient dynamoDbClient) {
+    return cachedTxnRepository.get(
+        () -> new PromotionTxnDdbAdapterV1(PROMOTION_TABLE, dynamoDbClient, validator()));
   }
 
   private static PromotionCommandServiceV1 commandService(DynamoDbClient dynamoDbClient) {
-    PromotionCommandServiceV1 local = cachedCommandService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedCommandService != null) return cachedCommandService;
-      cachedCommandService =
-          new PromotionCommandServiceImplV1(clock(), txnRepository(dynamoDbClient));
-      return cachedCommandService;
-    }
+    return cachedCommandService.get(
+        () -> new PromotionCommandServiceImplV1(clock(), txnRepository(dynamoDbClient)));
   }
 
   private static RejectPromotionPolicy rejectPolicy() {
-    RejectPromotionPolicy local = cachedRejectPolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedRejectPolicy != null) return cachedRejectPolicy;
-      cachedRejectPolicy = new RejectPromotionPolicyImplV1();
-      return cachedRejectPolicy;
-    }
+    return cachedRejectPolicy.get(() -> new RejectPromotionPolicyImplV1());
   }
 
-  private static ApplyPromotionPolicy applyPolicy() {
-    ApplyPromotionPolicy local = cachedApplyPolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedApplyPolicy != null) return cachedApplyPolicy;
-      cachedApplyPolicy = new ApplyPromotionPolicyImplV1();
-      return cachedApplyPolicy;
-    }
+  private static ApprovePromotionPolicy applyPolicy() {
+    return cachedApplyPolicy.get(() -> new ApprovePromotionPolicyImplV1());
   }
 
   private static SoftDeleteOrRestorePromotionPolicy softDeleteOrRestorePolicy() {
-    SoftDeleteOrRestorePromotionPolicy local = cachedSoftDeleteOrRestorePolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedSoftDeleteOrRestorePolicy != null) return cachedSoftDeleteOrRestorePolicy;
-      cachedSoftDeleteOrRestorePolicy = new SoftDeleteOrRestorePromotionPolicyImplV1();
-      return cachedSoftDeleteOrRestorePolicy;
-    }
+    return cachedSoftDeleteOrRestorePolicy.get(
+        () -> new SoftDeleteOrRestorePromotionPolicyImplV1());
   }
 
   private static HardDeletePromotionPolicy hardDeletePolicy() {
-    HardDeletePromotionPolicy local = cachedHardDeletePolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedHardDeletePolicy != null) return cachedHardDeletePolicy;
-      cachedHardDeletePolicy = new HardDeletePromotionPolicyImplV1();
-      return cachedHardDeletePolicy;
-    }
+    return cachedHardDeletePolicy.get(() -> new HardDeletePromotionPolicyImplV1());
   }
 
   private static PromotionRegistrationPeriodPolicy registrationPeriodPolicy() {
-    PromotionRegistrationPeriodPolicy local = cachedRegistrationPeriodPolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedRegistrationPeriodPolicy != null) return cachedRegistrationPeriodPolicy;
-      cachedRegistrationPeriodPolicy = new PromotionRegistrationPeriodPolicyImplV1(clock());
-      return cachedRegistrationPeriodPolicy;
-    }
+    return cachedRegistrationPeriodPolicy.get(
+        () -> new PromotionRegistrationPeriodPolicyImplV1(clock()));
   }
 
   private static ProcessPromotionSchedulePolicy processPromotionSchedulePolicy() {
-    ProcessPromotionSchedulePolicy local = cachedProcessPromotionSchedulePolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedProcessPromotionSchedulePolicy != null) return cachedProcessPromotionSchedulePolicy;
-      cachedProcessPromotionSchedulePolicy = new ProcessPromotionSchedulePolicyImplV1();
-      return cachedProcessPromotionSchedulePolicy;
-    }
+    return cachedProcessPromotionSchedulePolicy.get(
+        () -> new ProcessPromotionSchedulePolicyImplV1());
   }
 
   private static PromotionPolicies policies() {
-    PromotionPolicies local = cachedPolicies;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedPolicies != null) return cachedPolicies;
-      cachedPolicies =
-          new PromotionPoliciesImplV1(
-              rejectPolicy(),
-              applyPolicy(),
-              softDeleteOrRestorePolicy(),
-              hardDeletePolicy(),
-              registrationPeriodPolicy(),
-              processPromotionSchedulePolicy());
-      return cachedPolicies;
-    }
+    return cachedPolicies.get(
+        () ->
+            new PromotionPoliciesImplV1(
+                rejectPolicy(),
+                applyPolicy(),
+                softDeleteOrRestorePolicy(),
+                hardDeletePolicy(),
+                registrationPeriodPolicy(),
+                processPromotionSchedulePolicy()));
   }
 
   public static DeletePromotionApplicationServiceV1 deleteApplicationService() {
-    DeletePromotionApplicationServiceV1 local = cachedDeleteApplicationService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedDeleteApplicationService != null) return cachedDeleteApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedDeleteApplicationService =
-          new DeletePromotionApplicationServiceImplV1(
+    return cachedDeleteApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new DeletePromotionApplicationServiceImplV1(
               PromotionQueryExportWiring.queryService(dynamoDbClient),
               commandService(dynamoDbClient),
-              policies(),
-              UserExportWiring.useOutboundPort(dynamoDbClient));
-      return cachedDeleteApplicationService;
-    }
+              policies());
+        });
   }
 
   public static PatchPromotionApplicationServiceV1 patchApplicationService() {
-    PatchPromotionApplicationServiceV1 local = cachedPatchApplicationService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedPatchApplicationService =
-          new PatchPromotionApplicationServiceImplV1(
+    return cachedPatchApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new PatchPromotionApplicationServiceImplV1(
               PromotionQueryExportWiring.queryService(dynamoDbClient),
               commandService(dynamoDbClient));
-      return cachedPatchApplicationService;
-    }
+        });
   }
 
-  public static RejectPromotionApplicationServiceV1 rejectApplicationService() {
-    RejectPromotionApplicationServiceV1 local = cachedRejectApplicationService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedRejectApplicationService != null) return cachedRejectApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedRejectApplicationService =
-          new RejectPromotionApplicationServiceImplV1(
+  public static ApprovePromotionApplicationServiceV1 approveApplicationService() {
+    return cachedApplyApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new ApprovePromotionApplicationServiceImplV1(
               PromotionQueryExportWiring.queryService(dynamoDbClient),
               commandService(dynamoDbClient),
-              policies(),
-              UserExportWiring.useOutboundPort(dynamoDbClient));
-      return cachedRejectApplicationService;
-    }
-  }
-
-  public static ApplyPromotionApplicationServiceV1 applyApplicationService() {
-    ApplyPromotionApplicationServiceV1 local = cachedApplyApplicationService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedApplyApplicationService != null) return cachedApplyApplicationService;
-      DynamoDbClient dynamoDbClient = ddbClient();
-      cachedApplyApplicationService =
-          new ApplyPromotionApplicationServiceImplV1(
-              PromotionQueryExportWiring.queryService(dynamoDbClient),
-              commandService(dynamoDbClient),
-              policies(),
-              UserExportWiring.useOutboundPort(dynamoDbClient));
-      return cachedApplyApplicationService;
-    }
+              policies());
+        });
   }
 
   private static DynamoDbClient ddbClient() {
@@ -256,19 +165,12 @@ public final class PromotionWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

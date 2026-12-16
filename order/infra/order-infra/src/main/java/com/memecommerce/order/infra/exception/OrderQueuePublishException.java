@@ -5,6 +5,7 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 
 public class OrderQueuePublishException extends BusinessException {
   private final OrderExceptionCode code;
+
   public OrderQueuePublishException(OrderExceptionCode code) {
     super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
     this.code = code;

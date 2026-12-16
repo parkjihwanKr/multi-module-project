@@ -14,13 +14,9 @@ dependencies {
     implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
 
     implementation project(":platform:aws:ddb")
     implementation "software.amazon.awssdk:dynamodb"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-    exclude group: "software.amazon.awssdk", module: "dynamodb-enhanced"
 }

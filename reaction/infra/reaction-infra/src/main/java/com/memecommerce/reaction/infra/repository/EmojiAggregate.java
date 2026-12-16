@@ -9,6 +9,7 @@ final class EmojiAggregate {
   private final String emojiType;
   private final String reactionEmojiId;
   private long count;
+  private String myReactionId;
   private Instant oldestAt;
   private Instant latestAt;
 
@@ -17,7 +18,8 @@ final class EmojiAggregate {
     this.reactionEmojiId = reactionEmojiId;
   }
 
-  void add(Instant createdAt) {
+  void add(Instant createdAt, String viewerReactionId) {
+    if (viewerReactionId != null) myReactionId = viewerReactionId;
     count++;
     if (createdAt == null) {
       return;
@@ -51,6 +53,7 @@ final class EmojiAggregate {
         .emojiType(emojiType)
         .reactionEmojiId(reactionEmojiId)
         .count(count)
+        .myReactionId(myReactionId)
         .build();
   }
 }

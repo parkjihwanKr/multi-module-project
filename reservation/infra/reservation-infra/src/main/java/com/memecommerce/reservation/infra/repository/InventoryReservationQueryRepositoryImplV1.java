@@ -63,6 +63,20 @@ public class InventoryReservationQueryRepositoryImplV1
 
   @Override
   public List<InventoryReservation> findExpiredHeld(Instant now, int limit) {
+    return independentReservations(dynamoDbClient.query(expiredHeldQuery(now, limit)).items());
+  }
+
+  @Override
+  public Iterable<List<InventoryReservation>> getExpiredIndependentReservationPages(
+      Instant now, int pageSize) {
+    QueryRequest query = expiredHeldQuery(now, pageSize);
+    // 1) 다음 페이지 키는 infra 안에서 처리하고 AWS 타입을 포트에 노출하지 않는다.
+    return () -> dynamoDbClient.queryPaginator(query).stream()
+        .map(page -> independentReservations(page.items()))
+        .iterator();
+  }
+
+  private QueryRequest expiredHeldQuery(Instant now, int limit) {
     if (now == null) {
       throw new InventoryReservationCustomException(
           InventoryReservationExceptionCode.REQUIRED_FIELDS, "now");
@@ -72,21 +86,23 @@ public class InventoryReservationQueryRepositoryImplV1
           InventoryReservationExceptionCode.REQUIRED_FIELDS, "limit");
     }
 
-    return dynamoDbClient
-        .query(
-            QueryRequest.builder()
-                .tableName(inventoryReservationTable)
-                .indexName("StatusExpiresAtIndex")
-                .keyConditionExpression("#status = :held AND #expiresAt <= :now")
-                .expressionAttributeNames(Map.of("#status", STATUS, "#expiresAt", EXPIRES_AT))
-                .expressionAttributeValues(
-                    Map.of(
-                        ":held", AttributeValue.fromS(InventoryReservationStatus.HELD.getCode()),
-                        ":now", AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
-                .limit(limit)
-                .build())
-        .items()
-        .stream()
+    return QueryRequest.builder()
+        .tableName(inventoryReservationTable)
+        .indexName("StatusExpiresAtIndex")
+        .keyConditionExpression("#status = :held AND #expiresAt <= :now")
+        .expressionAttributeNames(Map.of("#status", STATUS, "#expiresAt", EXPIRES_AT))
+        .expressionAttributeValues(
+            Map.of(
+                ":held", AttributeValue.fromS(InventoryReservationStatus.HELD.getCode()),
+                ":now", AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
+        .limit(limit)
+        .build();
+  }
+
+  private List<InventoryReservation> independentReservations(
+      List<Map<String, AttributeValue>> items) {
+    return items.stream()
+        .filter(item -> !item.containsKey("parentOrderId"))
         .map(this::toDomain)
         .toList();
   }
@@ -122,7 +138,7 @@ public class InventoryReservationQueryRepositoryImplV1
         .idempotencyKey(getS(attrs, IDEMPOTENCY_KEY))
         .createdAt(getInstantEpochMillis(attrs, CREATED_AT))
         .updatedAt(getInstantEpochMillis(attrs, UPDATED_AT))
-        .expiresAt(getInstantEpochMillis(attrs, EXPIRES_AT))
+        .expiresAt(getInstantEpochMillis(attrs, attrs.containsKey(EXPIRES_AT) ? EXPIRES_AT : "orderExpiresAt"))
         .releasedAt(getInstantEpochMillis(attrs, RELEASED_AT))
         .ttl(getNLong(attrs, TTL))
         .ver(getNLong(attrs, VER))

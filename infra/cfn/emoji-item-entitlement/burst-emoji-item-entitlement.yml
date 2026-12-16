@@ -1,0 +1,274 @@
+﻿AWSTemplateFormatVersion: "2010-09-09"
+Description: "Emoji item entitlement DynamoDB table and summary API"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing deployment jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing deployment jar"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+  EmojisTableName:
+    Type: String
+    Description: "Existing emoji DynamoDB table name used for isDerivative filtering"
+  MemorySize:
+    Type: Number
+    Default: 1536
+  Timeout:
+    Type: Number
+    Default: 30
+  CreateApiMapping:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UseApiMapping: !Equals [!Ref CreateApiMapping, "true"]
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-emoji-item-entitlement-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  EmojiItemEntitlementTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userSubStatus
+          AttributeType: S
+        - AttributeName: userSubStatusType
+          AttributeType: S
+        - AttributeName: purchasedAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: userSubStatusPurchasedAtIndex
+          KeySchema:
+            - AttributeName: userSubStatus
+              KeyType: HASH
+            - AttributeName: purchasedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: userSubStatusTypePurchasedAtIndex
+          KeySchema:
+            - AttributeName: userSubStatusType
+              KeyType: HASH
+            - AttributeName: purchasedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: service
+          Value: emoji-item-entitlement
+
+  EmojiItemEntitlementLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-emoji-item-entitlement-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: emoji-item-entitlement-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt EmojiItemEntitlementTable.Arn
+                  - !Sub "${EmojiItemEntitlementTable.Arn}/index/*"
+        - PolicyName: emoji-item-entitlement-emoji-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:BatchGetItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+
+  EmojiItemEntitlementHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "api-emoji-item-entitlement-${DeployEnv}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        AllowCredentials: true
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - OPTIONS
+        MaxAge: 86400
+
+  EmojiItemEntitlementSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      Name: !Sub "emoji-item-entitlement-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
+  EmojiItemEntitlementHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  GetEmojiItemEntitlementSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "memeowhub-get-emoji-item-entitlement-summary-page-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.emoji.item.entitlement.adapters.lambda.GetEmojiItemEntitlementSummaryPageHandler::handleRequest"
+      Role: !GetAtt EmojiItemEntitlementLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Ref EmojiItemEntitlementTable
+          EMOJIS_TABLE: !Ref EmojisTableName
+          CORS_ORIGIN: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+          CORS_ALLOW_CREDENTIALS: "true"
+          CORS_ALLOW_METHODS: "GET,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization"
+
+  GetEmojiItemEntitlementSummaryPageIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetEmojiItemEntitlementSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  GetEmojiItemEntitlementSummaryPageRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      RouteKey: "GET /v1/my-emoji-items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiItemEntitlementSessionAuthorizer
+      Target: !Sub "integrations/${GetEmojiItemEntitlementSummaryPageIntegration}"
+
+  GetEmojiItemEntitlementSummaryPageCustomDomainRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      RouteKey: "GET /my-emoji-items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiItemEntitlementSessionAuthorizer
+      Target: !Sub "integrations/${GetEmojiItemEntitlementSummaryPageIntegration}"
+
+  # $default의 세션 인증 전에 CORS preflight를 처리한다.
+  OptionsEmojiItemEntitlementRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetEmojiItemEntitlementSummaryPageIntegration}"
+
+  OptionsEmojiItemEntitlementRootRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      RouteKey: "OPTIONS /"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetEmojiItemEntitlementSummaryPageIntegration}"
+
+  # execute-api endpoint의 등록되지 않은 경로만 fallback으로 처리한다.
+  GetEmojiItemEntitlementSummaryPageDefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      RouteKey: "$default"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref EmojiItemEntitlementSessionAuthorizer
+      Target: !Sub "integrations/${GetEmojiItemEntitlementSummaryPageIntegration}"
+
+  EmojiItemEntitlementApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseApiMapping
+    DependsOn:
+      - EmojiItemEntitlementHttpStage
+      - GetEmojiItemEntitlementSummaryPageCustomDomainRoute
+    Properties:
+      ApiId: !Ref EmojiItemEntitlementHttpApi
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
+      Stage: !Ref EmojiItemEntitlementHttpStage
+      ApiMappingKey: v1
+
+  PermissionSessionAuthorizerFromEmojiItemEntitlementApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiItemEntitlementHttpApi}/authorizers/${EmojiItemEntitlementSessionAuthorizer}"
+
+  AllowApiGatewayInvokeGetEmojiItemEntitlementSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetEmojiItemEntitlementSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiItemEntitlementHttpApi}/*/*"
+
+
+Outputs:
+  EmojiItemEntitlementTableName:
+    Value: !Ref EmojiItemEntitlementTable
+  EmojiItemEntitlementTableArn:
+    Value: !GetAtt EmojiItemEntitlementTable.Arn
+  EmojiItemEntitlementHttpApiId:
+    Value: !Ref EmojiItemEntitlementHttpApi
+  EmojiItemEntitlementSummaryPageUrl:
+    Value: !Sub "https://${EmojiItemEntitlementHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}/v1/my-emoji-items"

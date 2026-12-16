@@ -16,8 +16,8 @@ public class CatalogSearchDocument {
 
   private final BigDecimal price;
   private final String category;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final List<String> tags;
 
   private final String status;
@@ -39,8 +39,8 @@ public class CatalogSearchDocument {
       String description,
       BigDecimal price,
       String category,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       List<String> tags,
       String status,
       boolean searchable,
@@ -57,8 +57,8 @@ public class CatalogSearchDocument {
     this.description = description;
     this.price = price;
     this.category = category;
-    this.color = color;
-    this.size = size;
+    this.color = color == null ? List.of() : List.copyOf(color);
+    this.size = size == null ? List.of() : List.copyOf(size);
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.status = status;
     this.searchable = searchable;

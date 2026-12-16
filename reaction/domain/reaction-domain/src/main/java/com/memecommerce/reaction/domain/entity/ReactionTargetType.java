@@ -6,7 +6,8 @@ import java.util.Locale;
 
 public enum ReactionTargetType {
   POST("POST"),
-  COMMENT("COMMENT");
+  COMMENT("COMMENT"),
+  CATALOG_COMMENT("CATALOG_COMMENT");
 
   private final String code;
 

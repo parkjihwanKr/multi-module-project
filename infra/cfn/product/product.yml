@@ -2,6 +2,38 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "MemeCommerce Product - DDB + HTTP API + Lambdas (product adapters)"
 
 Parameters:
+  SettlementConsentTableName:
+    Type: String
+    Default: ''
+    Description: Set to the deployed settlement table to enforce draft policy consent.
+  EnableBurstProvisionedConcurrency:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  BaselineProvisionedConcurrency:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  BurstProvisionedConcurrency:
+    Type: Number
+    Default: 100
+    MinValue: 1
+  BurstMaxProvisionedConcurrency:
+    Type: Number
+    Default: 200
+    MinValue: 1
+  BurstConcurrencyTargetUtilization:
+    Type: Number
+    Default: 0.7
+    MinValue: 0.1
+    MaxValue: 0.9
+
+  ProductOutboxConsumerMaxConcurrency:
+    Type: Number
+    Default: 2
+    MinValue: 2
+    MaxValue: 1000
+
   ApiName:
     Type: String
     Default: "api-product"
@@ -27,19 +59,12 @@ Parameters:
   ConsumerEventArtifactKey:
     Type: String
     Description: "S3 key for product consumer event adapter jar"
-
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
     Default: 1536
   Timeout:
     Type: Number
     Default: 30
-  SessionAuthorizerArn:
-    Type: String
-    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   ProductsTableName:
     Type: String
     Default: "memeowhub-products-dev"
@@ -48,7 +73,7 @@ Parameters:
     Default: "memeowhub-products-outbox"
   InventoryTableName:
     Type: String
-    Default: "memeowhub-inventories-dev"
+    Default: "memeowhub-inventory-dev"
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
@@ -82,26 +107,89 @@ Parameters:
   NotificationOutboxQueueUrl:
     Type: String
     Description: "Notification outbox queue url required by product lambdas"
-  CorsAllowedOrigin:
+  SessionAuthorizerArn:
     Type: String
-    Default: "https://memeowhub.com"
-    Description: "Allowed browser origin for product API requests"
-  ApiCustomDomainName:
-    Type: String
-    Default: "api.prod.memeowhub.com"
-    Description: "Existing API Gateway custom domain name used by clients"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   CreateCustomDomainMapping:
     Type: String
     Default: "true"
     AllowedValues: ["true", "false"]
     Description: "Whether to map /v1/products on the shared API custom domain"
+
 Conditions:
+  EnforceSettlementConsent: !Not [!Equals [!Ref SettlementConsentTableName, '']]
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedCrudArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${CrudArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedQueryArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${QueryArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  IsDevelopment: !Equals [!Ref DeployEnv, "dev"]
+  UseBurstProvisionedConcurrency: !And
+    - !Not [!Condition IsDevelopment]
+    - !Equals [!Ref EnableBurstProvisionedConcurrency, "true"]
   IsProd: !Or
     - !Equals [!Ref DeployEnv, "prod"]
     - !Equals [!Ref DeployEnv, "production"]
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
 
 Resources:
+  SettlementConsentReadPolicy:
+    Type: AWS::IAM::Policy
+    Condition: EnforceSettlementConsent
+    Properties:
+      PolicyName: read-settlement-consent
+      Roles: [!Ref ProductLambdaRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: dynamodb:GetItem
+            Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SettlementConsentTableName}'
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-product-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-product-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedCrudArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedCrudArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-product-crud-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${CrudArtifactKey}.layer.zip'
+
+  PackagedQueryArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedQueryArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-product-query-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${QueryArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-product-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
   # 0) DynamoDB: memeowhub-products (Entity의 indexNames 그대로 반영)
   ProductsTable:
     Type: AWS::DynamoDB::Table
@@ -242,7 +330,7 @@ Resources:
     Properties:
       QueueName: !Sub "memeowhub-product-outbox-${DeployEnv}.fifo"
       FifoQueue: true
-      VisibilityTimeout: 180
+      VisibilityTimeout: 360
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
         maxReceiveCount: 5
@@ -359,6 +447,7 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
 
         - PolicyName: product-file-assets
           PolicyDocument:
@@ -402,6 +491,14 @@ Resources:
                   - !GetAtt ProductOutboxTable.Arn
 
   # 2) HTTP API
+        - PolicyName: stream-failure-dlq
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt StreamFailureDlq.Arn
+
   ProductHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -409,7 +506,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - !Ref CorsAllowedOrigin
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
         AllowHeaders:
           - authorization
           - content-type
@@ -449,9 +546,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "health-check-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.HealthCheckProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -463,7 +561,7 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           PRODUCT_DEPLOYMENT_NONCE: !Ref CreateProductVersionNonce
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -471,9 +569,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "create-product-draft-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapter.lambda.crud.CreateProductDraftHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedCrudArtifactKey, [!Ref PackagedCrudArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -481,6 +580,7 @@ Resources:
         ApplyOn: PublishedVersions
       Environment:
         Variables:
+          SETTLEMENT_CONSENT_TABLE: !Ref SettlementConsentTableName
           PRODUCTS_TABLE: !Ref ProductsTable
           PRODUCTS_OUTBOX_TABLE: !Ref ProductOutboxTable
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
@@ -491,16 +591,17 @@ Resources:
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ProductDraftCreatedStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "product-outbox-stream-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.lambda.stream.event.ProductStreamEventHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref StreamEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -511,7 +612,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           PRODUCT_STREAM_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
@@ -519,9 +620,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "product-outbox-consumer-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.consumer.event.ProductConsumerEventHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ConsumerEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: 60
@@ -532,7 +634,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -540,9 +642,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "patch-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapter.lambda.crud.PatchProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedCrudArtifactKey, [!Ref PackagedCrudArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -555,16 +658,17 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   PatchProductTagsFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "patch-product-tags-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapter.lambda.crud.PatchProductTagsHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedCrudArtifactKey, [!Ref PackagedCrudArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CrudArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -577,16 +681,17 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ApproveProductFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "approve-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.ApproveProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -599,7 +704,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -607,9 +712,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "reject-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.RejectProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -622,16 +728,17 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   SoftDeleteProductFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "soft-delete-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.SoftDeleteProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -644,7 +751,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -652,9 +759,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "restore-product-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.RestoreProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -667,7 +775,7 @@ Resources:
           INVENTORY_TABLE: !Ref InventoryTableName
           USERS_TABLE: !Ref UsersTableName
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
           COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
@@ -675,14 +783,15 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "get-product-details-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.query.GetProductDetailsHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       SnapStart:
-        ApplyOn: PublishedVersions
+        ApplyOn: !If [UseBurstProvisionedConcurrency, None, PublishedVersions]
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -696,14 +805,15 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "get-product-summary-page-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.query.GetProductSummaryPageHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       SnapStart:
-        ApplyOn: PublishedVersions
+        ApplyOn: !If [UseBurstProvisionedConcurrency, None, PublishedVersions]
       Environment:
         Variables:
           PRODUCTS_TABLE: !Ref ProductsTable
@@ -717,9 +827,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "check-product-name-availability-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.product.adapters.lambda.query.CheckProductNameAvailabilityHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
+      Layers: !If [UsePackagedQueryArtifactKey, [!Ref PackagedQueryArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref QueryArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -829,7 +940,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref GetProductDetailsFn
-      Description: !Sub "get product details artifact ${QueryArtifactKey}, nonce ${CreateProductVersionNonce}"
+      Description: !Sub "get product details artifact ${QueryArtifactKey}, nonce ${CreateProductVersionNonce}, pc ${EnableBurstProvisionedConcurrency};policy=dev-snapstart-v1"
 
   GetProductDetailsAlias:
     Type: AWS::Lambda::Alias
@@ -837,12 +948,16 @@ Resources:
       Name: live
       FunctionName: !Ref GetProductDetailsFn
       FunctionVersion: !GetAtt GetProductDetailsVersion.Version
+      ProvisionedConcurrencyConfig: !If
+        - UseBurstProvisionedConcurrency
+        - ProvisionedConcurrentExecutions: !Ref BaselineProvisionedConcurrency
+        - !Ref AWS::NoValue
 
   GetSummarizedProductsVersion:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref GetSummarizedProductsFn
-      Description: !Sub "get product summary artifact ${QueryArtifactKey}, nonce ${CreateProductVersionNonce}"
+      Description: !Sub "get product summary artifact ${QueryArtifactKey}, nonce ${CreateProductVersionNonce}, pc ${EnableBurstProvisionedConcurrency};policy=dev-snapstart-v1"
 
   GetSummarizedProductsAlias:
     Type: AWS::Lambda::Alias
@@ -850,6 +965,10 @@ Resources:
       Name: live
       FunctionName: !Ref GetSummarizedProductsFn
       FunctionVersion: !GetAtt GetSummarizedProductsVersion.Version
+      ProvisionedConcurrencyConfig: !If
+        - UseBurstProvisionedConcurrency
+        - ProvisionedConcurrentExecutions: !Ref BaselineProvisionedConcurrency
+        - !Ref AWS::NoValue
 
   CheckProductNameAvailabilityVersion:
     Type: AWS::Lambda::Version
@@ -1058,7 +1177,7 @@ Resources:
       - RouteCheckProductNameAvailability
     Properties:
       ApiId: !Ref ProductHttpApi
-      DomainName: !Ref ApiCustomDomainName
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
       Stage: !Ref ProductHttpStage
       ApiMappingKey: v1/products
 
@@ -1162,12 +1281,15 @@ Resources:
   ProductDraftCreatedStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
-      BatchSize: 10
+      BatchSize: 1
       StartingPosition: LATEST
       EventSourceArn: !GetAtt ProductOutboxTable.StreamArn
       FunctionName: !Ref ProductDraftCreatedStreamFn
       Enabled: true
       MaximumRetryAttempts: 3
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt StreamFailureDlq.Arn
 
   ProductDraftCreatedConsumeEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -1176,8 +1298,95 @@ Resources:
       FunctionName: !Ref ProductDraftCreatedConsumeFn
       BatchSize: 10
       Enabled: true
+      ScalingConfig:
+        MaximumConcurrency: !Ref ProductOutboxConsumerMaxConcurrency
       FunctionResponseTypes:
         - ReportBatchItemFailures
+
+  StreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-product-stream-failure-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+
+  GetProductDetailsConcurrencyTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: UseBurstProvisionedConcurrency
+    DependsOn: GetProductDetailsAlias
+    Properties:
+      ServiceNamespace: lambda
+      ScalableDimension: lambda:function:ProvisionedConcurrency
+      ResourceId: !Sub "function:${GetProductDetailsFn}:live"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lambda.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_LambdaConcurrency"
+      MinCapacity: !Ref BaselineProvisionedConcurrency
+      MaxCapacity: !Ref BaselineProvisionedConcurrency
+      ScheduledActions:
+        - ScheduledActionName: !Sub "${AWS::StackName}-GetProductDetails-prewarm"
+          Schedule: "cron(10 16 ? * THU *)"
+          Timezone: Asia/Seoul
+          ScalableTargetAction:
+            MinCapacity: !Ref BurstProvisionedConcurrency
+            MaxCapacity: !Ref BurstMaxProvisionedConcurrency
+        - ScheduledActionName: !Sub "${AWS::StackName}-GetProductDetails-normal"
+          Schedule: "cron(15 17 ? * THU *)"
+          Timezone: Asia/Seoul
+          ScalableTargetAction:
+            MinCapacity: !Ref BaselineProvisionedConcurrency
+            MaxCapacity: !Ref BaselineProvisionedConcurrency
+
+  GetProductDetailsConcurrencyPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: UseBurstProvisionedConcurrency
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-GetProductDetails-utilization"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref GetProductDetailsConcurrencyTarget
+      TargetTrackingScalingPolicyConfiguration:
+        TargetValue: !Ref BurstConcurrencyTargetUtilization
+        PredefinedMetricSpecification:
+          PredefinedMetricType: LambdaProvisionedConcurrencyUtilization
+        ScaleOutCooldown: 60
+        ScaleInCooldown: 300
+
+  GetSummarizedProductsConcurrencyTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: UseBurstProvisionedConcurrency
+    DependsOn: GetSummarizedProductsAlias
+    Properties:
+      ServiceNamespace: lambda
+      ScalableDimension: lambda:function:ProvisionedConcurrency
+      ResourceId: !Sub "function:${GetSummarizedProductsFn}:live"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/lambda.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_LambdaConcurrency"
+      MinCapacity: !Ref BaselineProvisionedConcurrency
+      MaxCapacity: !Ref BaselineProvisionedConcurrency
+      ScheduledActions:
+        - ScheduledActionName: !Sub "${AWS::StackName}-GetSummarizedProducts-prewarm"
+          Schedule: "cron(10 16 ? * THU *)"
+          Timezone: Asia/Seoul
+          ScalableTargetAction:
+            MinCapacity: !Ref BurstProvisionedConcurrency
+            MaxCapacity: !Ref BurstMaxProvisionedConcurrency
+        - ScheduledActionName: !Sub "${AWS::StackName}-GetSummarizedProducts-normal"
+          Schedule: "cron(15 17 ? * THU *)"
+          Timezone: Asia/Seoul
+          ScalableTargetAction:
+            MinCapacity: !Ref BaselineProvisionedConcurrency
+            MaxCapacity: !Ref BaselineProvisionedConcurrency
+
+  GetSummarizedProductsConcurrencyPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: UseBurstProvisionedConcurrency
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-GetSummarizedProducts-utilization"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref GetSummarizedProductsConcurrencyTarget
+      TargetTrackingScalingPolicyConfiguration:
+        TargetValue: !Ref BurstConcurrencyTargetUtilization
+        PredefinedMetricSpecification:
+          PredefinedMetricType: LambdaProvisionedConcurrencyUtilization
+        ScaleOutCooldown: 60
+        ScaleInCooldown: 300
 
 Outputs:
   ProductApiId:

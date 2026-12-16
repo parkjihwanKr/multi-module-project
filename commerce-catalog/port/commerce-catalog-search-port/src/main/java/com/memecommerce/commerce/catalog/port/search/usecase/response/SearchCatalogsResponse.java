@@ -12,11 +12,13 @@ import lombok.Getter;
 public class SearchCatalogsResponse {
 
   private final String id;
+  private final String sourceType;
+  private final String status;
   private final String title;
   private final String description;
   private final String category;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final List<String> tags;
   private final String price;
   private final String coverImageKey;
@@ -26,22 +28,26 @@ public class SearchCatalogsResponse {
   @Builder
   public SearchCatalogsResponse(
       String id,
+      String sourceType,
+      String status,
       String title,
       String description,
       String category,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       List<String> tags,
       BigDecimal price,
       String coverImageKey,
       Long searchBoostScore,
       Instant createdAt) {
     this.id = id;
+    this.sourceType = sourceType;
+    this.status = status;
     this.title = title;
     this.description = description;
     this.category = category;
-    this.color = color;
-    this.size = size;
+    this.color = color == null ? List.of() : List.copyOf(color);
+    this.size = size == null ? List.of() : List.copyOf(size);
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.price = decimal(price);
     this.coverImageKey = coverImageKey;

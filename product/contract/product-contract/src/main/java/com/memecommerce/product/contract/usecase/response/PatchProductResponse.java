@@ -13,16 +13,14 @@ public class PatchProductResponse {
   private final String description;
   private final String price;
   private final String categories;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final String ownerNickname;
   private final String createdAt;
   private final String updatedAt;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final List<String> productTags;
-  private final boolean searchable;
-  private final Long searchBoostScore;
   private final String coverImageKey;
   private final String thumbnailProductImageKey;
   private final List<String> imageKeyList;
@@ -31,28 +29,39 @@ public class PatchProductResponse {
   private final long totalQty;
 
   @Builder
-  public PatchProductResponse(String id, String name, String description, String price,
-      String categories, String color, String size, String ownerNickname, Instant createdAt,
+  public PatchProductResponse(
+      String id,
+      String name,
+      String description,
+      String price,
+      String categories,
+      List<String> color,
+      List<String> size,
+      String ownerNickname,
+      Instant createdAt,
       Instant updatedAt,
-      List<String> certificatesToString, List<String> imageListToString, List<String> productTags,
-      boolean searchable, Long searchBoostScore, String coverImageKey, String thumbnailProductImageKey,
+      List<String> certificatesToString,
+      List<String> imageListToString,
+      List<String> productTags,
+      String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
-      boolean certVisibility, long availableQty, long totalQty) {
+      boolean certVisibility,
+      long availableQty,
+      long totalQty) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.price = price;
     this.categories = categories;
-    this.color = color;
-    this.size = size;
+    this.color = color == null ? List.of() : List.copyOf(color);
+    this.size = size == null ? List.of() : List.copyOf(size);
     this.ownerNickname = ownerNickname;
     this.createdAt = UseCaseSupport.isoInstant(createdAt);
     this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.certificatesToString = certificatesToString;
     this.imageListToString = imageListToString;
     this.productTags = productTags;
-    this.searchable = searchable;
-    this.searchBoostScore = searchBoostScore;
     this.coverImageKey = coverImageKey;
     this.thumbnailProductImageKey = thumbnailProductImageKey;
     this.imageKeyList = imageKeyList;
@@ -62,12 +71,25 @@ public class PatchProductResponse {
   }
 
   public static PatchProductResponse of(
-      String id, String name, String description, String price,
-      String categories, String color, String size, String ownerNickname, Instant createdAt, Instant updatedAt,
-      List<String> certificatesToString, List<String> imageListToString, List<String> productTags,
-      boolean searchable, Long searchBoostScore, String coverImageKey, String thumbnailProductImageKey,
+      String id,
+      String name,
+      String description,
+      String price,
+      String categories,
+      List<String> color,
+      List<String> size,
+      String ownerNickname,
+      Instant createdAt,
+      Instant updatedAt,
+      List<String> certificatesToString,
+      List<String> imageListToString,
+      List<String> productTags,
+      String coverImageKey,
+      String thumbnailProductImageKey,
       List<String> imageKeyList,
-      boolean certVisibility, long availableQty, long totalQty) {
+      boolean certVisibility,
+      long availableQty,
+      long totalQty) {
     return PatchProductResponse.builder()
         .id(id)
         .name(name)
@@ -83,12 +105,10 @@ public class PatchProductResponse {
         .certificatesToString(certificatesToString)
         .imageListToString(imageListToString)
         .productTags(productTags)
-        .searchable(searchable)
         .coverImageKey(coverImageKey)
         .thumbnailProductImageKey(thumbnailProductImageKey)
         .certVisibility(certVisibility)
         .availableQty(availableQty)
-        .searchBoostScore(searchBoostScore)
         .totalQty(totalQty)
         .build();
   }

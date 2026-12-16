@@ -67,6 +67,7 @@ public class CancelOrderItemMapper {
         .price(readBigDecimal(attrs, OrderDdbSchema.FIELD_PRICE))
         .totalPrice(readBigDecimal(attrs, OrderDdbSchema.FIELD_TOTAL_PRICE))
         .paidAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_PAID_AT))
+        .completedAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_COMPLETED_AT))
         .ver(readLong(attrs, OrderDdbSchema.FIELD_VER))
         .itemOwnerSub(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_SUB))
         .itemOwnerNickname(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME))

@@ -5,8 +5,11 @@ import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutbo
 import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.order.port.export.usecase.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
+import com.memecommerce.payment.contract.app.ConfirmOrderPaymentApplicationServiceV1;
 import com.memecommerce.payment.contract.app.ConfirmPaymentApplicationServiceV1;
+import com.memecommerce.payment.contract.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.payment.contract.usecase.request.ConfirmTargetPaymentRequest;
+import com.memecommerce.payment.contract.usecase.response.ConfirmOrderPaymentResponse;
 import com.memecommerce.payment.contract.usecase.response.ConfirmTargetPaymentResponse;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
@@ -23,20 +26,42 @@ import com.memecommerce.reservation.port.export.event.command.ConfirmInventoryRe
 import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
 import java.math.BigDecimal;
 import java.util.function.Supplier;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApplicationServiceV1 {
   private final ConfirmPaymentPolicy confirmPolicy;
   private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
   private final PaymentCompensateApplicationServiceImplV1 paymentCompensateApplicationService;
 
-  // Lambda Handler 초기화 시, 참조만 가지고 있기 때문에, cold start를 늦출 수 있음.
-  private final Supplier<OrderOutboundPortV1> orderEventOutboundPortProvider;
-  private final Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundProvider;
-  private final Supplier<InventoryOutboxOutboundPortV1> inventoryEventOutboundPortProvider;
-  private final Supplier<InventoryReservationEventOutboundPortV1> reservationEventOutboundPortProvider;
+  private final ConfirmOrderPaymentApplicationServiceV1 orderConfirmApplicationService;
+
+  // 외부 BC는 실제 사용 시점에 초기화하여 Lambda 초기화 비용을 줄인다.
+  private final Supplier<OrderOutboundPortV1> orderOutboundPortSupplier;
+  private final Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundPortSupplier;
+  private final Supplier<InventoryOutboxOutboundPortV1> inventoryOutboxOutboundPortSupplier;
+  private final Supplier<InventoryReservationEventOutboundPortV1>
+      reservationOutboxOutboundPortSupplier;
+
+  public ConfirmPaymentApplicationServiceImplV1(
+      ConfirmPaymentPolicy confirmPolicy,
+      PaymentCommandServiceV1 paymentCommandService,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
+      PaymentCompensateApplicationServiceImplV1 paymentCompensateApplicationService,
+      Supplier<OrderOutboundPortV1> orderOutboundPortSupplier,
+      Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundPortSupplier,
+      Supplier<InventoryOutboxOutboundPortV1> inventoryOutboxOutboundPortSupplier,
+      Supplier<InventoryReservationEventOutboundPortV1> reservationOutboxOutboundPortSupplier,
+      ConfirmOrderPaymentApplicationServiceV1 orderConfirmApplicationService) {
+    this.confirmPolicy = confirmPolicy;
+    this.paymentCommandService = paymentCommandService;
+    this.paymentProviderGatewayService = paymentProviderGatewayService;
+    this.paymentCompensateApplicationService = paymentCompensateApplicationService;
+    this.orderOutboundPortSupplier = orderOutboundPortSupplier;
+    this.promotionOutboxOutboundPortSupplier = promotionOutboxOutboundPortSupplier;
+    this.inventoryOutboxOutboundPortSupplier = inventoryOutboxOutboundPortSupplier;
+    this.reservationOutboxOutboundPortSupplier = reservationOutboxOutboundPortSupplier;
+    this.orderConfirmApplicationService = orderConfirmApplicationService;
+  }
 
   @Override
   public ConfirmTargetPaymentResponse confirmTarget(ConfirmTargetPaymentRequest request) {
@@ -80,6 +105,7 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
                   providerResult.getApprovedAt(),
                   providerResult.getRawReceipt()));
 
+      // 5) 결제 대상별 후속 처리를 요청한다.
       requestTargetFollowUp(request, payment);
 
       return ConfirmTargetPaymentResponse.of(
@@ -103,108 +129,96 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
     }
   }
 
+  @Override
+  public ConfirmOrderPaymentResponse confirmOrder(ConfirmOrderPaymentRequest request) {
+    return orderConfirmApplicationService.confirmOrder(request);
+  }
+
   private void validateNotPurchasedCatalogItem(ConfirmTargetPaymentRequest request) {
     PaymentItemTargetType targetType = PaymentItemTargetType.from(request.getTargetType());
-    if (targetType == PaymentItemTargetType.PROMOTION) {
+    if (targetType == PaymentItemTargetType.ORDER) {
+      throw new PaymentCustomException(PaymentExceptionCode.INVALID_TYPE);
+    }
+    if (targetType == PaymentItemTargetType.PROMOTION_REGISTRATION
+        || targetType == PaymentItemTargetType.MEME_EMOJI_REGISTRATION) {
       return;
     }
 
     boolean alreadyPurchased =
-        orderEventOutboundPortProvider.get().hasPurchasedCatalogItem(
-            request.getSub(), request.getTargetItemId(), request.getTargetId());
+        orderOutboundPortSupplier
+            .get()
+            .hasPurchasedCatalogItem(
+                request.getSub(), request.getTargetItemId(), request.getTargetId());
     if (alreadyPurchased) {
       throw new PaymentCustomException(PaymentExceptionCode.ALREADY_PURCHASED_ITEM);
     }
   }
 
   private void requestTargetFollowUp(ConfirmTargetPaymentRequest request, Payment payment) {
-    PaymentItemTargetType targetType = payment.getItemTargetType();
-    if (targetType == PaymentItemTargetType.PRODUCT) {
-      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
-          PutPaymentConfirmedOrderOutboxCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              "PAID",
-              payment.getProductQty(),
-              payment.getId(),
-              payment.getPaymentKeyId(),
-              payment.getAmount().longValueExact()));
-
-      // 1) HELD 예약을 소비 상태로 전환
-      reservationEventOutboundPortProvider.get().confirm(
-          ConfirmInventoryReservationEventCommand.of(
-              payment.getTargetId(),
-              request.getIdempotencyKey(),
-              payment.getProductQty()));
-
-      // 2) 예약된 수량을 실제 재고에서 차감
-      inventoryEventOutboundPortProvider.get().confirmPayment(
-          ConfirmPaymentInventoryEventCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              payment.getProductQty()));
-      return;
+    // 1) 결제 대상에 맞는 주문 상태와 후속 이벤트를 발행한다.
+    switch (payment.getItemTargetType()) {
+      case PRODUCT -> {
+        publishOrderPaymentConfirmed(request, payment, "PAID");
+        confirmProductInventory(request, payment);
+      }
+      case EMOJI, MEME_EMOJI -> publishOrderPaymentConfirmed(request, payment, "PAID");
+      case MEME_EMOJI_REGISTRATION -> publishOrderPaymentConfirmed(request, payment, "COMPLETED");
+      case PROMOTION_REGISTRATION -> {
+        publishOrderPaymentConfirmed(request, payment, "PAID");
+        promotionOutboxOutboundPortSupplier
+            .get()
+            .confirmPayment(
+                PutPaymentConfirmedPromotionOutboxCommand.of(
+                    payment.getTargetId(),
+                    payment.getTargetItemId(),
+                    payment.getSub(),
+                    request.getIdempotencyKey(),
+                    "FINALS_PENDING",
+                    payment.getProductQty(),
+                    payment.getId(),
+                    payment.getPaymentKeyId(),
+                    payment.getAmount().longValueExact()));
+      }
+      default -> {
+        // 주문 전체 결제는 별도 ApplicationService에서 처리한다.
+      }
     }
+  }
 
-    if (targetType == PaymentItemTargetType.EMOJI) {
-      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
-          PutPaymentConfirmedOrderOutboxCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              "COMPLETED",
-              payment.getProductQty(),
-              payment.getId(),
-              payment.getPaymentKeyId(),
-              payment.getAmount().longValueExact()));
+  private void publishOrderPaymentConfirmed(
+      ConfirmTargetPaymentRequest request, Payment payment, String nextStatus) {
+    orderOutboundPortSupplier
+        .get()
+        .putPaymentConfirmedOutbox(
+            PutPaymentConfirmedOrderOutboxCommand.of(
+                payment.getTargetId(),
+                payment.getTargetItemId(),
+                payment.getSub(),
+                request.getIdempotencyKey(),
+                nextStatus,
+                payment.getProductQty(),
+                payment.getId(),
+                payment.getPaymentKeyId(),
+                payment.getAmount().longValueExact()));
+  }
 
-      return;
-    }
+  private void confirmProductInventory(ConfirmTargetPaymentRequest request, Payment payment) {
+    // 1) HELD 예약을 소비 상태로 전환한다.
+    reservationOutboxOutboundPortSupplier
+        .get()
+        .confirm(
+            ConfirmInventoryReservationEventCommand.of(
+                payment.getTargetId(), request.getIdempotencyKey(), payment.getProductQty()));
 
-    if (targetType == PaymentItemTargetType.MEME_EMOJI) {
-      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
-          PutPaymentConfirmedOrderOutboxCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              "COMPLETED",
-              payment.getProductQty(),
-              payment.getId(),
-              payment.getPaymentKeyId(),
-              payment.getAmount().longValueExact()));
-
-    }
-    if (targetType == PaymentItemTargetType.PROMOTION) {
-      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
-          PutPaymentConfirmedOrderOutboxCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              "PAID",
-              payment.getProductQty(),
-              payment.getId(),
-              payment.getPaymentKeyId(),
-              payment.getAmount().longValueExact()));
-
-      promotionOutboxOutboundProvider.get().confirmPayment(
-          PutPaymentConfirmedPromotionOutboxCommand.of(
-              payment.getTargetId(),
-              payment.getTargetItemId(),
-              payment.getSub(),
-              request.getIdempotencyKey(),
-              "SCHEDULED",
-              payment.getProductQty(),
-              payment.getId(),
-              payment.getPaymentKeyId(),
-              payment.getAmount().longValueExact())
-      );
-    }
+    // 2) 예약 수량을 실제 재고에서 차감한다.
+    inventoryOutboxOutboundPortSupplier
+        .get()
+        .confirmPayment(
+            ConfirmPaymentInventoryEventCommand.of(
+                payment.getTargetId(),
+                payment.getTargetItemId(),
+                payment.getSub(),
+                request.getIdempotencyKey(),
+                payment.getProductQty()));
   }
 }

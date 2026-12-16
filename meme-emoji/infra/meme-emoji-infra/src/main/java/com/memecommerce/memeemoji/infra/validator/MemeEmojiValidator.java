@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.infra.validator;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackRefundReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
@@ -140,11 +140,11 @@ public class MemeEmojiValidator {
   public void validateReject(
       String id,
       MemeEmojiPackStatus fromStatus,
-      MemeEmojiPackCancelReason reason,
+      MemeEmojiPackCommissionRejectReason reason,
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);
-    requireNonNull(MemeEmojiDdbSchema.FIELD_CANCEL_REASON, reason);
+    requireNonNull(MemeEmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON, reason);
     requireNonNull("now", now);
   }
 

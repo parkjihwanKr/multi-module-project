@@ -26,9 +26,10 @@ public enum FileOutboxStatus {
     String normalized = value.trim();
 
     return Arrays.stream(values())
-        .filter(status ->
-            status.name().equalsIgnoreCase(normalized)
-                || status.code.equalsIgnoreCase(normalized))
+        .filter(
+            status ->
+                status.name().equalsIgnoreCase(normalized)
+                    || status.code.equalsIgnoreCase(normalized))
         .findFirst()
         .orElse(PENDING);
   }

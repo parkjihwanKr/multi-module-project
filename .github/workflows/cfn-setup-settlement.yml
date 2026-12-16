@@ -1,0 +1,67 @@
+name: cfn - Deploy settlement
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: Deployment environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+      effective_at:
+        description: Settlement policy activation time in UTC (ISO 8601)
+        type: string
+        required: true
+      policy_bucket:
+        description: Existing S3 bucket containing settlement/v1/policy.html
+        type: string
+        required: true
+      order_stack_name:
+        description: Order stack name override
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-settlement-${{ inputs.deploy_env }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize submodules
+        shell: bash
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          auth=$(printf 'x-access-token:%s' "$SUBMODULE_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" submodule update --init --recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_CFN_ROLE_ARN }}
+          role-session-name: deploySettlement
+
+      - name: Build, upload and deploy Settlement
+        shell: bash
+        env:
+          DEPLOY_ENV: ${{ inputs.deploy_env }}
+          EFFECTIVE_AT: ${{ inputs.effective_at }}
+          POLICY_BUCKET: ${{ inputs.policy_bucket }}
+          ORDER_STACK_NAME: ${{ inputs.order_stack_name }}
+        run: bash scripts/deploy-settlement.sh "$DEPLOY_ENV" "$EFFECTIVE_AT" "$POLICY_BUCKET"

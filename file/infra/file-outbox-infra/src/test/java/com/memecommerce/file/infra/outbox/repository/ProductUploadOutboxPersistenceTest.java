@@ -17,7 +17,7 @@ class ProductUploadOutboxPersistenceTest {
   void storesOptionArraysAndExpectedKeysWithPendingWorkflow() {
     var ddb = mock(DynamoDbClient.class);
     var repository = new FileOutboxRepositoryImplV1(ddb, "file-outbox");
-    var payload = "{\"productColors\":[\"BLACK\",\"WHITE\"],\"productSizes\":[\"M\"]}";
+    var payload = "{\"category\":\"SHOES\",\"color\":[\"BLACK\",\"WHITE\"],\"size\":[\"230\",\"235\"]}";
     repository.createWaitingForUpload(
         "intent",
         "seller",
@@ -37,6 +37,19 @@ class ProductUploadOutboxPersistenceTest {
         List.of("image/main", "image/thumbnail"),
         item.get("expectedObjectKeys").l().stream().map(value -> value.s()).toList());
     assertNotNull(request.getValue().conditionExpression());
+  }
+
+  @Test
+  void preservesDefaultAndMeasuredOptionPayloadsWithoutRewritingCodes() {
+    for (String size : List.of("ONE_SIZE", "RING_12", "DIMENSIONS_1200X600X750_MM")) {
+      var ddb = mock(DynamoDbClient.class);
+      var repository = new FileOutboxRepositoryImplV1(ddb, "file-outbox");
+      var payload = "{\"color\":[\"DEFAULT\"],\"size\":[\"" + size + "\"],\"variants\":[{\"color\":\"DEFAULT\",\"size\":\"" + size + "\",\"quantity\":3}]}";
+      repository.createWaitingForUpload("intent", "seller", "PRODUCT_DRAFT_CREATE", payload, List.of("image/main"));
+      var request = ArgumentCaptor.forClass(PutItemRequest.class);
+      verify(ddb).putItem(request.capture());
+      assertEquals(payload, request.getValue().item().get("workflowPayload").s());
+    }
   }
 
   @Test

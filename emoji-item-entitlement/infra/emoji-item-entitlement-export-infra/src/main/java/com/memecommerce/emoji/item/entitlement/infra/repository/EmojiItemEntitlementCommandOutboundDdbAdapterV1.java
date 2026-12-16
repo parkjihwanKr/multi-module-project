@@ -69,11 +69,11 @@ public class EmojiItemEntitlementCommandOutboundDdbAdapterV1 {
   private static Map<String, AttributeValue> item(GrantPurchasedEmojiItemEntitlementCommand command,
       EmojiItemEntitlementType type, Instant now) {
     Map<String, AttributeValue> item = new HashMap<>();
-    put(item, EmojiItemEntitlementDdbSchema.FIELD_ID, idOf(command.getOrderId()));
+    put(item, EmojiItemEntitlementDdbSchema.FIELD_ID, idOf(command.getEntitlementKey()));
     put(item, EmojiItemEntitlementDdbSchema.FIELD_USER_SUB, command.getUserSub());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_ITEM_TYPE, type.getCode());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_ITEM_ID, command.getItemId());
-    put(item, EmojiItemEntitlementDdbSchema.FIELD_ENTITLEMENT_ID, idOf(command.getOrderId()));
+    put(item, EmojiItemEntitlementDdbSchema.FIELD_ENTITLEMENT_ID, idOf(command.getEntitlementKey()));
     put(item, EmojiItemEntitlementDdbSchema.FIELD_ORDER_ID, command.getOrderId());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_PAYMENT_ID, command.getPaymentId());
     put(item, EmojiItemEntitlementDdbSchema.FIELD_NAME, command.getName());

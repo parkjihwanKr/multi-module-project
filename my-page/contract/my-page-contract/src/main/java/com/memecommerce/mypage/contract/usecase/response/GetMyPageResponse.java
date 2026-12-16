@@ -1,7 +1,6 @@
 package com.memecommerce.mypage.contract.usecase.response;
 
 import java.util.List;
-import java.util.Map;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -96,7 +95,7 @@ public class GetMyPageResponse {
     private final int refundedCount;
     private final int deletedCount;
     private final String updatedAt;
-    private final List<Map<String, Object>> histories;
+    private final List<OrderHistoryResponse> histories;
 
     @Builder
     private OrderSummaryHistoryResponse(
@@ -112,7 +111,7 @@ public class GetMyPageResponse {
         int refundedCount,
         int deletedCount,
         String updatedAt,
-        List<Map<String, Object>> histories) {
+        List<OrderHistoryResponse> histories) {
       this.totalCount = totalCount;
       this.prepareCount = prepareCount;
       this.paymentPendingCount = paymentPendingCount;
@@ -133,5 +132,22 @@ public class GetMyPageResponse {
           .histories(List.of())
           .build();
     }
+  }
+
+  @Getter
+  @Builder
+  public static final class OrderHistoryResponse {
+    private final String id;
+    private final String orderedSub;
+    private final String orderType;
+    private final String targetId;
+    private final String itemName;
+    private final String itemCoverImageKey;
+    private final String status;
+    private final String totalPrice;
+    private final Long quantity;
+    private final String createdAt;
+    private final String paidAt;
+    private final String updatedAt;
   }
 }

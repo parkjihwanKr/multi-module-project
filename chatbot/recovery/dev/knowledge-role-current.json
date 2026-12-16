@@ -1,0 +1,35 @@
+{
+    "Role": {
+        "Path": "/",
+        "RoleName": "memeowhub-chatbot-knowledge-role-dev",
+        "RoleId": "AROAWLM4F6W6MIBCPKXRA",
+        "Arn": "arn:aws:iam::*:role/memeowhub-chatbot-knowledge-role-dev",
+        "CreateDate": "2026-10-17T05:48:48+00:00",
+        "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {
+                        "Service": "bedrock.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                        "StringEquals": {
+                            "aws:SourceAccount": "*"
+                        },
+                        "ArnLike": {
+                            "aws:SourceArn": "arn:aws:bedrock:ap-northeast-2:*:knowledge-base/*"
+                        }
+                    }
+                }
+            ]
+        },
+        "Description": "",
+        "MaxSessionDuration": 3600,
+        "RoleLastUsed": {
+            "LastUsedDate": "2026-10-17T06:37:14+00:00",
+            "Region": "ap-northeast-2"
+        }
+    }
+}

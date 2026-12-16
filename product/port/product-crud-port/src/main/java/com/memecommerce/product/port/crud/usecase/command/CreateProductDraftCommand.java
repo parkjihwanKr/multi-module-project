@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.crud.usecase.command;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
-import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -23,14 +23,26 @@ public class CreateProductDraftCommand {
   private final boolean isCertificateVisible;
 
   @Builder
-  private CreateProductDraftCommand(String userSub, String ownerNickname, String name, String description,
-      BigDecimal price, String coverImageKey, List<String> imageKeyList, List<String> certificateKeyList,
-      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, boolean isCertificateVisible) {
+  private CreateProductDraftCommand(
+      String userSub,
+      String ownerNickname,
+      String name,
+      String description,
+      BigDecimal price,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      boolean isCertificateVisible) {
     this.userSub = userSub;
     this.ownerNickname = ownerNickname;
+    ContentTextAssert.requireTitle("이름", name);
     this.name = name;
     this.price = price;
-    if (this.price.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("price는 0보다 커야 합니다.");
+    if (this.price.compareTo(BigDecimal.ZERO) <= 0)
+      throw new IllegalArgumentException("price는 0보다 커야 합니다.");
+    ContentTextAssert.requireDescription("설명", description);
     this.description = normalizeBlankToNull(description);
     this.imageKeyList = normalizeList(imageKeyList);
     this.certificateKeyList = normalizeList(certificateKeyList);
@@ -46,16 +58,17 @@ public class CreateProductDraftCommand {
     this.isCertificateVisible = isCertificateVisible;
   }
 
-  private static String normalizeBlankToNull(String value) { return value == null || value.isBlank() ? null : value; }
-  private static <T> List<T> normalizeList(List<T> value) { return value == null ? Collections.emptyList() : value; }
-  private static void assertNoBlankElements(String fieldName, List<String> values) {
-    for (String value : values) if (value == null || value.isBlank()) throw new IllegalArgumentException(fieldName + "에 공란 값이 포함될 수 없습니다.");
+  private static String normalizeBlankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
-  public static CreateProductDraftCommand from(CreateProductDraftRequest request, String ownerNickname) {
-    return CreateProductDraftCommand.builder().userSub(request.getUserSub()).ownerNickname(ownerNickname)
-        .price(request.getPrice()).coverImageKey(request.getCoverImageKey()).imageKeyList(request.getImageKeyList())
-        .certificateKeyList(request.getCertificateKeyList()).certificates(request.getCertificates()).images(request.getImages())
-        .isCertificateVisible(request.isCertificateVisible()).name(request.getName()).description(request.getDescription()).build();
+  private static <T> List<T> normalizeList(List<T> value) {
+    return value == null ? Collections.emptyList() : value;
+  }
+
+  private static void assertNoBlankElements(String fieldName, List<String> values) {
+    for (String value : values)
+      if (value == null || value.isBlank())
+        throw new IllegalArgumentException(fieldName + "에 공란 값이 포함될 수 없습니다.");
   }
 }

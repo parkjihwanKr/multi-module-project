@@ -6,8 +6,24 @@ import java.util.Objects;
 public record SubmitPromotionFinalImageCommand(
     String promotionId,
     PromotionImageCommand image,
+    PromotionImageCommand mobileImage,
     String expectedStatus,
     String nextStatus) {
+  public SubmitPromotionFinalImageCommand(String promotionId, PromotionImageCommand image,
+      String expectedStatus, String nextStatus) {
+    this(promotionId, image, null, expectedStatus, nextStatus);
+  }
+
+  public static SubmitPromotionFinalImageCommand forFinalsPending(
+      String promotionId, PromotionImageCommand image, PromotionImageCommand mobileImage) {
+    Objects.requireNonNull(mobileImage, "mobileImage");
+    if (image.key().equals(mobileImage.key())) {
+      throw new IllegalArgumentException("Desktop and mobile images must be different files");
+    }
+    return new SubmitPromotionFinalImageCommand(
+        promotionId, image, mobileImage, FINALS_PENDING, FINALS_REQUESTER_PENDING);
+  }
+
   public static final String FINALS_PENDING = "FINALS_PENDING";
   public static final String FINALS_REQUESTER_PENDING = "FINALS_REQUESTER_PENDING";
 

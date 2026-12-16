@@ -14,7 +14,7 @@ on:
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       inventory_outbox_table_name:
         description: "Inventory outbox DynamoDB table name"
         required: false
@@ -41,7 +41,7 @@ on:
       inventory_table_name:
         required: false
         type: string
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       inventory_outbox_table_name:
         required: false
         type: string
@@ -112,7 +112,7 @@ jobs:
       TEMPLATE_FILE: infra/cfn/inventory/inventory.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-inventory-dev' }}
-      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventory-dev' }}
       INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
       STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
@@ -156,7 +156,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

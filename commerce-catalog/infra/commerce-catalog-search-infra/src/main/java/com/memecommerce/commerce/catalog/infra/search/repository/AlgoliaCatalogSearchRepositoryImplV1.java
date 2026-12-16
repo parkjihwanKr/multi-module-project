@@ -7,9 +7,10 @@ import com.memecommerce.commerce.catalog.infra.search.doc.CatalogSearchJsonReade
 import com.memecommerce.commerce.catalog.infra.search.doc.CatalogSearchPageSupport;
 import com.memecommerce.commerce.catalog.infra.search.mapper.AlgoliaCatalogSearchRequestMapper;
 import com.memecommerce.commerce.catalog.infra.search.mapper.AlgoliaCatalogSearchResponseMapper;
-import com.memecommerce.commerce.catalog.port.search.usecase.command.SearchCatalogsCommand;
+import com.memecommerce.commerce.catalog.port.search.usecase.request.SearchCatalogsRequest;
 import com.memecommerce.commerce.catalog.port.search.usecase.result.SearchCatalogResult;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +24,20 @@ public class AlgoliaCatalogSearchRepositoryImplV1 {
   private final String CatalogSearchIndexName;
   private final AlgoliaCatalogSearchRequestMapper requestMapper;
   private final AlgoliaCatalogSearchResponseMapper responseMapper;
+
+  public AlgoliaCatalogSearchRepositoryImplV1(
+      HttpClient httpClient,
+      String algoliaApplicationId,
+      String algoliaSearchApiKey,
+      String catalogSearchIndexName
+  ) {
+    this(
+        httpClient,
+        JsonMapperFactory.externalApiMapper(),
+        algoliaApplicationId,
+        algoliaSearchApiKey,
+        catalogSearchIndexName);
+  }
 
   public AlgoliaCatalogSearchRepositoryImplV1(
       HttpClient httpClient,
@@ -41,7 +56,7 @@ public class AlgoliaCatalogSearchRepositoryImplV1 {
     this.responseMapper = new AlgoliaCatalogSearchResponseMapper(objectMapper, new CatalogSearchJsonReader());
   }
 
-  public PageResult<SearchCatalogResult> search(SearchCatalogsCommand command) {
+  public PageResult<SearchCatalogResult> search(SearchCatalogsRequest command) {
     validateCommand(command);
 
     try {
@@ -69,7 +84,7 @@ public class AlgoliaCatalogSearchRepositoryImplV1 {
     }
   }
 
-  private HttpRequest toHttpRequest(SearchCatalogsCommand command) {
+  private HttpRequest toHttpRequest(SearchCatalogsRequest command) {
     return HttpRequest.newBuilder(requestMapper.toUri())
         .header(requestMapper.applicationIdHeaderName(), requestMapper.getAlgoliaApplicationId())
         .header(requestMapper.apiKeyHeaderName(), requestMapper.getAlgoliaSearchApiKey())
@@ -87,7 +102,7 @@ public class AlgoliaCatalogSearchRepositoryImplV1 {
         "Algolia 상품 검색 요청에 실패했습니다.");
   }
 
-  private void validateCommand(SearchCatalogsCommand command) {
+  private void validateCommand(SearchCatalogsRequest command) {
     if (command == null) {
       throw new CommerceCatalogCustomException(
           CommerceCatalogExceptionCode.REQUIRED_OBJECTS,

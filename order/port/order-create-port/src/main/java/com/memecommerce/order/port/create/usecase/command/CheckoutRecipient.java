@@ -11,7 +11,9 @@ public final class CheckoutRecipient {
   private final String shippingMemo;
 
   @Builder
-  private CheckoutRecipient(String recipientName, String recipientPhoneNumber,
+  private CheckoutRecipient(
+      String recipientName,
+      String recipientPhoneNumber,
       String recipientAddress,
       String shippingMemo) {
     this.recipientName = recipientName;
