@@ -2,6 +2,7 @@ package com.memecommerce.cart.infra.ddb.mapper;
 
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.entity.CartItemType;
+import com.memecommerce.cart.domain.entity.CartStatus;
 import com.memecommerce.cart.infra.ddb.schema.CartDdbConstants;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -18,15 +19,16 @@ public class CartItemMapper {
     putString(item, CartDdbConstants.FIELD_USER_SUB, cart.getUserSub());
     putString(item, CartDdbConstants.FIELD_ITEM_TYPE, cart.getItemType().getCode());
     putString(item, CartDdbConstants.FIELD_ITEM_ID, cart.getItemId());
+    putString(item, CartDdbConstants.FIELD_USER_TARGET_KEY, userTargetKey(cart));
     putString(item, CartDdbConstants.FIELD_TITLE, cart.getTitle());
     putString(item, CartDdbConstants.FIELD_THUMBNAIL_IMAGE_KEY, cart.getThumbnailImageKey());
-    putNumber(item, CartDdbConstants.FIELD_QUANTITY, cart.getQuantity());
     putDecimal(item, CartDdbConstants.FIELD_UNIT_PRICE, cart.getUnitPrice());
-    putDecimal(item, CartDdbConstants.FIELD_TOTAL_PRICE, cart.getTotalPrice());
     putBoolean(item, CartDdbConstants.FIELD_SELECTED, cart.isSelected());
     putInstant(item, CartDdbConstants.FIELD_CREATED_AT, cart.getCreatedAt());
     putInstant(item, CartDdbConstants.FIELD_UPDATED_AT, cart.getUpdatedAt());
     putNumber(item, CartDdbConstants.FIELD_VER, cart.getVer());
+    putString(item, CartDdbConstants.FIELD_STATUS, cart.getStatus().name());
+    putString(item, CartDdbConstants.FIELD_CHECKOUT_ORDER_ID, cart.getCheckoutOrderId());
     return item;
   }
 
@@ -38,19 +40,26 @@ public class CartItemMapper {
         .itemId(stringValue(item, CartDdbConstants.FIELD_ITEM_ID))
         .title(stringValue(item, CartDdbConstants.FIELD_TITLE))
         .thumbnailImageKey(stringValue(item, CartDdbConstants.FIELD_THUMBNAIL_IMAGE_KEY))
-        .quantity(longValue(item, CartDdbConstants.FIELD_QUANTITY))
         .unitPrice(decimalValue(item, CartDdbConstants.FIELD_UNIT_PRICE))
-        .totalPrice(decimalValue(item, CartDdbConstants.FIELD_TOTAL_PRICE))
         .selected(booleanValue(item, CartDdbConstants.FIELD_SELECTED, true))
         .createdAt(instantValue(item, CartDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantValue(item, CartDdbConstants.FIELD_UPDATED_AT))
         .ver(longObjectValue(item, CartDdbConstants.FIELD_VER))
+        .status(statusValue(item))
+        .checkoutOrderId(stringValue(item, CartDdbConstants.FIELD_CHECKOUT_ORDER_ID))
         .build();
   }
 
   private static void putString(Map<String, AttributeValue> item, String key, String value) {
     if (value == null) return;
     item.put(key, AttributeValue.fromS(value));
+  }
+
+  private static String userTargetKey(Cart cart) {
+    if (cart.getItemType() == null || cart.getItemId() == null || cart.getItemId().isBlank()) {
+      return null;
+    }
+    return cart.getItemType().getCode() + "#" + cart.getItemId();
   }
 
   private static void putNumber(Map<String, AttributeValue> item, String key, long value) {
@@ -102,6 +111,12 @@ public class CartItemMapper {
     AttributeValue value = item.get(key);
     return value == null || value.bool() == null ? fallback : Boolean.TRUE.equals(value.bool());
   }
+
+  private static CartStatus statusValue(Map<String, AttributeValue> item) {
+    String value = stringValue(item, CartDdbConstants.FIELD_STATUS);
+    return value == null ? CartStatus.ACTIVE : CartStatus.valueOf(value);
+  }
+
 
   private static Instant instantValue(Map<String, AttributeValue> item, String key) {
     Long value = longObjectValue(item, key);

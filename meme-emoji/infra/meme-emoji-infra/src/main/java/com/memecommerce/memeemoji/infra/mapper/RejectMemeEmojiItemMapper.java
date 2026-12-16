@@ -1,6 +1,8 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReviewStage;
 import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import java.time.Instant;
@@ -23,8 +25,21 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
         MemeEmojiDdbExpressions.conditionFinalReject());
   }
 
+  public static MemeEmojiUpdateExpression toExpression(
+      boolean isDraftStage, MemeEmojiPackStatus toStatus) {
+    MemeEmojiUpdateExpression expression = toExpression(isDraftStage);
+    if (isDraftStage && MemeEmojiReviewStage.fromStatus(toStatus) != null) {
+      return expression;
+    }
+    return new MemeEmojiUpdateExpression(
+        isDraftStage
+            ? MemeEmojiDdbExpressions.removeReviewStageFromUpdate(expression.updateExpression())
+            : MemeEmojiDdbExpressions.removeFinalStageFromUpdate(expression.updateExpression()),
+        expression.conditionExpression());
+  }
+
   public static Map<String, AttributeValue> toValues(
-      String fromStatus, MemeEmojiPackCancelReason reason, Instant updatedAt, boolean isDraftStage) {
+      String fromStatus, MemeEmojiPackCommissionRejectReason reason, Instant updatedAt, boolean isDraftStage) {
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(MemeEmojiDdbExpressions.valueFromStatus(), stringAttr(fromStatus));
     values.put(
@@ -32,9 +47,10 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
         stringAttr(isDraftStage
             ? MemeEmojiDdbExpressions.valueDraftRejectedStatus()
             : MemeEmojiDdbExpressions.valueFinalRejectedStatus()));
-    values.put(MemeEmojiDdbExpressions.valueCancelReason(), stringAttr(reason.getCode()));
+    values.put(MemeEmojiDdbExpressions.valueCommissionRejectReason(), stringAttr(reason.getCode()));
     values.put(MemeEmojiDdbExpressions.valueFalse(), boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueTrue(), boolAttr(true));
+    values.put(MemeEmojiDdbExpressions.valueNullType(), stringAttr("NULL"));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), instantAttr(updatedAt));
     values.put(MemeEmojiDdbExpressions.valueVerInc(), numberAttr(1));
     return values;

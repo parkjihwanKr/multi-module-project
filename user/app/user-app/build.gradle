@@ -1,7 +1,17 @@
 dependencies {
+    implementation project(":user:port:auth-refresh-port")
+    implementation project(":session:port:session-port")
     implementation project(":user:contract:user-contract")
     implementation project(":user:port:user-port")
+    implementation project(":user:port:cognito-port")
     implementation project(":user:domain:user-domain")
 
     implementation project(":file:port:file-export")
 }
+
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named('test') { useJUnitPlatform() }

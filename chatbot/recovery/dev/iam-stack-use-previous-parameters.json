@@ -1,0 +1,26 @@
+[
+  {
+    "ParameterKey": "RoleName",
+    "UsePreviousValue": true
+  },
+  {
+    "ParameterKey": "ArnPrefix",
+    "UsePreviousValue": true
+  },
+  {
+    "ParameterKey": "ArtifactBucketName",
+    "UsePreviousValue": true
+  },
+  {
+    "ParameterKey": "GitHubOrg",
+    "UsePreviousValue": true
+  },
+  {
+    "ParameterKey": "GitHubBranch",
+    "UsePreviousValue": true
+  },
+  {
+    "ParameterKey": "GitHubRepo",
+    "UsePreviousValue": true
+  }
+]

@@ -4,14 +4,54 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(':commerce-catalog:port:commerce-catalog-export')
+    testImplementation project(':inventory:port:inventory-export')
+    testImplementation project(':reservation:port:reservation-export')
+    testImplementation project(':promotion:port:promotion-export')
+    implementation project(":platform:aws:sqs")
+    implementation "software.amazon.awssdk:sns"
+    implementation project(":common:error")
+    implementation project(":order:wiring:order-prepare-wiring")
+    testImplementation project(":order:app:order-prepare-app")
+    testImplementation project(":order:port:order-prepare-port")
+    implementation project(":order:contract:order-contract")
+    implementation project(":order:wiring:order-burst-prepare-wiring")
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    testImplementation project(":order:adapters:lambda-burst-prepare")
+    testImplementation project(":order:api:order-api")
+  testImplementation project(":order:app:order-burst-prepare-app")
+  testImplementation project(":order:port:order-burst-prepare-port")
+  testImplementation project(":order:infra:order-ddb-infra")
+  testImplementation project(":order:infra:order-burst-prepare-infra")
+  testImplementation project(":order:infra:order-prepare-infra")
+  testImplementation project(":product:port:product-export")
+  testImplementation project(":user:port:user-export")
+  testImplementation 'software.amazon.awssdk:dynamodb'
+  testImplementation 'software.amazon.awssdk:sqs'
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     implementation project(":order:port:order-consumer-event-port")
     implementation project(":order:wiring:order-consumer-event-wiring")
 
     implementation project(":platform:json")
-    implementation project(":platform:lambda:ddb")
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named("test") { useJUnitPlatform() }
+tasks.named("shadowJar") { mergeServiceFiles() }
+
+tasks.register('lambdaZip', Zip) {
+  archiveFileName = 'lambda-order-burst-consumer-event.zip'
+  destinationDirectory = layout.buildDirectory.dir('distributions')
+  into('lib') {
+    from(tasks.named('jar')) { rename { 'handler.jar' } }
+    from(configurations.runtimeClasspath)
+  }
+}
+
+dependencies {
+  testImplementation project(':inventory:infra:inventory-export-infra')
 }

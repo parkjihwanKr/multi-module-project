@@ -90,6 +90,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
                 GetItemRequest.builder()
                     .tableName(table)
                     .key(ReactionRepositorySupport.pk(id))
+                    .consistentRead(true)
                     .build())
             .item();
 
@@ -134,7 +135,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
           .map(ReactionItemMapper::toDomain)
           .filter(Objects::nonNull)
           .filter(reaction -> query.getEmojiType().equals(reaction.getEmojiType()))
-          .forEach(reaction -> addReaction(aggregates, reaction));
+          .forEach(reaction -> addReaction(aggregates, reaction, query.getViewerSub()));
 
       lastEvaluatedKey = response.lastEvaluatedKey();
     } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
@@ -171,7 +172,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
       response.items().stream()
           .map(ReactionItemMapper::toDomain)
           .filter(Objects::nonNull)
-          .forEach(reaction -> addReaction(aggregates, reaction));
+          .forEach(reaction -> addReaction(aggregates, reaction, null));
 
       lastEvaluatedKey = response.lastEvaluatedKey();
     } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
@@ -243,14 +244,14 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
     return builder.build();
   }
 
-  private void addReaction(Map<String, EmojiAggregate> aggregates, Reaction reaction) {
+  private void addReaction(Map<String, EmojiAggregate> aggregates, Reaction reaction, String viewerSub) {
     aggregates
         .computeIfAbsent(
             reaction.getReactionEmojiId(),
             reactionEmojiId -> new EmojiAggregate(
                 reaction.getEmojiType().getCode(),
                 reactionEmojiId))
-        .add(reaction.getCreatedAt());
+        .add(reaction.getCreatedAt(), viewerSub != null && viewerSub.equals(reaction.getUserSub()) ? reaction.getId() : null);
   }
 
   private Comparator<EmojiAggregate> comparator(ReactionPageSort sort) {

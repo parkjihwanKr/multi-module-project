@@ -19,6 +19,11 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   private final UserQueryDdbAdapterImplV1 ddb;
 
   @Override
+  public String getEmail(String sub) {
+    return ddb.findBySub(sub).orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND)).getEmail();
+  }
+
+  @Override
   public void validateUserOrThrow(String sub) {
     ddb.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
@@ -85,12 +90,24 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   }
 
   @Override
+  public UserFileIdentitySnapshot validateRoleApplicationOrThrow(String sub, String requestedRole) {
+    User user = ddb.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    Role role = Role.fromAuthority(requestedRole);
+    if (role != Role.SELLER && role != Role.ILLUSTRATOR) {
+      throw new UserCustomException(UserExceptionCode.ROLE_REQUEST_NOT_ALLOWED);
+    }
+    return UserFileIdentitySnapshot.of(
+        user.getSub(), user.getNickname(), user.getPubId(), user.getRole().getAuthority());
+  }
+
+  @Override
   public UserIdentitySnapshot getIdentitySnapshot(String sub) {
     User user = ddb.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return UserIdentitySnapshot.of(
         user.getId(), user.getSub(),
-        user.getRole().getAuthority(), user.getNickname());
+        user.getName(), user.getRole().getAuthority(), user.getNickname(), user.getPubId());
   }
 
   @Override
@@ -117,7 +134,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
     // 3) admin Snapshot
     return UserIdentitySnapshot.of(
         admin.getId(), admin.getSub(),
-        admin.getRole().getAuthority(), admin.getNickname());
+        admin.getName(), admin.getRole().getAuthority(), admin.getNickname(), admin.getPubId());
   }
 
   @Override
@@ -128,7 +145,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
     return UserIdentitySnapshot.of(
         user.getId(), user.getSub(),
-        user.getRole().getAuthority(), user.getNickname());
+        user.getName(), user.getRole().getAuthority(), user.getNickname(), user.getPubId());
   }
 
   @Override
@@ -136,7 +153,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
     User user = ddb.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return MyPageUserIdentitySnapshot.of(
-        user.getSub(), user.getNickname(), user.getRole().getAuthority(),
+        user.getSub(), user.getNickname(), user.getRole().name(),
         user.getName(), user.getPhoneNumber(), user.getEmail(), user.getAddress());
   }
 

@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(':common:contract')
+    implementation project(":commerce-catalog:domain:commerce-catalog-domain")
+    implementation project(":common:types")
+}

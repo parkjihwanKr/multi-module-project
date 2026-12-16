@@ -30,6 +30,7 @@ public final class Notification {
   private final Instant scheduledAt;
   private final Instant deliveredAt;
   private final Instant readAt;
+  private final boolean isRead;
   private final Instant expiresAt;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -65,6 +66,7 @@ public final class Notification {
       Instant scheduledAt,
       Instant deliveredAt,
       Instant readAt,
+      boolean isRead,
       Instant expiresAt,
       Instant createdAt,
       Instant updatedAt,
@@ -99,6 +101,7 @@ public final class Notification {
     this.scheduledAt = scheduledAt;
     this.deliveredAt = deliveredAt;
     this.readAt = readAt;
+    this.isRead = isRead;
     this.expiresAt = expiresAt;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -134,6 +137,7 @@ public final class Notification {
   public Instant getScheduledAt() { return scheduledAt; }
   public Instant getDeliveredAt() { return deliveredAt; }
   public Instant getReadAt() { return readAt; }
+  public boolean isRead() { return isRead; }
   public Instant getExpiresAt() { return expiresAt; }
   public Instant getCreatedAt() { return createdAt; }
   public Instant getUpdatedAt() { return updatedAt; }
@@ -174,6 +178,7 @@ public final class Notification {
         .scheduledAt(scheduledAt)
         .deliveredAt(deliveredAt)
         .readAt(readAt)
+        .isRead(isRead)
         .expiresAt(expiresAt)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
@@ -210,6 +215,7 @@ public final class Notification {
     private Instant scheduledAt;
     private Instant deliveredAt;
     private Instant readAt;
+    private boolean isRead;
     private Instant expiresAt;
     private Instant createdAt;
     private Instant updatedAt;
@@ -247,6 +253,7 @@ public final class Notification {
     public Builder scheduledAt(Instant v) { this.scheduledAt = v; return this; }
     public Builder deliveredAt(Instant v) { this.deliveredAt = v; return this; }
     public Builder readAt(Instant v) { this.readAt = v; return this; }
+    public Builder isRead(boolean v) { this.isRead = v; return this; }
     public Builder expiresAt(Instant v) { this.expiresAt = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
@@ -261,7 +268,7 @@ public final class Notification {
           eventType, category, status, severity, audienceType, senderAudienceType, channel,
           targetKey, senderKey, channelTarget, broadcastId, templateCode,
           title, message, dedupeKey, metadataJson, payloadJson,
-          occurredAt, scheduledAt, deliveredAt, readAt, expiresAt,
+          occurredAt, scheduledAt, deliveredAt, readAt, isRead, expiresAt,
           createdAt, updatedAt, isDeleted, deletedAt, ver, sub
       );
     }

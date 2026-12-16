@@ -10,11 +10,21 @@ import java.util.Set;
 public enum PromotionStatus {
   PAYMENT_PENDING("PAYMENT_PENDING"),
   DRAFT_SUBMITTED("DRAFT_SUBMITTED"),
+  FINALS_PENDING("FINALS_PENDING"),
+  FINALS_REQUESTER_PENDING("FINALS_REQUESTER_PENDING"),
+  REQUESTER_APPROVED("REQUESTER_APPROVED"),
+  FINALS_REQUESTER_REJECTED("FINALS_REQUESTER_REJECTED"),
+  FINALS_ADMIN_REJECTED("FINALS_ADMIN_REJECTED"),
   DRAFT_REJECTED("DRAFT_REJECTED"),
-  SCHEDULED("SCHEDULED"),
-  IN_PROGRESS("IN_PROGRESS"),
+  COMING_SOON("COMING_SOON"),
+  ACTIVE("ACTIVE"),
+  CANCELLED("CANCELLED"),
   ENDED("ENDED"),
-  DELETED("DELETED");
+  DELETED("DELETED"),
+
+  // 기존 DDB 데이터 역직렬화 호환용이며, 신규 상태 전이에는 사용하지 않는다.
+  PAYMENT_COMPLETE("PAYMENT_COMPLETE"),
+  IMAGE_SUBMITTED("IMAGE_SUBMITTED");
 
   private final String code;
 
@@ -32,7 +42,11 @@ public enum PromotionStatus {
     if (value == null) return DRAFT_SUBMITTED;
     String code = value.trim().toUpperCase(Locale.ROOT);
     if ("REQUESTED".equals(code) || "REVIEW_PENDING".equals(code)) return DRAFT_SUBMITTED;
-    if ("ACTIVE".equals(code)) return IN_PROGRESS;
+    if ("SCHEDULED".equals(code)) return COMING_SOON;
+    if ("IN_PROGRESS".equals(code)) return ACTIVE;
+    if ("PAYMENT_COMPLETE".equals(code)) return FINALS_PENDING;
+    if ("IMAGE_SUBMITTED".equals(code)) return FINALS_REQUESTER_PENDING;
+    if ("IMAGE_REJECTED".equals(code)) return FINALS_ADMIN_REJECTED;
     if ("REJECTED".equals(code)) return DRAFT_REJECTED;
 
     for (PromotionStatus status : values()) {
@@ -46,7 +60,11 @@ public enum PromotionStatus {
     if (value == null) throw new PromotionCustomException(PromotionExceptionCode.NOT_EXIST_STATUS);
     String code = value.trim().toUpperCase(Locale.ROOT);
     if ("REQUESTED".equals(code) || "REVIEW_PENDING".equals(code)) return DRAFT_SUBMITTED;
-    if ("ACTIVE".equals(code)) return IN_PROGRESS;
+    if ("SCHEDULED".equals(code)) return COMING_SOON;
+    if ("IN_PROGRESS".equals(code)) return ACTIVE;
+    if ("PAYMENT_COMPLETE".equals(code)) return FINALS_PENDING;
+    if ("IMAGE_SUBMITTED".equals(code)) return FINALS_REQUESTER_PENDING;
+    if ("IMAGE_REJECTED".equals(code)) return FINALS_ADMIN_REJECTED;
     if ("REJECTED".equals(code)) return DRAFT_REJECTED;
 
     for (PromotionStatus status : values()) {
@@ -67,24 +85,30 @@ public enum PromotionStatus {
     return false;
   }
 
-  public static void isDisplayStatus(PromotionStatus status){
-    Set<PromotionStatus> completedSet = Set.of(ENDED, IN_PROGRESS);
+  public static void isDisplayStatus(PromotionStatus status) {
+    Set<PromotionStatus> completedSet =
+        Set.of(
+            DRAFT_SUBMITTED,
+            FINALS_PENDING,
+            FINALS_REQUESTER_PENDING,
+            REQUESTER_APPROVED,
+            ENDED,
+            ACTIVE);
     for (PromotionStatus promotionStatus : completedSet) {
-      if (status.equals(promotionStatus))
-        return;
+      if (status.equals(promotionStatus)) return;
     }
     throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_DISPLAY_STATUS);
   }
 
-  public static boolean isAllowedPatchStatus(PromotionStatus status){
-    return Set.of(DRAFT_SUBMITTED, DRAFT_REJECTED).contains(status);
+  public static boolean isAllowedPatchStatus(PromotionStatus status) {
+    return Set.of(DRAFT_SUBMITTED, DRAFT_REJECTED, FINALS_REQUESTER_REJECTED, FINALS_ADMIN_REJECTED)
+        .contains(status);
   }
 
   public static boolean isAvailableSoftDelete(PromotionStatus status) {
-    Set<PromotionStatus> availableSet = Set.of(ENDED, DRAFT_REJECTED, DELETED);
+    Set<PromotionStatus> availableSet = Set.of(ENDED, CANCELLED, DRAFT_REJECTED, DELETED);
     for (PromotionStatus promotionStatus : availableSet) {
-      if (status.equals(promotionStatus))
-        return true;
+      if (status.equals(promotionStatus)) return true;
     }
     return false;
   }
@@ -92,8 +116,7 @@ public enum PromotionStatus {
   public static boolean isAvailableRestore(PromotionStatus status) {
     Set<PromotionStatus> availableSet = Set.of(DELETED);
     for (PromotionStatus promotionStatus : availableSet) {
-      if (status.equals(promotionStatus))
-        return true;
+      if (status.equals(promotionStatus)) return true;
     }
     return false;
   }

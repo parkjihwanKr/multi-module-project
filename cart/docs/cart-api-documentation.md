@@ -84,8 +84,7 @@ Content-Type: application/json
 ```json
 {
   "itemType": "PRODUCT",
-  "itemId": "product-001",
-  "quantity": 2
+  "itemId": "product-001"
 }
 ```
 
@@ -95,7 +94,6 @@ Content-Type: application/json
 |---|---:|---:|---|
 | `itemType` | String | 필수 | 장바구니 항목 타입 |
 | `itemId` | String | 필수 | 장바구니에 담을 대상 ID |
-| `quantity` | Long | 필수 | 장바구니 수량 |
 
 ### 2.5 검증 조건
 
@@ -103,7 +101,6 @@ Content-Type: application/json
 |---|---|
 | `itemType` | blank 불가, 50자 이하, `PRODUCT`, `MEME-EMOJI`, `EMOJI` 지원 |
 | `itemId` | blank 불가, 100자 이하 |
-| `quantity` | null 불가, 0보다 커야 함 |
 
 ### 2.6 성공 응답 예시
 
@@ -117,9 +114,7 @@ Content-Type: application/json
     "itemId": "product-001",
     "title": "상품명",
     "thumbnailImageKey": "products/cover.png",
-    "quantity": 2,
     "unitPrice": "12000",
-    "totalPrice": "24000",
     "selected": true,
     "createdAt": "2026-06-02T00:00:00Z",
     "updatedAt": "2026-06-02T00:00:00Z"
@@ -154,13 +149,14 @@ Authorization: Bearer {accessToken}
 ### 3.3 QueryString Parameters
 
 ```http
-GET /v1/carts/summary?cursor=xxx&size=20
+GET /v1/carts/summary?cursor=xxx&size=20&status=ACTIVE
 ```
 
 | 이름 | 타입 | 필수 여부 | 설명 |
 |---|---:|---:|---|
 | `cursor` | String | 선택 | 커서 기반 페이지 조회용 cursor |
 | `size` | String / Number | 선택 | 페이지 크기 |
+| `status` | String | 선택 | `ACTIVE` 또는 `PAYMENT_CONFIRMED` 상태로 필터링. 생략하면 전체 조회 |
 
 ### 3.4 QueryString 검증 조건
 
@@ -168,6 +164,7 @@ GET /v1/carts/summary?cursor=xxx&size=20
 |---|---|
 | `cursor` | 값이 있으면 커서 파서가 처리할 수 있는 형식 |
 | `size` | 값이 있으면 숫자 형식. `PageRequestDefaults`의 최소/최대 범위로 clamp |
+| `status` | 값이 있으면 `CartStatus` 값과 일치해야 함 |
 
 ### 3.5 성공 응답 예시
 
@@ -183,9 +180,7 @@ GET /v1/carts/summary?cursor=xxx&size=20
         "itemId": "product-001",
         "title": "상품명",
         "thumbnailImageKey": "products/cover.png",
-        "quantity": 2,
         "unitPrice": "12000",
-        "totalPrice": "24000",
         "selected": true,
         "createdAt": "2026-06-02T00:00:00Z",
         "updatedAt": "2026-06-02T00:00:00Z"
@@ -199,77 +194,9 @@ GET /v1/carts/summary?cursor=xxx&size=20
 
 ---
 
-## 4. 장바구니 아이템 수량 수정 API
+## 4. 장바구니 아이템 삭제 API
 
 ### 4.1 기본 정보
-
-```http
-PATCH /v1/carts/items/{id}/quantity
-```
-
-| 항목 | 값 |
-|---|---|
-| Lambda Function Name | `patch-cart-item-quantity-adapters` |
-| Handler | `PatchCartItemQuantityHandler` |
-| 인증 | 필요 |
-| 요청 Body | JSON |
-| 응답 Body | `StandardResponse<PatchCartItemQuantityResponse>` |
-
-### 4.2 Path Parameter
-
-| 이름 | 타입 | 필수 여부 | 설명 |
-|---|---:|---:|---|
-| `id` | String | 필수 | 수량을 수정할 장바구니 아이템 ID |
-
-### 4.3 요청 Header
-
-```http
-Authorization: Bearer {accessToken}
-Content-Type: application/json
-```
-
-### 4.4 요청 Body
-
-```json
-{
-  "quantity": 3
-}
-```
-
-### 4.5 요청 필드
-
-| 필드 | 타입 | 필수 여부 | 설명 |
-|---|---:|---:|---|
-| `quantity` | Long | 필수 | 변경할 수량 |
-
-### 4.6 검증 조건
-
-| 필드 | 조건 |
-|---|---|
-| `id` | Path Parameter blank 불가 |
-| `quantity` | null 불가, 0보다 커야 함 |
-
-### 4.7 성공 응답 예시
-
-```json
-{
-  "ok": true,
-  "data": {
-    "id": "cart-001",
-    "quantity": 3,
-    "unitPrice": "12000",
-    "totalPrice": "36000",
-    "selected": true,
-    "updatedAt": "2026-06-02T00:00:00Z"
-  }
-}
-```
-
----
-
-## 5. 장바구니 아이템 삭제 API
-
-### 5.1 기본 정보
 
 ```http
 DELETE /v1/carts/items
@@ -283,14 +210,14 @@ DELETE /v1/carts/items
 | 요청 Body | JSON |
 | 응답 Body | String |
 
-### 5.2 요청 Header
+### 4.2 요청 Header
 
 ```http
 Authorization: Bearer {accessToken}
 Content-Type: application/json
 ```
 
-### 5.3 요청 Body
+### 4.3 요청 Body
 
 ```json
 {
@@ -301,19 +228,19 @@ Content-Type: application/json
 }
 ```
 
-### 5.4 요청 필드
+### 4.4 요청 필드
 
 | 필드 | 타입 | 필수 여부 | 설명 |
 |---|---:|---:|---|
 | `itemIdList` | List<String> | 필수 | 삭제할 장바구니 아이템 ID 목록 |
 
-### 5.5 검증 조건
+### 4.5 검증 조건
 
 | 필드 | 조건 |
 |---|---|
 | `itemIdList` | null 불가, 최소 1개 이상, 최대 20개, blank 요소 불가, 중복 불가 |
 
-### 5.6 성공 응답 예시
+### 4.6 성공 응답 예시
 
 ```json
 {
@@ -324,18 +251,17 @@ Content-Type: application/json
 
 ---
 
-## 6. 권한 요약
+## 5. 권한 요약
 
 | API | 인증 | Handler 기준 권한 체크 |
 |---|---:|---|
 | `POST /v1/carts/items` | 필요 | sub 존재 여부 |
 | `GET /v1/carts/summary` | 필요 | sub 존재 여부 |
-| `PATCH /v1/carts/items/{id}/quantity` | 필요 | sub 존재 여부 |
 | `DELETE /v1/carts/items` | 필요 | sub 존재 여부 |
 
 ---
 
-## 7. Error Code 요약
+## 6. Error Code 요약
 
 `CartExceptionCode` 기준으로 작성한다.
 
@@ -349,7 +275,6 @@ Content-Type: application/json
 | `CART-006` | 404 | 장바구니에 등록할 상품/이모지/밈모지가 존재하지 않습니다. |
 | `CART-007` | 400 | 검증을 해야할 파일들 중 하나 이상이 없습니다. |
 | `CART-008` | 500 | 장바구니 데이터 처리 중 오류가 발생했습니다. |
-| `CART-009` | 400 | 현재 장바구니에 담긴 수량과 요청하신 상품의 수량이 같습니다. |
 | `CART-010` | 403 | 현재 장바구니의 소유자가 아닙니다. |
 | `CART-011` | 400 | 삭제할 아이템 아이디를 요청 받지 못했습니다. |
 | `CART-012` | 400 | 한 요청에 삭제할 수 있는 장바구니의 갯수는 20개가 최대입니다. |
@@ -358,26 +283,27 @@ Content-Type: application/json
 
 ---
 
-## 8. 정리 포인트
+## 7. 정리 포인트
 
-현재 Cart API는 크게 세 그룹으로 나뉜다.
+현재 Cart API는 생성, 조회, 삭제로 나뉜다. 주문 수량은 Checkout에서 결정한다.
+Cart의 `unitPrice`는 담을 당시 표시용 가격이며, 주문 금액은 주문 준비 시 현재 상품 가격과 요청 수량으로 계산한다.
+기존 DynamoDB 행의 `quantity`와 `totalPrice` 속성은 읽지 않으며 신규 행에는 기록하지 않는다.
 
-### 8.1 장바구니 생성/수정 계열
+### 7.1 장바구니 생성 계열
 
 - `POST /v1/carts/items`
-- `PATCH /v1/carts/items/{id}/quantity`
 
-### 8.2 장바구니 조회 계열
+### 7.2 장바구니 조회 계열
 
 - `GET /v1/carts/summary`
 
-### 8.3 장바구니 삭제 계열
+### 7.3 장바구니 삭제 계열
 
 - `DELETE /v1/carts/items`
 
 ---
 
-## 9. 주의 사항
+## 8. 주의 사항
 
 `DELETE /v1/carts/items`는 현재 Handler 기준으로 `ApiSuccessResponses.ok("장바구니 아이템 삭제에 성공했습니다.", ...)`를 직접 반환한다. 다른 Cart API처럼 명시적 Response DTO가 필요한 경우 별도 응답 객체를 추가할 수 있다.
 

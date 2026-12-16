@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":reservation:port:reservation-export")
+    implementation project(":reservation:domain:reservation-domain")
+
+    implementation "software.amazon.awssdk:dynamodb"
+}

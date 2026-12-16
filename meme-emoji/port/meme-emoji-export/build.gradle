@@ -1,3 +1,9 @@
 dependencies {
+    implementation project(":common:domain")
+    implementation project(":common:contract")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
 }
+
+dependencies { testImplementation "org.junit.jupiter:junit-jupiter:5.10.2" }
+
+tasks.named('test') { useJUnitPlatform() }

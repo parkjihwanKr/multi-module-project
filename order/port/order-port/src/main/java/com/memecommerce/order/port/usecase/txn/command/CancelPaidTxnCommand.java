@@ -11,16 +11,21 @@ public class CancelPaidTxnCommand {
   private final String orderedSub;
   private final String idempotencyKey;
 
-  private final String paymentId;     // payment row pk
+  private final String paymentId; // payment row pk
   private final String paymentKey;
   private final long amount;
 
-  private final String cancelReason;  // code ("OUT_OF_STOCK" ??
+  private final String cancelReason; // 취소 사유 코드
   private final long quantity;
 
   public static CancelPaidTxnCommand of(
-      String orderId, String targetId, long quantity, String orderedSub,
-      String idempotencyKey, String paymentKey, String cancelReason,
+      String orderId,
+      String targetId,
+      long quantity,
+      String orderedSub,
+      String idempotencyKey,
+      String paymentKey,
+      String cancelReason,
       Long amount) {
     return CancelPaidTxnCommand.builder()
         .orderId(orderId)

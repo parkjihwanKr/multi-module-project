@@ -1,0 +1,5 @@
+dependencies {
+  api project(":order:port:order-port")
+  api project(":order:contract:order-contract")
+  api project(":order:domain:order-domain")
+}

@@ -18,6 +18,13 @@ public final class ValidationAssert {
     return value;
   }
 
+  public static int requireRating(String fieldName, int value) {
+    if (value < 1 || value > 5) {
+      throw new IllegalArgumentException(fieldName + "은(는) 1점부터 5점까지 입력해야 합니다.");
+    }
+    return value;
+  }
+
   public static <T> T requireNonNull(String fieldName, T value) {
     if (value == null) {
       throw new IllegalArgumentException(fieldName + "는(은) 필수 입력값입니다.");
@@ -130,6 +137,12 @@ public final class ValidationAssert {
         throw new IllegalArgumentException(fieldName + "에는 빈 값이 포함될 수 없습니다.");
       }
     }
+  }
+
+  public static String requireText(String fieldName, String value) {
+    if (value == null || value.isBlank())
+      throw new IllegalArgumentException(fieldName + " must not be blank");
+    return value;
   }
 
   public static void requireTrue(boolean expression, String message) {

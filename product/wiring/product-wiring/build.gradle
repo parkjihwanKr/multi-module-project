@@ -12,9 +12,14 @@ dependencies {
     implementation project(':user:port:user-export')
     implementation project(':notification:wiring:notification-export-wiring')
     implementation project(':notification:port:notification-export')
-    implementation project(':commerce-catalog-outbox:port:commerce-catalog-outbox-port')
-    implementation project(':commerce-catalog-outbox:wiring:commerce-catalog-outbox-export-wiring')
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

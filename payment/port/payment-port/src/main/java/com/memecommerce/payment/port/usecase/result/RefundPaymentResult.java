@@ -5,6 +5,4 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class RefundPaymentResult {
-
-}
+public class RefundPaymentResult {}

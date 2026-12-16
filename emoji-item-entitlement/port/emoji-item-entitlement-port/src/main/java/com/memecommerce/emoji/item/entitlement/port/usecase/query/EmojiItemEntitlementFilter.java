@@ -4,7 +4,7 @@ import lombok.Getter;
 
 @Getter
 public enum EmojiItemEntitlementFilter {
-  ALL("ALL"),
+  EMOJI_ITEM("EMOJI_ITEM"),
   EMOJI("EMOJI"),
   MEME_EMOJI("MEME_EMOJI");
 
@@ -20,7 +20,7 @@ public enum EmojiItemEntitlementFilter {
 
   public static EmojiItemEntitlementFilter from(String raw) {
     if (raw == null || raw.isBlank()) {
-      return ALL;
+      return EMOJI_ITEM;
     }
 
     String normalized = raw.trim()
@@ -32,6 +32,6 @@ public enum EmojiItemEntitlementFilter {
       }
     }
 
-    throw new IllegalArgumentException("지원하지 않는 이모지 아이템 필터입니다: " + raw);
+    throw new IllegalArgumentException("지원하지 않는 이모지 아이템 type입니다: " + raw);
   }
 }

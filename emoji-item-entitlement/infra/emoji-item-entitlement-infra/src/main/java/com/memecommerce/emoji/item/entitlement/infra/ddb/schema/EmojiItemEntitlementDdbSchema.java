@@ -19,6 +19,9 @@ public class EmojiItemEntitlementDdbSchema {
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_PRIMARY_IMAGE_KEY = "primaryImageKey";
+  public static final String FIELD_EMOJI_ITEM_COVER_IMAGE_KEY = "emojiItemCoverImageKey";
+  public static final String FIELD_EMOJI_ITEM_IMAGE_KEY_LIST = "emojiItemImageKeyList";
+  public static final String FIELD_IS_DERIVATIVE = "isDerivative";
   public static final String FIELD_OWNER_SUB = "ownerSub";
   public static final String FIELD_OWNER_NICKNAME = "ownerNickname";
   public static final String FIELD_PURCHASED_AT = "purchasedAt";

@@ -20,6 +20,14 @@ Parameters:
     Type: String
     Description: "S3 key containing the user auth adapters deployment jar"
 
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing the user DynamoDB Stream publisher adapters jar"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing the user SQS consumer adapters jar"
+
   AuthCallbackArtifactKey:
     Type: String
     Description: "S3 key containing the dedicated auth callback adapters deployment jar"
@@ -49,23 +57,44 @@ Parameters:
     Default: "memeowhub-files-dev"
     Description: "File DynamoDB table name used by user profile file metadata sync"
 
+  ProductTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+    Description: "Product table updated by user nickname cascade"
+
+  OrderTableName:
+    Type: String
+    Default: "memeowhub-orders-dev"
+    Description: "Order table updated by user nickname cascade"
+
+  PromotionTableName:
+    Type: String
+    Default: "memeowhub-promotions-dev"
+    Description: "Promotion table updated by user nickname cascade"
+
+  EmojiTableName:
+    Type: String
+    Default: "memeowhub-emojis-dev"
+    Description: "Emoji table updated by user nickname cascade"
+
+  MemeEmojiTableName:
+    Type: String
+    Default: "memeowhub-meme-emojis-dev"
+    Description: "MemeEmoji table updated by user nickname cascade"
+
   PrivateBucketName:
     Type: String
     Description: "Private file bucket used to delete replaced role proof files"
 
   CorsAllowedOrigin:
     Type: String
-    Default: "https://memeowhub.com"
+    Default: '__shared__'
     Description: "Allowed browser origin for credentialed user API requests"
 
-  Runtime:
-    Type: String
-    Default: java17
-    AllowedValues: [java17]
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
 
   Timeout:
     Type: Number
@@ -125,23 +154,97 @@ Parameters:
 
   RefreshTtlSec:
     Type: Number
-    Default: 2592000
+    Default: 604800
     Description: "Refresh session cookie ttl seconds"
 
-Mappings:
-  ApiDomainMap:
-    dev:
-      DomainName: "api.prod.memeowhub.com"
-    prod:
-      DomainName: "api.prod.memeowhub.com"
-
 Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedAuthArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${AuthArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedAuthCallbackArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${AuthCallbackArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedAuthLogoutArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${AuthLogoutArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedAuthRefreshArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${AuthRefreshArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedGetMyInfoArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${GetMyInfoArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedCorsAllowedOrigin: !Equals [!Ref CorsAllowedOrigin, '__shared__']
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
   UseCustomDomain: !And
     - !Condition HasApiCertificateArn
     - !Equals [!Ref CreateCustomDomain, "true"]
 
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedAuthArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedAuthArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-auth-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${AuthArtifactKey}.layer.zip'
+
+  PackagedAuthCallbackArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedAuthCallbackArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-authcallback-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${AuthCallbackArtifactKey}.layer.zip'
+
+  PackagedAuthLogoutArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedAuthLogoutArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-authlogout-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${AuthLogoutArtifactKey}.layer.zip'
+
+  PackagedAuthRefreshArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedAuthRefreshArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-authrefresh-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${AuthRefreshArtifactKey}.layer.zip'
+
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedGetMyInfoArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedGetMyInfoArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-getmyinfo-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${GetMyInfoArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-user-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
   UserTableReadPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -247,6 +350,22 @@ Resources:
               - kms:Decrypt
             Resource: !Ref SessionKmsKeyArn
 
+  SessionAuthorizerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memeowhub-session-authorizer-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: dynamodb:Query
+            Resource:
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: !Ref SessionKmsKeyArn
+
   SessionLogoutPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -340,6 +459,25 @@ Resources:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref UserTableWritePolicy
         - !Ref PatchMyInfoFileTablePolicy
+      Policies:
+        - PolicyName: write-user-outbox
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:TransactWriteItems
+                Resource:
+                  - !GetAtt UserTable.Arn
+                  - !GetAtt UserOutboxTable.Arn
+        - PolicyName: update-cognito-user-attributes
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cognito-idp:AdminUpdateUserAttributes
+                Resource: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}"
 
   CheckNicknameLambdaRole:
     Type: AWS::IAM::Role
@@ -418,6 +556,22 @@ Resources:
         - !Ref UserTableReadPolicy
         - !Ref SessionRefreshPolicy
 
+  SessionAuthorizerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-session-authorizer-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableReadPolicy
+        - !Ref SessionAuthorizerPolicy
+
   HealthCheckUserLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -443,6 +597,10 @@ Resources:
       AttributeDefinitions:
         - AttributeName: sub
           AttributeType: S
+        - AttributeName: withdrawalState
+          AttributeType: S
+        - AttributeName: updatedAt
+          AttributeType: N
         - AttributeName: email
           AttributeType: S
         - AttributeName: ageGroup
@@ -457,6 +615,17 @@ Resources:
         - AttributeName: sub
           KeyType: HASH
       GlobalSecondaryIndexes:
+        - IndexName: WithdrawalStateUpdatedAtIndex
+          KeySchema:
+            - AttributeName: withdrawalState
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: KEYS_ONLY
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: EmailIndex
           KeySchema:
             - AttributeName: email
@@ -498,6 +667,200 @@ Resources:
         - Key: Environment
           Value: !Ref DeployEnv
 
+  UserOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-user-outbox-${DeployEnv}"
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: outboxId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: outboxId
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Domain
+          Value: user-outbox
+        - Key: Environment
+          Value: !Ref DeployEnv
+
+  UserOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-user-outbox-dlq-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      MessageRetentionPeriod: 1209600
+
+  UserOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-user-outbox-${DeployEnv}.fifo"
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt UserOutboxDlq.Arn
+        maxReceiveCount: 5
+
+  UserOutboxStreamLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-user-outbox-stream-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-user-outbox-stream-and-publish
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource: !GetAtt UserOutboxTable.StreamArn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt UserOutboxQueue.Arn
+
+  UserOutboxConsumerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-user-outbox-consumer-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: consume-user-outbox-queue
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt UserOutboxQueue.Arn
+        - PolicyName: update-nickname-cascade-tables
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ProductOrderPromotionEmojiMemeEmojiUpdate
+                Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}/index/*"
+              - Sid: RoleProofFileNicknameUpdate
+                Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:BatchWriteItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
+              - Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !GetAtt UserTable.Arn
+                  - !Sub "${UserTable.Arn}/index/*"
+
+  UserOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "publish-user-outbox-stream-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.lambda.stream.event.UserStreamEventHandler::handleRequest"
+      Role: !GetAtt UserOutboxStreamLambdaRole.Arn
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref StreamEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USER_OUTBOX_QUEUE_URL: !Ref UserOutboxQueue
+
+  UserOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "consume-user-outbox-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.UserConsumerEventHandler::handleRequest"
+      Role: !GetAtt UserOutboxConsumerLambdaRole.Arn
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ConsumerEventArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          USER_OUTBOX_TABLE: !Ref UserOutboxTable
+          FILE_TABLE_NAME: !Ref FileTableName
+          PRODUCTS_TABLE: !Ref ProductTableName
+          ORDERS_TABLE: !Ref OrderTableName
+          PROMOTION_TABLE: !Ref PromotionTableName
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+
+  UserOutboxStreamMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt UserOutboxTable.StreamArn
+      FunctionName: !Ref UserOutboxStreamFn
+      StartingPosition: LATEST
+      BatchSize: 100
+      MaximumRetryAttempts: 3
+
+  UserOutboxConsumerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt UserOutboxQueue.Arn
+      FunctionName: !Ref UserOutboxConsumerFn
+      BatchSize: 10
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
   UserHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -505,7 +868,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - !Ref CorsAllowedOrigin
+          - {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
         AllowMethods:
           - GET
           - POST
@@ -518,18 +881,22 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  UserJwtAuthorizer:
+  UserSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref UserHttpApi
-      Name: !Sub "user-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "user-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      # 같은 세션 쿠키의 Authorizer 결과를 재사용해 DynamoDB 세션 조회를 줄인다.
+      # DEV 환경에서는 성능 확인을 위해 15분 동안 캐시한다.
+      AuthorizerResultTtlInSeconds: 900
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerAlias
 
   UserHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -542,13 +909,13 @@ Resources:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::DomainName
     Properties:
-      DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      DomainName: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
       DomainNameConfigurations:
         - CertificateArn: !Ref ApiCertificateArn
           EndpointType: REGIONAL
           SecurityPolicy: TLS_1_2
 
-  UserApiMapping:
+  AuthApiMapping:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
@@ -557,7 +924,7 @@ Resources:
       Stage: !Ref UserHttpStage
       ApiMappingKey: v1/auth
 
-  UserUsersApiMapping:
+  UserApiMapping:
     Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
@@ -571,21 +938,21 @@ Resources:
     Type: AWS::Route53::RecordSet
     Properties:
       HostedZoneName: !Sub "${HostedZoneName}."
-      Name: !Sub
-        - "${ApiDomain}."
-        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      Name: !Join ["", [{Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, "."]]
       Type: A
       AliasTarget:
         DNSName: !GetAtt UserApiCustomDomain.RegionalDomainName
         HostedZoneId: !GetAtt UserApiCustomDomain.RegionalHostedZoneId
+        EvaluateTargetHealth: false
 
   AuthCallbackAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "auth-callback-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.auth.callback.AuthCallbackHandlerV2::handleRequest"
       Role: !GetAtt AuthCallbackLambdaRole.Arn
+      Layers: !If [UsePackagedAuthCallbackArtifactKey, [!Ref PackagedAuthCallbackArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref AuthCallbackArtifactKey
@@ -622,9 +989,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "login-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.auth.login.LoginHandlerV2::handleRequest"
       Role: !GetAtt LoginLambdaRole.Arn
+      Layers: !If [UsePackagedAuthArtifactKey, [!Ref PackagedAuthArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref AuthArtifactKey
@@ -635,16 +1003,17 @@ Resources:
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           REDIRECT_URI: !Ref RedirectUri
-          COGNITO_AUTH_SCOPE: "openid email profile"
+          COGNITO_AUTH_SCOPE: "openid email profile aws.cognito.signin.user.admin"
           COGNITO_KAKAO_IDP: "Kakao"
 
   GetMyInfoAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-info-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.GetMyInfoHandler::handleRequest"
       Role: !GetAtt GetMyInfoLambdaRole.Arn
+      Layers: !If [UsePackagedGetMyInfoArtifactKey, [!Ref PackagedGetMyInfoArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref GetMyInfoArtifactKey
@@ -669,13 +1038,48 @@ Resources:
       FunctionName: !Ref GetMyInfoAdaptersFn
       FunctionVersion: !GetAtt GetMyInfoAdaptersVersion.Version
 
+  SessionAuthorizerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "session-authorizer-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.auth.session.SessionAuthorizerHandler::handleRequest"
+      Role: !GetAtt SessionAuthorizerLambdaRole.Arn
+      Layers: !If [UsePackagedAuthRefreshArtifactKey, [!Ref PackagedAuthRefreshArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref AuthRefreshArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
+          USERS_TABLE: !Ref UserTable
+
+  SessionAuthorizerVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SessionAuthorizerFn
+      Description: !Sub "Session authorizer version for ${AuthRefreshArtifactKey} with SnapStart"
+
+  SessionAuthorizerAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref SessionAuthorizerFn
+      FunctionVersion: !GetAtt SessionAuthorizerVersion.Version
+      Name: live
+
   LogoutAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "logout-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.auth.logout.LogoutHandlerV2::handleRequest"
       Role: !GetAtt LogoutLambdaRole.Arn
+      Layers: !If [UsePackagedAuthLogoutArtifactKey, [!Ref PackagedAuthLogoutArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref AuthLogoutArtifactKey
@@ -685,6 +1089,7 @@ Resources:
         ApplyOn: PublishedVersions
       Environment:
         Variables:
+          CORS_ORIGIN: {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
           ENV_TABLE: !Ref SessionTableName
           SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
           USERS_TABLE: !Ref UserTable
@@ -710,9 +1115,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-my-info-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.PatchMyInfoHandler::handleRequest"
       Role: !GetAtt PatchMyInfoLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -721,15 +1127,18 @@ Resources:
       Environment:
         Variables:
           USERS_TABLE: !Ref UserTable
+          USER_OUTBOX_TABLE: !Ref UserOutboxTable
           FILE_TABLE_NAME: !Ref FileTableName
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
 
   CheckNicknameAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "check-nickname-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.CheckNicknameHandler::handleRequest"
       Role: !GetAtt CheckNicknameLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -743,9 +1152,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-role-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.PatchRoleHandler::handleRequest"
       Role: !GetAtt PatchRoleLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -757,13 +1167,226 @@ Resources:
           FILE_TABLE_NAME: !Ref FileTableName
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
 
+  UserWithdrawalJobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memeowhub-user-withdrawal-jobs-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: sub
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: preparedAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: sub
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusPreparedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: preparedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: INCLUDE
+            NonKeyAttributes: [withdrawnAt]
+      SSESpecification:
+        SSEEnabled: true
+
+  PrepareUserWithdrawalRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-user-withdrawal-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: prepare-user-withdrawal
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource:
+                  - !Sub "${UserTable.Arn}/index/WithdrawalStateUpdatedAtIndex"
+                  - !Sub "${UserWithdrawalJobsTable.Arn}/index/StatusPreparedAtIndex"
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !GetAtt UserTable.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: !GetAtt UserWithdrawalJobsTable.Arn
+
+  PrepareUserWithdrawalFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "prepare-user-withdrawal-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.PrepareUserWithdrawalHandler::handleRequest"
+      Role: !GetAtt PrepareUserWithdrawalRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          WITHDRAWAL_JOBS_TABLE: !Ref UserWithdrawalJobsTable
+
+  UserWithdrawalArchiveBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "memeowhub-withdrawal-archive-${AWS::AccountId}-${DeployEnv}-${AWS::Region}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  UserWithdrawalArchiveBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref UserWithdrawalArchiveBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTls
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt UserWithdrawalArchiveBucket.Arn
+              - !Sub '${UserWithdrawalArchiveBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  ArchiveUserWithdrawalRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'memeowhub-user-withdrawal-lambda-role-archive-${DeployEnv}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: archive-user-withdrawal
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub '${UserWithdrawalJobsTable.Arn}/index/StatusPreparedAtIndex'
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt UserTable.Arn
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt UserWithdrawalJobsTable.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub '${UserWithdrawalArchiveBucket.Arn}/withdrawals/v1/*'
+
+  ArchiveUserWithdrawalFn:
+    Type: AWS::Lambda::Function
+    DependsOn: UserWithdrawalArchiveBucketPolicy
+    Properties:
+      FunctionName: !Sub 'archive-user-withdrawal-adapters-${DeployEnv}'
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: 'com.memecommerce.user.adapters.lambda.ArchiveUserWithdrawalHandler::handleRequest'
+      Role: !GetAtt ArchiveUserWithdrawalRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          WITHDRAWAL_JOBS_TABLE: !Ref UserWithdrawalJobsTable
+          WITHDRAWAL_ARCHIVE_BUCKET: !Ref UserWithdrawalArchiveBucket
+
+  UserWithdrawalSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-user-withdrawal-scheduler-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-prepare-user-withdrawal
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !GetAtt PrepareUserWithdrawalFn.Arn
+                  - !GetAtt ArchiveUserWithdrawalFn.Arn
+
+  PrepareUserWithdrawalSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub "memeowhub-user-withdrawal-${DeployEnv}"
+      ScheduleExpression: "rate(15 minutes)"
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt PrepareUserWithdrawalFn.Arn
+        RoleArn: !GetAtt UserWithdrawalSchedulerRole.Arn
+        Input: '{}'
+
+  ArchiveUserWithdrawalSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub 'memeowhub-user-withdrawal-archive-${DeployEnv}'
+      ScheduleExpression: 'rate(15 minutes)'
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt ArchiveUserWithdrawalFn.Arn
+        RoleArn: !GetAtt UserWithdrawalSchedulerRole.Arn
+        Input: '{}'
+
   SoftDeleteUserAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-user-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.SoftDeleteUserHandler::handleRequest"
       Role: !GetAtt SoftDeleteUserLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -777,9 +1400,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-user-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.RestoreUserHandler::handleRequest"
       Role: !GetAtt RestoreUserLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -793,9 +1417,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "refresh-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.auth.refresh.RefreshHandlerV2::handleRequest"
       Role: !GetAtt RefreshLambdaRole.Arn
+      Layers: !If [UsePackagedAuthRefreshArtifactKey, [!Ref PackagedAuthRefreshArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref AuthRefreshArtifactKey
@@ -805,7 +1430,7 @@ Resources:
         ApplyOn: PublishedVersions
       Environment:
         Variables:
-          CORS_ORIGIN: !Ref CorsAllowedOrigin
+          CORS_ORIGIN: {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
           CORS_ALLOW_METHODS: "POST,OPTIONS"
           CORS_ALLOW_HEADERS: "Content-Type,Authorization"
           ENV_TABLE: !Ref SessionTableName
@@ -832,9 +1457,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "health-check-user-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.HealthCheckUserHandler::handleRequest"
       Role: !GetAtt HealthCheckUserLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -891,8 +1517,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "GET /me"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyInfo}"
 
   IntegLogout:
@@ -925,8 +1551,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /me"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
 
   IntegCheckNickname:
@@ -941,9 +1567,9 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref UserHttpApi
-      RouteKey: "PATCH /{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      RouteKey: "PATCH /nickname"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegCheckNickname}"
 
   IntegPatchRole:
@@ -959,8 +1585,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /role"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchRole}"
 
   IntegSoftDeleteUser:
@@ -976,8 +1602,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /softDelete"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteUser}"
 
   IntegRestoreUser:
@@ -993,8 +1619,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref UserJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
       Target: !Sub "integrations/${IntegRestoreUser}"
 
   IntegRefresh:
@@ -1053,6 +1679,14 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  PermissionSessionAuthorizer:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerAlias
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/authorizers/${UserSessionAuthorizer}"
 
   PermissionLogout:
     Type: AWS::Lambda::Permission
@@ -1118,7 +1752,178 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
+  UserEmailLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: user-email-session
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !GetAtt UserTable.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
+              - Effect: Allow
+                Action: [kms:Encrypt, kms:Decrypt]
+                Resource: !Ref SessionKmsKeyArn
+  ChangeUserEmailFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "change-users-email-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.ChangeUserEmailHandler::handleRequest"
+      Role: !GetAtt UserEmailLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          CORS_ORIGIN: {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
+  ChangeUserEmailIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ChangeUserEmailFn.Arn
+      PayloadFormatVersion: "2.0"
+  ChangeUserEmailRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /me/email"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
+      Target: !Sub "integrations/${ChangeUserEmailIntegration}"
+  ChangeUserEmailPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ChangeUserEmailFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/PATCH/me/email"
+  VerifyUserEmailFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "verify-users-email-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.VerifyUserEmailHandler::handleRequest"
+      Role: !GetAtt UserEmailLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          CORS_ORIGIN: {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
+  VerifyUserEmailIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt VerifyUserEmailFn.Arn
+      PayloadFormatVersion: "2.0"
+  VerifyUserEmailRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "POST /me/email/verify"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
+      Target: !Sub "integrations/${VerifyUserEmailIntegration}"
+  VerifyUserEmailPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref VerifyUserEmailFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/POST/me/email/verify"
+  ResendUserEmailFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "resend-users-email-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.user.adapters.lambda.ResendUserEmailVerificationHandler::handleRequest"
+      Role: !GetAtt UserEmailLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+          ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          CORS_ORIGIN: {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
+  ResendUserEmailIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ResendUserEmailFn.Arn
+      PayloadFormatVersion: "2.0"
+  ResendUserEmailRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "POST /me/email/resend"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref UserSessionAuthorizer
+      Target: !Sub "integrations/${ResendUserEmailIntegration}"
+  ResendUserEmailPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ResendUserEmailFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/POST/me/email/resend"
+
 Outputs:
+  UserTableName:
+    Description: "User DynamoDB table name"
+    Value: !Ref UserTable
+
+  UserPoolId:
+    Description: "Cognito user pool id used by JWT authorizers"
+    Value: !Ref CognitoUserPoolId
+
+  UserPoolClientId:
+    Description: "Cognito user pool client id used by JWT authorizers"
+    Value: !Ref CognitoClientId
+
   UserApiId:
     Description: "User HTTP API ID"
     Value: !Ref UserHttpApi
@@ -1135,16 +1940,14 @@ Outputs:
     Description: "User custom domain name"
     Value: !If
       - UseCustomDomain
-      - !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}
       - ""
 
   UserCustomDomainUrl:
     Description: "User custom domain base URL"
     Value: !If
       - UseCustomDomain
-      - !Sub
-        - "https://${ApiDomain}"
-        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - !Join ["", ["https://", {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}]]
       - ""
 
   FnAuthCallback:
@@ -1190,3 +1993,7 @@ Outputs:
   FnHealthCheckUser:
     Description: "Health check user lambda function name"
     Value: !Ref HealthCheckUserAdaptersFn
+
+  SessionAuthorizerArn:
+    Description: "Shared REQUEST Lambda authorizer ARN for session-cookie protected APIs"
+    Value: !Ref SessionAuthorizerAlias

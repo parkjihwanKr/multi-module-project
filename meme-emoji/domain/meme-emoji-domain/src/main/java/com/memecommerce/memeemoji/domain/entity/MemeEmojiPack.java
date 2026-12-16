@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.domain.entity;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.domain.pricing.TimeSaleDiscount;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -15,6 +16,7 @@ public final class MemeEmojiPack {
   private final String name;
   private final String description;
   private final String details;
+  private final TimeSaleDiscount timeSaleDiscount;
   private final BigDecimal price;
   private final BigDecimal fee;
   private final MemeEmojiPackStatus status;
@@ -25,6 +27,7 @@ public final class MemeEmojiPack {
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String emojiIllustrator;
   private final Boolean draftApprovedByAdmin;
   private final Boolean draftApprovedByIllustrator;
@@ -32,7 +35,7 @@ public final class MemeEmojiPack {
   private final Boolean finalApprovedByAdmin;
   private final Boolean finalApprovedByOwner;
   private final Boolean finalRejected;
-  private final MemeEmojiPackCancelReason cancelReason;
+  private final MemeEmojiPackCommissionRejectReason commissionRejectReason;
   private final MemeEmojiPackRefundReason refundReason;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
   private final List<CatalogTag> tags;
@@ -46,12 +49,12 @@ public final class MemeEmojiPack {
       String id, String memeId, String emojiId, String name, String description,
       String details, BigDecimal price, BigDecimal fee, MemeEmojiPackStatus status,
       MemeEmojiPackStatus previousStatus, Instant createdAt, Instant updatedAt, Boolean isDeleted,
-      Instant deletedAt, Long ver, String ownerSub, String emojiIllustrator,
+      Instant deletedAt, Long ver, String ownerSub, String ownerNickname, String emojiIllustrator,
       Boolean draftApprovedByAdmin, Boolean draftApprovedByIllustrator, Boolean draftRejected,
       Boolean finalApprovedByAdmin, Boolean finalApprovedByOwner, Boolean finalRejected,
-      MemeEmojiPackCancelReason cancelReason, MemeEmojiPackRefundReason refundReason,
+      MemeEmojiPackCommissionRejectReason commissionRejectReason, MemeEmojiPackRefundReason refundReason,
       List<MemeEmojiImageRef> memeEmojiImageRefs, List<CatalogTag> tags, Boolean searchable,
-      Long searchBoostScore, Instant saleStartAt, Instant saleEndAt, Integer requestLimit) {
+      Long searchBoostScore, Instant saleStartAt, Instant saleEndAt, Integer requestLimit, com.memecommerce.common.domain.pricing.TimeSaleDiscount timeSaleDiscount) {
     this.id = id;
     this.memeId = memeId;
     this.emojiId = emojiId;
@@ -59,6 +62,7 @@ public final class MemeEmojiPack {
     this.description = description;
     this.details = details;
     this.price = price;
+    this.timeSaleDiscount = timeSaleDiscount == null ? com.memecommerce.common.domain.pricing.TimeSaleDiscount.none() : timeSaleDiscount;
     this.fee = fee;
     this.status = status;
     this.previousStatus = previousStatus;
@@ -68,6 +72,7 @@ public final class MemeEmojiPack {
     this.deletedAt = deletedAt;
     this.ver = ver;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.emojiIllustrator = emojiIllustrator;
     this.draftApprovedByAdmin = draftApprovedByAdmin;
     this.draftApprovedByIllustrator = draftApprovedByIllustrator;
@@ -75,7 +80,7 @@ public final class MemeEmojiPack {
     this.finalApprovedByAdmin = finalApprovedByAdmin;
     this.finalApprovedByOwner = finalApprovedByOwner;
     this.finalRejected = finalRejected;
-    this.cancelReason = cancelReason;
+    this.commissionRejectReason = commissionRejectReason;
     this.refundReason = refundReason;
     this.memeEmojiImageRefs = memeEmojiImageRefs;
     this.tags = tags;
@@ -97,6 +102,9 @@ public final class MemeEmojiPack {
     return searchable;
   }
 
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscount getTimeSaleDiscount() { return timeSaleDiscount; }
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscountRate getDiscountRate() { return timeSaleDiscount.getRate(); }
+
   public static Builder builder() {
     return new Builder();
   }
@@ -110,6 +118,7 @@ public final class MemeEmojiPack {
         .description(description)
         .details(details)
         .price(price)
+        .timeSaleDiscount(timeSaleDiscount)
         .fee(fee)
         .status(status)
         .previousStatus(previousStatus)
@@ -119,6 +128,7 @@ public final class MemeEmojiPack {
         .deletedAt(deletedAt)
         .ver(ver)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .emojiIllustrator(emojiIllustrator)
         .draftApprovedByAdmin(draftApprovedByAdmin)
         .draftApprovedByIllustrator(draftApprovedByIllustrator)
@@ -126,7 +136,7 @@ public final class MemeEmojiPack {
         .finalApprovedByAdmin(finalApprovedByAdmin)
         .finalApprovedByOwner(finalApprovedByOwner)
         .finalRejected(finalRejected)
-        .cancelReason(cancelReason)
+        .commissionRejectReason(commissionRejectReason)
         .refundReason(refundReason)
         .memeEmojiImageRefs(memeEmojiImageRefs)
         .tags(tags)
@@ -145,6 +155,7 @@ public final class MemeEmojiPack {
     private String name;
     private String description;
     private String details;
+    private com.memecommerce.common.domain.pricing.TimeSaleDiscount timeSaleDiscount;
     private BigDecimal price;
     private BigDecimal fee;
     private MemeEmojiPackStatus status;
@@ -155,6 +166,7 @@ public final class MemeEmojiPack {
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
+    private String ownerNickname;
     private String emojiIllustrator;
     private Boolean draftApprovedByAdmin;
     private Boolean draftApprovedByIllustrator;
@@ -162,7 +174,7 @@ public final class MemeEmojiPack {
     private Boolean finalApprovedByAdmin;
     private Boolean finalApprovedByOwner;
     private Boolean finalRejected;
-    private MemeEmojiPackCancelReason cancelReason;
+    private MemeEmojiPackCommissionRejectReason commissionRejectReason;
     private MemeEmojiPackRefundReason refundReason;
     private List<MemeEmojiImageRef> memeEmojiImageRefs;
     private List<CatalogTag> tags;
@@ -204,6 +216,8 @@ public final class MemeEmojiPack {
       this.details = value;
       return this;
     }
+
+    public Builder timeSaleDiscount(com.memecommerce.common.domain.pricing.TimeSaleDiscount value) { this.timeSaleDiscount = value; return this; }
 
     public Builder price(BigDecimal value) {
       this.price = value;
@@ -255,6 +269,11 @@ public final class MemeEmojiPack {
       return this;
     }
 
+    public Builder ownerNickname(String value) {
+      this.ownerNickname = value;
+      return this;
+    }
+
     public Builder emojiIllustrator(String value) {
       this.emojiIllustrator = value;
       return this;
@@ -290,8 +309,8 @@ public final class MemeEmojiPack {
       return this;
     }
 
-    public Builder cancelReason(MemeEmojiPackCancelReason value) {
-      this.cancelReason = value;
+    public Builder commissionRejectReason(MemeEmojiPackCommissionRejectReason value) {
+      this.commissionRejectReason = value;
       return this;
     }
 
@@ -353,6 +372,7 @@ public final class MemeEmojiPack {
           deletedAt,
           ver,
           ownerSub,
+          ownerNickname,
           emojiIllustrator,
           draftApprovedByAdmin,
           draftApprovedByIllustrator,
@@ -360,7 +380,7 @@ public final class MemeEmojiPack {
           finalApprovedByAdmin,
           finalApprovedByOwner,
           finalRejected,
-          cancelReason,
+          commissionRejectReason,
           refundReason,
           memeEmojiImageRefs,
           tags,
@@ -368,7 +388,7 @@ public final class MemeEmojiPack {
           searchBoostScore,
           saleStartAt,
           saleEndAt,
-          requestLimit
+          requestLimit, timeSaleDiscount
       );
     }
   }

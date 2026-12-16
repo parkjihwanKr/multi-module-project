@@ -26,12 +26,7 @@ public class PostAssetImageKeyStrategy implements KeyStrategy {
   @Override
   public String prefixFor(String postId) {
     return "%s/%s/%s/%s/%s/"
-        .formatted(
-            PUBLIC_ROOT,
-            POSTS_PREFIX,
-            postId,
-            ASSETS_PREFIX,
-            IMAGES_PREFIX);
+        .formatted(PUBLIC_ROOT, POSTS_PREFIX, postId, ASSETS_PREFIX, IMAGES_PREFIX);
   }
 
   @Override

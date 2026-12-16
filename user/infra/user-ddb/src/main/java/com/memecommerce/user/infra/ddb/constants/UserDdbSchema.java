@@ -26,5 +26,15 @@ public final class UserDdbSchema {
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_AGE_GROUP = "ageGroup";
   public static final String FIELD_VER = "ver";
+  public static final String FIELD_WITHDRAWAL_STATE = "withdrawalState";
+  public static final String INDEX_WITHDRAWAL_STATE_UPDATED_AT = "WithdrawalStateUpdatedAtIndex";
   public static final String FIELD_DELETED = "deleted";
+
+  public static final String OUTBOX_FIELD_ID = "outboxId";
+  public static final String OUTBOX_FIELD_EVENT_TYPE = "eventType";
+  public static final String OUTBOX_FIELD_USER_ID = "userId";
+  public static final String OUTBOX_FIELD_USER_SUB = "userSub";
+  public static final String OUTBOX_FIELD_PUB_ID = "pubId";
+  public static final String OUTBOX_FIELD_OWNER_NICKNAME = "ownerNickname";
+  public static final String OUTBOX_FIELD_OCCURRED_AT = "occurredAt";
 }

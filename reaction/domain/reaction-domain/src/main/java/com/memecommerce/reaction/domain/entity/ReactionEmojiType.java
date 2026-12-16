@@ -6,7 +6,8 @@ import java.util.Locale;
 
 public enum ReactionEmojiType {
   EMOJI("EMOJI"),
-  MEME_EMOJI("MEME_EMOJI"),;
+  MEME_EMOJI("MEME_EMOJI"),
+  ALL("ALL"),;
   private final String code;
 
   ReactionEmojiType(String code) {

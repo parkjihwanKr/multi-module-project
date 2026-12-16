@@ -11,11 +11,12 @@ dependencies {
     implementation project(":platform:json")
     implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
     implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+    implementation "org.slf4j:slf4j-simple:1.7.36"
 
-    runtimeOnly project(":platform:aws:ddb")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named('test') {
+    useJUnitPlatform()
 }

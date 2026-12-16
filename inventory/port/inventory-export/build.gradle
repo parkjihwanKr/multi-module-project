@@ -1,0 +1,5 @@
+
+dependencies {
+    implementation project(":common:types")
+    implementation project(":common:contract")
+}

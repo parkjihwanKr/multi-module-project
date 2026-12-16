@@ -17,9 +17,6 @@ public class FileCleanupCommand {
   }
 
   public static FileCleanupCommand of(String sub, List<Target> targets) {
-    return FileCleanupCommand.builder()
-        .sub(sub)
-        .targets(targets)
-        .build();
+    return FileCleanupCommand.builder().sub(sub).targets(targets).build();
   }
 }

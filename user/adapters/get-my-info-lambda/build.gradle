@@ -3,11 +3,6 @@ plugins {
     id 'com.github.johnrengelman.shadow'
 }
 
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-}
-
 dependencies {
     api project(":common:api")
     implementation project(":user:contract:user-contract")

@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation project(":commerce-catalog:infra:commerce-catalog-export-infra")
+
+    implementation project(":platform:aws:ddb")
+    implementation "software.amazon.awssdk:dynamodb"
+}

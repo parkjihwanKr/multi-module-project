@@ -13,21 +13,17 @@ public class OrderSummaryHistorySnapshot {
 
   @Builder
   private OrderSummaryHistorySnapshot(
-      OrderSummarySnapshot summary,
-      List<OrderHistorySummarySnapshot> histories) {
+      OrderSummarySnapshot summary, List<OrderHistorySummarySnapshot> histories) {
     this.summary = summary == null ? OrderSummarySnapshot.empty() : summary;
     this.histories = histories == null ? List.of() : List.copyOf(histories);
   }
 
   public static OrderSummaryHistorySnapshot of(
-      OrderSummary summary,
-      List<OrderHistorySummary> histories) {
+      OrderSummary summary, List<OrderHistorySummary> histories) {
     List<OrderHistorySummarySnapshot> historySnapshots =
         histories == null
             ? List.of()
-            : histories.stream()
-                .map(OrderHistorySummarySnapshot::from)
-                .toList();
+            : histories.stream().map(OrderHistorySummarySnapshot::from).toList();
 
     return OrderSummaryHistorySnapshot.builder()
         .summary(OrderSummarySnapshot.from(summary))

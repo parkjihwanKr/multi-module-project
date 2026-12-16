@@ -2,10 +2,10 @@ package com.memecommerce.payment.domain.factory;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentProviderStatus;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
-import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -103,13 +103,12 @@ public class PaymentFactory {
       Long amount,
       String approvedAt,
       String rawReceiptUrl,
-      Long productQty) {
+      Long productQty,
+      Instant now) {
     Instant parsedApprovedAt = null;
     if (approvedAt != null && !approvedAt.isBlank()) {
       parsedApprovedAt = OffsetDateTime.parse(approvedAt).toInstant();
     }
-
-    Instant now = Instant.now();
 
     return Payment.builder()
         .id(paymentId(orderId))

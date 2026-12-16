@@ -30,7 +30,8 @@ public class SessionOutboundPortImplV1 implements SessionOutboundPortV1 {
     requireInput(command, "command");
     Instant now = Instant.now(clock);
     Session session = sessionFactory.of(
-        command.getSub(), command.getRefreshToken(), command.getRefreshTtlSec(), now);
+        command.getSub(), command.getRefreshToken(), "USER", "legacy", "legacy",
+        command.getRefreshTtlSec(), now);
     sessionRepository.create(session);
     return SessionSnapshot.from(session);
   }

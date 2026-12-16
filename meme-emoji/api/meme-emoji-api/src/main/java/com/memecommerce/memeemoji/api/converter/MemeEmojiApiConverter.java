@@ -7,8 +7,10 @@ import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.PatchImageDecision
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.RefundOneDto;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiRequesterFinalRequest;
+import java.math.BigDecimal;
 import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiFinalImageRequest;
@@ -19,16 +21,13 @@ import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalR
 import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import java.util.List;
+import java.time.Instant;
 
 public class MemeEmojiApiConverter {
   public static CreateMemeEmojiDraftRequest toCreateDraftRequest(
-      String sub, MemeEmojiRequestDto.CreateDraftOneDto dto) {
+      String sub, String ownerNickname, MemeEmojiRequestDto.CreateDraftDto dto) {
     return CreateMemeEmojiDraftRequest.of(
-        sub, dto.getMemeId(), dto.getEmojiId(),
-        dto.getName(), dto.getDescription(),
-        dto.getDetails(), dto.getPrice(),
-        dto.getSaleStartAt(), dto.getSaleEndAt(),
-        dto.getTags(), dto.getSearchable());
+        dto.getEmojiPackId(), dto.getMemeId(), sub, ownerNickname, dto.getDescription());
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {
@@ -89,6 +88,16 @@ public class MemeEmojiApiConverter {
 
   private static List<ImageOneRequest> toImageRequests(List<ImageOneDto> imageOneDtoList) {
     return imageOneDtoList.stream().map(MemeEmojiApiConverter::toImageRequest).toList();
+  }
+
+  public static ApproveMemeEmojiRequesterFinalRequest toApproveRequesterFinalRequest(
+      String sub, String id, MemeEmojiRequestDto.RequesterFinalReviewDto dto) {
+    return ApproveMemeEmojiRequesterFinalRequest.of(
+        sub, id, dto.getName(), dto.getDescription(), Instant.parse(dto.getSaleStartAt()),
+        Instant.parse(dto.getSaleEndAt()), new BigDecimal(dto.getPrice()), dto.getTags(),
+        dto.getImageDecisions().stream()
+            .map(MemeEmojiApiConverter::toFinalImageDecisionRequest)
+            .toList());
   }
 
   private static ImageOneRequest toImageRequest(ImageOneDto imageOneDto) {

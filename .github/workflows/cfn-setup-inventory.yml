@@ -14,7 +14,7 @@ on:
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       inventory_outbox_table_name:
         description: "Inventory outbox DynamoDB table name"
         required: false
@@ -22,8 +22,11 @@ on:
       artifact_bucket:
         description: "Inventory event Lambda artifact bucket name"
         required: true
-      artifact_key:
-        description: "Inventory event Lambda artifact key"
+      stream_event_artifact_key:
+        description: "Inventory stream event Lambda artifact key"
+        required: true
+      consumer_event_artifact_key:
+        description: "Inventory consumer event Lambda artifact key"
         required: true
   workflow_call:
     inputs:
@@ -38,7 +41,7 @@ on:
       inventory_table_name:
         required: false
         type: string
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
       inventory_outbox_table_name:
         required: false
         type: string
@@ -46,7 +49,10 @@ on:
       artifact_bucket:
         required: true
         type: string
-      artifact_key:
+      stream_event_artifact_key:
+        required: true
+        type: string
+      consumer_event_artifact_key:
         required: true
         type: string
 
@@ -106,10 +112,11 @@ jobs:
       TEMPLATE_FILE: infra/cfn/inventory/inventory.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-inventory-dev' }}
-      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventory-dev' }}
       INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key }}
+      STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
+      CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -135,7 +142,8 @@ jobs:
           test -n "${INVENTORY_TABLE_NAME}"
           test -n "${INVENTORY_OUTBOX_TABLE_NAME}"
           test -n "${ARTIFACT_BUCKET}"
-          test -n "${ARTIFACT_KEY}"
+          test -n "${STREAM_EVENT_ARTIFACT_KEY}"
+          test -n "${CONSUMER_EVENT_ARTIFACT_KEY}"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -148,7 +156,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -158,7 +166,8 @@ jobs:
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               InventoryOutboxTableName="${INVENTORY_OUTBOX_TABLE_NAME}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}"
+              StreamEventArtifactKey="${STREAM_EVENT_ARTIFACT_KEY}" \
+              ConsumerEventArtifactKey="${CONSUMER_EVENT_ARTIFACT_KEY}"
 
       - name: Print stack status on failure
         if: failure()

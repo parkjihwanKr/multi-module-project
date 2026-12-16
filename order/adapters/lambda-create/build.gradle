@@ -8,20 +8,18 @@ dependencies {
     api project(":order:api:order-api")
     implementation project(":order:wiring:order-create-wiring")
 
-    implementation project(":cart:port:cart-export")
-    implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":reservation:port:reservation-event-export")
-
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:idempotency")
-    implementation project(":platform:lambda:ddb")
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
+
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish:jakarta.el:4.0.2'
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named('shadowJar') {
+    mergeServiceFiles()
 }

@@ -10,8 +10,7 @@ import java.util.Map;
 
 // Lambda Function Name: process-promotion-schedule-adapters
 // EventBridge Scheduler Target
-public class ProcessPromotionScheduleHandler
-    implements RequestHandler<Map<String, Object>, Void> {
+public class ProcessPromotionScheduleHandler implements RequestHandler<Map<String, Object>, Void> {
 
   private static final String DUE_PROCESS = "DUE_PROMOTION_SCHEDULE";
 
@@ -41,12 +40,14 @@ public class ProcessPromotionScheduleHandler
 
     ProcessPromotionScheduleRequest request = toRequest(event);
     applicationService.process(request);
-    context.getLogger().log(
-        "[promotion-schedule] process completed. process="
-            + request.getProcess()
-            + ", promotionId="
-            + request.getPromotionId()
-            + "\n");
+    context
+        .getLogger()
+        .log(
+            "[promotion-schedule] process completed. process="
+                + request.getProcess()
+                + ", promotionId="
+                + request.getPromotionId()
+                + "\n");
     return null;
   }
 

@@ -90,9 +90,10 @@ jobs:
       COMMENT_TABLE_NAME: memeowhub-comments-dev
       POST_TABLE_NAME: memeowhub-posts-dev
       USERS_TABLE_NAME: memeowhub-users-dev
+      COMMERCE_CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
+      COMMERCE_CATALOG_STACK_NAME: memeowhub-commerce-catalog-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memeowhub-comment-reaction-cleanup' }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
@@ -124,7 +125,24 @@ jobs:
           : "${COMMENT_TABLE_NAME:?COMMENT_TABLE_NAME is required}"
           : "${POST_TABLE_NAME:?POST_TABLE_NAME is required}"
           : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
+          : "${COMMERCE_CATALOG_TABLE_NAME:?COMMERCE_CATALOG_TABLE_NAME is required}"
           : "${COMMENT_REACTION_CLEANUP_QUEUE_NAME:?COMMENT_REACTION_CLEANUP_QUEUE_NAME is required}"
+      - name: Resolve commerce catalog API outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMERCE_CATALOG_API_ID="$(aws cloudformation describe-stacks --stack-name "${COMMERCE_CATALOG_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='CommerceCatalogApiId'].OutputValue | [0]" --output text)"
+          if [[ -z "${COMMERCE_CATALOG_API_ID}" || "${COMMERCE_CATALOG_API_ID}" == "None" ]]; then
+            echo "CommerceCatalogApiId output is missing from ${COMMERCE_CATALOG_STACK_NAME}"
+            exit 1
+          fi
+          COMMERCE_CATALOG_AUTHORIZER_ID="$(aws cloudformation describe-stack-resource --stack-name "${COMMERCE_CATALOG_STACK_NAME}" --logical-resource-id CommerceCatalogSessionAuthorizer --query "StackResourceDetail.PhysicalResourceId" --output text)"
+          if [[ -z "${COMMERCE_CATALOG_AUTHORIZER_ID}" || "${COMMERCE_CATALOG_AUTHORIZER_ID}" == "None" ]]; then
+            echo "Commerce catalog session authorizer is missing from ${COMMERCE_CATALOG_API_ID}"
+            exit 1
+          fi
+          echo "COMMERCE_CATALOG_API_ID=${COMMERCE_CATALOG_API_ID}" >> "${GITHUB_ENV}"
+          echo "COMMERCE_CATALOG_AUTHORIZER_ID=${COMMERCE_CATALOG_AUTHORIZER_ID}" >> "${GITHUB_ENV}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -135,14 +153,17 @@ jobs:
             "CommentTableName=${COMMENT_TABLE_NAME}"
             "PostTableName=${POST_TABLE_NAME}"
             "UsersTableName=${USERS_TABLE_NAME}"
+            "CommerceCatalogTableName=${COMMERCE_CATALOG_TABLE_NAME}"
+            "CommerceCatalogApiId=${COMMERCE_CATALOG_API_ID}"
+            "CommerceCatalogSessionAuthorizerId=${COMMERCE_CATALOG_AUTHORIZER_ID}"
+            "ApiCustomDomainName=__shared__"
             "CommentReactionCleanupQueueName=${COMMENT_REACTION_CLEANUP_QUEUE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
           )
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

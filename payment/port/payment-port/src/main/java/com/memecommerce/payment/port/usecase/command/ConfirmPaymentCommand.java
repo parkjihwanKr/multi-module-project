@@ -39,14 +39,7 @@ public class ConfirmPaymentCommand {
       String rawReceipt) {
 
     validateAll(
-        orderId,
-        idempotencyKey,
-        targetItemId,
-        productQty,
-        amount,
-        provider,
-        paymentKey,
-        currency);
+        orderId, idempotencyKey, targetItemId, productQty, amount, provider, paymentKey, currency);
 
     this.orderId = orderId;
     this.targetItemId = targetItemId;
@@ -93,8 +86,7 @@ public class ConfirmPaymentCommand {
     // 4) 검증 실패 처리
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          errors.joinedMessage());
+          PaymentExceptionCode.REQUIRED_FIELDS, errors.joinedMessage());
     }
   }
 

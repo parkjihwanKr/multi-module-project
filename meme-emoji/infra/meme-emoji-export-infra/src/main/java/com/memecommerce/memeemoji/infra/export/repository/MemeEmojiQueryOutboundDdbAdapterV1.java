@@ -122,7 +122,7 @@ public class MemeEmojiQueryOutboundDdbAdapterV1 {
           .indexName(MemeEmojiDdbSchema.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
-          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())
+          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForOwnerCount())
           .expressionAttributeValues(values)
           .select(Select.COUNT);
 

@@ -1,6 +1,7 @@
 package com.memecommerce.meme.infra.repository;
 
 import com.memecommerce.meme.domain.entity.Meme;
+import com.memecommerce.meme.domain.entity.MemeStatus;
 import com.memecommerce.meme.domain.exception.MemeCustomException;
 import com.memecommerce.meme.domain.exception.MemeExceptionCode;
 import com.memecommerce.meme.infra.constants.MemeDdbConstants;
@@ -142,7 +143,8 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
                     MemeDdbConstants.EXPR_NAME_VER, MemeDdbConstants.ATTR_VER,
                     MemeDdbConstants.EXPR_NAME_UPDATED_AT, MemeDdbConstants.ATTR_UPDATED_AT,
                     MemeDdbConstants.EXPR_NAME_IS_DELETED, MemeDdbConstants.ATTR_IS_DELETED,
-                    MemeDdbConstants.EXPR_NAME_DELETED_AT, MemeDdbConstants.ATTR_DELETED_AT))
+                    MemeDdbConstants.EXPR_NAME_DELETED_AT, MemeDdbConstants.ATTR_DELETED_AT,
+                    MemeDdbConstants.EXPR_STATUS, MemeDdbConstants.ATTR_STATUS))
             .expressionAttributeValues(
                 Map.of(
                     MemeDdbConstants.EXPR_VALUE_UPDATED_AT,
@@ -151,6 +153,8 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
                     AttributeValue.builder().bool(true).build(),
                     MemeDdbConstants.EXPR_VALUE_DELETED_AT,
                     AttributeValue.builder().n(String.valueOf(now.toEpochMilli())).build(),
+                    MemeDdbConstants.EXPR_VALUE_STATUS,
+                    AttributeValue.builder().s(MemeStatus.DELETED.getCode()).build(),
                     MemeDdbConstants.EXPR_VALUE_FALSE,
                     AttributeValue.builder().bool(false).build(),
                     MemeDdbConstants.EXPR_VALUE_VER,

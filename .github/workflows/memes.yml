@@ -6,6 +6,8 @@ on:
     paths:
       - 'meme/**'
       - 'infra/cfn/meme/meme.yml'
+      - 'infra/cfn/public-json/**'
+      - 'scripts/ensure-public-json.ps1'
       - '.github/workflows/memes.yml'
       - '.github/workflows/meme-adapters.yml'
       - '.github/workflows/meme-libs.yml'

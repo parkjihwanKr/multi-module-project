@@ -13,6 +13,10 @@ public final class NotificationOutboxStreamCommandConverter {
   private NotificationOutboxStreamCommandConverter() {}
 
   public static PublishNotificationOutboxToQueueCommand toCommand(DynamodbEvent event) {
+    return toCommand(event, false);
+  }
+
+  public static PublishNotificationOutboxToQueueCommand toCommand(DynamodbEvent event, boolean emailDeliveryEnabled) {
     if (event == null || event.getRecords() == null || event.getRecords().isEmpty()) {
       return PublishNotificationOutboxToQueueCommand.empty();
     }
@@ -25,6 +29,8 @@ public final class NotificationOutboxStreamCommandConverter {
       if (record.getDynamodb() == null || record.getDynamodb().getNewImage() == null) continue;
 
       Map<String, AttributeValue> image = record.getDynamodb().getNewImage();
+      // 이메일 전용 Pipes가 활성화된 환경에서는 일반 Consumer로 중복 전달하지 않는다.
+      if (emailDeliveryEnabled && "EMAIL".equalsIgnoreCase(getS(image, "channel"))) continue;
       if (!NotificationOutboxStatus.PENDING.getCode().equalsIgnoreCase(getS(image, "status"))) {
         continue;
       }

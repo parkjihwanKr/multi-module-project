@@ -7,6 +7,9 @@ public final class SessionDbConstants {
   public static final String SESSION_TYPE = "sessionType";
   public static final String SESSION_ID = "sessionId";
   public static final String REFRESH_TOKEN = "refreshToken";
+  public static final String ROLE = "role";
+  public static final String PUB_ID = "pubId";
+  public static final String NICKNAME = "nickname";
   public static final String CREATED_AT = "createdAt";
   public static final String UPDATED_AT = "updatedAt";
   public static final String EXPIRES_AT = "expiresAt";

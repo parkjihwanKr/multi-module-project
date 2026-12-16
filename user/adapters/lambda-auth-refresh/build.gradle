@@ -4,11 +4,16 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(':session:domain:session-domain')
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     api project(':common:error')
     implementation project(":common:api")
-    implementation project(':user:contract:auth-contract')
-    implementation project(':user:wiring:auth-refresh-wiring')
-
+    implementation project(":user:contract:auth-contract")
+    implementation project(":user:wiring:auth-refresh-wiring")
+    implementation project(':session:port:session-port')
+    implementation project(':session:wiring:session-wiring')
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
@@ -21,11 +26,6 @@ dependencies {
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }
 
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-}
-
 tasks.named('shadowJar') {
     archiveBaseName.set('user-adapters-lambda-user-auth-refresh')
     archiveVersion.set('')
@@ -36,3 +36,5 @@ tasks.named('shadowJar') {
 
 // 껍데기 jar 파일 중복 제거
 tasks.named('jar') { enabled = false }
+
+tasks.named('test') { useJUnitPlatform() }

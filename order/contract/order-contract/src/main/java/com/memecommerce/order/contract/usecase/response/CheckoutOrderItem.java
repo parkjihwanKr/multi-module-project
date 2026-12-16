@@ -59,8 +59,8 @@ public final class CheckoutOrderItem {
         .targetId(targetId)
         .itemName(itemName)
         .quantity(quantity)
-        .unitPrice(unitPrice)
-        .totalPrice(totalPrice)
+        .unitPrice(unitPrice.toPlainString())
+        .totalPrice(totalPrice.toPlainString())
         .build();
   }
 }

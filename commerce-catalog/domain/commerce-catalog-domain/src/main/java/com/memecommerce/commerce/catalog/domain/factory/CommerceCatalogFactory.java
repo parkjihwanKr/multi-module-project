@@ -20,7 +20,7 @@ public final class CommerceCatalogFactory {
       String status,
       String name,
       String description,
-      String thumbnailKey,
+      String thumbnailImageKey,
       BigDecimal price,
       List<CatalogTag> tags,
       boolean searchable,
@@ -35,7 +35,7 @@ public final class CommerceCatalogFactory {
         .status(status)
         .name(name)
         .description(description)
-        .thumbnailKey(thumbnailKey)
+        .thumbnailImageKey(thumbnailImageKey)
         .price(price)
         .tags(tags)
         .viewCount(0L)

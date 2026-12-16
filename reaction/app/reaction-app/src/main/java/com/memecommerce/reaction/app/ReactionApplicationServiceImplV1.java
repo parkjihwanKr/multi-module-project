@@ -4,6 +4,7 @@ import com.memecommerce.comment.port.export.service.CommentCommandOutboundPortV1
 import com.memecommerce.comment.port.export.service.CommentQueryOutboundPortV1;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.item.entitlement.port.EmojiItemEntitlementQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackImageSnapshot;
 import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
@@ -52,6 +53,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
   private final CommentCommandOutboundPortV1 commentCommandOutboundPort;
   private final MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
+  private final EmojiItemEntitlementQueryOutboundPortV1 entitlementQueryOutboundPort;
   private final ReactionQueryServiceV1 queryService;
   private final ReactionTxnServiceV1 txnService;
   private final ReactionCompensateApplicationServiceV1 compensateApplicationService;
@@ -88,6 +90,15 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         request,
         reactionAlreadyExists);
 
+    if (request.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
+      String packId = request.getEmojiType() == ReactionEmojiType.EMOJI
+          ? emojiSnapshots.getEmojiImageSnapshot().getEmojiPackId() : emojiSnapshots.getMemeEmojiSnapshot().getId();
+      if (!entitlementQueryOutboundPort.isOwned(
+          request.getEntitlementId(), userIdentitySnapshot.getSub(), request.getEmojiType().getCode(), packId)) {
+        throw new ReactionCustomException(ReactionExceptionCode.ENTITLEMENT_REQUIRED);
+      }
+    }
+
     // 6) 리액션 본문과 유니크 키를 트랜잭션으로 생성
     Reaction reaction = txnService.createUnique(
         CreateReactionCommand.of(
@@ -96,6 +107,11 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
             request.getEmojiType(),
             request.getReactionEmojiId(),
             userIdentitySnapshot.getSub()));
+
+    // Catalog counts are derived from stored reactions, so there is no second write to compensate.
+    if (reaction.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
+      return CreateReactionResponse.from(reaction);
+    }
 
     try {
       // 7) 리액션 대상의 reactionCount 증가
@@ -120,6 +136,11 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     Reaction reaction = queryService.getById(request.getId());
+    if (reaction.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
+      policies.validateCancel(userIdentitySnapshot, reaction, request, null);
+      txnService.deleteUnique(reaction);
+      return;
+    }
     ReactionTargetSnapshots targetSnapshots =
         getTargetSnapshots(reaction.getTargetType(), reaction.getTargetId());
 
@@ -186,6 +207,10 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     Reaction before = queryService.getById(request.getId());
+    if (before.getTargetType() == ReactionTargetType.CATALOG_COMMENT
+        || request.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
 
     // 3) 변경 대상 게시글/댓글 스냅샷 조회
     ReactionTargetSnapshots targetSnapshots =
@@ -266,6 +291,10 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
   }
 
   private ReactionTargetSnapshots getTargetSnapshots(ReactionTargetType targetType, String targetId) {
+    if (targetType == ReactionTargetType.CATALOG_COMMENT) {
+      return ReactionTargetSnapshots.comment(commentQueryOutboundPort.getSnapshotById(targetId));
+    }
+
     // 1) 게시글 대상이면 게시글 스냅샷 조회
     if (targetType == ReactionTargetType.POST) {
       return ReactionTargetSnapshots.post(postQueryOutboundPort.getSnapshotById(targetId));
@@ -398,6 +427,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
           .name(emojiImageSnapshot == null ? null : emojiImageSnapshot.getEmojiPackName())
           .imageKey(emojiImageSnapshot == null ? null : emojiImageSnapshot.getImageKey())
           .count(emojiCount.getCount())
+          .myReactionId(emojiCount.getMyReactionId())
           .build();
     }
 
@@ -412,6 +442,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
           .name(memeEmojiPackSnapshot == null ? null : memeEmojiPackSnapshot.getName())
           .imageKey(memeEmojiPackSnapshot == null ? null : memeEmojiPackSnapshot.getPrimaryImageKey())
           .count(emojiCount.getCount())
+          .myReactionId(emojiCount.getMyReactionId())
           .build();
     }
 

@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "meme domain infrastructure"
+Description: "MemeCommerce Meme - HTTP API + Lambda + DynamoDB"
 
 Parameters:
   DeployEnv:
@@ -17,13 +17,10 @@ Parameters:
     Type: String
     Description: "Lambda artifact key"
 
-  Runtime:
-    Type: String
-    Default: java17
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
 
   Timeout:
     Type: Number
@@ -48,24 +45,67 @@ Parameters:
       - "true"
       - "false"
 
-  HttpApiAuthorizerId:
+  ApiCustomDomainName:
+    Type: String
+    Default: '__shared__'
+    Description: "Existing shared API Gateway custom domain name"
+
+  CreateApiMapping:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+
+  UsersTableName:
+    Type: String
+    Description: "Existing users DynamoDB table name used for meme owner lookup"
+
+  SnapshotAlarmTopicArn:
     Type: String
     Default: ""
-    Description: "Existing HTTP API JWT Authorizer ID. Empty means write routes cannot be created."
+    Description: "Optional SNS topic ARN for snapshot failure alarms"
+
+  PublicJsonBucketName:
+    Type: String
+    Description: "Existing shared general purpose JSON bucket"
+
+  PublicJsonBaseUrl:
+    Type: String
+    AllowedPattern: 'https://[^/]+'
+    Description: "Shared JSON CloudFront origin, without trailing slash"
 
 Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  HasSnapshotAlarmTopic: !Not [!Equals [!Ref SnapshotAlarmTopicArn, ""]]
   IsDev: !Equals [!Ref DeployEnv, dev]
   UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
-  HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
+  UseApiMapping: !Equals [!Ref CreateApiMapping, "true"]
 
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-meme-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   # 1) meme BC 전용 저장소
   #   1-1) Lambda handler -> DynamoDB -> API Gateway 순으로 연결되는 가장 바깥 테이블
   #   1-2) CFN 테스트 시에는 테이블 생성 성공보다 아래 Lambda / Route 리소스 갱신 성공 여부를 함께 봐야 함
   MemeTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
-      TableName: !Sub "memeowhub-meme-${DeployEnv}"
+      TableName: "memeowhub-meme"
       ProvisionedThroughput:
         ReadCapacityUnits: 1
         WriteCapacityUnits: 1
@@ -76,6 +116,8 @@ Resources:
           AttributeType: S
         - AttributeName: updatedAt
           AttributeType: N
+        - AttributeName: name
+          AttributeType: S
       KeySchema:
         - AttributeName: id
           KeyType: HASH
@@ -91,6 +133,15 @@ Resources:
           ProvisionedThroughput:
             ReadCapacityUnits: 1
             WriteCapacityUnits: 1
+        - IndexName: gsi_name
+          KeySchema:
+            - AttributeName: name
+              KeyType: HASH
+          Projection:
+            ProjectionType: KEYS_ONLY
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
       SSESpecification:
@@ -100,6 +151,138 @@ Resources:
           Value: meme
         - Key: DeployEnv
           Value: !Ref DeployEnv
+
+  MemeSnapshotFailureQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  MemeSnapshotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: snapshot-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub "${MemeTable.Arn}/index/gsi_status_updatedAt"
+              - Sid: PublishMemeSnapshotToSharedBucket
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${PublicJsonBucketName}/meme/meme.json"
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt MemeSnapshotFailureQueue.Arn
+
+  MemeSnapshotFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "refresh-meme-snapshot-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.meme.adapters.lambda.RefreshMemeSnapshotHandler::handleRequest
+      Role: !GetAtt MemeSnapshotRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: 900
+      ReservedConcurrentExecutions: 1
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          MEMES_TABLE: !Ref MemeTable
+          MEME_SNAPSHOT_BUCKET: !Ref PublicJsonBucketName
+
+  MemeSnapshotAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref MemeSnapshotFunction
+      Qualifier: "$LATEST"
+      MaximumRetryAttempts: 2
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt MemeSnapshotFailureQueue.Arn
+
+  MemeSnapshotSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-snapshot
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt MemeSnapshotFunction.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt MemeSnapshotFailureQueue.Arn
+
+  MemeSnapshotSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: "cron(0 4 ? * MON *)"
+      ScheduleExpressionTimezone: Asia/Seoul
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: ENABLED
+      Target:
+        Arn: !GetAtt MemeSnapshotFunction.Arn
+        RoleArn: !GetAtt MemeSnapshotSchedulerRole.Arn
+        RetryPolicy:
+          MaximumEventAgeInSeconds: 86400
+          MaximumRetryAttempts: 10
+        DeadLetterConfig:
+          Arn: !GetAtt MemeSnapshotFailureQueue.Arn
+
+  MemeSnapshotFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Meme snapshot invocation or processing failed"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt MemeSnapshotFailureQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasSnapshotAlarmTopic, [!Ref SnapshotAlarmTopicArn], !Ref "AWS::NoValue"]
+
+  MemeSnapshotErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Meme snapshot Lambda execution failed"
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref MemeSnapshotFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasSnapshotAlarmTopic, [!Ref SnapshotAlarmTopicArn], !Ref "AWS::NoValue"]
 
   MemeLambdaRole:
     Type: AWS::IAM::Role
@@ -135,6 +318,17 @@ Resources:
                 Resource:
                   - !GetAtt MemeTable.Arn
                   - !Sub "${MemeTable.Arn}/index/*"
+              - Sid: UsersTableRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
 
   MemeHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -142,8 +336,9 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
       CorsConfiguration:
+        AllowCredentials: true
         AllowOrigins:
-          - "*"
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
         AllowHeaders:
           - authorization
           - content-type
@@ -157,6 +352,21 @@ Resources:
         ExposeHeaders:
           - content-type
         MaxAge: 86400
+
+  MemeSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      Name: !Sub "meme-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   MemeHttpApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -175,13 +385,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-meme-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.CreateMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -190,18 +401,20 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   GetMemeListFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-memes-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.GetMemeListHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -210,18 +423,66 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
+
+  GetMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-meme-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.GetMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
+
+  CheckMemeNameAvailabilityFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "check-meme-name-availability-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.CheckMemeNameAvailabilityHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
+          CORS_ORIGIN: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+          CORS_ALLOW_CREDENTIALS: "true"
 
   HealthCheckMemeFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "health-check-meme-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.HealthCheckMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: 512
       Timeout: 10
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -233,13 +494,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-meme-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.PatchMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -248,18 +510,20 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   SoftDeleteMemeFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-meme-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.SoftDeleteMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -268,18 +532,20 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   RestoreMemeFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-meme-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
       Handler: com.memecommerce.meme.adapters.lambda.RestoreMemeHandler::handleRequest
       Role: !GetAtt MemeLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -288,6 +554,7 @@ Resources:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
           MEMES_TABLE: !Ref MemeTable
+          USERS_TABLE: !Ref UsersTableName
 
   CreateMemeIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -303,6 +570,22 @@ Resources:
       ApiId: !Ref MemeHttpApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !GetAtt GetMemeListFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  CheckMemeNameAvailabilityIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CheckMemeNameAvailabilityFunction.Arn
       PayloadFormatVersion: "2.0"
 
   HealthCheckMemeIntegration:
@@ -338,63 +621,93 @@ Resources:
       PayloadFormatVersion: "2.0"
 
   # 3) meme API Route
-  #   3-1) GET 계열은 공개 Route, 쓰기 계열은 HasAuthorizer 조건을 만족할 때만 생성
-  #   3-2) CFN 테스트 시 HttpApiAuthorizerId가 비어 있으면 write route 미생성이 정상 동작임
+  #   3-1) GET 공개 경로를 제외한 보호 Route는 공용 세션 Authorizer를 사용한다.
   CreateMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "POST /v1/memes"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      RouteKey: "POST /"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${CreateMemeIntegration}"
 
   GetMemeListRouteOpen:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "GET /v1/memes"
+      RouteKey: "GET /"
       AuthorizationType: NONE
       Target: !Sub "integrations/${GetMemeListIntegration}"
+
+  GetMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /{id}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetMemeIntegration}"
+
+  # Custom domain mapping의 base path 자체(/v1/memes)는 내부 경로가 비어
+  # GET / route와 매칭되지 않는다. 목록 조회 fallback을 제공한다.
+  GetMemeListDefaultRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "$default"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetMemeListIntegration}"
+
+  CheckMemeNameAvailabilityRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /duplicate"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
+      Target: !Sub "integrations/${CheckMemeNameAvailabilityIntegration}"
 
   HealthCheckMemeRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "GET /v1/memes/health"
+      RouteKey: "GET /health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${HealthCheckMemeIntegration}"
 
   PatchMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      RouteKey: "PATCH /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${PatchMemeIntegration}"
 
   SoftDeleteMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "DELETE /v1/memes/{id}"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      RouteKey: "PATCH /{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
 
   RestoreMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
     Properties:
       ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}/restore"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MemeSessionAuthorizer
       Target: !Sub "integrations/${RestoreMemeIntegration}"
+
+  PermissionSessionAuthorizerFromMemeApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/authorizers/${MemeSessionAuthorizer}"
 
   # 4) API Gateway -> Lambda invoke 허용
   #   4-1) Route / Integration 생성 후에도 Lambda Permission이 빠지면 실제 호출은 실패
@@ -412,6 +725,22 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetMemeListFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  GetMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  CheckMemeNameAvailabilityPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CheckMemeNameAvailabilityFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
 
@@ -462,12 +791,12 @@ Resources:
 
   MemeApiMapping:
     Type: AWS::ApiGatewayV2::ApiMapping
-    Condition: UseCustomDomain
+    Condition: UseApiMapping
     Properties:
       ApiId: !Ref MemeHttpApi
-      DomainName: !Ref MemeDomainName
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
       Stage: !Ref MemeHttpApiStage
-      ApiMappingKey: v1
+      ApiMappingKey: v1/memes
 
   MemeRoute53Record:
     Type: AWS::Route53::RecordSet
@@ -484,6 +813,20 @@ Resources:
         HostedZoneId: !GetAtt MemeDomainName.RegionalHostedZoneId
 
 Outputs:
+  MemeSnapshotScheduleName:
+    Value: !Ref MemeSnapshotSchedule
+  MemeSnapshotBucketName:
+    Description: "Shared general purpose bucket containing meme/meme.json"
+    Value: !Ref PublicJsonBucketName
+  MemeSnapshotKey:
+    Value: meme/meme.json
+  MemeSnapshotUrl:
+    Description: "Public URL for the active meme snapshot"
+    Value: !Sub "${PublicJsonBaseUrl}/meme/meme.json"
+  MemeSnapshotFunctionName:
+    Value: !Ref MemeSnapshotFunction
+  MemeSnapshotFailureQueueUrl:
+    Value: !Ref MemeSnapshotFailureQueue
   MemeTableName:
     Description: "meme table name"
     Value: !Ref MemeTable
@@ -507,6 +850,14 @@ Outputs:
   GetMemeListFunctionName:
     Description: "get meme list lambda function name"
     Value: !Ref GetMemeListFunction
+
+  GetMemeFunctionName:
+    Description: "get meme lambda function name"
+    Value: !Ref GetMemeFunction
+
+  CheckMemeNameAvailabilityFunctionName:
+    Description: "check meme name availability lambda function name"
+    Value: !Ref CheckMemeNameAvailabilityFunction
 
   HealthCheckMemeFunctionName:
     Description: "health check meme lambda function name"

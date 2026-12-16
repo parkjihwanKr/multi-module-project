@@ -20,9 +20,15 @@ public class RefundPaymentCommand {
   private final Long expectedVer;
 
   public RefundPaymentCommand(
-      String orderId, String targetItemId, String paymentKeyId,
-      String cancelReason, Long cancelAmount, Long taxFreeAmount,
-      String idempotencyKey, String provider, Long expectedVer) {
+      String orderId,
+      String targetItemId,
+      String paymentKeyId,
+      String cancelReason,
+      Long cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey,
+      String provider,
+      Long expectedVer) {
     this.orderId = orderId;
     this.targetItemId = targetItemId;
     this.paymentKeyId = paymentKeyId;
@@ -35,9 +41,15 @@ public class RefundPaymentCommand {
   }
 
   public static RefundPaymentCommand of(
-      String orderId, String targetItemId, String paymentKeyId,
-      String cancelReason, Long cancelAmount, Long taxFreeAmount,
-      String idempotencyKey, String provider, Long expectedVer) {
+      String orderId,
+      String targetItemId,
+      String paymentKeyId,
+      String cancelReason,
+      Long cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey,
+      String provider,
+      Long expectedVer) {
     return RefundPaymentCommand.builder()
         .orderId(orderId)
         .targetItemId(targetItemId)
@@ -52,8 +64,7 @@ public class RefundPaymentCommand {
   }
 
   public static RefundPaymentCommand from(
-      RefundPaymentSnapshot refundPaymentSnapshot,
-      String cancelReason) {
+      RefundPaymentSnapshot refundPaymentSnapshot, String cancelReason) {
     return RefundPaymentCommand.builder()
         .orderId(refundPaymentSnapshot.getOrderId())
         .targetItemId(refundPaymentSnapshot.getTargetItemId())

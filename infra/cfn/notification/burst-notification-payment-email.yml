@@ -1,0 +1,196 @@
+﻿AWSTemplateFormatVersion: "2010-09-09"
+Description: Payment completion stream to independent notification consumer
+Parameters:
+  ConsumerMaxConcurrency:
+    Type: Number
+    Default: 10
+    MinValue: 2
+    MaxValue: 1000
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  ArtifactBucket:
+    Type: String
+  ArtifactKey:
+    Type: String
+    Description: lambda-payment-email shadow jar
+  PaymentOutboxStreamArn:
+    Type: String
+  NotificationOutboxTableName:
+    Type: String
+  UsersTableName:
+    Type: String
+  PipeDesiredState:
+    Type: String
+    Default: STOPPED
+    AllowedValues: [RUNNING, STOPPED]
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
+Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-notification-payment-email-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PaymentNotificationDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  PaymentNotificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PaymentNotificationDlq.Arn
+        maxReceiveCount: 5
+  PipeDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  PipeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: pipes.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:aws:pipes:${AWS::Region}:${AWS::AccountId}:pipe/payment-notification-${DeployEnv}"
+      Policies:
+        - PolicyName: payment-notification-stream
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:DescribeStream, dynamodb:GetRecords, dynamodb:GetShardIterator, dynamodb:ListStreams]
+                Resource: !Ref PaymentOutboxStreamArn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: [!GetAtt PaymentNotificationQueue.Arn, !GetAtt PipeDlq.Arn]
+  CompletionPipe:
+    Type: AWS::Pipes::Pipe
+    Properties:
+      Name: !Sub "payment-notification-${DeployEnv}"
+      DesiredState: !Ref PipeDesiredState
+      RoleArn: !GetAtt PipeRole.Arn
+      Source: !Ref PaymentOutboxStreamArn
+      SourceParameters:
+        DynamoDBStreamParameters:
+          StartingPosition: TRIM_HORIZON
+          BatchSize: 1
+          MaximumRecordAgeInSeconds: 86400
+          MaximumRetryAttempts: 10
+          DeadLetterConfig:
+            Arn: !GetAtt PipeDlq.Arn
+        FilterCriteria:
+          Filters:
+            - Pattern: '{"eventName":["MODIFY"],"dynamodb":{"OldImage":{"status":{"S":["PROCESSING"]}},"NewImage":{"status":{"S":["DONE"]},"eventType":{"S":["PAYMENT_CONFIRMED","ORDER_REFUND_COMPLETED"]}}}}'
+      Target: !GetAtt PaymentNotificationQueue.Arn
+      TargetParameters:
+        InputTemplate: '{"sourceEventId":<$.dynamodb.NewImage.id.S>,"eventType":<$.dynamodb.NewImage.eventType.S>,"paymentId":<$.dynamodb.NewImage.paymentId.S>,"orderId":<$.dynamodb.NewImage.orderId.S>,"sub":<$.dynamodb.NewImage.orderedSub.S>,"amount":<$.dynamodb.NewImage.amount.S>,"currency":<$.dynamodb.NewImage.currency.S>}'
+  ConsumerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: consume-payment-notification
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt PaymentNotificationQueue.Arn
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem]
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationOutboxTableName}"
+  ConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "consume-payment-notifications-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: com.memecommerce.notification.adapters.lambda.payment.email.ConsumePaymentNotificationHandler::handleRequest
+      Role: !GetAtt ConsumerRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Timeout: 30
+      MemorySize: 1024
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref NotificationOutboxTableName
+  ConsumerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref ConsumerFn
+      EventSourceArn: !GetAtt PaymentNotificationQueue.Arn
+      BatchSize: 10
+      FunctionResponseTypes: [ReportBatchItemFailures]
+      ScalingConfig:
+        MaximumConcurrency: !Ref ConsumerMaxConcurrency
+  ConsumerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ConsumerFn}"
+      RetentionInDays: 30
+  ConsumerDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt PaymentNotificationDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  PipeDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt PipeDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+Outputs:
+  ConsumerArn:
+    Value: !GetAtt ConsumerFn.Arn
+  QueueArn:
+    Value: !GetAtt PaymentNotificationQueue.Arn
+  PipeArn:
+    Value: !GetAtt CompletionPipe.Arn

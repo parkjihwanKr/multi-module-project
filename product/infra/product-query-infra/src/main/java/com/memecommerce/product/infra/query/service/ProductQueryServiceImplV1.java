@@ -22,8 +22,9 @@ public class ProductQueryServiceImplV1 implements ProductQueryServiceV1 {
 
   @Override
   public Product getById(String id) {
-    return productQueryRepository.findById(id).orElseThrow(
-        ()-> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
+    return productQueryRepository
+        .findById(id)
+        .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
   }
 
   @Override

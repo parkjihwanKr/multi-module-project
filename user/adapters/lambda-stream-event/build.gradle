@@ -1,0 +1,29 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":common:error")
+    api project(":common:api")
+    implementation project(":user:port:user-stream-event-port")
+    implementation project(":user:wiring:user-stream-event-wiring")
+
+    implementation project(":platform:lambda:ddb")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('user-adapters-lambda-event')
+    archiveVersion.set('')
+    archiveClassifier.set('')
+    mergeServiceFiles()
+}
+
+tasks.named('jar') { enabled = false }

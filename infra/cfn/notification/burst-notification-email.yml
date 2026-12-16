@@ -1,0 +1,298 @@
+﻿AWSTemplateFormatVersion: "2010-09-09"
+Description: "Notification EMAIL Outbox -> Pipes -> SQS -> Scheduler -> SES"
+Parameters:
+  ConsumerMaxConcurrency:
+    Type: Number
+    Default: 10
+    MinValue: 2
+    MaxValue: 1000
+  DeployEnv:
+    Type: String
+    AllowedValues: [dev, prod]
+    Default: dev
+  ArtifactBucket:
+    Type: String
+  EmailArtifactKey:
+    Type: String
+  OutboxTableName:
+    Type: String
+  OutboxTableArn:
+    Type: String
+  OutboxStreamArn:
+    Type: String
+  FromEmailAddress:
+    Type: String
+  SesIdentityArn:
+    Type: String
+    Description: "Verified SES identity ARN in this region"
+  PipeDesiredState:
+    Type: String
+    Default: STOPPED
+    AllowedValues: [RUNNING, STOPPED]
+    Description: "Deploy STOPPED, enable email routing on the original stack, then set RUNNING"
+
+Conditions:
+  UsePackagedEmailArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${EmailArtifactKey}:.layered.zip:-legacy']], '']
+
+Resources:
+  PackagedEmailArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedEmailArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-burst-notification-email-email-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${EmailArtifactKey}.layer.zip'
+
+  EmailQueueDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "notification-email-consume-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  EmailQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "notification-email-consume-${DeployEnv}"
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt EmailQueueDlq.Arn
+        maxReceiveCount: 5
+  SchedulerDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "notification-email-scheduler-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  PipeDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "notification-email-pipe-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+  EmailDeliveryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "memeowhub-notification-email-deliveries-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+  EmailScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub "notification-email-${DeployEnv}"
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn: !GetAtt EmailScheduleGroup.Arn
+      Policies:
+        - PolicyName: SendEmailAndDlq
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: !Ref SesIdentityArn
+                Condition:
+                  StringEquals:
+                    ses:FromAddress: !Ref FromEmailAddress
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt SchedulerDlq.Arn
+  ConsumerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: ConsumeAndSchedule
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt EmailQueue.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !Ref OutboxTableArn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt EmailDeliveryTable.Arn
+              - Effect: Allow
+                Action: [scheduler:CreateSchedule, scheduler:GetSchedule]
+                Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${EmailScheduleGroup}/email-*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt SchedulerRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: scheduler.amazonaws.com
+  EmailConsumer:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "consume-notification-emails-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Architectures: [x86_64]
+      MemorySize: 1536
+      Timeout: 30
+      Handler: com.memecommerce.notification.adapters.lambda.email.NotificationEmailConsumeHandler::handleRequest
+      Role: !GetAtt ConsumerRole.Arn
+      Layers: !If [UsePackagedEmailArtifactKey, [!Ref PackagedEmailArtifactKeyLayer], !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref EmailArtifactKey
+      Environment:
+        Variables:
+          NOTIFICATION_TABLE_OUTBOX_NAME: !Ref OutboxTableName
+          NOTIFICATION_EMAIL_DELIVERY_TABLE_NAME: !Ref EmailDeliveryTable
+          NOTIFICATION_EMAIL_FROM_ADDRESS: !Ref FromEmailAddress
+          NOTIFICATION_EMAIL_SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
+          NOTIFICATION_EMAIL_SCHEDULE_GROUP: !Ref EmailScheduleGroup
+          NOTIFICATION_EMAIL_SCHEDULER_DLQ_ARN: !GetAtt SchedulerDlq.Arn
+  EmailConsumerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    DependsOn: EmailConsumerLogGroup
+    Properties:
+      EventSourceArn: !GetAtt EmailQueue.Arn
+      FunctionName: !Ref EmailConsumer
+      BatchSize: 1
+      FunctionResponseTypes: [ReportBatchItemFailures]
+      ScalingConfig:
+        MaximumConcurrency: !Ref ConsumerMaxConcurrency
+  EmailConsumerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${EmailConsumer}"
+      RetentionInDays: 30
+  ConsumeDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Email schedule registration failed; inspect consumer DLQ"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt EmailQueueDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  SchedulerDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Scheduler SES target invocation failed; inspect Scheduler DLQ"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt SchedulerDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  PipeDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "EMAIL Outbox stream forwarding failed; inspect Pipes DLQ"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt PipeDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  PipeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: pipes.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: StreamToEmailQueue
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:DescribeStream, dynamodb:GetRecords, dynamodb:GetShardIterator]
+                Resource: !Ref OutboxStreamArn
+              - Effect: Allow
+                Action: dynamodb:ListStreams
+                Resource: "*"
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: [!GetAtt EmailQueue.Arn, !GetAtt PipeDlq.Arn]
+  EmailOutboxPipe:
+    Type: AWS::Pipes::Pipe
+    Properties:
+      Name: !Sub "notification-email-outbox-${DeployEnv}"
+      RoleArn: !GetAtt PipeRole.Arn
+      DesiredState: !Ref PipeDesiredState
+      Source: !Ref OutboxStreamArn
+      SourceParameters:
+        FilterCriteria:
+          Filters:
+            - Pattern: '{"eventName":["INSERT"],"dynamodb":{"NewImage":{"channel":{"S":["EMAIL"]},"status":{"S":["PENDING"]}}}}'
+        DynamoDBStreamParameters:
+          StartingPosition: TRIM_HORIZON
+          BatchSize: 1
+          MaximumRetryAttempts: 10
+          MaximumRecordAgeInSeconds: 86400
+          DeadLetterConfig:
+            Arn: !GetAtt PipeDlq.Arn
+      Target: !GetAtt EmailQueue.Arn
+      TargetParameters:
+        InputTemplate: '{"notificationId":<$.dynamodb.NewImage.id.S>}'
+Outputs:
+  EmailQueueUrl:
+    Value: !Ref EmailQueue
+  EmailQueueDlqUrl:
+    Value: !Ref EmailQueueDlq
+  SchedulerDlqUrl:
+    Value: !Ref SchedulerDlq
+  PipeDlqUrl:
+    Value: !Ref PipeDlq
+  EmailDeliveryTableName:
+    Value: !Ref EmailDeliveryTable
+  EmailConsumerName:
+    Value: !Ref EmailConsumer
+  EmailScheduleGroupName:
+    Value: !Ref EmailScheduleGroup

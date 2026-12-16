@@ -1,0 +1,8 @@
+[
+    "RoleName",
+    "ArnPrefix",
+    "ArtifactBucketName",
+    "GitHubOrg",
+    "GitHubBranch",
+    "GitHubRepo"
+]

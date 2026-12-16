@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:port:product-stream-event-port")
+    implementation project(":product:infra:product-stream-event-infra")
+
+    implementation project(":platform:json")
+    implementation project(":platform:aws:sqs")
+
+    implementation "software.amazon.awssdk:url-connection-client"
+}

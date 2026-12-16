@@ -4,7 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
@@ -23,38 +23,41 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMemeHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final MemeApplicationServiceV1 memeApplicationService;
+  private final MemeApplicationServiceV1 applicationService;
 
   public GetMemeHandler() {
     this(MemeWiring.applicationService());
   }
 
-  public GetMemeHandler(MemeApplicationServiceV1 memeApplicationService){
-    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
+  public GetMemeHandler(MemeApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService);
   }
+
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) ?�간 측정
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-    long t0 = System.nanoTime();
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long startedAtNanos = System.nanoTime();
     try {
+      // 1) 시간 측정
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       // 2) Route Path memeId 추출
       String memeId = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 3) app 모듈 ?�청
-      GetMemeResponse response = memeApplicationService.get(memeId);
+      // 3) app 모듈 요청
+      GetMemeResponse response = applicationService.get(memeId);
 
-      // 4) ?�답
+      // 4) 최종 응답
       StandardResponse<GetMemeResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BusinessException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
-    } catch (Exception e) {
-      log.error("failed to get meme list", e);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      log.error("failed to get meme list", exception);
       return ApiErrorResponses.serverError(
-          "INTERNAL_SERVER_ERROR", "�?목록 조회 �??�류가 발생?�습?�다.", t0);
+          "INTERNAL_SERVER_ERROR", "밈 목록 조회 오류가 발생하였습니다.", startedAtNanos);
     }
   }
 }

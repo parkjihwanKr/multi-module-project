@@ -1,9 +1,9 @@
 package com.memecommerce.product.port.crud.usecase.result;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -20,15 +20,13 @@ public class CreateTxnResult {
   private final BigDecimal price;
   private final ProductStatus status;
   private final ProductCategory category;
-  private final ProductColor color;
-  private final ProductSize size;
+  private final List<ProductColor> color;
+  private final List<ProductSize> size;
   private final String ownerNickname;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<CatalogTag> tags;
-  private final boolean searchable;
-  private final Long searchBoostScore;
   private final boolean certVisibility;
   private final Instant createdAt;
   private final Long availQty;
@@ -42,15 +40,13 @@ public class CreateTxnResult {
       BigDecimal price,
       ProductStatus status,
       ProductCategory category,
-      ProductColor color,
-      ProductSize size,
+      List<ProductColor> color,
+      List<ProductSize> size,
       String ownerNickname,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<CatalogTag> tags,
-      boolean searchable,
-      Long searchBoostScore,
       boolean certVisibility,
       Instant createdAt,
       Long availQty,
@@ -70,8 +66,6 @@ public class CreateTxnResult {
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
         .tags(tags)
-        .searchable(searchable)
-        .searchBoostScore(searchBoostScore)
         .certVisibility(certVisibility)
         .createdAt(createdAt)
         .availQty(availQty)

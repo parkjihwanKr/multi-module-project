@@ -1,101 +1,64 @@
 package com.memecommerce.product.wiring.export;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
-
 import com.memecommerce.product.infra.export.repository.ProductSnapshotDdbOutboundAdapterImplV1;
+import com.memecommerce.product.infra.export.service.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.service.ProductQueryOutboundPortImplV1;
 import com.memecommerce.product.infra.export.validator.ProductOutboundValidator;
+import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class ProductExportWiring {
-  private ProductExportWiring(){}
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile ProductSnapshotDdbOutboundAdapterImplV1 cachedAdapter;
-  private static volatile ProductOutboundValidator cachedOutboundValidator;
+  private ProductExportWiring() {}
 
-  private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
-      .orElse("memeowhub-products");
+  private static final LazyWiring<ProductQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(ProductExportWiring.class);
+  private static final LazyWiring<ProductCommandOutboundPortV1> cachedCommandOutboundPort =
+      new LazyWiring<>(ProductExportWiring.class);
+  private static final LazyWiring<ProductSnapshotDdbOutboundAdapterImplV1> cachedAdapter =
+      new LazyWiring<>(ProductExportWiring.class);
+  private static final LazyWiring<ProductOutboundValidator> cachedOutboundValidator =
+      new LazyWiring<>(ProductExportWiring.class);
+
+  private static final String PRODUCT_TABLE =
+      Optional.ofNullable(System.getenv("PRODUCTS_TABLE")).orElse("memeowhub-products");
+  private static final String INVENTORY_TABLE =
+      Optional.ofNullable(System.getenv("INVENTORY_TABLE")).orElse("memeowhub-inventory-dev");
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
+          .orElse("memeowhub-commerce-catalog-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
-  private static DynamoDbClient ddbClient() {
-    return AwsDdbClients.ddbClient();
-  }
-
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (ProductExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-        .build();
-  }
-
-  public static ProductQueryOutboundPortV1 queryOutboundPort() {
-    ProductQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (ProductExportWiring.class) {
-      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
-      cachedQueryOutboundPort = new ProductQueryOutboundPortImplV1(outboundAdapter());
-      return cachedQueryOutboundPort;
-    }
-  }
 
   public static ProductQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient) {
-    return new ProductQueryOutboundPortImplV1(
-        new ProductSnapshotDdbOutboundAdapterImplV1(dynamoDbClient, PRODUCT_TABLE, outboundValidator()));
+    return cachedQueryOutboundPort.get(
+        () -> new ProductQueryOutboundPortImplV1(outboundAdapter(dynamoDbClient)));
   }
 
-  public static ProductSnapshotDdbOutboundAdapterImplV1 outboundAdapter() {
-    ProductSnapshotDdbOutboundAdapterImplV1 local = cachedAdapter;
-    if (local != null) return local;
-
-    synchronized (ProductExportWiring.class) {
-      if (cachedAdapter != null) return cachedAdapter;
-      cachedAdapter
-          = new ProductSnapshotDdbOutboundAdapterImplV1(ddbClient(), PRODUCT_TABLE, outboundValidator());
-      return cachedAdapter;
-    }
+  private static ProductSnapshotDdbOutboundAdapterImplV1 outboundAdapter(
+      DynamoDbClient dynamoDbClient) {
+    return cachedAdapter.get(
+        () ->
+            new ProductSnapshotDdbOutboundAdapterImplV1(
+                dynamoDbClient,
+                PRODUCT_TABLE,
+                INVENTORY_TABLE,
+                COMMERCE_CATALOG_OUTBOX_TABLE,
+                outboundValidator()));
   }
 
   public static ProductOutboundValidator outboundValidator() {
-    ProductOutboundValidator local = cachedOutboundValidator;
-    if (local != null) return local;
+    return cachedOutboundValidator.get(() -> new ProductOutboundValidator());
+  }
 
-    synchronized (ProductExportWiring.class) {
-      if (cachedOutboundValidator != null) return cachedOutboundValidator;
-      cachedOutboundValidator = new ProductOutboundValidator();
-      return cachedOutboundValidator;
-    }
+  public static ProductCommandOutboundPortV1 commandOutboundPort(DynamoDbClient dynamoDbClient) {
+    return cachedCommandOutboundPort.get(
+        () -> new ProductCommandOutboundPortImplV1(outboundAdapter(dynamoDbClient), clock()));
   }
 }

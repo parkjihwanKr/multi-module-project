@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: DLQ CloudWatch alarms and SNS to a private Slack channel through Amazon Q Developer
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  SlackWorkspaceId:
+    Type: String
+    AllowedPattern: '[TE][A-Z0-9]+'
+  SlackChannelId:
+    Type: String
+    AllowedPattern: '[CG][A-Z0-9]+'
+  QueueName1:
+    Type: String
+    Default: ''
+  QueueName2:
+    Type: String
+    Default: ''
+  QueueName3:
+    Type: String
+    Default: ''
+  QueueName4:
+    Type: String
+    Default: ''
+Conditions:
+  HasQueue1: !Not [!Equals [!Ref QueueName1, '']]
+  HasQueue2: !Not [!Equals [!Ref QueueName2, '']]
+  HasQueue3: !Not [!Equals [!Ref QueueName3, '']]
+  HasQueue4: !Not [!Equals [!Ref QueueName4, '']]
+Resources:
+  AdminDlqTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub memeowhub-admin-dlq-alerts-${DeployEnv}
+  AdminDlqTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AdminDlqTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal: {Service: cloudwatch.amazonaws.com}
+          Action: sns:Publish
+          Resource: !Ref AdminDlqTopic
+          Condition:
+            StringEquals:
+              aws:SourceAccount: !Ref AWS::AccountId
+            ArnLike:
+              aws:SourceArn:
+              - !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-admin-dlq-*
+              - !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-${DeployEnv}-*
+              - !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-burst-order-*-${DeployEnv}
+  SlackNotificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub memeowhub-slack-dlq-readonly-${DeployEnv}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal: {Service: chatbot.amazonaws.com}
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: notification-readonly
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action: [cloudwatch:DescribeAlarms, cloudwatch:GetMetricData, cloudwatch:GetMetricStatistics, cloudwatch:ListMetrics]
+            Resource: '*'
+          - Effect: Allow
+            Action: sns:GetTopicAttributes
+            Resource: !Ref AdminDlqTopic
+  SlackDlqChannel:
+    Type: AWS::Chatbot::SlackChannelConfiguration
+    Properties:
+      ConfigurationName: !Sub memeowhub-admin-dlq-${DeployEnv}
+      SlackWorkspaceId: !Ref SlackWorkspaceId
+      SlackChannelId: !Ref SlackChannelId
+      IamRoleArn: !GetAtt SlackNotificationRole.Arn
+      GuardrailPolicies: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/CloudWatchReadOnlyAccess']
+      UserRoleRequired: true
+      LoggingLevel: ERROR
+      SnsTopicArns: [!Ref AdminDlqTopic]
+  DlqAlarm1:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasQueue1
+    DependsOn: AdminDlqTopicPolicy
+    Properties:
+      AlarmName: !Sub memeowhub-admin-dlq-${QueueName1}
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !Ref QueueName1}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AdminDlqTopic]
+  DlqAlarm2:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasQueue2
+    DependsOn: AdminDlqTopicPolicy
+    Properties:
+      AlarmName: !Sub memeowhub-admin-dlq-${QueueName2}
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !Ref QueueName2}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AdminDlqTopic]
+  DlqAlarm3:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasQueue3
+    DependsOn: AdminDlqTopicPolicy
+    Properties:
+      AlarmName: !Sub memeowhub-admin-dlq-${QueueName3}
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !Ref QueueName3}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AdminDlqTopic]
+  DlqAlarm4:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasQueue4
+    DependsOn: AdminDlqTopicPolicy
+    Properties:
+      AlarmName: !Sub memeowhub-admin-dlq-${QueueName4}
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !Ref QueueName4}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AdminDlqTopic]
+Outputs:
+  SnsTopicArn:
+    Value: !Ref AdminDlqTopic
+  SlackConfigurationArn:
+    Value: !GetAtt SlackDlqChannel.Arn

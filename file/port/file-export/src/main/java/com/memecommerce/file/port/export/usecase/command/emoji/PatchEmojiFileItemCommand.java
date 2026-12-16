@@ -12,8 +12,8 @@ public class PatchEmojiFileItemCommand {
   private final String originalFilename;
 
   @Builder
-  private PatchEmojiFileItemCommand(long size, String mimeType, String fileKey,
-      String originalFilename) {
+  private PatchEmojiFileItemCommand(
+      long size, String mimeType, String fileKey, String originalFilename) {
     this.size = size;
     this.mimeType = mimeType;
     this.fileKey = fileKey;
@@ -21,10 +21,7 @@ public class PatchEmojiFileItemCommand {
   }
 
   public static PatchEmojiFileItemCommand of(
-      long size,
-      String mimeType,
-      String fileKey,
-      String originalFilename) {
+      long size, String mimeType, String fileKey, String originalFilename) {
     return PatchEmojiFileItemCommand.builder()
         .size(size)
         .mimeType(mimeType)

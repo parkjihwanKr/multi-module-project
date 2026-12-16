@@ -5,22 +5,27 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 
 public enum PaymentStatus {
-  PENDING("PENDING"),         // 결제 진행중(승인/웹훅 대기)
-  AUTHORIZED("AUTHORIZED"),   // 승인됨(캡처 대기, 사용 시)
+  PENDING("PENDING"), // 결제 진행중(승인/웹훅 대기)
+  AUTHORIZED("AUTHORIZED"), // 승인됨(캡처 대기, 사용 시)
 
   // 이미 완료 시점
-  SUCCEEDED("SUCCEEDED"),     // 결제 성공(캡처 완료)
-  PG_FAILED("PG_FAILED"),     // 결제사 실패
-  FAILED("FAILED"),           // 결제 실패
-  CANCELED("CANCELED"),       // 사용/상점 취소
+  SUCCEEDED("SUCCEEDED"), // 결제 성공(캡처 완료)
+  PG_FAILED("PG_FAILED"), // 결제사 실패
+  FAILED("FAILED"), // 결제 실패
+  CANCELED("CANCELED"), // 사용/상점 취소
   REFUNDING("REFUNDING"),
-  REFUNDED("REFUNDED");       // 환불 완료
+  REFUNDED("REFUNDED"); // 환불 완료
 
   private final String code;
-  PaymentStatus(String code) { this.code = code; }
+
+  PaymentStatus(String code) {
+    this.code = code;
+  }
 
   @JsonValue
-  public String getCode() { return code; }
+  public String getCode() {
+    return code;
+  }
 
   @JsonCreator
   public static PaymentStatus from(String v) {
@@ -48,7 +53,8 @@ public enum PaymentStatus {
   /** 유효한 상태 전이인지 검사(서비스 레이어에서 보조적으로 사용) */
   public boolean canTransitTo(PaymentStatus target) {
     return switch (this) {
-      case PENDING    -> target == AUTHORIZED || target == SUCCEEDED || target == FAILED || target == CANCELED;
+      case PENDING ->
+          target == AUTHORIZED || target == SUCCEEDED || target == FAILED || target == CANCELED;
       case AUTHORIZED -> target == SUCCEEDED || target == FAILED || target == CANCELED;
       case SUCCEEDED, FAILED, CANCELED, REFUNDED, PG_FAILED, REFUNDING -> false;
     };

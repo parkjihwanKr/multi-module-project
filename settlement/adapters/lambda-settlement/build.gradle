@@ -1,0 +1,18 @@
+plugins { id 'com.github.johnrengelman.shadow' }
+dependencies {
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  implementation project(':settlement:wiring:settlement-wiring')
+  implementation project(':settlement:api:settlement-api')
+  implementation project(':common:api')
+  implementation project(':common:error')
+  implementation project(':platform:json')
+  implementation project(':platform:lambda:http')
+  implementation project(':platform:lambda:http-contract')
+  implementation project(':platform:lambda:http-auth')
+  implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+  implementation 'org.glassfish:jakarta.el:4.0.2'
+}
+tasks.named('shadowJar') { mergeServiceFiles() }
+
+tasks.named('test') { useJUnitPlatform() }

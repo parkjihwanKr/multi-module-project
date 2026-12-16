@@ -1,0 +1,22 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
+    implementation project(":commerce-catalog:contract:commerce-catalog-contract")
+    implementation project(":commerce-catalog:app:commerce-catalog-schedule-event-app")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-schedule-event-wiring")
+    implementation project(":platform:json")
+    api project(':common:error')
+
+    implementation project(":platform:lambda:ddb")
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

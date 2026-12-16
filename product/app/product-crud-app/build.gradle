@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(':settlement:port:settlement-port')
     implementation project(":product:domain:product-domain")
     implementation project(":product:contract:product-contract")
     implementation project(":product:port:product-crud-port")

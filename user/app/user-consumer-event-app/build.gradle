@@ -1,0 +1,13 @@
+dependencies {
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-consumer-event-port")
+    implementation project(":user:domain:user-domain")
+
+    implementation project(":file:port:file-export")
+    implementation project(":product:port:product-export")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":order:port:order-export")
+    implementation project(":payment:port:payment-export")
+    implementation project(":promotion:port:promotion-export")
+}

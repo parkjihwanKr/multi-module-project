@@ -1,7 +1,6 @@
 package com.memecommerce.payment.gateway.toss.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
-
 import com.memecommerce.payment.port.usecase.command.RefundOrderProviderCommand;
 import java.math.BigDecimal;
 import lombok.Builder;
@@ -17,17 +16,22 @@ public class CancelTossPaymentCommand {
 
   @Builder
   private CancelTossPaymentCommand(
-      String orderId, String paymentKey,
-      String idempotencyKey, BigDecimal cancelAmount, String cancelReason){
+      String orderId,
+      String paymentKey,
+      String idempotencyKey,
+      BigDecimal cancelAmount,
+      String cancelReason) {
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
     this.paymentKey = ValidationAssert.requireNonBlank("paymentKey", paymentKey);
     this.idempotencyKey =
-        idempotencyKey == null ? null : ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+        idempotencyKey == null
+            ? null
+            : ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     this.cancelAmount = cancelAmount;
     this.cancelReason = ValidationAssert.requireNonBlank("cancelReason", cancelReason);
   }
 
-  public static CancelTossPaymentCommand from(RefundOrderProviderCommand command){
+  public static CancelTossPaymentCommand from(RefundOrderProviderCommand command) {
     return CancelTossPaymentCommand.builder()
         .orderId(command.getOrderId())
         .paymentKey(command.getPaymentKey())
@@ -37,7 +41,7 @@ public class CancelTossPaymentCommand {
         .build();
   }
 
-  public static CancelTossPaymentCommand from(RefundPromotionProviderCommand command){
+  public static CancelTossPaymentCommand from(RefundPromotionProviderCommand command) {
     return CancelTossPaymentCommand.builder()
         .orderId(command.getPromotionId())
         .paymentKey(command.getPaymentKey())

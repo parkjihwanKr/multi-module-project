@@ -1,4 +1,9 @@
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
+    implementation project(":file:port:file-port")
     implementation project(":file:infra:file-ddb-infra")
     implementation project(":file:port:file-port")
 }
+
+tasks.named('test') { useJUnitPlatform() }

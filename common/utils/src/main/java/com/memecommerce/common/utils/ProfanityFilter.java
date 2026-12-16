@@ -271,11 +271,7 @@ public final class ProfanityFilter {
         .ignoreSpacesAndSymbols(true)
         .applyLeetMapping(true);
 
-    // 예시 토큰(placeholder)
-    b.bannedTokens(Set.of(
-        // 운영 사전은 외부 리소스/DB에서 로드하는 방식을 권장
-        "foobar"
-    ));
+    b.bannedTokens(defaultTokens());
 
     // 예시 패턴(placeholder)
     b.bannedPatterns(List.of(
@@ -283,5 +279,17 @@ public final class ProfanityFilter {
     ));
 
     return new ProfanityFilter(b.build());
+  }
+
+  private static Set<String> defaultTokens() {
+    try (var stream = ProfanityFilter.class.getResourceAsStream("/content/profanity-tokens.txt")) {
+      if (stream == null) throw new IllegalStateException("금칙어 사전이 구성되지 않았습니다.");
+      return new java.io.BufferedReader(new java.io.InputStreamReader(
+          stream, java.nio.charset.StandardCharsets.UTF_8)).lines()
+          .map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("#"))
+          .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    } catch (java.io.IOException exception) {
+      throw new IllegalStateException("금칙어 사전을 읽지 못했습니다.", exception);
+    }
   }
 }

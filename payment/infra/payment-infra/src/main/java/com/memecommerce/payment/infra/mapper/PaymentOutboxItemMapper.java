@@ -30,6 +30,8 @@ public abstract class PaymentOutboxItemMapper {
         stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_TYPE),
         stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_ID),
         stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDER_ID),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDERED_SUB),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_IDEMPOTENCY_KEY),
         longValue(item, PaymentOutboxDdbConstants.FIELD_VER),
         instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_CREATED_AT),
         instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_UPDATED_AT));
@@ -52,7 +54,8 @@ public abstract class PaymentOutboxItemMapper {
     return Long.parseLong(attributeValue.n());
   }
 
-  private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+  private static Instant instantEpochMillisValue(
+      Map<String, AttributeValue> item, String fieldName) {
     Long epochMillis = longValue(item, fieldName);
     return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
   }

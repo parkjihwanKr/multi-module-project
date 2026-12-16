@@ -2,57 +2,59 @@ package com.memecommerce.order.infra.event.export.repository;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderHistorySummary;
-import com.memecommerce.order.domain.entity.OrderProductDailySummary;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderSummary;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
-import com.memecommerce.order.infra.ddb.constants.OrderIndexHint;
 import com.memecommerce.order.infra.ddb.mapper.OrderItemMapper;
-import com.memecommerce.order.infra.ddb.outbox.OrderOutboxStatus;
 import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
 import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
-import com.memecommerce.order.infra.event.export.constants.OrderOutboxOutboundDdbExpressions;
-import com.memecommerce.order.infra.event.export.constants.OrderOutboxOutboundDdbTokens;
+import com.memecommerce.order.infra.event.export.mapper.OrderOutboundDdbRequestMapper;
 import com.memecommerce.order.infra.event.export.validator.OrderOutboundValidator;
+import com.memecommerce.order.port.export.usecase.command.CompleteRefundOrderCommand;
+import com.memecommerce.order.port.export.usecase.command.PatchItemOwnerNicknameCommand;
 import com.memecommerce.order.port.export.usecase.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.order.port.export.usecase.command.PutPaymentPaymentPendingOrderOutboxCommand;
 import com.memecommerce.order.port.export.usecase.command.PutRefundRequestedOrderOutboxCommand;
+import com.memecommerce.order.port.service.OrderLineServiceV1;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
-import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
-import software.amazon.awssdk.services.dynamodb.model.Select;
-import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
-import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
-import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public class OrderOutboundDdbAdapterV1 {
 
   private final DynamoDbClient dynamoDbClient;
+  private final OrderLineServiceV1 lineService;
   private final String orderTable;
   private final String outboxTable;
   private final OrderOutboundValidator validator;
 
   public OrderOutboundDdbAdapterV1(
-      DynamoDbClient dynamoDbClient, String orderTable,
-      String outboxTable, OrderOutboundValidator validator) {
+      DynamoDbClient dynamoDbClient,
+      String orderTable,
+      String outboxTable,
+      OrderOutboundValidator validator) {
+    this(dynamoDbClient, orderTable, outboxTable, validator, null);
+  }
+
+  public OrderOutboundDdbAdapterV1(
+      DynamoDbClient dynamoDbClient,
+      String orderTable,
+      String outboxTable,
+      OrderOutboundValidator validator,
+      OrderLineServiceV1 lineService) {
+    this.lineService = lineService;
     this.dynamoDbClient = dynamoDbClient;
     this.orderTable = orderTable;
     this.outboxTable = outboxTable;
@@ -62,12 +64,8 @@ public class OrderOutboundDdbAdapterV1 {
   public void putOutboxRequested(PutPaymentConfirmedOrderOutboxCommand command, Instant now) {
     validator.validatePaymentConfirmedOutbox(command, now);
 
-    PutItemRequest put = PutItemRequest.builder()
-        .tableName(outboxTable)
-        .item(paymentConfirmedOutboxItem(command, now))
-        .conditionExpression(OrderOutboxOutboundDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
-        .expressionAttributeNames(Map.of(OrderOutboxOutboundDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .build();
+    PutItemRequest put =
+        OrderOutboundDdbRequestMapper.buildPutOutboxRequestedPutItem(this.outboxTable, command, now);
 
     try {
       dynamoDbClient.putItem(put);
@@ -78,13 +76,8 @@ public class OrderOutboundDdbAdapterV1 {
 
   public void putPaymentPendingOutbox(
       PutPaymentPaymentPendingOrderOutboxCommand command, Instant now) {
-    PutItemRequest put = PutItemRequest.builder()
-        .tableName(outboxTable)
-        .item(paymentPendingOutboxItem(command, now))
-        .conditionExpression(OrderOutboxOutboundDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
-        .expressionAttributeNames(Map.of(
-            OrderOutboxOutboundDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .build();
+    PutItemRequest put =
+        OrderOutboundDdbRequestMapper.buildPutPaymentPendingOutboxPutItem(this.outboxTable, command, now);
 
     try {
       dynamoDbClient.putItem(put);
@@ -93,10 +86,10 @@ public class OrderOutboundDdbAdapterV1 {
     }
   }
 
-  public Order putRefundRequestedOutbox(
-      PutRefundRequestedOrderOutboxCommand command, Instant now) {
-    Order order = findLatestPaidByTarget(command.getTargetType(), command.getTargetId())
-        .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+  public Order putRefundRequestedOutbox(PutRefundRequestedOrderOutboxCommand command, Instant now) {
+    Order order =
+        findLatestPaidByTarget(command.getTargetType(), command.getTargetId())
+            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
 
     if (OrderStatus.REFUNDING == order.getStatus() || OrderStatus.REFUNDED == order.getStatus()) {
       if (!command.getIdempotencyKey().equals(order.getIdempotencyKey())) {
@@ -112,25 +105,26 @@ public class OrderOutboundDdbAdapterV1 {
 
     try {
       dynamoDbClient.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(
-                  TransactWriteItem.builder()
-                      .update(refundOrderUpdate(order, command, now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .put(refundRequestedOutboxPut(order, command, outboxId, now))
-                      .build())
-              .build());
+          OrderOutboundDdbRequestMapper.buildPutRefundRequestedOutboxTransactWriteItems(
+              this.orderTable,
+              order,
+              command,
+              now,
+              this.outboxTable,
+              outboxId));
       return findById(order.getId())
           .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
     } catch (TransactionCanceledException exception) {
-      Order latest = findById(order.getId())
-          .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
-      if ((OrderStatus.REFUNDING == latest.getStatus() || OrderStatus.REFUNDED == latest.getStatus())
+      Order latest =
+          findById(order.getId())
+              .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+      if ((OrderStatus.REFUNDING == latest.getStatus()
+              || OrderStatus.REFUNDED == latest.getStatus())
           && command.getIdempotencyKey().equals(latest.getIdempotencyKey())) {
         return latest;
       }
-      if (OrderStatus.REFUNDING == latest.getStatus() || OrderStatus.REFUNDED == latest.getStatus()) {
+      if (OrderStatus.REFUNDING == latest.getStatus()
+          || OrderStatus.REFUNDED == latest.getStatus()) {
         throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
       }
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
@@ -141,11 +135,9 @@ public class OrderOutboundDdbAdapterV1 {
     validator.validateFindById(id);
 
     Map<String, AttributeValue> item =
-        dynamoDbClient.getItem(
-                GetItemRequest.builder()
-                    .tableName(orderTable)
-                    .key(Map.of(OrderDdbSchema.FIELD_ID, AttributeValue.fromS(id)))
-                    .build())
+        dynamoDbClient
+            .getItem(
+                OrderOutboundDdbRequestMapper.buildFindByIdGetItem(this.orderTable, id))
             .item();
 
     if (item == null || item.isEmpty()) {
@@ -155,38 +147,99 @@ public class OrderOutboundDdbAdapterV1 {
     return Optional.of(OrderItemMapper.toDomain(item));
   }
 
+  public void completeRefund(CompleteRefundOrderCommand command, Instant now) {
+    Order lineOrder =
+        findById(command.getOrderId())
+            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+    if (!lineOrder.getLines().isEmpty()) {
+      lineService.refunded(command.getOrderId(), command.getIdempotencyKey(), now);
+      return;
+    }
+    Order before =
+        findById(command.getOrderId())
+            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+    if (before.getStatus() == OrderStatus.REFUNDED
+        && command.getIdempotencyKey().equals(before.getIdempotencyKey())) {
+      return;
+    }
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          OrderOutboundDdbRequestMapper.buildCompleteRefundTransactWriteItems(
+              this.orderTable,
+              command,
+              now,
+              before));
+    } catch (TransactionCanceledException | ConditionalCheckFailedException ex) {
+      Order current =
+          findById(command.getOrderId())
+              .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+      if (current.getStatus() == OrderStatus.REFUNDED
+          && command.getIdempotencyKey().equals(current.getIdempotencyKey())) {
+        return;
+      }
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
+  public void patchItemOwnerNickname(PatchItemOwnerNicknameCommand command, Instant now) {
+    validator.validatePatchItemOwnerNickname(command, now);
+
+    Map<String, AttributeValue> lastEvaluatedKey = null;
+    do {
+      QueryResponse response = dynamoDbClient.query(OrderOutboundDdbRequestMapper.buildPatchItemOwnerNicknameQuery(
+          this.orderTable,
+          command,
+          lastEvaluatedKey));
+      for (Map<String, AttributeValue> item : response.items()) {
+        AttributeValue id = item.get(OrderDdbSchema.FIELD_ID);
+        if (id == null || id.s() == null || id.s().isBlank()) {
+          continue;
+        }
+        updateItemOwnerNickname(id.s(), command.getItemOwnerNickname(), now);
+      }
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+  }
+
+  private void updateItemOwnerNickname(String orderId, String itemOwnerNickname, Instant now) {
+    dynamoDbClient.updateItem(
+        OrderOutboundDdbRequestMapper.buildUpdateItemOwnerNicknameUpdateItem(
+            this.orderTable,
+            orderId,
+            itemOwnerNickname,
+            now));
+  }
+
+  public boolean hasPurchasedCatalogItem(
+      String orderedSub, String targetItemId, String currentOrderId) {
+    validator.validatePurchasedCatalogItemQuery(orderedSub, targetItemId, currentOrderId);
+
+    Map<String, AttributeValue> exclusiveStartKey = null;
+    do {
+      QueryResponse response = dynamoDbClient.query(OrderOutboundDdbRequestMapper.buildHasPurchasedCatalogItemQuery(
+          this.orderTable,
+          orderedSub,
+          targetItemId,
+          currentOrderId,
+          exclusiveStartKey));
+      if (response.count() > 0) {
+        return true;
+      }
+      exclusiveStartKey = response.lastEvaluatedKey();
+    } while (exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
+
+    return false;
+  }
+
   private Optional<Order> findLatestPaidByTarget(String targetType, String targetId) {
     Map<String, AttributeValue> exclusiveStartKey = null;
     do {
-      QueryRequest.Builder request =
-          QueryRequest.builder()
-              .tableName(orderTable)
-              .indexName(OrderIndexHint.TARGET_ID_PAID_AT_INDEX)
-              .keyConditionExpression("#targetId = :targetId")
-              .filterExpression(
-                  "#orderType = :orderType"
-                      + " AND #status IN (:paid, :shipping, :completed, :refunding, :refunded)")
-              .expressionAttributeNames(Map.of(
-                  "#targetId", OrderDdbSchema.FIELD_TARGET_ID,
-                  "#orderType", OrderDdbSchema.FIELD_ORDER_TYPE,
-                  "#status", OrderDdbSchema.FIELD_STATUS))
-              .expressionAttributeValues(
-                  Map.of(
-                      ":targetId", AttributeValue.fromS(targetId),
-                      ":orderType", AttributeValue.fromS(targetType),
-                      ":paid", AttributeValue.fromS(OrderStatus.PAID.getCode()),
-                      ":shipping", AttributeValue.fromS(OrderStatus.SHIPPING.getCode()),
-                      ":completed", AttributeValue.fromS(OrderStatus.COMPLETED.getCode()),
-                      ":refunding", AttributeValue.fromS(OrderStatus.REFUNDING.getCode()),
-                      ":refunded", AttributeValue.fromS(OrderStatus.REFUNDED.getCode())))
-              .scanIndexForward(false)
-              .limit(10);
-
-      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
-        request.exclusiveStartKey(exclusiveStartKey);
-      }
-
-      QueryResponse response = dynamoDbClient.query(request.build());
+      QueryResponse response = dynamoDbClient.query(OrderOutboundDdbRequestMapper.buildFindLatestPaidByTargetQuery(
+          this.orderTable,
+          targetId,
+          targetType,
+          exclusiveStartKey));
       if (response.items() != null && !response.items().isEmpty()) {
         return Optional.of(OrderItemMapper.toDomain(response.items().get(0)));
       }
@@ -202,22 +255,11 @@ public class OrderOutboundDdbAdapterV1 {
     long count = 0L;
     Map<String, AttributeValue> exclusiveStartKey = null;
     do {
-      QueryRequest.Builder request =
-          QueryRequest.builder()
-              .tableName(orderTable)
-              .indexName(OrderIndexHint.TARGET_ID_PAID_AT_INDEX)
-              .keyConditionExpression("targetId = :targetId AND paidAt <= :paidUntil")
-              .expressionAttributeValues(
-                  Map.of(
-                      ":targetId", AttributeValue.fromS(targetId),
-                      ":paidUntil", AttributeValue.fromN(Long.toString(paidUntil.toEpochMilli()))))
-              .select(Select.COUNT);
-
-      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
-        request.exclusiveStartKey(exclusiveStartKey);
-      }
-
-      QueryResponse response = dynamoDbClient.query(request.build());
+      QueryResponse response = dynamoDbClient.query(OrderOutboundDdbRequestMapper.buildCountPaidByTargetIdUntilQuery(
+          this.orderTable,
+          targetId,
+          paidUntil,
+          exclusiveStartKey));
       count += response.count();
       exclusiveStartKey = response.lastEvaluatedKey();
     } while (exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
@@ -231,16 +273,12 @@ public class OrderOutboundDdbAdapterV1 {
     }
 
     Map<String, AttributeValue> item =
-        dynamoDbClient.getItem(
-                GetItemRequest.builder()
-                    .tableName(orderTable)
-                    .key(Map.of(
-                        OrderDdbSchema.FIELD_ID,
-                        AttributeValue.fromS(
-                            OrderProductDailySummary.idOf(
-                                targetId, aggregationDate.toString()))))
-                    .consistentRead(true)
-                    .build())
+        dynamoDbClient
+            .getItem(
+                OrderOutboundDdbRequestMapper.buildCountPaidByTargetIdOnDateGetItem(
+                    this.orderTable,
+                    targetId,
+                    aggregationDate))
             .item();
 
     if (item == null || item.isEmpty()) {
@@ -256,14 +294,9 @@ public class OrderOutboundDdbAdapterV1 {
 
   public Optional<OrderSummary> findSummaryBySub(String sub) {
     Map<String, AttributeValue> item =
-        dynamoDbClient.getItem(
-                GetItemRequest.builder()
-                    .tableName(orderTable)
-                    .key(Map.of(
-                        OrderDdbSchema.FIELD_ID,
-                        AttributeValue.fromS(OrderSummary.idOf(sub))))
-                    .consistentRead(true)
-                    .build())
+        dynamoDbClient
+            .getItem(
+                OrderOutboundDdbRequestMapper.buildFindSummaryBySubGetItem(this.orderTable, sub))
             .item();
 
     if (item == null || item.isEmpty()) {
@@ -282,25 +315,11 @@ public class OrderOutboundDdbAdapterV1 {
     Map<String, AttributeValue> exclusiveStartKey = null;
 
     do {
-      QueryRequest.Builder queryBuilder =
-          QueryRequest.builder()
-              .tableName(orderTable)
-              .indexName(OrderIndexHint.ORDERED_SUB_CREATED_AT_INDEX)
-              .keyConditionExpression(OrderDdbExpressions.KEY_CONDITION_ORDERED_SUB)
-              .filterExpression("begins_with(" + OrderDdbTokens.NAME_ID + ", :historyPrefix)")
-              .expressionAttributeNames(Map.of(
-                  OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID))
-              .expressionAttributeValues(Map.of(
-                  OrderDdbTokens.VALUE_ORDERED_SUB, AttributeValue.fromS(sub),
-                  ":historyPrefix", AttributeValue.fromS(OrderHistorySummary.ID_PREFIX)))
-              .scanIndexForward(false)
-              .limit(Math.max(limit * 2, 10));
-
-      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
-        queryBuilder.exclusiveStartKey(exclusiveStartKey);
-      }
-
-      QueryResponse response = dynamoDbClient.query(queryBuilder.build());
+      QueryResponse response = dynamoDbClient.query(OrderOutboundDdbRequestMapper.buildFindRecentHistorySummariesBySubQuery(
+          this.orderTable,
+          sub,
+          limit,
+          exclusiveStartKey));
       if (response.items() != null && !response.items().isEmpty()) {
         response.items().stream()
             .map(OrderOutboundDdbAdapterV1::toOrderHistorySummary)
@@ -309,166 +328,21 @@ public class OrderOutboundDdbAdapterV1 {
       }
 
       exclusiveStartKey = response.lastEvaluatedKey();
-    } while (histories.size() < limit
-        && exclusiveStartKey != null
-        && !exclusiveStartKey.isEmpty());
+    } while (histories.size() < limit && exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
 
     return List.copyOf(histories);
   }
 
   public static Map<String, AttributeValue> paymentConfirmedOutboxItem(
-      PutPaymentConfirmedOrderOutboxCommand command, Instant now) {
-    String outboxId = paymentConfirmedOutboxId(command);
-    Map<String, AttributeValue> item = new HashMap<>();
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getProductQty()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_ID, s(command.getPaymentId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_KEY, s(command.getPaymentKey()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, n(command.getAmount()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, s(command.getCurrency()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_NEXT_STATUS, s(command.getNextStatus()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(paymentConfirmedPayload(command, outboxId, now)));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_LAST_ERROR, s(OrderDdbSchema.EMPTY));
-    return item;
+      PutPaymentConfirmedOrderOutboxCommand command,
+      Instant now) {
+    return OrderOutboundDdbRequestMapper.paymentConfirmedOutboxItem(command, now);
   }
 
   public static Map<String, AttributeValue> paymentPendingOutboxItem(
-      PutPaymentPaymentPendingOrderOutboxCommand command, Instant now) {
-    String outboxId = paymentPendingOutboxId(command);
-    Map<String, AttributeValue> item = new HashMap<>();
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, s(command.getOrderType()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_TYPE, s(command.getTargetType()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, n(command.getAmount()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, s(command.getCurrency()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderDdbSchema.OUTBOX_TYPE_PAYMENT_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_NEXT_STATUS, s(command.getNextStatus()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(paymentPendingPayload(command, outboxId, now)));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_LAST_ERROR, s(OrderDdbSchema.EMPTY));
-    return item;
-  }
-
-  private Update refundOrderUpdate(
-      Order order, PutRefundRequestedOrderOutboxCommand command, Instant now) {
-    return Update.builder()
-        .tableName(orderTable)
-        .key(Map.of(OrderDdbSchema.FIELD_ID, s(order.getId())))
-        .updateExpression(OrderDdbExpressions.UPDATE_SET_REFUND_SYNC)
-        .conditionExpression(OrderDdbExpressions.CONDITION_REFUND_SYNC_ORDER_ALLOWED)
-        .expressionAttributeNames(OrderDdbExpressions.namesForOrderFields())
-        .expressionAttributeValues(Map.of(
-            OrderDdbTokens.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
-            OrderDdbTokens.VALUE_SHIPPING, s(OrderStatus.SHIPPING.getCode()),
-            OrderDdbTokens.VALUE_COMPLETED, s(OrderStatus.COMPLETED.getCode()),
-            OrderDdbTokens.VALUE_PAID, s(OrderStatus.PAID.getCode()),
-            OrderDdbTokens.VALUE_CANCEL_CODE, s(command.getReasonCode()),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()),
-            OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()),
-            OrderDdbTokens.VALUE_INITIAL_VER, n(0L),
-            OrderDdbTokens.VALUE_VER_INCREMENT, n(1L)))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  private software.amazon.awssdk.services.dynamodb.model.Put refundRequestedOutboxPut(
-      Order order,
-      PutRefundRequestedOrderOutboxCommand command,
-      String outboxId,
+      PutPaymentPaymentPendingOrderOutboxCommand command,
       Instant now) {
-    return software.amazon.awssdk.services.dynamodb.model.Put.builder()
-        .tableName(outboxTable)
-        .item(Map.ofEntries(
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId)),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(order.getId())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_TYPE, s(command.getTargetType())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_QTY, n(defaultQuantity(order.getQuantity()))),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_REASON_CODE, s(command.getReasonCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderOutboxStatus.PENDING.getCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, n(0L)),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()))))
-        .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
-        .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  private static String paymentConfirmedOutboxId(PutPaymentConfirmedOrderOutboxCommand command) {
-    return OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED
-        + OrderDdbSchema.OUTBOX_ID_DELIMITER
-        + command.getOrderId()
-        + OrderDdbSchema.OUTBOX_ID_DELIMITER
-        + command.getPaymentId();
-  }
-
-  private static String paymentPendingOutboxId(PutPaymentPaymentPendingOrderOutboxCommand command) {
-    return OrderDdbSchema.OUTBOX_TYPE_PAYMENT_PENDING
-        + OrderDdbSchema.OUTBOX_ID_DELIMITER
-        + command.getOrderId();
-  }
-
-  private static String paymentConfirmedPayload(
-      PutPaymentConfirmedOrderOutboxCommand command, String outboxId, Instant now) {
-    return "{"
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ID, outboxId) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TYPE, OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_STATUS, OrderDdbSchema.OUTBOX_STATUS_PENDING) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_NEXT_STATUS, command.getNextStatus()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, command.getOrderId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, OrderType.PRODUCT.getCode()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getTargetId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_ID, command.getPaymentId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_KEY, command.getPaymentKey()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_QTY, command.getProductQty()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, command.getAmount()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, command.getCurrency()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, now.toEpochMilli())
-        + "}";
-  }
-
-  private static String paymentPendingPayload(
-      PutPaymentPaymentPendingOrderOutboxCommand command, String outboxId, Instant now) {
-    return "{"
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ID, outboxId) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TYPE, OrderDdbSchema.OUTBOX_TYPE_PAYMENT_PENDING) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_STATUS, OrderDdbSchema.OUTBOX_STATUS_PENDING) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_NEXT_STATUS, command.getNextStatus()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, command.getOrderId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, command.getOrderType()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_TYPE, command.getTargetType()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getTargetId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_QTY, command.getQuantity()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, command.getAmount()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, command.getCurrency()) + ","
-        + jsonField(OrderDdbSchema.FIELD_ITEM_NAME, command.getItemName()) + ","
-        + jsonField(OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, now.toEpochMilli())
-        + "}";
+    return OrderOutboundDdbRequestMapper.paymentPendingOutboxItem(command, now);
   }
 
   private static OrderSummary toOrderSummary(Map<String, AttributeValue> item) {
@@ -489,36 +363,6 @@ public class OrderOutboundDdbAdapterV1 {
         .createdAt(instantEpochMillisValue(item, OrderDdbSchema.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(item, OrderDdbSchema.FIELD_UPDATED_AT))
         .build();
-  }
-
-  private static AttributeValue s(String value) {
-    return AttributeValue.builder().s(value).build();
-  }
-
-  private static AttributeValue n(long value) {
-    return AttributeValue.builder().n(Long.toString(value)).build();
-  }
-
-  private static long defaultQuantity(Long value) {
-    return value == null ? 1L : value;
-  }
-
-  private static String jsonField(String name, String value) {
-    return "\"" + jsonEscape(name) + "\":\"" + jsonEscape(value) + "\"";
-  }
-
-  private static String jsonNumberField(String name, long value) {
-    return "\"" + jsonEscape(name) + "\":" + value;
-  }
-
-  private static String jsonEscape(String value) {
-    if (value == null) return OrderDdbSchema.EMPTY;
-    return value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t");
   }
 
   private static OrderHistorySummary toOrderHistorySummary(Map<String, AttributeValue> item) {
@@ -568,8 +412,28 @@ public class OrderOutboundDdbAdapterV1 {
     return new BigDecimal(attributeValue.n());
   }
 
-  private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+  private static Instant instantEpochMillisValue(
+      Map<String, AttributeValue> item, String fieldName) {
     Long epochMillis = longValue(item, fieldName);
     return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
+  }
+
+  public void claimLinePayment(
+      String id,
+      String sub,
+      String key,
+      String paymentKey,
+      String provider,
+      String currency,
+      Instant now) {
+    lineService.claimPayment(id, sub, key, paymentKey, provider, currency, now);
+  }
+
+  public void failLinePayment(String id, String key, Instant now) {
+    lineService.failed(id, key, now);
+  }
+
+  public void completeLinePayment(String id, String key, Instant now) {
+    lineService.paid(id, key, now);
   }
 }

@@ -4,16 +4,17 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
     implementation project(":notification:port:notification-stream-event-port")
     implementation project(":notification:infra:notification-ddb-infra")
     implementation project(":notification:wiring:notification-stream-event-wiring")
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar"))
 
     implementation project(":platform:json")
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-}
+tasks.named('test') { useJUnitPlatform() }

@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation project(':emoji:port:emoji-port')
+    implementation project(':emoji:port:emoji-crud-port')
     api project(':common:api')
     api project(':common:types')
 

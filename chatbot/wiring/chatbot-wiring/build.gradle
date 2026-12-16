@@ -1,0 +1,19 @@
+dependencies {
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:sqs"
+    implementation "software.amazon.awssdk:url-connection-client"
+    implementation project(":chatbot:contract:chatbot-contract")
+    implementation project(":chatbot:port:chatbot-port")
+    implementation project(":chatbot:app:chatbot-app")
+    implementation project(":chatbot:infra:chatbot-infra")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation project(":commerce-catalog:infra:commerce-catalog-export-infra")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:bedrock")
+    implementation project(":platform:aws:vector")
+    implementation project(":platform:json")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named("test") { useJUnitPlatform() }
+

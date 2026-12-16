@@ -1,0 +1,17 @@
+# 프론트 사전 동기화: prod-frontend/scripts/sync-content-policy.mjs
+foobar
+씨발
+씨팔
+시발
+시팔
+병신
+개새끼
+씹새끼
+지랄
+좆
+ㅅㅂ
+ㅂㅅ
+fuck
+shit
+bitch
+asshole

@@ -9,7 +9,11 @@ import lombok.Getter;
 @Getter
 public class PrepareTxnCommand {
 
-  public enum PrepareMode { NEW, REUSE, OVERWRITE }
+  public enum PrepareMode {
+    NEW,
+    REUSE,
+    OVERWRITE
+  }
 
   private final PrepareMode mode;
   private final String orderId;
@@ -23,8 +27,8 @@ public class PrepareTxnCommand {
   private final String recipientPhoneNumber;
   private final String recipientAddress;
   private final String shippingMemo;
-  private final String prevOrderId; 
-  private final long prevQuantity;  
+  private final String prevOrderId;
+  private final long prevQuantity;
 
   private final String expectedPrevIdempotencyKey;
   private final String itemOwnerSub;
@@ -32,12 +36,23 @@ public class PrepareTxnCommand {
 
   @Builder
   private PrepareTxnCommand(
-      PrepareMode mode, String orderId, String idempotencyKey, String targetId,
-      long quantity, String orderedSub, Duration holdTtl,
-      Boolean useProfileShippingInfo, String recipientName,
-      String recipientPhoneNumber, String recipientAddress, String shippingMemo,
-      String prevOrderId, long prevQuantity, String expectedPrevIdempotencyKey,
-      String itemOwnerSub, String itemOwnerNickname) {
+      PrepareMode mode,
+      String orderId,
+      String idempotencyKey,
+      String targetId,
+      long quantity,
+      String orderedSub,
+      Duration holdTtl,
+      Boolean useProfileShippingInfo,
+      String recipientName,
+      String recipientPhoneNumber,
+      String recipientAddress,
+      String shippingMemo,
+      String prevOrderId,
+      long prevQuantity,
+      String expectedPrevIdempotencyKey,
+      String itemOwnerSub,
+      String itemOwnerNickname) {
     ValidationAssert.requireNonNull("mode", mode);
     ValidationAssert.requireNonBlank("targetId", targetId);
     OrderAssert.requirePositiveQuantity(quantity);
@@ -62,8 +77,7 @@ public class PrepareTxnCommand {
       }
       case REUSE -> {
         ValidationAssert.requireNonBlank("prevOrderId", prevOrderId);
-        OrderAssert.requireIdempotencyKey(
-            "expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
+        OrderAssert.requireIdempotencyKey("expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
       }
       case OVERWRITE -> {
         ValidationAssert.requireNonBlank("orderId", orderId);

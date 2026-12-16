@@ -26,6 +26,26 @@ public final class FileFactory {
         .build();
   }
 
+  public UploadFile fromRoleProof(
+      String userSub, String pubId, S3ObjectMeta meta, String ownerNickname, Instant now) {
+    if (meta == null || meta.getKey() == null || meta.getKey().isBlank()) {
+      throw new IllegalArgumentException("role proof meta 또는 key가 null 입니다.");
+    }
+
+    String fileId = buildFileId("role-doc", now, UUID.randomUUID());
+    return UploadFile.builder()
+        .userSub(userSub)
+        .fileId(fileId)
+        .pubId(pubId)
+        .fileType(FileType.ROLE_DOC)
+        .key(meta.getKey())
+        .contentType(meta.getContentType())
+        .size(meta.getSize())
+        .createdAt(now)
+        .nickname(ownerNickname)
+        .build();
+  }
+
   public UploadFile fromMeta(
       String userSub, String ownerNickname, String fixedType, S3ObjectMeta meta, Instant now) {
     if (meta == null || meta.getKey() == null)
@@ -45,8 +65,7 @@ public final class FileFactory {
         .build();
   }
 
-  public UploadFile from(
-      String sub, String fileId, String key, String ownerNickname, Instant now){
+  public UploadFile from(String sub, String fileId, String key, String ownerNickname, Instant now) {
     return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
@@ -58,8 +77,14 @@ public final class FileFactory {
   }
 
   public UploadFile from(
-      String sub, String fileId, String key, String bucket,
-      String ownerNickname, String contentType, Long size, Instant now){
+      String sub,
+      String fileId,
+      String key,
+      String bucket,
+      String ownerNickname,
+      String contentType,
+      Long size,
+      Instant now) {
     return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
@@ -74,8 +99,15 @@ public final class FileFactory {
   }
 
   public UploadFile fromWithPubId(
-      String sub, String fileId, String key, String pubId, String bucket,
-      String ownerNickname, String contentType, Long size, Instant now){
+      String sub,
+      String fileId,
+      String key,
+      String pubId,
+      String bucket,
+      String ownerNickname,
+      String contentType,
+      Long size,
+      Instant now) {
     return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
@@ -89,18 +121,20 @@ public final class FileFactory {
         .size(size)
         .build();
   }
-  
-  public List<StoredFileRef> fromStoredFileRefList(
-      List<UploadFile> uploadFileList){
-    return uploadFileList.stream().map(
+
+  public List<StoredFileRef> fromStoredFileRefList(List<UploadFile> uploadFileList) {
+    return uploadFileList.stream()
+        .map(
             uploadFile ->
-                fromStoredFileRef(uploadFile.getFileId(), uploadFile.getKey(),
-                    uploadFile.getContentType(), uploadFile.getSize()))
+                fromStoredFileRef(
+                    uploadFile.getFileId(),
+                    uploadFile.getKey(),
+                    uploadFile.getContentType(),
+                    uploadFile.getSize()))
         .toList();
   }
 
-  public StoredFileRef fromStoredFileRef(
-      String fileId, String key, String contentType, Long size){
+  public StoredFileRef fromStoredFileRef(String fileId, String key, String contentType, Long size) {
     return StoredFileRef.builder()
         .fileId(fileId)
         .key(key)
@@ -108,7 +142,7 @@ public final class FileFactory {
         .size(size)
         .build();
   }
-  
+
   private static String buildFileId(String type, Instant ts, UUID uuid) {
     return type + "#" + DateTimeFormatter.ISO_INSTANT.format(ts) + "#" + uuid;
   }

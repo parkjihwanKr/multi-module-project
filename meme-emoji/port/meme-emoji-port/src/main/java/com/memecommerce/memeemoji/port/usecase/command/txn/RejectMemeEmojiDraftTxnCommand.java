@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.port.usecase.command.txn;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,7 +15,7 @@ public class RejectMemeEmojiDraftTxnCommand {
   private final String name;
   private final MemeEmojiApprovalActor actor;
   private final MemeEmojiPackStatus fromStatus;
-  private final MemeEmojiPackCancelReason reason;
+  private final MemeEmojiPackCommissionRejectReason reason;
   private final String reasonDetails;
   private final long expectedVer;
   private final String catalogOutboxId;
@@ -24,7 +24,7 @@ public class RejectMemeEmojiDraftTxnCommand {
   @Builder
   private RejectMemeEmojiDraftTxnCommand(
       String id, String ownerSub, String name, MemeEmojiApprovalActor actor,
-      MemeEmojiPackStatus fromStatus, MemeEmojiPackCancelReason reason,
+      MemeEmojiPackStatus fromStatus, MemeEmojiPackCommissionRejectReason reason,
       String reasonDetails, long expectedVer, String catalogOutboxId,
       String catalogPayloadToJson) {
     this.id = ValidationAssert.requireNonBlank("id", id);
@@ -42,7 +42,7 @@ public class RejectMemeEmojiDraftTxnCommand {
 
   public static RejectMemeEmojiDraftTxnCommand of(
       String id, String ownerSub, String name, MemeEmojiApprovalActor actor,
-      MemeEmojiPackStatus fromStatus, MemeEmojiPackCancelReason reason,
+      MemeEmojiPackStatus fromStatus, MemeEmojiPackCommissionRejectReason reason,
       String reasonDetails, long expectedVer, String catalogOutboxId,
       String catalogPayloadToJson) {
     return RejectMemeEmojiDraftTxnCommand.builder()

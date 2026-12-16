@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface MemeQueryRepositoryV1 {
   PageResult<Meme> findList(GetMemeListQuery query);
   Optional<Meme> findById(String id);
+  void assertNameNotDuplicated(String name);
 }

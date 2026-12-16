@@ -8,6 +8,9 @@ public final class Session {
   private final SessionType sessionType;
   private final String sessionId;
   private final String refreshToken;
+  private final String role;
+  private final String pubId;
+  private final String nickname;
 
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -19,6 +22,9 @@ public final class Session {
     this.sessionType = builder.sessionType;
     this.sessionId = builder.sessionId;
     this.refreshToken = builder.refreshToken;
+    this.role = builder.role;
+    this.pubId = builder.pubId;
+    this.nickname = builder.nickname;
     this.createdAt = builder.createdAt;
     this.updatedAt = builder.updatedAt;
     this.expiresAt = builder.expiresAt;
@@ -55,6 +61,18 @@ public final class Session {
     return refreshToken;
   }
 
+  public String getRole() {
+    return role;
+  }
+
+  public String getPubId() {
+    return pubId;
+  }
+
+  public String getNickname() {
+    return nickname;
+  }
+
   public Instant getCreatedAt() {
     return createdAt;
   }
@@ -77,6 +95,9 @@ public final class Session {
         .sessionType(sessionType)
         .sessionId(sessionId)
         .refreshToken(refreshToken)
+        .role(role)
+        .pubId(pubId)
+        .nickname(nickname)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .expiresAt(expiresAt)
@@ -88,6 +109,9 @@ public final class Session {
     private SessionType sessionType;
     private String sessionId;
     private String refreshToken;
+    private String role;
+    private String pubId;
+    private String nickname;
 
     private Instant createdAt;
     private Instant updatedAt;
@@ -113,6 +137,21 @@ public final class Session {
 
     public Builder refreshToken(String refreshToken) {
       this.refreshToken = refreshToken;
+      return this;
+    }
+
+    public Builder role(String role) {
+      this.role = role;
+      return this;
+    }
+
+    public Builder pubId(String pubId) {
+      this.pubId = pubId;
+      return this;
+    }
+
+    public Builder nickname(String nickname) {
+      this.nickname = nickname;
       return this;
     }
 

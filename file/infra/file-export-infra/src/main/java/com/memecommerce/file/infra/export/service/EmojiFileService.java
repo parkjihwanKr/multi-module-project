@@ -35,7 +35,7 @@ public class EmojiFileService {
   private final FileFactory fileFactory;
   private final FileDdbOutboundAdapterImplV1 adapter;
   private final ObjectStoragePort objectStorage;
-  private final String privateBucket;
+  private final String publicBucket;
   private final FileOutboxRepositoryImplV1 outboxRepository;
 
   public List<FileSnapshot> createEmojiImageFiles(CreateEmojiFileCommand command) {
@@ -56,7 +56,7 @@ public class EmojiFileService {
               fileId,
               fileRequest.getFileKey(),
               command.getPubId().trim(),
-              privateBucket,
+              publicBucket,
               command.getNickname().trim(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -67,29 +67,30 @@ public class EmojiFileService {
 
     return FileSnapshot.ofList(
         uploadFiles,
-        file -> FileSnapshot.of(
-            file.getFileId(),
-            file.getBucket(),
-            file.getKey(),
-            file.getContentType(),
-            file.getCreatedAt(),
-            file.getSize()));
+        file ->
+            FileSnapshot.of(
+                file.getFileId(),
+                file.getBucket(),
+                file.getKey(),
+                file.getContentType(),
+                file.getCreatedAt(),
+                file.getSize()));
   }
 
   public EmojiFileCleanupCommand createEmojiImageFilesWithCleanupHandle(
-      CreateEmojiFileCommand command
-  ) {
+      CreateEmojiFileCommand command) {
     List<FileSnapshot> snapshots = createEmojiImageFiles(command);
 
     if (snapshots == null || snapshots.isEmpty()) {
       return EmojiFileCleanupCommand.empty(command.getUserSub());
     }
 
-    List<String> skList = snapshots.stream()
-        .map(FileSnapshot::getId)
-        .filter(Objects::nonNull)
-        .filter(id -> !id.isBlank())
-        .toList();
+    List<String> skList =
+        snapshots.stream()
+            .map(FileSnapshot::getId)
+            .filter(Objects::nonNull)
+            .filter(id -> !id.isBlank())
+            .toList();
 
     if (skList.isEmpty()) {
       return EmojiFileCleanupCommand.empty(command.getUserSub());
@@ -97,12 +98,7 @@ public class EmojiFileService {
 
     List<String> pkList = java.util.Collections.nCopies(skList.size(), command.getUserSub());
 
-    return EmojiFileCleanupCommand.of(
-        command.getUserSub(),
-        pkList,
-        skList,
-        snapshots
-    );
+    return EmojiFileCleanupCommand.of(command.getUserSub(), pkList, skList, snapshots);
   }
 
   public void enqueueEmojiFileCleanupOutbox(EmojiFileCleanupCommand command) {
@@ -116,10 +112,7 @@ public class EmojiFileService {
     if (targets.isEmpty()) return;
 
     outboxRepository.put(
-        CreateFileCleanupOutboxCommand.of(
-            command.getUserSub(),
-            targets,
-            Instant.now(clock)));
+        CreateFileCleanupOutboxCommand.of(command.getUserSub(), targets, Instant.now(clock)));
   }
 
   public List<FileSnapshot> replaceEmojiImageFiles(PatchEmojiFileCommand command) {
@@ -128,8 +121,7 @@ public class EmojiFileService {
     List<CreateEmojiFileItemCommand> cleaned =
         validator.normalizePatchFileRequests(command.getFileRequests());
 
-    List<String> deleteKeys =
-        validator.normalizeDeleteFileKeys(command.getDeleteFileKeys());
+    List<String> deleteKeys = validator.normalizeDeleteFileKeys(command.getDeleteFileKeys());
 
     Instant now = Instant.now(clock);
     List<UploadFile> newUploadFiles = new ArrayList<>(cleaned.size());
@@ -143,7 +135,7 @@ public class EmojiFileService {
               fileId,
               fileRequest.getFileKey(),
               command.getPubId().trim(),
-              privateBucket,
+              publicBucket,
               command.getNickname().trim(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -154,14 +146,15 @@ public class EmojiFileService {
       adapter.putAll(newUploadFiles);
     } catch (Exception e) {
       try {
-        List<String> newKeys = newUploadFiles.stream()
-            .map(UploadFile::getKey)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
+        List<String> newKeys =
+            newUploadFiles.stream()
+                .map(UploadFile::getKey)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
 
         if (!newKeys.isEmpty()) {
-          objectStorage.deleteAllBatch(privateBucket, newKeys);
+          objectStorage.deleteAllBatch(publicBucket, newKeys);
         }
       } catch (Exception ignore) {
       }
@@ -170,18 +163,15 @@ public class EmojiFileService {
     }
 
     if (!deleteKeys.isEmpty()) {
-      objectStorage.deleteAllBatch(privateBucket, deleteKeys);
+      objectStorage.deleteAllBatch(publicBucket, deleteKeys);
     }
 
     if (!deleteKeys.isEmpty()) {
       List<UploadFile> oldFiles =
           adapter.findAllByUserAndKeys(command.getUserSub().trim(), deleteKeys);
 
-      List<String> oldFileIds = oldFiles.stream()
-          .map(UploadFile::getFileId)
-          .filter(Objects::nonNull)
-          .distinct()
-          .toList();
+      List<String> oldFileIds =
+          oldFiles.stream().map(UploadFile::getFileId).filter(Objects::nonNull).distinct().toList();
 
       if (!oldFileIds.isEmpty()) {
         adapter.deleteAll(command.getUserSub().trim(), oldFileIds);
@@ -190,25 +180,28 @@ public class EmojiFileService {
 
     return FileSnapshot.ofList(
         newUploadFiles,
-        file -> FileSnapshot.of(
-            file.getFileId(),
-            file.getBucket(),
-            file.getKey(),
-            file.getContentType(),
-            file.getCreatedAt(),
-            file.getSize()));
+        file ->
+            FileSnapshot.of(
+                file.getFileId(),
+                file.getBucket(),
+                file.getKey(),
+                file.getContentType(),
+                file.getCreatedAt(),
+                file.getSize()));
   }
 
   public FileSnapshot getSnapshotByPubId(String pubId) {
-    UploadFile file = adapter.getByPubId(pubId).orElseThrow(
-        () -> new FileCustomException(FileExceptionCode.NOT_FOUND));
+    UploadFile file =
+        adapter
+            .getByPubId(pubId)
+            .orElseThrow(() -> new FileCustomException(FileExceptionCode.NOT_FOUND));
 
-    String bucket = trimToNull(file.getBucket());
-    if (bucket == null) {
-      bucket = privateBucket;
+    String sourceBucket = trimToNull(file.getBucket());
+    if (sourceBucket == null) {
+      sourceBucket = publicBucket;
     }
 
-    if (!objectStorage.exists(bucket, file.getKey())) {
+    if (!objectStorage.exists(sourceBucket, file.getKey())) {
       throw new FileCustomException(FileExceptionCode.NOT_FOUND);
     }
 
@@ -229,16 +222,13 @@ public class EmojiFileService {
     List<String> deleteKeys = validator.normalizeDeleteFileKeys(command.getFileKeys());
     if (deleteKeys.isEmpty()) return;
 
-    objectStorage.deleteAllBatch(privateBucket, deleteKeys);
+    objectStorage.deleteAllBatch(publicBucket, deleteKeys);
 
     List<UploadFile> oldFiles =
         adapter.findAllByUserAndKeys(command.getUserSub().trim(), deleteKeys);
 
-    List<String> oldFileIds = oldFiles.stream()
-        .map(UploadFile::getFileId)
-        .filter(Objects::nonNull)
-        .distinct()
-        .toList();
+    List<String> oldFileIds =
+        oldFiles.stream().map(UploadFile::getFileId).filter(Objects::nonNull).distinct().toList();
 
     if (!oldFileIds.isEmpty()) {
       adapter.deleteAll(command.getUserSub().trim(), oldFileIds);

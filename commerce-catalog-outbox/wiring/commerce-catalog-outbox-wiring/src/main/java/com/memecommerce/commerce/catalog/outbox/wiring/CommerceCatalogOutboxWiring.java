@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.infra.export.CommerceCatalogOutboxOutboundPortImplV1;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.util.Optional;
 
 public class CommerceCatalogOutboxWiring {
@@ -11,28 +12,17 @@ public class CommerceCatalogOutboxWiring {
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
       .orElse("memeowhub-catalog-outbox");
-  private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile CommerceCatalogOutboxOutboundPortV1 cachedCommerceCatalogOutboxOutboundPort;
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(CommerceCatalogOutboxWiring.class);
+  private static final LazyWiring<CommerceCatalogOutboxOutboundPortV1>
+      cachedCommerceCatalogOutboxOutboundPort = new LazyWiring<>(CommerceCatalogOutboxWiring.class);
 
   public static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) return local;
-    synchronized (CommerceCatalogOutboxWiring.class) {
-      if (cachedObjectMapper == null)
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
-  public static CommerceCatalogOutboxOutboundPortV1 outboundPort() {
-    CommerceCatalogOutboxOutboundPortV1 local = cachedCommerceCatalogOutboxOutboundPort;
-    if (local != null) return local;
 
-    synchronized (CommerceCatalogOutboxWiring.class) {
-      if (cachedCommerceCatalogOutboxOutboundPort == null) {
-        cachedCommerceCatalogOutboxOutboundPort =
-            new CommerceCatalogOutboxOutboundPortImplV1(objectMapper());
-      }
-      return cachedCommerceCatalogOutboxOutboundPort;
-    }
+  public static CommerceCatalogOutboxOutboundPortV1 outboundPort() {
+    return cachedCommerceCatalogOutboxOutboundPort.get(
+        () -> new CommerceCatalogOutboxOutboundPortImplV1(objectMapper()));
   }
 }

@@ -4,11 +4,11 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -16,51 +16,51 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.post.api.converter.PostApiConverter;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.wiring.PostWiring;
+import java.util.Objects;
 
 public class SoftDeletePostHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final PostApplicationServiceV1 postApplicationService;
+  private final PostApplicationServiceV1 applicationService;
 
   public SoftDeletePostHandler() {
     this(PostWiring.applicationService());
   }
 
-  public SoftDeletePostHandler(PostApplicationServiceV1 postApplicationService) {
-    this.postApplicationService = postApplicationService;
+  public SoftDeletePostHandler(PostApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     // 1) 요청 처리 시간을 측정하기 위한 시작 시각 기록
-    long t0 = System.nanoTime();
-
-    // 2) API Gateway V2 이벤트를 공통 HTTP 요청 어댑터로 변환
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-
+    long startedAtNanos = System.nanoTime();
     try {
+      // 2) API Gateway V2 이벤트를 공통 HTTP 요청 어댑터로 변환
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       // 3) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
-      String id = GatewayRequestParams.requireQueryParam(httpRequest,"id");
+      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
 
-      // 5) SoftDelete/Restore 요청 - softDelete -> true
-      postApplicationService.softDeleteOrRestore(
+      // 4) SoftDelete/Restore 요청 - softDelete -> true
+      applicationService.softDeleteOrRestore(
           PostApiConverter.toSoftDeleteOrRestorePostRequest(id, sub, true));
 
-      // 6) 생성 결과를 표준 응답으로 감싸서 성공 응답 반환
+      // 5) 생성 결과를 표준 응답으로 감싸서 성공 응답 반환
       return ApiSuccessResponses.ok(
-          "게시글을 삭제하였습니다.", t0, event.getRequestContext().getRequestId());
-    } catch (BusinessException be) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
-          be.getErrorCode(), be.getMessage(), t0);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), "에러", t0);
+          "게시글을 삭제하였습니다.", startedAtNanos, event.getRequestContext().getRequestId());
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.serverError(ErrorCode.SERVER_ERROR.getCode(), "에러", startedAtNanos);
     }
   }
 }

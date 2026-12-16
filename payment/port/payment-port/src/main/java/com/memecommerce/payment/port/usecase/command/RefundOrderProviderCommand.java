@@ -1,9 +1,7 @@
 package com.memecommerce.payment.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
-
 import com.memecommerce.payment.domain.support.PaymentAssert;
-import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -20,8 +18,13 @@ public class RefundOrderProviderCommand {
 
   @Builder
   public RefundOrderProviderCommand(
-      String orderId, String paymentKey, String cancelReason, String provider,
-      BigDecimal cancelAmount, Long taxFreeAmount, String idempotencyKey) {
+      String orderId,
+      String paymentKey,
+      String cancelReason,
+      String provider,
+      BigDecimal cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey) {
     ValidationAssert.requireNonBlank("orderId", orderId);
     ValidationAssert.requireNonBlank("paymentKey", paymentKey);
     ValidationAssert.requireNonBlank("cancelReason", cancelReason);
@@ -30,8 +33,7 @@ public class RefundOrderProviderCommand {
     PaymentAssert.requireProductPrice("cancelAmount", cancelAmount);
     if (taxFreeAmount != null)
       PaymentAssert.requireNonNegativeAmount("taxFreeAmount", taxFreeAmount);
-    if (idempotencyKey != null)
-      ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    if (idempotencyKey != null) ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
 
     this.orderId = orderId;
     this.paymentKey = paymentKey;
@@ -42,13 +44,16 @@ public class RefundOrderProviderCommand {
     this.idempotencyKey = idempotencyKey;
   }
 
-  public static RefundOrderProviderCommand from(RefundPaymentCommand command){
+  public static RefundOrderProviderCommand from(RefundPaymentCommand command) {
     return RefundOrderProviderCommand.builder()
         .orderId(command.getOrderId())
         .paymentKey(command.getPaymentKeyId())
         .cancelReason(command.getCancelReason())
         .provider(command.getProvider())
-        .cancelAmount(command.getCancelAmount() == null ? null : BigDecimal.valueOf(command.getCancelAmount()))
+        .cancelAmount(
+            command.getCancelAmount() == null
+                ? null
+                : BigDecimal.valueOf(command.getCancelAmount()))
         .taxFreeAmount(command.getTaxFreeAmount())
         .idempotencyKey(command.getIdempotencyKey())
         .build();

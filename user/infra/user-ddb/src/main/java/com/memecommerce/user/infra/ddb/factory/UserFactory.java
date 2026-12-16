@@ -6,6 +6,7 @@ import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 /** 외부 모델을 도메인 모델로 변환한다. */
 public class UserFactory {
@@ -32,6 +33,7 @@ public class UserFactory {
     String normalizedName = defaultIfBlank(name);
 
     return User.builder()
+        .id(UUID.randomUUID().toString())
         .sub(sub)
         .email(email)
         .provider(providerName)

@@ -13,11 +13,13 @@ public class CreateReactionRequest {
   private final ReactionTargetType targetType;
   private final ReactionEmojiType emojiType;
   private final String reactionEmojiId;
+  private final String entitlementId;
 
   @Builder
   private CreateReactionRequest(
       String sub, String targetId, ReactionTargetType targetType,
-      ReactionEmojiType emojiType, String reactionEmojiId) {
+      ReactionEmojiType emojiType, String reactionEmojiId, String entitlementId) {
+    this.entitlementId = entitlementId;
     this.sub = sub;
     this.targetId = targetId;
     this.targetType = targetType;

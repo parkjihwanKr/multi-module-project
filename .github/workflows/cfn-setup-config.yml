@@ -1,0 +1,39 @@
+name: cfn - Deploy shared config
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: Environment whose stacks use this config
+        type: choice
+        options: [dev, prod]
+        required: true
+      plan_only:
+        description: Create a change set without executing it
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-config-${{ inputs.deploy_env }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ inputs.deploy_env }}
+      PLAN_ONLY: ${{ inputs.plan_only }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      - name: Deploy config stack
+        shell: pwsh
+        run: |
+          ./scripts/deploy-cfn-config.ps1 -DeployEnv $env:DEPLOY_ENV -Region $env:AWS_REGION -PlanOnly:($env:PLAN_ONLY -eq 'true')

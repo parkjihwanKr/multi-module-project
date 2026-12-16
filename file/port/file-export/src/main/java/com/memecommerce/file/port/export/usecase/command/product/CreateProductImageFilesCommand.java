@@ -9,24 +9,24 @@ import lombok.Getter;
 public final class CreateProductImageFilesCommand {
 
   private final List<S3ObjectMeta> fileMetaList;
-  private final String bucketName;
+  private final String publicBucket;
   private final String userSub;
   private final String pubId;
 
   @Builder
-  private CreateProductImageFilesCommand(List<S3ObjectMeta> fileMetaList, String bucketName,
-      String userSub, String pubId) {
+  private CreateProductImageFilesCommand(
+      List<S3ObjectMeta> fileMetaList, String publicBucket, String userSub, String pubId) {
     this.fileMetaList = fileMetaList;
-    this.bucketName = bucketName;
+    this.publicBucket = publicBucket;
     this.userSub = userSub;
     this.pubId = pubId;
   }
 
   public static CreateProductImageFilesCommand of(
-      List<S3ObjectMeta> fileMetaList, String bucketName, String userSub, String pubId) {
+      List<S3ObjectMeta> fileMetaList, String publicBucket, String userSub, String pubId) {
     return CreateProductImageFilesCommand.builder()
         .fileMetaList(fileMetaList)
-        .bucketName(bucketName)
+        .publicBucket(publicBucket)
         .userSub(userSub)
         .pubId(pubId)
         .build();

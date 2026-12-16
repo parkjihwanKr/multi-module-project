@@ -9,8 +9,11 @@ import com.memecommerce.session.domain.exception.SessionCustomException;
 import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
+import com.memecommerce.session.port.usecase.snapshot.SessionAuthorizationSnapshot;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -20,6 +23,8 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
 public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
+  private static final Logger LOG = Logger.getLogger(SessionRepositoryImplV1.class.getName());
+
 
   private final DynamoDbClient dynamoDbClient;
   private final String tableName;
@@ -37,10 +42,6 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
       throw new SessionCustomException(SessionExceptionCode.TABLE_NAME_REQUIRED);
     if (validator == null)
       throw new SessionCustomException(SessionExceptionCode.INFRA_COMPONENT_REQUIRED, "validator");
-    if (refreshTokenCipher == null)
-      throw new SessionCustomException(
-          SessionExceptionCode.INFRA_COMPONENT_REQUIRED, "refreshTokenCipher");
-
     this.dynamoDbClient = dynamoDbClient;
     this.tableName = tableName;
     this.validator = validator;
@@ -75,14 +76,18 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     validator.requireKeys(session);
 
     // 2) refresh 흐름에서는 기존 key 기준으로 세션 정보를 덮어씀
+    Session storedSession = toStoredSession(session);
+    long ddbStartedAt = System.nanoTime();
     try {
       dynamoDbClient.putItem(
           PutItemRequest.builder()
               .tableName(tableName)
-              .item(SessionRecordMapper.toItem(toStoredSession(session)))
+              .item(SessionRecordMapper.toItem(storedSession))
               .build());
     } catch (RuntimeException e) {
       throw dynamoFailure(e);
+    } finally {
+      logElapsed("session-ddb-put", ddbStartedAt);
     }
   }
 
@@ -123,10 +128,52 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     // 4) DynamoDB item을 domain session으로 변환
     Session stored = SessionRecordMapper.toDomain(response.items().get(0));
     String sessionType = stored.getSessionType().name();
-    String refreshToken =
-        refreshTokenCipher.decrypt(stored.getRefreshToken(), stored.getUserSub(), sessionType);
+    if (refreshTokenCipher == null) {
+      throw new SessionCustomException(
+          SessionExceptionCode.INFRA_COMPONENT_REQUIRED, "refreshTokenCipher");
+    }
+    String refreshToken = refreshTokenCipher.decrypt(
+        stored.getRefreshToken(), stored.getUserSub(), sessionType);
     return Optional.of(
         stored.toBuilder().sessionId(sessionId).refreshToken(refreshToken).build());
+  }
+
+  @Override
+  public Optional<SessionAuthorizationSnapshot> findAuthorizationById(String sessionId) {
+    validator.validField(sessionId, SessionDbConstants.SESSION_ID);
+    QueryResponse response = queryAuthorizationByStoredSessionId(SessionIdHasher.hash(sessionId));
+    if (!response.hasItems() || response.items().isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(SessionRecordMapper.toAuthorizationSnapshot(response.items().get(0)));
+  }
+
+  private QueryResponse queryAuthorizationByStoredSessionId(String storedSessionId) {
+    try {
+      return dynamoDbClient.query(
+          QueryRequest.builder()
+              .tableName(tableName)
+              .indexName(SessionDbConstants.SESSION_ID_INDEX)
+              .keyConditionExpression(SessionDbConstants.KEY_CONDITION_SESSION_ID)
+              .projectionExpression("#userSub, #sessionType, #role, #pubId, #nickname, #expiresAt")
+              .expressionAttributeNames(
+                  Map.of(
+                      SessionDbConstants.NAME_SESSION_ID, SessionDbConstants.SESSION_ID,
+                      "#userSub", SessionDbConstants.USER_SUB,
+                      "#sessionType", SessionDbConstants.SESSION_TYPE,
+                      "#role", SessionDbConstants.ROLE,
+                      "#pubId", SessionDbConstants.PUB_ID,
+                      "#nickname", SessionDbConstants.NICKNAME,
+                      "#expiresAt", SessionDbConstants.EXPIRES_AT))
+              .expressionAttributeValues(
+                  Map.of(
+                      SessionDbConstants.VALUE_SESSION_ID,
+                      AttributeValue.fromS(storedSessionId)))
+              .limit(1)
+              .build());
+    } catch (RuntimeException e) {
+      throw dynamoFailure(e);
+    }
   }
 
   private QueryResponse queryByStoredSessionId(String storedSessionId) {
@@ -179,5 +226,14 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
       return sessionException;
     }
     return new SessionCustomException(SessionExceptionCode.DYNAMODB_OPERATION_FAILED, cause);
+  }
+
+  private static void logElapsed(String step, long startedAt) {
+    LOG.info(
+        () ->
+            "Session elapsed. step="
+                + step
+                + ", elapsedMs="
+                + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
   }
 }

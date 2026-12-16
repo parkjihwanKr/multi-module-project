@@ -14,8 +14,7 @@ public class UpdateRefundPaymentCommand {
 
   @Builder
   public UpdateRefundPaymentCommand(
-      String orderId, String targetItemId,
-      long ver, String paymentKeyId, String paymentIntentId) {
+      String orderId, String targetItemId, long ver, String paymentKeyId, String paymentIntentId) {
     this.orderId = orderId;
     this.targetItemId = targetItemId;
     this.ver = ver;
@@ -24,8 +23,7 @@ public class UpdateRefundPaymentCommand {
   }
 
   public static UpdateRefundPaymentCommand of(
-      String orderId, String targetItemId,
-      long ver, String paymentKeyId, String paymentIntentId) {
+      String orderId, String targetItemId, long ver, String paymentKeyId, String paymentIntentId) {
 
     return UpdateRefundPaymentCommand.builder()
         .orderId(orderId)

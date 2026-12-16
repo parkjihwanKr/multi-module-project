@@ -9,14 +9,19 @@ import java.util.Locale;
 public enum PaymentProvider {
   TOSS("TOSS"),
   KAKAO("KAKAO"),
-  NAVER("NAVER")
-  ,;
+  NAVER("NAVER"),
+  ;
 
   private final String code;
-  PaymentProvider(String code) { this.code = code; }
+
+  PaymentProvider(String code) {
+    this.code = code;
+  }
 
   @JsonValue
-  public String getCode() { return code; }
+  public String getCode() {
+    return code;
+  }
 
   @JsonCreator
   public static PaymentProvider from(String v) {
@@ -29,9 +34,6 @@ public enum PaymentProvider {
     }
 
     // 과거/별칭 대응
-    //    if ("PAID".equals(s) || "SUCCESS".equals(s) || "SUCCEDED".equals(s)) return SUCCEEDED;
-    //    if ("CANCELLED".equals(s)) return CANCELED;
-    //    if ("AUTH".equals(s) || "AUTHORIZED_PENDING_CAPTURE".equals(s)) return AUTHORIZED;
 
     return TOSS; // 폴백
   }

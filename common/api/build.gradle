@@ -6,6 +6,7 @@ group = 'com.memecommerce'
 version = '1.0.0'
 
 dependencies {
+    implementation project(":common:contract")
     api 'jakarta.validation:jakarta.validation-api:3.0.2'
 }
 

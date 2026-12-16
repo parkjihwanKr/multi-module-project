@@ -17,9 +17,11 @@ final class MemeEmojiDdbTokens {
   static final String NAME_PRICE = "#price";
   static final String NAME_FEE = "#fee";
   static final String NAME_PREVIOUS_STATUS = "#previousStatus";
-  static final String NAME_CANCEL_REASON = "#cancelReason";
+  static final String NAME_COMMISSION_REJECT_REASON = "#commissionRejectReason";
   static final String NAME_REFUND_REASON = "#refundReason";
   static final String NAME_STATUS = "#status";
+  static final String NAME_REVIEW_STAGE = "#reviewStage";
+  static final String NAME_FINAL_STAGE = "#finalStage";
   static final String NAME_TAGS = "#tags";
   static final String NAME_SEARCHABLE = "#searchable";
   static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
@@ -43,7 +45,7 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FROM_STATUS = ":fromStatus";
   static final String VALUE_TO_STATUS = ":toStatus";
   static final String VALUE_REJECTED = ":rejected";
-  static final String VALUE_CANCEL_REASON = ":cancelReason";
+  static final String VALUE_COMMISSION_REJECT_REASON = ":commissionRejectReason";
   static final String VALUE_REFUND_REASON = ":refundReason";
   static final String VALUE_NAME = ":name";
   static final String VALUE_DESCRIPTION = ":description";
@@ -57,6 +59,7 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FEE = ":fee";
   static final String VALUE_UPDATED_AT = ":updatedAt";
   static final String VALUE_NULL = ":null";
+  static final String VALUE_NULL_TYPE = ":nullType";
   static final String VALUE_FALSE = ":false";
   static final String VALUE_TRUE = ":true";
   static final String VALUE_VER_INC = ":verInc";
@@ -65,6 +68,10 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_REQUEST_LIMIT_MIN = ":requestLimitMin";
   static final String VALUE_EXPECTED_VER = ":expectedVer";
   static final String VALUE_FINAL_PENDING = ":finalPending";
+  static final String VALUE_FINAL_SUBMIT = ":finalSubmit";
+  static final String VALUE_FINAL_OWNER_APPROVED = ":finalOwnerApproved";
   static final String VALUE_IS_DELETED = ":isDeleted";
   static final String VALUE_STATUS = ":status";
+  static final String VALUE_REVIEW_STAGE = ":reviewStage";
+  static final String VALUE_FINAL_STAGE = ":finalStage";
 }

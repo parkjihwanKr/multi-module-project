@@ -47,9 +47,7 @@ public class EmojiFileCommandValidator {
 
     List<String> deleteFileKeys = normalizeDeleteFileKeys(command.getDeleteFileKeys());
     if (deleteFileKeys.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "삭제할 파일 키들이 존재하지 않습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "삭제할 파일 키들이 존재하지 않습니다.");
     }
 
     List<CreateEmojiFileItemCommand> fileRequests =
@@ -64,9 +62,7 @@ public class EmojiFileCommandValidator {
 
     List<String> fileKeys = normalizeDeleteFileKeys(command.getFileKeys());
     if (fileKeys.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "삭제할 파일 키들이 존재하지 않습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "삭제할 파일 키들이 존재하지 않습니다.");
     }
   }
 
@@ -80,20 +76,17 @@ public class EmojiFileCommandValidator {
 
     if (pkList == null || pkList.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 정리 대상 pk 목록이 비어 있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "파일 정리 대상 pk 목록이 비어 있습니다.");
     }
 
     if (skList == null || skList.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 정리 대상 sk 목록이 비어 있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "파일 정리 대상 sk 목록이 비어 있습니다.");
     }
 
     if (pkList.size() != skList.size()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
+          FileExceptionCode.INVALID_ARGUMENT, "파일 정리 대상 pk, sk 목록의 크기가 일치하지 않습니다.");
     }
 
     for (String pk : pkList) {
@@ -106,15 +99,12 @@ public class EmojiFileCommandValidator {
 
     List<FileSnapshot> fileSnapshots = command.getFileSnapshots();
     if (fileSnapshots == null) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "파일 스냅샷 목록은 null일 수 없습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_ARGUMENT, "파일 스냅샷 목록은 null일 수 없습니다.");
     }
   }
 
   public List<CreateEmojiFileItemCommand> normalizeCreateFileRequests(
-      List<CreateEmojiFileItemCommand> fileRequests
-  ) {
+      List<CreateEmojiFileItemCommand> fileRequests) {
     if (fileRequests == null || fileRequests.isEmpty()) {
       throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY);
     }
@@ -142,25 +132,18 @@ public class EmojiFileCommandValidator {
 
       validateFileItem(size, mimeType, fileKey, originalFilename);
 
-      normalized.add(CreateEmojiFileItemCommand.of(
-          size,
-          mimeType,
-          fileKey,
-          originalFilename));
+      normalized.add(CreateEmojiFileItemCommand.of(size, mimeType, fileKey, originalFilename));
     }
 
     if (normalized.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 리스트가 비어있습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "파일 리스트가 비어있습니다.");
     }
 
     return List.copyOf(normalized);
   }
 
   public List<CreateEmojiFileItemCommand> normalizePatchFileRequests(
-      List<PatchEmojiFileItemCommand> fileRequests
-  ) {
+      List<PatchEmojiFileItemCommand> fileRequests) {
     if (fileRequests == null || fileRequests.isEmpty()) {
       throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY);
     }
@@ -188,17 +171,11 @@ public class EmojiFileCommandValidator {
 
       validateFileItem(size, mimeType, fileKey, originalFilename);
 
-      normalized.add(CreateEmojiFileItemCommand.of(
-          size,
-          mimeType,
-          fileKey,
-          originalFilename));
+      normalized.add(CreateEmojiFileItemCommand.of(size, mimeType, fileKey, originalFilename));
     }
 
     if (normalized.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "파일 리스트가 비어있습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_FILES_EMPTY, "파일 리스트가 비어있습니다.");
     }
 
     return List.copyOf(normalized);
@@ -209,11 +186,7 @@ public class EmojiFileCommandValidator {
   }
 
   private void validateFileItem(
-      long size,
-      String mimeType,
-      String fileKey,
-      String originalFilename
-  ) {
+      long size, String mimeType, String fileKey, String originalFilename) {
     support.validateImageSize(size, FileConstant.MAX_EMOJI_IMAGE_BYTES);
     support.requireNonBlank("mimeType", mimeType);
     support.requireNonBlank("fileKey", fileKey);
@@ -222,9 +195,7 @@ public class EmojiFileCommandValidator {
   }
 
   private void validateEmojiImagePolicy(
-      String pubId,
-      List<CreateEmojiFileItemCommand> fileRequests
-  ) {
+      String pubId, List<CreateEmojiFileItemCommand> fileRequests) {
     KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileType.EMOJI_DRAFT_IMAGE, null);
     String requiredPrefix = keyStrategy.prefixFor(support.requireNonBlank("pubId", pubId));
 
@@ -236,8 +207,7 @@ public class EmojiFileCommandValidator {
   private static FileCommandValidatorSupport requireSupport(FileCommandValidatorSupport support) {
     if (support == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "FileCommandValidatorSupport는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, "FileCommandValidatorSupport는 필수입니다.");
     }
 
     return support;

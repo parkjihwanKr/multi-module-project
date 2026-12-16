@@ -2,6 +2,7 @@ package com.memecommerce.emoji.item.entitlement.contract.usecase.response;
 
 import com.memecommerce.common.contract.response.UseCaseSupport;
 import java.time.Instant;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -18,6 +19,11 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
   private final String name;
   private final String description;
   private final String primaryImageKey;
+  private final String emojiItemCoverImageKey;
+  private final List<String> emojiItemImageKeyList;
+  private final List<ReactionImage> reactionImages;
+
+  public record ReactionImage(String id, String imageKey) {}
   private final String ownerSub;
   private final String ownerNickname;
   private final String purchasedAt;
@@ -37,6 +43,9 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
       String name,
       String description,
       String primaryImageKey,
+      String emojiItemCoverImageKey,
+      List<String> emojiItemImageKeyList,
+      List<ReactionImage> reactionImages,
       String ownerSub,
       String ownerNickname,
       String purchasedAt,
@@ -53,6 +62,9 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
     this.name = name;
     this.description = description;
     this.primaryImageKey = primaryImageKey;
+    this.emojiItemCoverImageKey = emojiItemCoverImageKey;
+    this.emojiItemImageKeyList = emojiItemImageKeyList == null ? List.of() : List.copyOf(emojiItemImageKeyList);
+    this.reactionImages = List.copyOf(reactionImages);
     this.ownerSub = ownerSub;
     this.ownerNickname = ownerNickname;
     this.purchasedAt = purchasedAt;
@@ -72,6 +84,9 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
       String name,
       String description,
       String primaryImageKey,
+      String emojiItemCoverImageKey,
+      List<String> emojiItemImageKeyList,
+      List<ReactionImage> reactionImages,
       String ownerSub,
       String ownerNickname,
       Instant purchasedAt,
@@ -89,6 +104,9 @@ public class GetEmojiItemEntitlementSummaryPageResponse {
         .name(name)
         .description(description)
         .primaryImageKey(primaryImageKey)
+        .emojiItemCoverImageKey(emojiItemCoverImageKey)
+        .emojiItemImageKeyList(emojiItemImageKeyList)
+        .reactionImages(reactionImages)
         .ownerSub(ownerSub)
         .ownerNickname(ownerNickname)
         .purchasedAt(UseCaseSupport.isoInstant(purchasedAt))

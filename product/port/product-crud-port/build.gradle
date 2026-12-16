@@ -1,5 +1,6 @@
 dependencies {
     implementation project(":common:types")
-    implementation project(":product:contract:product-contract")
     implementation project(":product:domain:product-domain")
 }
+
+dependencies { implementation project(":common:contract") }

@@ -26,8 +26,7 @@ public final class ProductSalesSnapshot {
       BigDecimal price,
       String status,
       Instant saleStartAt,
-      Instant saleEndAt
-  ) {
+      Instant saleEndAt) {
     this.id = id;
     this.ownerSub = ownerSub;
     this.name = name;
@@ -46,8 +45,7 @@ public final class ProductSalesSnapshot {
       BigDecimal price,
       String status,
       Instant saleStartAt,
-      Instant saleEndAt
-  ) {
+      Instant saleEndAt) {
     return ProductSalesSnapshot.builder()
         .id(id)
         .ownerSub(ownerSub)

@@ -25,16 +25,11 @@ public final class FileOutboxDdbExpressions {
   }
 
   public static String conditionProcessing() {
-    return FileOutboxDdbTokens.NAME_STATUS
-        + " = "
-        + FileOutboxDdbTokens.VALUE_PROCESSING;
+    return FileOutboxDdbTokens.NAME_STATUS + " = " + FileOutboxDdbTokens.VALUE_PROCESSING;
   }
 
   public static String updateStatus() {
-    return "SET "
-        + FileOutboxDdbTokens.NAME_STATUS
-        + " = "
-        + FileOutboxDdbTokens.VALUE_NEW;
+    return "SET " + FileOutboxDdbTokens.NAME_STATUS + " = " + FileOutboxDdbTokens.VALUE_NEW;
   }
 
   public static String updateFailedAndBackoff() {
@@ -50,6 +45,21 @@ public final class FileOutboxDdbExpressions {
         + FileOutboxDdbTokens.NAME_NEXT_RETRY_AT
         + " = "
         + FileOutboxDdbTokens.VALUE_NEXT_RETRY_AT
+        + ", "
+        + FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE
+        + " = "
+        + FileOutboxDdbTokens.VALUE_LAST_ERROR_MESSAGE;
+  }
+
+  public static String updateFailed() {
+    return "SET "
+        + FileOutboxDdbTokens.NAME_STATUS
+        + " = "
+        + FileOutboxDdbTokens.VALUE_FAILED
+        + ", "
+        + FileOutboxDdbTokens.NAME_ATTEMPTS
+        + " = "
+        + FileOutboxDdbTokens.VALUE_ATTEMPTS
         + ", "
         + FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE
         + " = "
@@ -92,8 +102,16 @@ public final class FileOutboxDdbExpressions {
     names.put(FileOutboxDdbTokens.NAME_ATTEMPTS, FileOutboxDdbSchema.FIELD_ATTEMPTS);
     names.put(FileOutboxDdbTokens.NAME_NEXT_RETRY_AT, FileOutboxDdbSchema.FIELD_NEXT_RETRY_AT);
     names.put(
-        FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE,
-        FileOutboxDdbSchema.FIELD_LAST_ERROR_MESSAGE);
+        FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE, FileOutboxDdbSchema.FIELD_LAST_ERROR_MESSAGE);
+    return names;
+  }
+
+  public static Map<String, String> namesForFailed() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(FileOutboxDdbTokens.NAME_STATUS, FileOutboxDdbSchema.FIELD_STATUS);
+    names.put(FileOutboxDdbTokens.NAME_ATTEMPTS, FileOutboxDdbSchema.FIELD_ATTEMPTS);
+    names.put(
+        FileOutboxDdbTokens.NAME_LAST_ERROR_MESSAGE, FileOutboxDdbSchema.FIELD_LAST_ERROR_MESSAGE);
     return names;
   }
 

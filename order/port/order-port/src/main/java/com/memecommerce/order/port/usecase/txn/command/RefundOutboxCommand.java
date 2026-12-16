@@ -11,7 +11,8 @@ import lombok.Getter;
 public class RefundOutboxCommand {
 
   public enum RefundMode {
-    FULL, PARTIAL
+    FULL,
+    PARTIAL
   }
 
   private final String orderId;
@@ -27,10 +28,14 @@ public class RefundOutboxCommand {
   private final Instant requestedAt;
 
   public static RefundOutboxCommand ofFull(
-      String orderId, String orderedSub,
-      String paymentKey, String paymentProvider,
-      String paymentMethod, String idempotencyKey,
-      String reason, Instant requestedAt) {
+      String orderId,
+      String orderedSub,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      String idempotencyKey,
+      String reason,
+      Instant requestedAt) {
     return RefundOutboxCommand.builder()
         .orderId(orderId)
         .orderedSub(orderedSub)
@@ -46,13 +51,17 @@ public class RefundOutboxCommand {
   }
 
   public static RefundOutboxCommand ofPartial(
-      int refundRate, String orderId,
-      String orderedSub, String paymentKey,
-      String paymentProvider, String paymentMethod,
-      String idempotencyKey, String reason, Instant requestedAt) {
+      int refundRate,
+      String orderId,
+      String orderedSub,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      String idempotencyKey,
+      String reason,
+      Instant requestedAt) {
     if (refundRate <= 0 || refundRate > 100)
-      throw new OrderCustomException(
-          OrderExceptionCode.REFUND_RATE_IS_POSITIVE);
+      throw new OrderCustomException(OrderExceptionCode.REFUND_RATE_IS_POSITIVE);
     return RefundOutboxCommand.builder()
         .orderId(orderId)
         .orderedSub(orderedSub)

@@ -11,7 +11,7 @@ public class AuthConstants {
   public static final String REDIRECT_AFTER_LOGIN = "REDIRECT_AFTER_LOGIN";
   public static final String COOKIE_DOMAIN = "COOKIE_DOMAIN";
   public static final String REFRESH_TTL_SEC = "REFRESH_TTL_SEC";
-  public static final String DEFAULT_REFRESH_TTL_SEC= "2592000";
+  public static final String DEFAULT_REFRESH_TTL_SEC= "604800";
   public static final String CODE = "code";
   public static final String CONTENT_TYPE = "Content-Type";
   public static final String APPLICATION_X_WWW_FORM_URLENCODED

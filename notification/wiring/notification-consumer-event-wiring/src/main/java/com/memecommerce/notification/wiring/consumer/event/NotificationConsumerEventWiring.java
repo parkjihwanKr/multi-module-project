@@ -6,6 +6,7 @@ import com.memecommerce.notification.infra.consumer.event.repository.Notificatio
 import com.memecommerce.notification.infra.consumer.event.service.NotificationConsumerEventServiceImplV1;
 import com.memecommerce.notification.infra.consumer.event.validator.NotificationConsumerEventValidator;
 import com.memecommerce.notification.port.consumer.event.service.NotificationConsumerEventServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -23,53 +24,34 @@ public class NotificationConsumerEventWiring {
           .orElse("memeowhub-notifications");
   private static final String NOTIFICATION_OUTBOX_TABLE_NAME =
       Optional.ofNullable(System.getenv("NOTIFICATION_TABLE_OUTBOX_NAME"))
-          .orElse("memeowhub-notifications-outbox");
+          .orElse("memeowhub-notification-outbox-dev");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static NotificationConsumerEventServiceV1 cachedService;
-  private static NotificationConsumerEventDdbAdapterV1 cachedAdapter;
-  private static NotificationConsumerEventValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(NotificationConsumerEventWiring.class);
+  private static final LazyWiring<NotificationConsumerEventServiceV1> cachedService =
+      new LazyWiring<>(NotificationConsumerEventWiring.class);
+  private static final LazyWiring<NotificationConsumerEventDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(NotificationConsumerEventWiring.class);
+  private static final LazyWiring<NotificationConsumerEventValidator> cachedValidator =
+      new LazyWiring<>(NotificationConsumerEventWiring.class);
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
-  public static NotificationConsumerEventServiceV1 service(){
-    NotificationConsumerEventServiceV1 local = cachedService;
-    if (local != null) return local;
-
-    synchronized (NotificationConsumerEventWiring.class) {
-      if (cachedService == null) {
-        cachedService = new NotificationConsumerEventServiceImplV1(clock(), adapter());
-      }
-      return cachedService;
-    }
+  public static NotificationConsumerEventServiceV1 service() {
+    return cachedService.get(() -> new NotificationConsumerEventServiceImplV1(clock(), adapter()));
   }
 
-  private static NotificationConsumerEventDdbAdapterV1 adapter(){
-    NotificationConsumerEventDdbAdapterV1 local = cachedAdapter;
-    if (local != null) return local;
-
-    synchronized (NotificationConsumerEventWiring.class) {
-      if (cachedAdapter == null) {
-        cachedAdapter =
+  private static NotificationConsumerEventDdbAdapterV1 adapter() {
+    return cachedAdapter.get(
+        () ->
             new NotificationConsumerEventDdbAdapterV1(
-                ddbClient(), NOTIFICATION_TABLE_NAME, NOTIFICATION_OUTBOX_TABLE_NAME, validator());
-      }
-      return cachedAdapter;
-    }
+                ddbClient(), NOTIFICATION_TABLE_NAME, NOTIFICATION_OUTBOX_TABLE_NAME, validator()));
   }
 
-  private static NotificationConsumerEventValidator validator(){
-    NotificationConsumerEventValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (NotificationConsumerEventWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new NotificationConsumerEventValidator();
-      }
-      return cachedValidator;
-    }
+  private static NotificationConsumerEventValidator validator() {
+    return cachedValidator.get(() -> new NotificationConsumerEventValidator());
   }
 
   private static DynamoDbClient ddbClient() {
@@ -78,21 +60,12 @@ public class NotificationConsumerEventWiring {
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (NotificationConsumerEventWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

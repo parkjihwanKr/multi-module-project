@@ -1,6 +1,6 @@
 package com.memecommerce.promotion.app.policy;
 
-import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
+import com.memecommerce.promotion.app.policy.apply.ApprovePromotionPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
 import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
 import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicy;
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final RejectPromotionPolicy reject;
-  private final ApplyPromotionPolicy apply;
+  private final ApprovePromotionPolicy apply;
   private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
   private final HardDeletePromotionPolicy hardDelete;
   private final PromotionRegistrationPeriodPolicy registrationPeriod;
@@ -39,6 +39,11 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   @Override
   public void validateSoftDeleteOrRestore(Promotion before, boolean isFlags) {
     softDeleteOrRestore.validate(before, isFlags);
+  }
+
+  @Override
+  public void validateApproveFinal(String sub, String role, PromotionStatus status) {
+    apply.validateFinal(sub, role, status);
   }
 
   @Override

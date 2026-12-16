@@ -4,12 +4,10 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
+    implementation project(':common:contract')
+    implementation project(':promotion:wiring:promotion-register-wiring')
     implementation project(":promotion:contract:promotion-contract")
     implementation project(":promotion:wiring:promotion-schedule-wiring")
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
 }

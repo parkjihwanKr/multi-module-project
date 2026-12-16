@@ -1,6 +1,7 @@
 package com.memecommerce.file.infra.create.repository;
 
 import com.memecommerce.file.domain.entity.UploadFile;
+import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.infra.ddb.mapper.FileItemMapper;
 import com.memecommerce.file.infra.ddb.schema.FileDdbSchema;
 import com.memecommerce.file.infra.ddb.support.FileRepositorySupport;
@@ -15,8 +16,7 @@ public class FileCommandRepositoryV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
 
-  public FileCommandRepositoryV1(
-      DynamoDbClient dynamoDbClient, String table) {
+  public FileCommandRepositoryV1(DynamoDbClient dynamoDbClient, String table) {
     this.dynamoDbClient = FileRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.table = FileRepositorySupport.requireTable(table);
   }
@@ -27,21 +27,23 @@ public class FileCommandRepositoryV1 {
     Map<String, AttributeValue> item = new HashMap<>(FileItemMapper.toItem(file));
     putS(item, "originalFilename", originalFilename);
 
-    PutItemRequest request = PutItemRequest.builder()
-        .tableName(table)
-        .item(item)
-        .conditionExpression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
-        .expressionAttributeNames(Map.of(
-            "#pk", FileDdbSchema.FIELD_USER_SUB,
-            "#sk", FileDdbSchema.FIELD_FILE_ID))
-        .build();
+    PutItemRequest request =
+        PutItemRequest.builder()
+            .tableName(table)
+            .item(item)
+            .conditionExpression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+            .expressionAttributeNames(
+                Map.of(
+                    "#pk", FileDdbSchema.FIELD_USER_SUB,
+                    "#sk", FileDdbSchema.FIELD_FILE_ID))
+            .build();
 
     dynamoDbClient.putItem(request);
   }
 
   private void validate(UploadFile file) {
     if (file == null) {
-      throw new IllegalArgumentException("file is required");
+      throw FileCustomException.invalidArgument("file is required");
     }
     requireNonBlank("userSub", file.getUserSub());
     requireNonBlank("fileId", file.getFileId());
@@ -49,19 +51,19 @@ public class FileCommandRepositoryV1 {
     requireNonBlank("key", file.getKey());
     requireNonBlank("contentType", file.getContentType());
     if (file.getFileType() == null) {
-      throw new IllegalArgumentException("fileType is required");
+      throw FileCustomException.invalidArgument("fileType is required");
     }
     if (file.getSize() == null || file.getSize() < 1) {
-      throw new IllegalArgumentException("size must be positive");
+      throw FileCustomException.invalidArgument("size must be positive");
     }
     if (file.getCreatedAt() == null) {
-      throw new IllegalArgumentException("createdAt is required");
+      throw FileCustomException.invalidArgument("createdAt is required");
     }
   }
 
   private static void requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(fieldName + " is required");
+      throw FileCustomException.invalidArgument(fieldName + " is required");
     }
   }
 

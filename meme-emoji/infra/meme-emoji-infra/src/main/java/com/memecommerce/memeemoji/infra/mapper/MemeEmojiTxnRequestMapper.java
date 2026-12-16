@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReviewStage;
 import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
@@ -44,32 +45,38 @@ public class MemeEmojiTxnRequestMapper {
   public static Update buildApproveMemeEmojiDraftUpdate(
       String memeEmojiTable, ApproveMemeEmojiDraftTxnCommand command, Instant now){
     MemeEmojiUpdateExpression expression =
-        ApproveMemeEmojiItemMapper.toExpression(command.getActor(), true);
+        ApproveMemeEmojiItemMapper.toExpression(
+            command.getActor(), true, command.getToStatus());
 
     Map<String, AttributeValue> values = ApproveMemeEmojiItemMapper.toValues(
         command.getFromStatus().getCode(),
         command.getToStatus().getCode(),
-        now);
+        now,
+        true,
+        command.getActor());
     values.put(
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    // 상태·승인 플래그·버전 조건으로 동일 승인자의 중복 처리와 상태 경합을 모두 차단한다.
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
 
   public static Update buildRejectMemeEmojiDraftUpdate(
       String memeEmojiTable, RejectMemeEmojiDraftTxnCommand command, Instant now){
-    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(true);
+    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(
+        true, MemeEmojiPackStatus.DRAFT_REJECTED);
     Map<String, AttributeValue> values = RejectMemeEmojiItemMapper.toValues(
         command.getFromStatus().getCode(),
         command.getReason(),
@@ -79,15 +86,16 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
@@ -95,12 +103,15 @@ public class MemeEmojiTxnRequestMapper {
   public static Update buildApproveMemeEmojiFinalUpdate(
       String memeEmojiTable, ApproveMemeEmojiFinalTxnCommand command, Instant now) {
     MemeEmojiUpdateExpression expression =
-        ApproveMemeEmojiItemMapper.toExpression(command.getActor(), false);
+        ApproveMemeEmojiItemMapper.toExpression(
+            command.getActor(), false, command.getToStatus());
 
     Map<String, AttributeValue> values = ApproveMemeEmojiItemMapper.toValues(
         command.getFromStatus().getCode(),
         command.getToStatus().getCode(),
-        now);
+        now,
+        false,
+        command.getActor());
     values.put(
         MemeEmojiDdbExpressions.valueMemeEmojiImageRefs(),
         MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
@@ -108,22 +119,24 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .conditionExpression(conditionExpression)
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            expression.updateExpression(), conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
 
   public static Update buildRejectMemeEmojiFinalUpdate(
       String memeEmojiTable, RejectMemeEmojiFinalTxnCommand command, Instant now) {
-    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(false);
+    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(
+        false, MemeEmojiPackStatus.FINAL_REJECTED);
     Map<String, AttributeValue> values = RejectMemeEmojiItemMapper.toValues(
         command.getFromStatus().getCode(),
         command.getReason(),
@@ -160,7 +173,8 @@ public class MemeEmojiTxnRequestMapper {
         .key(buildKey(command.getId()))
         .updateExpression(updateExpression)
         .conditionExpression(conditionExpression)
-        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveReject(
+            updateExpression, conditionExpression))
         .expressionAttributeValues(values)
         .build();
   }
@@ -194,6 +208,9 @@ public class MemeEmojiTxnRequestMapper {
         MemeEmojiItemMapper.instantAttr(command.getSaleEndAt()));
     values.put(MemeEmojiDdbExpressions.valueToStatus(),
         MemeEmojiItemMapper.stringAttr(MemeEmojiPackStatus.REVIEW_PENDING.getCode()));
+    values.put(
+        MemeEmojiDdbExpressions.valueReviewStage(),
+        MemeEmojiItemMapper.stringAttr(MemeEmojiReviewStage.DRAFT_REVIEW.getCode()));
     values.put(MemeEmojiDdbExpressions.valueNull(), MemeEmojiItemMapper.nullAttr());
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));

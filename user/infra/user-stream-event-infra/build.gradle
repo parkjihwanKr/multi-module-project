@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":platform:aws:sqs")
+    implementation project(":user:port:user-stream-event-port")
+}

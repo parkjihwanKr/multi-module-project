@@ -29,12 +29,7 @@ public class ProductImageKeyStrategy implements KeyStrategy {
 
   @Override
   public String prefixFor(String productId) {
-    return "%s/%s/%s/%s/"
-        .formatted(
-            PUBLIC_ROOT,
-            PRODUCTS_PREFIX,
-            productId,
-            IMAGES_PREFIX);
+    return "%s/%s/%s/%s/".formatted(PUBLIC_ROOT, PRODUCTS_PREFIX, productId, IMAGES_PREFIX);
   }
 
   @Override

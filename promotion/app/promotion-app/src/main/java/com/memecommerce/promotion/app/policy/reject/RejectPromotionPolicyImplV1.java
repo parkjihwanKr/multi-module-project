@@ -12,7 +12,7 @@ public class RejectPromotionPolicyImplV1 implements RejectPromotionPolicy {
     if (status != PromotionStatus.DRAFT_SUBMITTED) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "요청 상태의 프로모션만 거절할 수 있습니다.");
+          "초안 제출 상태의 프로모션만 거절할 수 있습니다.");
     }
     if (reason == null)
       throw new PromotionCustomException(

@@ -7,23 +7,25 @@ import java.util.Optional;
 import java.util.Set;
 
 public enum OrderStatus {
-  // SUCCESS Status
+  // 정상 처리 상태
   PREPARE("PREPARE"),
   PAYMENT_PENDING("PAYMENT_PENDING"),
-  // CONFIRM("CONFIRM"),
+  PAYMENT_CONFIRMING("PAYMENT_CONFIRMING"),
   PAID("PAID"),
+  FULFILLMENT_REQUESTED("FULFILLMENT_REQUESTED"),
   SHIPPING("SHIPPING"),
+  // 구매 완료
   COMPLETED("COMPLETED"),
+  // 구매 확정
   CONFIRMED("CONFIRMED"),
 
-  // FAIL Status
+  // 실패 상태
   REJECTED("REJECTED"),
 
-  // CANCEL Status
+  // 취소 상태
   CANCELLED("CANCELLED"),
   REFUNDING("REFUNDING"),
   REFUNDED("REFUNDED"),
-
   ;
   private final String code;
 
@@ -47,7 +49,6 @@ public enum OrderStatus {
 
     if ("ORDER_SUCCEED".equals(s)) return PAID;
     if ("ORDER_REJECTED".equals(s)) return REJECTED;
-    // if ("PAYMENT_PENDING".equals(s)) return PREPARE;
     if (PREPARE.getCode().equals(s)) return PAYMENT_PENDING;
 
     return PAYMENT_PENDING;
@@ -78,20 +79,22 @@ public enum OrderStatus {
     if (this == target) return true;
 
     return switch (this) {
+      case PAYMENT_CONFIRMING -> target == PAID || target == CANCELLED;
       case PREPARE, PAYMENT_PENDING ->
-          target == PAID || target == CANCELLED || target == REJECTED;
+          target == PAYMENT_CONFIRMING
+              || target == PAID
+              || target == CANCELLED
+              || target == REJECTED;
 
-      case PAID ->
-          target == SHIPPING || target == CANCELLED || target == REFUNDED;
+      case PAID -> target == FULFILLMENT_REQUESTED || target == CANCELLED || target == REFUNDED;
 
-      case SHIPPING ->
-          target == COMPLETED || target == CANCELLED || target == REFUNDED;
+      case FULFILLMENT_REQUESTED -> target == SHIPPING || target == CANCELLED || target == REFUNDED;
 
-      case COMPLETED ->
-          target == REFUNDED || target == CONFIRMED;
+      case SHIPPING -> target == COMPLETED || target == CANCELLED || target == REFUNDED;
 
-      case REJECTED, CANCELLED, REFUNDED, REFUNDING, CONFIRMED ->
-          false;
+      case COMPLETED -> target == REFUNDED || target == CONFIRMED;
+
+      case REJECTED, CANCELLED, REFUNDED, REFUNDING, CONFIRMED -> false;
     };
   }
 
@@ -127,46 +130,38 @@ public enum OrderStatus {
     return status != null && status.isTerminal();
   }
 
-  public static boolean isDeletedStatus(OrderStatus currentStatus){
-    Set<OrderStatus> allowDeletedStatus = Set.of(
-        OrderStatus.CONFIRMED,
-        OrderStatus.REJECTED,
-        OrderStatus.CANCELLED,
-        OrderStatus.REFUNDED);
+  public static boolean isDeletedStatus(OrderStatus currentStatus) {
+    Set<OrderStatus> allowDeletedStatus =
+        Set.of(
+            OrderStatus.CONFIRMED,
+            OrderStatus.REJECTED,
+            OrderStatus.CANCELLED,
+            OrderStatus.REFUNDED);
     for (OrderStatus orderStatus : allowDeletedStatus) {
-      if(orderStatus.equals(currentStatus))
-        return true;
+      if (orderStatus.equals(currentStatus)) return true;
     }
     return false;
   }
 
-  public static boolean isUncompleted(OrderStatus status){
-    Set<OrderStatus> uncompeletedStatusSet = Set.of(
-        OrderStatus.PREPARE, OrderStatus.SHIPPING);
+  public static boolean isUncompleted(OrderStatus status) {
+    Set<OrderStatus> uncompeletedStatusSet = Set.of(OrderStatus.PREPARE, OrderStatus.SHIPPING);
     for (OrderStatus orderStatus : uncompeletedStatusSet) {
-      if (orderStatus.equals(status))
-        return true;
+      if (orderStatus.equals(status)) return true;
     }
     return false;
   }
 
-  public static boolean isAllowedRefundStatus(String status){
-    Set<OrderStatus> uncompeletedStatusSet = Set.of(
-        OrderStatus.PAID, OrderStatus.SHIPPING, OrderStatus.COMPLETED);
-    for (OrderStatus orderStatus : uncompeletedStatusSet) {
-      if (orderStatus.getCode().equals(status))
-        return true;
-    }
-    return false;
+  public static boolean isAllowedRefundStatus(String status) {
+    return PAID.getCode().equals(status);
   }
 
-  public static boolean isRefundingStatus(OrderStatus status){
+  public static boolean isRefundingStatus(OrderStatus status) {
     return REFUNDING.equals(status);
   }
 
-  public static boolean isTransitToSoftDeleteOrRestore(OrderStatus status){
-    Set<OrderStatus> cannotTransitToResultSet
-        = Set.of(PREPARE, PAYMENT_PENDING, PAID, SHIPPING, COMPLETED, REFUNDING);
+  public static boolean isTransitToSoftDeleteOrRestore(OrderStatus status) {
+    Set<OrderStatus> cannotTransitToResultSet =
+        Set.of(PREPARE, PAYMENT_PENDING, PAYMENT_CONFIRMING, PAID, SHIPPING, COMPLETED, REFUNDING);
     for (OrderStatus orderStatus : cannotTransitToResultSet)
       if (orderStatus.equals(status)) return false;
     return true;

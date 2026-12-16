@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":inventory:port:inventory-outbox-export")
+    implementation project(":inventory:infra:inventory-outbox-export-infra")
+
+    implementation "software.amazon.awssdk:dynamodb"
+}

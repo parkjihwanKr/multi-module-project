@@ -15,10 +15,10 @@ public enum EmojiExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-002",
       "이모지 이미지 파일은 필수입니다."),
   PENDING_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-003",
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-003",
       "이모지 팩은 현재 승인 대기 상태입니다."),
   ALREADY_DELETED_ITEM(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-004",
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-004",
       "이모지 팩은 이미 삭제된 상태입니다."),
   PRIMARY_IMAGE_MUST_BE_ONE(
       DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-005",
@@ -30,10 +30,10 @@ public enum EmojiExceptionCode {
       DomainHttpStatus.FORBIDDEN.getValue(), "EMOJI-007",
       "해당 이모지 팩에 접근할 권한이 없습니다."),
   ALREADY_ACTIVE_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-008",
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-008",
       "이모지 팩은 이미 활성화된 상태입니다."),
   SAME_DELETE_OR_RESTORE_REQUEST(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-009",
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-009",
       "삭제 또는 복구 요청이 현재 상태와 동일합니다."),
   INVALID_ARGUMENT(
       DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-010",
@@ -57,11 +57,17 @@ public enum EmojiExceptionCode {
       DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "EMOJI-016",
       "저장된 이모지 항목의 속성 값이 올바르지 않습니다."),
   REJECTED_STATUS_CANNOT_RESTORE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "EMOJI-017",
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-017",
       "거절된 이모지 팩은 복구할 수 없습니다."),
   EXTERNAL_FILE_ERROR(
       DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "EMOJI-018",
       "이모지 파일 요청 처리 중 오류가 발생했습니다."),
+  NOT_CHANGE_REVIEW_PENDING_STATUS(
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-019",
+      "이모지를 승인/거절할 수 없는 이모지팩 상태입니다."),
+  NOT_ALLOW_UPDATE_STATUS(
+      DomainHttpStatus.CONFLICT.getValue(), "EMOJI-020",
+      "이모지를 업데이트 할 수 없는 상태입니다."),
   ;
 
   private final int status;

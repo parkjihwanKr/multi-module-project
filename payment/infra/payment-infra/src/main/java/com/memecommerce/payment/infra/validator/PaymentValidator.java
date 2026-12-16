@@ -1,17 +1,16 @@
 package com.memecommerce.payment.infra.validator;
 
-import com.memecommerce.payment.domain.exception.PaymentCustomException;
-import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
+import com.memecommerce.payment.domain.exception.PaymentCustomException;
+import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import java.time.Instant;
 
 public class PaymentValidator {
 
   public void validCreate(Payment payment) {
-    if (payment == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT);
+    if (payment == null) throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT);
     if (payment.getId() == null || payment.getId().isBlank()) {
       throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
     }

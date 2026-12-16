@@ -2,10 +2,33 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "MemeCommerce Session - KMS + DynamoDB"
 
 Parameters:
+  SessionBillingMode:
+    Type: String
+    Default: PROVISIONED
+    AllowedValues: [PROVISIONED, PAY_PER_REQUEST]
+  SessionReadCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionWriteCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionIndexReadCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
+  SessionIndexWriteCapacityUnits:
+    Type: Number
+    Default: 1
+    MinValue: 1
   DeployEnv:
     Type: String
     Default: dev
     AllowedValues: [dev, prod]
+
+Conditions:
+  SessionProvisionedCapacity: !Equals [!Ref SessionBillingMode, PROVISIONED]
 
 Resources:
   SessionRefreshTokenKey:
@@ -42,10 +65,12 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub "memeowhub-sessions-${DeployEnv}"
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 1
-        WriteCapacityUnits: 1
+      BillingMode: !Ref SessionBillingMode
+      ProvisionedThroughput: !If
+        - SessionProvisionedCapacity
+        - ReadCapacityUnits: !Ref SessionReadCapacityUnits
+          WriteCapacityUnits: !Ref SessionWriteCapacityUnits
+        - !Ref AWS::NoValue
       AttributeDefinitions:
         - AttributeName: userSub
           AttributeType: S
@@ -65,9 +90,11 @@ Resources:
               KeyType: HASH
           Projection:
             ProjectionType: ALL
-          ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+          ProvisionedThroughput: !If
+            - SessionProvisionedCapacity
+            - ReadCapacityUnits: !Ref SessionIndexReadCapacityUnits
+              WriteCapacityUnits: !Ref SessionIndexWriteCapacityUnits
+            - !Ref AWS::NoValue
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true

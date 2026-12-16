@@ -26,12 +26,7 @@ public class RoleDocKeyStrategy implements KeyStrategy {
   @Override
   public String prefixFor(String pubId) {
     return "%s/%s/%s/%s/%s/"
-        .formatted(
-            PRIVATE_ROOT,
-            USERS_PREFIX,
-            pubId,
-            ROLES_PREFIX,
-            CREDENTIALS_PREFIX);
+        .formatted(PRIVATE_ROOT, USERS_PREFIX, pubId, ROLES_PREFIX, CREDENTIALS_PREFIX);
   }
 
   @Override

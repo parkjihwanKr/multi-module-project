@@ -7,9 +7,7 @@ public class FileValidator {
 
   public String requireNonBlank(String name, String value) {
     if (value == null || value.isBlank()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          name + "는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_ARGUMENT, name + "는 필수입니다.");
     }
     return value.trim();
   }

@@ -65,6 +65,8 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
         GetItemRequest.builder()
             .tableName(table)
             .key(key)
+            // 승인·반려는 바로 직전 심사자의 상태와 버전을 조건식에 사용하므로 stale read를 허용하지 않는다.
+            .consistentRead(true)
             .build();
 
     GetItemResponse response = dynamoDbClient.getItem(request);
@@ -128,7 +130,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
         QueryRequest.builder()
             .tableName(table)
             .projectionExpression(MemeEmojiDdbExpressions.projectionSummary())
-            .expressionAttributeNames(MemeEmojiSummaryQueryMapper.expressionAttributeNames())
+            .expressionAttributeNames(MemeEmojiSummaryQueryMapper.expressionAttributeNames(query))
             .scanIndexForward(scanIndexForward)
             .limit(size);
 
@@ -140,13 +142,29 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
     } else {
-      MemeEmojiPackStatus status =
-          query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
+      if (query.getReviewStage() != null) {
+        builder.indexName(MemeEmojiDdbSchema.REVIEW_STAGE_CREATED_AT_INDEX)
+            .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionReviewStage())
+            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForReviewStageSummary())
+            .expressionAttributeValues(
+                MemeEmojiSummaryQueryMapper.buildReviewStageValues(query.getReviewStage()))
+            .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
+      } else if (query.getFinalStage() != null) {
+        builder.indexName(MemeEmojiDdbSchema.FINAL_STAGE_CREATED_AT_INDEX)
+            .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionFinalStage())
+            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForFinalStageSummary())
+            .expressionAttributeValues(
+                MemeEmojiSummaryQueryMapper.buildFinalStageValues(query.getFinalStage()))
+            .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
+      } else {
+        MemeEmojiPackStatus status =
+            query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
-      builder.indexName(MemeEmojiDdbSchema.STATUS_CREATED_AT_INDEX)
-          .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionStatus())
-          .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildPublicValues(status))
-          .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
+        builder.indexName(MemeEmojiDdbSchema.STATUS_CREATED_AT_INDEX)
+            .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionStatus())
+            .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildPublicValues(status))
+            .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
+      }
     }
 
     Map<String, AttributeValue> exclusiveStartKey = decodeCursor(pageRequest.getCursor());
@@ -188,7 +206,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .indexName(MemeEmojiDdbSchema.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
-          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())
+          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForOwnerCount())
           .expressionAttributeValues(values)
           .select(Select.COUNT);
 

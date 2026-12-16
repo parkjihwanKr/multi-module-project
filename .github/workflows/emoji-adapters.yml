@@ -1,4 +1,4 @@
-name: Emoji - Build emoji-adapters-lambda
+name: Emoji - Build Lambda artifacts
 
 # pr, push 트리거 삭제
 on:
@@ -11,6 +11,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      query_artifact_key:
+        description: "Uploaded query Lambda artifact key"
+        value: ${{ jobs.build.outputs.query_artifact_key }}
 
 permissions:
   contents: read
@@ -21,8 +24,9 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      artifact_bucket: ${{ steps.s3.outputs.bucket }}
-      artifact_key: ${{ steps.s3.outputs.key }}
+      artifact_bucket: ${{ steps.upload.outputs.bucket }}
+      artifact_key: ${{ steps.upload.outputs.key }}
+      query_artifact_key: ${{ steps.upload.outputs.query_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -30,20 +34,6 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: emoji/adapters/lambda
-      GRADLE_PROJECT: :emoji:adapters:emoji-adapters-lambda
-      ARTIFACT_NAME: emoji-adapters-lambda
-      EXPECTED_HANDLERS: >-
-        com/memecommerce/emoji/adapters/lambda/CreateEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/GetEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/GetEmojiPackSummaryPageHandler.class
-        com/memecommerce/emoji/adapters/lambda/PatchEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/PatchEmojiImageHandler.class
-        com/memecommerce/emoji/adapters/lambda/ReplacePrimaryEmojiImageHandler.class
-        com/memecommerce/emoji/adapters/lambda/ApproveEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/RestoreEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/SoftDeleteEmojiPackHandler.class
-        com/memecommerce/emoji/adapters/lambda/HealthCheckEmojiHandler.class
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -74,125 +64,78 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: buildEmojiAdapters
 
-      - name: Validate build inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${MODULE_DIR}" ]]; then
-            echo "MODULE_DIR is empty"
-            exit 1
-          fi
-
-          if [[ -z "${GRADLE_PROJECT}" ]]; then
-            echo "GRADLE_PROJECT is empty"
-            exit 1
-          fi
-
-          if [[ -z "${ARTIFACT_NAME}" ]]; then
-            echo "ARTIFACT_NAME is empty"
-            exit 1
-          fi
-
-      - name: Resolve Gradle project and artifact name
-        shell: bash
-        run: |
-          set -euo pipefail
-          DERIVED_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          LEAF_NAME="$(basename "${MODULE_DIR}")"
-          PARENT_PATH="${DERIVED_PROJECT%:${LEAF_NAME}}"
-          RENAMED_LEAF="$(
-            grep -F "project(\"${DERIVED_PROJECT}\").name =" settings.gradle |
-            sed -E 's/.*"([^"]+)".*/\1/' |
-            head -n1
-          )"
-          if [[ -n "${RENAMED_LEAF}" ]]; then
-            RESOLVED_PROJECT="${PARENT_PATH}:${RENAMED_LEAF}"
-            RESOLVED_ARTIFACT_NAME="${RENAMED_LEAF}"
-          else
-            RESOLVED_PROJECT="${DERIVED_PROJECT}"
-            RESOLVED_ARTIFACT_NAME="${LEAF_NAME}"
-          fi
-          echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
-          echo "Resolved GRADLE_PROJECT=${RESOLVED_PROJECT}"
-          echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
-
       - name: Grant gradlew executable
-        shell: bash
         run: chmod +x ./gradlew
 
-      - name: Check adapters Gradle project
+      - name: Build emoji Lambda packages and dependency layers
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
+        run: |
+          ./gradlew \
+            :emoji:adapters:lambda-emoji-crud:layeredLambdaZip \
+            :emoji:adapters:lambda-emoji-query:layeredLambdaZip \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      - name: Select artifact location
-        id: repo
+      - name: Verify handlers in each package
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          fi
+          require_handlers() {
+            local module="$1"
+            shift
+            local classes
+            classes="$(jar tf "${module}/build/lambda-handler/handler.jar")"
+            for handler in "$@"; do
+              if ! grep -Fxq "com/memecommerce/emoji/adapters/lambda/${handler}.class" <<< "$classes"; then
+                echo "Missing ${handler} in ${module}"
+                exit 1
+              fi
+            done
+          }
 
-      - name: Build emoji adapters fat jar
-        shell: bash
-        run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          require_handlers emoji/adapters/lambda-crud PatchEmojiPackHandler \
+            PatchEmojiImageHandler ReplacePrimaryEmojiImageHandler ApproveEmojiPackHandler \
+            RestoreEmojiPackHandler SoftDeleteEmojiPackHandler HealthCheckEmojiHandler \
+            RefundEmojiPackHandler
+          require_handlers emoji/adapters/lambda-query GetEmojiPackHandler \
+            GetEmojiPackSummaryPageHandler
 
-      - name: Verify emoji adapter handlers
-        shell: bash
-        run: |
-          set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
-            exit 1
-          fi
-
-          for handler in ${EXPECTED_HANDLERS}; do
-            if ! jar tf "${JAR_PATH}" | grep -Fxq "${handler}"; then
-              echo "Missing handler class in artifact: ${handler}"
+          for module in lambda-crud lambda-query; do
+            libraries="$(unzip -Z1 "emoji/adapters/${module}/build/distributions/lambda-layered.zip")"
+            case "$module" in
+              lambda-crud) foreign_roles='query' ;;
+              lambda-query) foreign_roles='crud' ;;
+            esac
+            if grep -Eq "project-emoji-(api|app|infra|port|wiring)-emoji-(${foreign_roles})-" <<< "$libraries"; then
+              echo "Dependencies from a different emoji role leaked into ${module}"
               exit 1
             fi
           done
 
-      - name: Derive S3 bucket and key
-        id: s3
+      - name: Upload emoji Lambda packages
+        id: upload
         shell: bash
         run: |
           set -euo pipefail
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
 
-          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload emoji adapters jar
-        shell: bash
-        run: |
-          set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
-            exit 1
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            prefix=releases
+            version="${GITHUB_REF_NAME#v}"
+          else
+            prefix=snapshots
+            version="${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)"
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          echo "bucket=${BUCKET_BASE#s3://}" >> "$GITHUB_OUTPUT"
 
-      - name: Print artifact output
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
-          echo "artifact_key=${{ steps.s3.outputs.key }}"
+          upload() {
+            local module="$1"
+            local artifact="$2"
+            local output="$3"
+            local key="${prefix}/lambda/${artifact}/${version}/${artifact}.layered.zip"
+            bash scripts/upload-layered-lambda.sh \
+              "${module}/build/distributions/lambda-layered.zip" "${BUCKET_BASE}/${key}"
+            echo "${output}=${key}" >> "$GITHUB_OUTPUT"
+          }
+
+          upload emoji/adapters/lambda-crud lambda-emoji-adapters key
+          upload emoji/adapters/lambda-query lambda-emoji-query query_key

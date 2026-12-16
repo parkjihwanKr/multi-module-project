@@ -1,8 +1,8 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByAdminPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalByRequesterPolicy;
 import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.get.GetMemeEmojiPolicy;
 import com.memecommerce.memeemoji.app.policy.patch.PatchMemeEmojiPolicy;
@@ -15,22 +15,17 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
-  private final CreateMemeEmojiDraftPolicy createDraft;
   private final ApproveMemeEmojiDraftPolicy approveDraft;
   private final RejectMemeEmojiDraftPolicy rejectDraft;
   private final CreateMemeEmojiPolicy create;
-  private final ApproveMemeEmojiFinalPolicy approveFinal;
+  private final ApproveMemeEmojiFinalByRequesterPolicy approveFinalByRequester;
+  private final ApproveMemeEmojiFinalByAdminPolicy approveFinalByAdmin;
   private final RejectMemeEmojiFinalPolicy rejectFinal;
   private final GetMemeEmojiPolicy get;
   private final ModerateMemeEmojiDraftPolicy moderateDraft;
   private final PatchMemeEmojiPolicy patch;
   private final SoftDeleteMemeEmojiPolicy softDelete;
   private final RefundMemeEmojiPolicy refund;
-
-  @Override
-  public CreateMemeEmojiDraftPolicy createDraft() {
-    return createDraft;
-  }
 
   @Override
   public ApproveMemeEmojiDraftPolicy approveDraft() {
@@ -48,8 +43,13 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   }
 
   @Override
-  public ApproveMemeEmojiFinalPolicy approveFinal() {
-    return approveFinal;
+  public ApproveMemeEmojiFinalByRequesterPolicy approveFinalByRequester() {
+    return approveFinalByRequester;
+  }
+
+  @Override
+  public ApproveMemeEmojiFinalByAdminPolicy approveFinalByAdmin() {
+    return approveFinalByAdmin;
   }
 
   @Override

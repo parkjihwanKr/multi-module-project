@@ -14,8 +14,8 @@ public final class ReplaceProductFilesCommand {
   private final String nickname;
 
   @Builder
-  private ReplaceProductFilesCommand(List<S3ObjectMeta> certificates, List<S3ObjectMeta> images,
-      String userSub, String nickname) {
+  private ReplaceProductFilesCommand(
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname) {
     this.certificates = certificates;
     this.images = images;
     this.userSub = userSub;
@@ -23,8 +23,7 @@ public final class ReplaceProductFilesCommand {
   }
 
   public static ReplaceProductFilesCommand of(
-      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images,
-      String userSub, String nickname) {
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname) {
     return ReplaceProductFilesCommand.builder()
         .certificates(certificates)
         .images(images)

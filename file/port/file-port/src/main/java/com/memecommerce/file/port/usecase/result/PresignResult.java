@@ -10,11 +10,8 @@ public class PresignResult {
   private final String url;
   private final String key;
   private final Map<String, String> headers;
-  public static PresignResult of(String url, String key, Map<String, String> headers){
-    return PresignResult.builder()
-        .url(url)
-        .key(key)
-        .headers(headers)
-        .build();
+
+  public static PresignResult of(String url, String key, Map<String, String> headers) {
+    return PresignResult.builder().url(url).key(key).headers(headers).build();
   }
 }

@@ -4,23 +4,33 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(":order:infra:order-prepare-infra")
+    testImplementation project(":order:app:order-prepare-app")
+    testImplementation project(":order:port:order-prepare-port")
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     api project(':common:error')
     api project(":order:api:order-api")
     implementation project(":order:wiring:order-prepare-wiring")
-
-    implementation project(":user:port:user-export")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":reservation:port:reservation-event-export")
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:idempotency")
-    implementation project(":platform:lambda:ddb")
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
+
+    // Lambda fatJar에서 PrepareDto의 Jakarta Validation을 실행하기 위한 구현체
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish:jakarta.el:4.0.2'
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.named('shadowJar') {
+    mergeServiceFiles()
 }

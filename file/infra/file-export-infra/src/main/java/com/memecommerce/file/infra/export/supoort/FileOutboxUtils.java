@@ -3,7 +3,7 @@ package com.memecommerce.file.infra.export.supoort;
 import java.util.List;
 
 public class FileOutboxUtils {
-  private FileOutboxUtils(){}
+  private FileOutboxUtils() {}
 
   public static String trimToNull(String value) {
     // 1) 문자열을 trim 기준으로 정규화

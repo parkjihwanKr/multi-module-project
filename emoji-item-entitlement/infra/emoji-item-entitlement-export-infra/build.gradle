@@ -1,0 +1,15 @@
+dependencies {
+    implementation project(":emoji-item-entitlement:domain:emoji-item-entitlement-domain")
+    implementation project(":emoji-item-entitlement:infra:emoji-item-entitlement-infra")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
+    implementation project(":common:types")
+
+    api "software.amazon.awssdk:dynamodb"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-junit-jupiter:5.12.0"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
+}

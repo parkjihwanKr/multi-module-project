@@ -1,7 +1,8 @@
 package com.memecommerce.file.infra.export.constants;
 
 public class FileDdbTokens {
-  private FileDdbTokens(){}
+  private FileDdbTokens() {}
+
   public static final String NAME_PK = "#pk";
   public static final String NAME_SK = "#sk";
   public static final String NAME_KEY = "#key";

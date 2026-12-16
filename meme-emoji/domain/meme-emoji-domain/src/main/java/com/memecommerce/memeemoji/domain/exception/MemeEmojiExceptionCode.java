@@ -19,12 +19,12 @@ public enum MemeEmojiExceptionCode {
       "밈모지 생성 시 이미지 파일은 필수입니다."),
 
   PENDING_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-003",
       "아직 검토 중인 밈모지입니다."),
 
   ALREADY_DELETED_ITEM(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-004",
       "이미 삭제된 밈모지입니다."),
 
@@ -44,12 +44,12 @@ public enum MemeEmojiExceptionCode {
       "해당 밈모지에 접근할 권한이 없습니다."),
 
   ALREADY_ACTIVE_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-008",
       "이미 활성화된 밈모지입니다."),
 
   SAME_DELETE_OR_RESTORE_REQUEST(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-009",
       "요청하신 삭제 또는 복원 상태가 현재 상태와 동일합니다."),
 
@@ -64,7 +64,7 @@ public enum MemeEmojiExceptionCode {
       "해당 필드는 양수여야 합니다 : "),
 
   NOT_ALLOW_TRANSIT_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-012",
       "해당 상태로는 전이할 수 없습니다 : "),
 
@@ -79,17 +79,17 @@ public enum MemeEmojiExceptionCode {
       "지원하지 않는 주체의 접근입니다."),
 
   DERIVATIVE_NOT_ALLOWED(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.FORBIDDEN.getValue(),
       "MEME-EMOJI-015",
       "이모지 소유자가 2차 가공을 허용하지 않았습니다."),
 
   NOT_COMPLETED_PAYMENT(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-016",
       "아직 결제가 완료되지 않았습니다."),
 
   ALREADY_DRAFT_COMPLETED_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-017",
       "이미 초안 작성이 완료된 상태입니다."),
 
@@ -114,13 +114,39 @@ public enum MemeEmojiExceptionCode {
       "요청 파라미터가 올바르지 않습니다."),
 
   REQUEST_LIMIT_EXCEEDED(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-022",
       "밈모지 요청 가능 횟수를 모두 소진했습니다."),
   ALREADY_REFUNDED_ITEM(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "MEME-EMOJI-023",
       "밈모지가 이미 환불된 상태입니다."
+  ),
+
+  DRAFT_ALREADY_EXISTS(
+      DomainHttpStatus.CONFLICT.getValue(),
+      "MEME-EMOJI-024",
+      "이미 등록된 밈모지 초안입니다."),
+
+  DYNAMODB_ACCESS_DENIED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-025",
+      "밈모지 DynamoDB 접근 권한이 없습니다."),
+
+  DYNAMODB_VALIDATION_FAILED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-026",
+      "밈모지 DynamoDB 요청 형식이 올바르지 않습니다."),
+
+  DYNAMODB_RESOURCE_NOT_FOUND(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-027",
+      "밈모지 DynamoDB 테이블을 찾을 수 없습니다."),
+
+  DYNAMODB_PROCESSING_FAILED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "MEME-EMOJI-028",
+      "밈모지 DynamoDB 처리에 실패했습니다."
   ),
   ;
 

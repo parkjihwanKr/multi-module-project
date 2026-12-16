@@ -19,18 +19,18 @@ public class OrderFactory {
       String recipientAddress,
       String recipientPhoneNumber,
       String shippingMemo,
-      long totalAmount,
-      Instant now
-  ) {
+      long unitPrice,
+      long totalPrice,
+      Instant now) {
     return Order.builder()
         .id(orderId)
         .orderType(orderType)
         .idempotencyKey(idempotencyKey)
         .targetId(targetId)
-        .price(BigDecimal.valueOf(totalAmount))
+        .price(BigDecimal.valueOf(unitPrice))
         .status(OrderStatus.PREPARE)
         .quantity(quantity)
-        .totalPrice(BigDecimal.valueOf(totalAmount))
+        .totalPrice(BigDecimal.valueOf(totalPrice))
         .orderedSub(orderedSub)
         .recipientName(recipientName)
         .recipientAddress(recipientAddress)
@@ -38,6 +38,17 @@ public class OrderFactory {
         .shippingMemo(shippingMemo)
         .createdAt(now)
         .updatedAt(now)
+        .ver(1L)
+        .isDeleted(Boolean.FALSE)
+        .build();
+  }
+
+  public Order prepared(Order before, Instant now) {
+    return before.toBuilder()
+        .status(OrderStatus.PAYMENT_PENDING)
+        .createdAt(now)
+        .updatedAt(now)
+        .ver(1L)
         .isDeleted(Boolean.FALSE)
         .build();
   }

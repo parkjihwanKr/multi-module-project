@@ -4,7 +4,7 @@ import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.key.strategy.utils.KeyStrategyUtils;
 
 public class EmojiDraftImageKeyStrategy implements KeyStrategy {
-  private static final String PRIVATE_ROOT = "private";
+  private static final String PUBLIC_ROOT = "public";
   private static final String USERS_PREFIX = "users";
   private static final String EMOJIS_PREFIX = "emojis";
   private static final String DRAFTS_PREFIX = "drafts";
@@ -14,7 +14,7 @@ public class EmojiDraftImageKeyStrategy implements KeyStrategy {
     String ext = KeyStrategyUtils.extOf(filename);
     return "%s/%s/%s/%s/%s/%s"
         .formatted(
-            PRIVATE_ROOT,
+            PUBLIC_ROOT,
             USERS_PREFIX,
             pubId,
             EMOJIS_PREFIX,
@@ -25,16 +25,11 @@ public class EmojiDraftImageKeyStrategy implements KeyStrategy {
   @Override
   public String prefixFor(String pubId) {
     return "%s/%s/%s/%s/%s/"
-        .formatted(
-            PRIVATE_ROOT,
-            USERS_PREFIX,
-            pubId,
-            EMOJIS_PREFIX,
-            DRAFTS_PREFIX);
+        .formatted(PUBLIC_ROOT, USERS_PREFIX, pubId, EMOJIS_PREFIX, DRAFTS_PREFIX);
   }
 
   @Override
   public boolean isPublic() {
-    return false;
+    return true;
   }
 }

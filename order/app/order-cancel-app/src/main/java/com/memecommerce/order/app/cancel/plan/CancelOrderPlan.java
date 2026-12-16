@@ -10,8 +10,6 @@ public class CancelOrderPlan {
   private final CancelTxnCommand txnCommand;
 
   public static CancelOrderPlan from(CancelTxnCommand txnCommand) {
-    return CancelOrderPlan.builder()
-        .txnCommand(txnCommand)
-        .build();
+    return CancelOrderPlan.builder().txnCommand(txnCommand).build();
   }
 }

@@ -6,6 +6,5 @@ dependencies {
     implementation project(":platform:aws:ddb")
     implementation project(":common:types")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }

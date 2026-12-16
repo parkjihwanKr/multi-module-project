@@ -9,6 +9,8 @@ import com.memecommerce.user.infra.auth.refresh.service.AuthRefreshServiceImplV1
 import com.memecommerce.user.infra.auth.refresh.validator.AuthRefreshValidator;
 import com.memecommerce.user.port.auth.refresh.service.AuthRefreshServiceV1;
 import com.memecommerce.user.wiring.auth.infra.AuthInfraWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
+import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -16,86 +18,51 @@ public final class AuthRefreshWiring {
   private AuthRefreshWiring(){}
   private static final String USERS_TABLE =
       Optional.ofNullable(System.getenv("USERS_TABLE")).orElse("memeowhub-users");
-  private static volatile AuthRefreshApplicationServiceV1 cachedApplicationService;
-  private static volatile AuthRefreshServiceV1 cachedService;
-  private static volatile AuthRefreshRepositoryV1 cachedRepository;
-  private static volatile AuthRefreshValidator cachedValidator;
-  private static volatile DynamoDbClient cachedDdbClient;
+  private static final LazyWiring<AuthRefreshApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(AuthRefreshWiring.class);
+  private static final LazyWiring<AuthRefreshServiceV1> cachedService =
+      new LazyWiring<>(AuthRefreshWiring.class);
+  private static final LazyWiring<AuthRefreshRepositoryV1> cachedRepository =
+      new LazyWiring<>(AuthRefreshWiring.class);
+  private static final LazyWiring<AuthRefreshValidator> cachedValidator =
+      new LazyWiring<>(AuthRefreshWiring.class);
+  private static final LazyWiring<DynamoDbClient> cachedDdbClient =
+      new LazyWiring<>(AuthRefreshWiring.class);
 
-  public static AuthRefreshApplicationServiceV1 applicationService(){
-    AuthRefreshApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthRefreshWiring.class) {
-      if (cachedApplicationService == null) {
-        DynamoDbClient dynamoDbClient = ddbClient();
-        cachedApplicationService = new AuthRefreshApplicationServiceImplV1(
-            service(dynamoDbClient),
-            SessionWiring.sessionQueryOutboundPort(dynamoDbClient),
-            SessionWiring.sessionCommandOutboundPort(dynamoDbClient)
-        );
-      }
-      return cachedApplicationService;
-    }
+  public static AuthRefreshApplicationServiceV1 applicationService() {
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new AuthRefreshApplicationServiceImplV1(
+              service(dynamoDbClient),
+              SessionWiring.sessionQueryOutboundPort(dynamoDbClient),
+              SessionWiring.sessionCommandOutboundPort(dynamoDbClient),
+              Clock.systemUTC());
+        });
   }
 
-  private static AuthRefreshServiceV1 service(DynamoDbClient dynamoDbClient){
-    AuthRefreshServiceV1 local = cachedService;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthRefreshWiring.class) {
-      var env = AuthInfraWiring.envProvider();
-      if (cachedService == null) {
-        cachedService = new AuthRefreshServiceImplV1(
-            env,
-            AuthInfraWiring.envVarLoader(env),
-            AuthInfraWiring.cognitoTokenClientImpl(),
-            repository(dynamoDbClient)
-        );
-      }
-      return cachedService;
-    }
+  public static AuthRefreshServiceV1 service(DynamoDbClient dynamoDbClient) {
+    return cachedService.get(
+        () -> {
+          var env = AuthInfraWiring.envProvider();
+          return new AuthRefreshServiceImplV1(
+              env,
+              AuthInfraWiring.envVarLoader(env),
+              AuthInfraWiring.cognitoTokenClientImpl(),
+              repository(dynamoDbClient));
+        });
   }
 
-  private static AuthRefreshRepositoryV1 repository(DynamoDbClient dynamoDbClient){
-    AuthRefreshRepositoryV1 local = cachedRepository;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthRefreshWiring.class) {
-      if (cachedRepository == null) {
-        cachedRepository = new AuthRefreshRepositoryV1(dynamoDbClient, USERS_TABLE, validator());
-      }
-      return cachedRepository;
-    }
+  private static AuthRefreshRepositoryV1 repository(DynamoDbClient dynamoDbClient) {
+    return cachedRepository.get(
+        () -> new AuthRefreshRepositoryV1(dynamoDbClient, USERS_TABLE, validator()));
   }
 
-  private static AuthRefreshValidator validator(){
-    AuthRefreshValidator local = cachedValidator;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthRefreshWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new AuthRefreshValidator();
-      }
-      return cachedValidator;
-    }
+  private static AuthRefreshValidator validator() {
+    return cachedValidator.get(() -> new AuthRefreshValidator());
   }
 
   private static DynamoDbClient ddbClient() {
-    DynamoDbClient local = cachedDdbClient;
-    if (local != null) {
-      return local;
-    }
-    synchronized (AuthRefreshWiring.class) {
-      if (cachedDdbClient == null) {
-        cachedDdbClient = AwsDdbClients.ddbClient();
-      }
-      return cachedDdbClient;
-    }
+    return cachedDdbClient.get(() -> AwsDdbClients.ddbClient());
   }
-
 }

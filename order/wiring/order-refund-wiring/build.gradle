@@ -1,5 +1,4 @@
 dependencies {
-    implementation project(":platform:aws:ddb")
     implementation project(":order:contract:order-contract")
     implementation project(":order:app:order-refund-app")
     implementation project(":order:port:order-refund-port")
@@ -11,17 +10,13 @@ dependencies {
 
     implementation project(":user:port:user-export")
     implementation project(":user:wiring:user-export-wiring")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":inventory:wiring:inventory-event-export-wiring")
+    implementation project(":inventory:port:inventory-outbox-export")
+    implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation project(":platform:aws:ddb")
     implementation "software.amazon.awssdk:dynamodb"
-    implementation "software.amazon.awssdk:url-connection-client"
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
 }

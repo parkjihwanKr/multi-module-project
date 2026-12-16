@@ -30,10 +30,7 @@ public class ProductAtomicRepositoryImplV1 {
   private final ProductValidator validator;
 
   public ProductAtomicRepositoryImplV1(
-      String table,
-      DynamoDbClient dynamoDbClient,
-      ProductValidator validator
-  ) {
+      String table, DynamoDbClient dynamoDbClient, ProductValidator validator) {
     this.table = ProductRepositorySupport.requireTable(table);
     this.dynamoDbClient = ProductRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.validator = Objects.requireNonNull(validator);
@@ -74,7 +71,6 @@ public class ProductAtomicRepositoryImplV1 {
                     ProductDdbSchema.FIELD_PREVIOUS_STATUS,
                     ProductDdbSchema.FIELD_UPDATED_AT,
                     ProductDdbSchema.FIELD_STATUS_CREATED_AT,
-                    ProductDdbSchema.FIELD_SEARCHABLE,
                     ProductDdbSchema.FIELD_VER))
             .expressionAttributeValues(softDeleteAttributeValues(command, now))
             .returnValues(ReturnValue.ALL_NEW)
@@ -109,7 +105,6 @@ public class ProductAtomicRepositoryImplV1 {
                     ProductDdbSchema.FIELD_PREVIOUS_STATUS,
                     ProductDdbSchema.FIELD_UPDATED_AT,
                     ProductDdbSchema.FIELD_STATUS_CREATED_AT,
-                    ProductDdbSchema.FIELD_SEARCHABLE,
                     ProductDdbSchema.FIELD_VER))
             .expressionAttributeValues(restoreAttributeValues(command, now))
             .returnValues(ReturnValue.ALL_NEW)
@@ -149,10 +144,7 @@ public class ProductAtomicRepositoryImplV1 {
   }
 
   private Product updateReviewPendingStatus(
-      ApproveRejectProductTxnCommand command,
-      Instant now,
-      ProductStatus targetStatus
-  ) {
+      ApproveRejectProductTxnCommand command, Instant now, ProductStatus targetStatus) {
     // 1) 승인/반려 상태 변경 요청 생성
     UpdateItemRequest request =
         UpdateItemRequest.builder()
@@ -200,90 +192,86 @@ public class ProductAtomicRepositoryImplV1 {
   }
 
   private Map<String, AttributeValue> reviewPendingStatusAttributeValues(
-      ProductStatus targetStatus,
-      Instant now
-  ) {
+      ProductStatus targetStatus, Instant now) {
     return Map.of(
-        ProductDdbExpressions.valueStatus(), ProductItemMapper.stringAttr(targetStatus.getCode()),
-        ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now),
+        ProductDdbExpressions.valueStatus(),
+        ProductItemMapper.stringAttr(targetStatus.getCode()),
+        ProductDdbExpressions.valueUpdatedAt(),
+        ProductItemMapper.instantEpochMillisAttr(now),
         ProductDdbExpressions.valueStatusCreatedAt(),
         ProductItemMapper.stringAttr(PatchProductItemMapper.getStatusCreatedAt(targetStatus, now)),
         ProductDdbExpressions.valueExpectedStatus(),
-        ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())
-    );
+        ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode()));
   }
 
-  private Map<String, AttributeValue> statusAttributeValues(ProductStatus targetStatus, Instant now) {
+  private Map<String, AttributeValue> statusAttributeValues(
+      ProductStatus targetStatus, Instant now) {
     return Map.of(
-        ProductDdbExpressions.valueStatus(), ProductItemMapper.stringAttr(targetStatus.getCode()),
-        ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now),
+        ProductDdbExpressions.valueStatus(),
+        ProductItemMapper.stringAttr(targetStatus.getCode()),
+        ProductDdbExpressions.valueUpdatedAt(),
+        ProductItemMapper.instantEpochMillisAttr(now),
         ProductDdbExpressions.valueStatusCreatedAt(),
-        ProductItemMapper.stringAttr(PatchProductItemMapper.getStatusCreatedAt(targetStatus, now))
-    );
+        ProductItemMapper.stringAttr(PatchProductItemMapper.getStatusCreatedAt(targetStatus, now)));
   }
 
   private Map<String, AttributeValue> softDeleteAttributeValues(
-      SoftDeleteRestoreProductTxnCommand command,
-      Instant now
-  ) {
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
     return Map.ofEntries(
-        Map.entry(ProductDdbExpressions.valueUserSub(), ProductItemMapper.stringAttr(command.getUserSub())),
+        Map.entry(
+            ProductDdbExpressions.valueUserSub(),
+            ProductItemMapper.stringAttr(command.getUserSub())),
         Map.entry(
             ProductDdbExpressions.valuePreviousStatus(),
-            ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())
-        ),
+            ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())),
         Map.entry(
             ProductDdbExpressions.valueStatus(),
-            ProductItemMapper.stringAttr(command.getTargetStatus().getCode())
-        ),
-        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
+            ProductItemMapper.stringAttr(command.getTargetStatus().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
         Map.entry(
             ProductDdbExpressions.valueStatusCreatedAt(),
-            ProductItemMapper.stringAttr(command.getStatusCreatedAt())
-        ),
-        Map.entry(ProductDdbExpressions.valueSearchable(), ProductItemMapper.boolAttr(command.isSearchable())),
+            ProductItemMapper.stringAttr(command.getStatusCreatedAt())),
         Map.entry(
             ProductDdbExpressions.valueExpectedStatus(),
-            ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())
-        ),
-        Map.entry(ProductDdbExpressions.valueExpectedVer(), ProductItemMapper.numberAttr(command.getExpectedVer())),
-        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
-    );
+            ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueExpectedVer(),
+            ProductItemMapper.numberAttr(command.getExpectedVer())),
+        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1)));
   }
 
   private Map<String, AttributeValue> restoreAttributeValues(
-      SoftDeleteRestoreProductTxnCommand command,
-      Instant now
-  ) {
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
     return Map.ofEntries(
-        Map.entry(ProductDdbExpressions.valueUserSub(), ProductItemMapper.stringAttr(command.getUserSub())),
+        Map.entry(
+            ProductDdbExpressions.valueUserSub(),
+            ProductItemMapper.stringAttr(command.getUserSub())),
         Map.entry(
             ProductDdbExpressions.valueStatus(),
-            ProductItemMapper.stringAttr(command.getTargetStatus().getCode())
-        ),
+            ProductItemMapper.stringAttr(command.getTargetStatus().getCode())),
         Map.entry(
             ProductDdbExpressions.valuePreviousStatus(),
-            ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())
-        ),
-        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
+            ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
         Map.entry(
             ProductDdbExpressions.valueStatusCreatedAt(),
-            ProductItemMapper.stringAttr(command.getStatusCreatedAt())
-        ),
-        Map.entry(ProductDdbExpressions.valueSearchable(), ProductItemMapper.boolAttr(command.isSearchable())),
+            ProductItemMapper.stringAttr(command.getStatusCreatedAt())),
         Map.entry(
             ProductDdbExpressions.valueExpectedStatus(),
-            ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())
-        ),
-        Map.entry(ProductDdbExpressions.valueExpectedVer(), ProductItemMapper.numberAttr(command.getExpectedVer())),
-        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
-    );
+            ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueExpectedVer(),
+            ProductItemMapper.numberAttr(command.getExpectedVer())),
+        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1)));
   }
 
   private static Map<String, String> namesOf(String... fields) {
     Set<String> targets = Set.of(fields);
     Map<String, String> names = new java.util.LinkedHashMap<>();
-    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+    for (Map.Entry<String, String> entry :
+        ProductDdbExpressions.namesForProductFields().entrySet()) {
       if (targets.contains(entry.getValue())) {
         names.put(entry.getKey(), entry.getValue());
       }
@@ -292,11 +280,12 @@ public class ProductAtomicRepositoryImplV1 {
   }
 
   private static String tokenOf(String field) {
-    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+    for (Map.Entry<String, String> entry :
+        ProductDdbExpressions.namesForProductFields().entrySet()) {
       if (Objects.equals(entry.getValue(), field)) {
         return entry.getKey();
       }
     }
-    throw new IllegalArgumentException("Unsupported product field: " + field);
+    throw ProductCustomException.invalidArgument("Unsupported product field: " + field);
   }
 }

@@ -15,9 +15,6 @@ Parameters:
     Type: String
     Description: "S3 key containing lambda jar"
 
-  Runtime:
-    Type: String
-    Default: "java17"
 
   MemorySize:
     Type: Number
@@ -37,8 +34,22 @@ Parameters:
     Description: "Default target lambda alias handled by platform ops"
     Default: "dev"
 
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePaidLambdaCapacity: !Not [!Equals [!Ref DeployEnv, "dev"]]
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-platform-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   PlatformOpsLambdaRole:
+    Condition: UsePaidLambdaCapacity
     Type: AWS::IAM::Role
     Properties:
       RoleName: !Sub "memeowhub-platform-ops-lambda-role-${DeployEnv}"
@@ -66,12 +77,14 @@ Resources:
                 Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
 
   PlatformProvisionedConcurrencySetterFn:
+    Condition: UsePaidLambdaCapacity
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "memeowhub-platform-provisioned-concurrency-setter-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.platform.ops.ProvisionedConcurrencySetter::handleRequest"
       Role: !GetAtt PlatformOpsLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -84,9 +97,11 @@ Resources:
 
 Outputs:
   PlatformOpsLambdaRoleArn:
+    Condition: UsePaidLambdaCapacity
     Description: "Platform ops lambda role ARN"
     Value: !GetAtt PlatformOpsLambdaRole.Arn
 
   PlatformProvisionedConcurrencySetterFnName:
+    Condition: UsePaidLambdaCapacity
     Description: "Platform ops lambda function name"
     Value: !Ref PlatformProvisionedConcurrencySetterFn

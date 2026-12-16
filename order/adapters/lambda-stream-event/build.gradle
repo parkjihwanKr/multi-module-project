@@ -4,15 +4,12 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
     implementation project(":order:port:order-stream-event-port")
     implementation project(":order:wiring:order-stream-event-wiring")
 
     implementation project(":platform:json")
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }

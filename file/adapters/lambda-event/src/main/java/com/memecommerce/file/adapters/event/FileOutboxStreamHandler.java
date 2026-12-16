@@ -11,14 +11,17 @@ import java.util.Objects;
 
 public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Void> {
 
-  private final FileEventApplicationServiceV1 fileEventApplicationService;
+  private final FileEventApplicationServiceV1 applicationService;
 
   public FileOutboxStreamHandler() {
     this(FileEventWiring.fileEventApplicationService());
   }
 
-  public FileOutboxStreamHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
-    this.fileEventApplicationService = Objects.requireNonNull(fileEventApplicationService);
+  public FileOutboxStreamHandler(FileEventApplicationServiceV1 applicationService) {
+    if (applicationService == null) {
+      throw new IllegalArgumentException("fileEventApplicationService is required");
+    }
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -28,7 +31,7 @@ public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Vo
     }
 
     PublishFileOutboxToQueueRequest cmd = FileOutboxStreamCommandConverter.toCommand(event);
-    fileEventApplicationService.publishCleanupOutbox(cmd);
+    applicationService.publishFileOutbox(cmd);
     return null;
   }
 }

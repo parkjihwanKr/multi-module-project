@@ -1,0 +1,10 @@
+dependencies {
+    api project(":chatbot:domain:chatbot-domain")
+    api project(":common:contract")
+    api project(":commerce-catalog:domain:commerce-catalog-domain")
+    api project(":common:domain")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named("test") { useJUnitPlatform() }
+

@@ -26,17 +26,18 @@ public class FileCommandServiceImplV1 implements FileCommandServiceV1 {
     String fileId = buildFileId(fileType, now, UUID.randomUUID());
     KeyStrategy strategy = KeyStrategy.defaultFor(fileType, command.getProductName());
 
-    UploadFile file = UploadFile.builder()
-        .userSub(command.getSub())
-        .fileId(fileId)
-        .pubId(command.getPubId())
-        .fileType(fileType)
-        .bucket(strategy.isPublic() ? publicBucket : privateBucket)
-        .key(command.getKey())
-        .contentType(command.getMimeType())
-        .size(command.getSize())
-        .createdAt(now)
-        .build();
+    UploadFile file =
+        UploadFile.builder()
+            .userSub(command.getSub())
+            .fileId(fileId)
+            .pubId(command.getPubId())
+            .fileType(fileType)
+            .bucket(strategy.isPublic() ? publicBucket : privateBucket)
+            .key(command.getKey())
+            .contentType(command.getMimeType())
+            .size(command.getSize())
+            .createdAt(now)
+            .build();
 
     repository.create(file, command.getOriginalFilename());
     return fileId;

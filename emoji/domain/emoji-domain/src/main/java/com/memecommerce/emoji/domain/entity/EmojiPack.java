@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.domain.entity;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.domain.pricing.TimeSaleDiscount;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -13,6 +14,7 @@ public final class EmojiPack {
   private final EmojiPackStatus status;
   private final EmojiPackStatus previousStatus;
   private final List<CatalogTag> tags;
+  private final TimeSaleDiscount timeSaleDiscount;
   private final BigDecimal price;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -22,11 +24,13 @@ public final class EmojiPack {
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String primaryImageKey;
   private final List<EmojiImageRef> emojiImageRefs;
   private final boolean isDerivative;
   private final boolean searchable;
   private final Long searchBoostScore;
+  private final EmojiPackCommissionRejectReason commissionRejectReason;
   private final EmojiPackRefundReason refundReason;
 
   private EmojiPack(
@@ -45,13 +49,15 @@ public final class EmojiPack {
       Instant deletedAt,
       Long ver,
       String ownerSub,
+      String ownerNickname,
       String primaryImageKey,
       List<EmojiImageRef> emojiImageRefs,
       boolean isDerivative,
       boolean searchable,
       Long searchBoostScore,
-      EmojiPackRefundReason refundReason
-  ) {
+      EmojiPackCommissionRejectReason commissionRejectReason,
+      EmojiPackRefundReason refundReason,
+      TimeSaleDiscount timeSaleDiscount) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -59,6 +65,7 @@ public final class EmojiPack {
     this.previousStatus = previousStatus;
     this.tags = immutableList(tags);
     this.price = price;
+    this.timeSaleDiscount = timeSaleDiscount == null ? TimeSaleDiscount.none() : timeSaleDiscount;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.saleStartAt = saleStartAt;
@@ -67,11 +74,13 @@ public final class EmojiPack {
     this.deletedAt = deletedAt;
     this.ver = ver;
     this.ownerSub = ownerSub;
+    this.ownerNickname = ownerNickname;
     this.primaryImageKey = primaryImageKey;
     this.emojiImageRefs = immutableList(emojiImageRefs);
     this.isDerivative = isDerivative;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
+    this.commissionRejectReason = commissionRejectReason;
     this.refundReason = refundReason;
   }
 
@@ -135,6 +144,10 @@ public final class EmojiPack {
     return ownerSub;
   }
 
+  public String getOwnerNickname() {
+    return ownerNickname;
+  }
+
   public String getPrimaryImageKey() {
     return primaryImageKey;
   }
@@ -155,9 +168,16 @@ public final class EmojiPack {
     return searchBoostScore;
   }
 
+  public EmojiPackCommissionRejectReason getCommissionRejectReason() {
+    return commissionRejectReason;
+  }
+
   public EmojiPackRefundReason getRefundReason() {
     return refundReason;
   }
+
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscount getTimeSaleDiscount() { return timeSaleDiscount; }
+  public com.memecommerce.common.domain.pricing.TimeSaleDiscountRate getDiscountRate() { return timeSaleDiscount.getRate(); }
 
   public static Builder builder() {
     return new Builder();
@@ -172,6 +192,7 @@ public final class EmojiPack {
         .previousStatus(previousStatus)
         .tags(tags)
         .price(price)
+        .timeSaleDiscount(timeSaleDiscount)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .saleStartAt(saleStartAt)
@@ -180,11 +201,13 @@ public final class EmojiPack {
         .deletedAt(deletedAt)
         .ver(ver)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .primaryImageKey(primaryImageKey)
         .emojiImageRefs(emojiImageRefs)
         .isDerivative(isDerivative)
         .searchable(searchable)
         .searchBoostScore(searchBoostScore)
+        .commissionRejectReason(commissionRejectReason)
         .refundReason(refundReason);
   }
 
@@ -200,6 +223,7 @@ public final class EmojiPack {
     private EmojiPackStatus status;
     private EmojiPackStatus previousStatus;
     private List<CatalogTag> tags;
+    private TimeSaleDiscount timeSaleDiscount;
     private BigDecimal price;
     private Instant createdAt;
     private Instant updatedAt;
@@ -209,11 +233,13 @@ public final class EmojiPack {
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
+    private String ownerNickname;
     private String primaryImageKey;
     private List<EmojiImageRef> emojiImageRefs;
     private boolean isDerivative;
     private boolean searchable;
     private Long searchBoostScore;
+    private EmojiPackCommissionRejectReason commissionRejectReason;
     private EmojiPackRefundReason refundReason;
 
     private Builder() {
@@ -248,6 +274,8 @@ public final class EmojiPack {
       this.tags = values;
       return this;
     }
+
+    public Builder timeSaleDiscount(TimeSaleDiscount value) { this.timeSaleDiscount = value; return this; }
 
     public Builder price(BigDecimal value) {
       this.price = value;
@@ -294,6 +322,11 @@ public final class EmojiPack {
       return this;
     }
 
+    public Builder ownerNickname(String value) {
+      this.ownerNickname = value;
+      return this;
+    }
+
     public Builder primaryImageKey(String value) {
       this.primaryImageKey = value;
       return this;
@@ -319,6 +352,11 @@ public final class EmojiPack {
       return this;
     }
 
+    public Builder commissionRejectReason(EmojiPackCommissionRejectReason value) {
+      this.commissionRejectReason = value;
+      return this;
+    }
+
     public Builder refundReason(EmojiPackRefundReason value) {
       this.refundReason = value;
       return this;
@@ -341,12 +379,15 @@ public final class EmojiPack {
           deletedAt,
           ver,
           ownerSub,
+          ownerNickname,
           primaryImageKey,
           emojiImageRefs,
           isDerivative,
           searchable,
           searchBoostScore,
-          refundReason
+          commissionRejectReason,
+          refundReason,
+          timeSaleDiscount
       );
     }
   }

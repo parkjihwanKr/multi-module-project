@@ -4,18 +4,18 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
-    api project(":promotion:api:promotion-api")
+    implementation project(':common:error')
+    implementation project(":promotion:api:promotion-api")
     implementation project(":promotion:wiring:promotion-query-wiring")
 
-    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named('test') {
+    useJUnitPlatform()
 }

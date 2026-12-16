@@ -7,11 +7,8 @@ import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 
 public interface UpdateProductPolicy {
   void validate(
-      PatchProductRequest request,
-      UserIdentitySnapshot userIdentitySnapshot,
-      Product before);
+      PatchProductRequest request, UserIdentitySnapshot userIdentitySnapshot, Product before);
+
   void validateTags(
-      PatchProductTagsRequest request,
-      UserIdentitySnapshot userIdentitySnapshot,
-      Product before);
+      PatchProductTagsRequest request, UserIdentitySnapshot userIdentitySnapshot, Product before);
 }

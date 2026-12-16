@@ -16,6 +16,11 @@ public final class CommentItemMapper {
     Map<String, AttributeValue> item = new HashMap<>();
     putString(item, CommentDdbSchema.FIELD_ID, comment.getId());
     putString(item, CommentDdbSchema.FIELD_POST_ID, comment.getPostId());
+    putString(item, CommentDdbSchema.FIELD_COMMERCE_CATALOG_ID, comment.getCommerceCatalogId());
+    if (comment.getRating() != null)
+      putLong(item, CommentDdbSchema.FIELD_RATING, comment.getRating().longValue());
+    putString(item, CommentDdbSchema.FIELD_MODERATION_STATUS, comment.getModerationStatus());
+    putString(item, CommentDdbSchema.FIELD_MODERATION_REASON, comment.getModerationReason());
     putString(item, CommentDdbSchema.FIELD_PARENT_COMMENT_ID, comment.getParentCommentId());
     putString(item, CommentDdbSchema.FIELD_ROOT_COMMENT_ID, comment.getRootCommentId());
     putString(item, CommentDdbSchema.FIELD_USER_SUB, comment.getUserSub());
@@ -41,6 +46,10 @@ public final class CommentItemMapper {
     return Comment.builder()
         .id(id)
         .postId(stringValue(attrs, CommentDdbSchema.FIELD_POST_ID))
+        .commerceCatalogId(stringValue(attrs, CommentDdbSchema.FIELD_COMMERCE_CATALOG_ID))
+        .rating(intValueOrNull(attrs, CommentDdbSchema.FIELD_RATING))
+        .moderationStatus(stringValue(attrs, CommentDdbSchema.FIELD_MODERATION_STATUS))
+        .moderationReason(stringValue(attrs, CommentDdbSchema.FIELD_MODERATION_REASON))
         .parentCommentId(stringValue(attrs, CommentDdbSchema.FIELD_PARENT_COMMENT_ID))
         .rootCommentId(stringValue(attrs, CommentDdbSchema.FIELD_ROOT_COMMENT_ID))
         .userSub(stringValue(attrs, CommentDdbSchema.FIELD_USER_SUB))
@@ -96,6 +105,11 @@ public final class CommentItemMapper {
   private static int intValue(Map<String, AttributeValue> item, String fieldName, int defaultValue) {
     Long value = longValue(item, fieldName);
     return value == null ? defaultValue : Math.toIntExact(value);
+  }
+
+  private static Integer intValueOrNull(Map<String, AttributeValue> item, String fieldName) {
+    Long value = longValue(item, fieldName);
+    return value == null ? null : Math.toIntExact(value);
   }
 
   private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {

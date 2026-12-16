@@ -1,0 +1,253 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Independent commerce catalog TITLE and RECOMMENDATION knowledge base; no Claude dependency",
+  "Parameters": {
+    "DeployEnv": {
+      "Type": "String",
+      "AllowedValues": [
+        "dev",
+        "prod"
+      ]
+    }
+  },
+  "Resources": {
+    "DocumentBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "BucketName": {
+          "Fn::Sub": "memeowhub-chatbot-commerce-catalog-${AWS::Region}-${DeployEnv}"
+        }
+      }
+    },
+    "VectorBucket": {
+      "Type": "AWS::S3Vectors::VectorBucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "VectorBucketName": {
+          "Fn::Sub": "chatbot-commerce-catalog-${AWS::Region}-${DeployEnv}"
+        }
+      }
+    },
+    "CommerceCatalogIndex": {
+      "Type": "AWS::S3Vectors::Index",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "VectorBucketArn": {
+          "Fn::GetAtt": [
+            "VectorBucket",
+            "VectorBucketArn"
+          ]
+        },
+        "IndexName": "commerce-catalog-v1",
+        "DataType": "float32",
+        "Dimension": 1024,
+        "DistanceMetric": "cosine",
+        "MetadataConfiguration": {
+          "NonFilterableMetadataKeys": [
+            "AMAZON_BEDROCK_TEXT",
+            "AMAZON_BEDROCK_METADATA"
+          ]
+        }
+      }
+    },
+    "KnowledgeRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "Service": "bedrock.amazonaws.com"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "knowledge-data",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "DocumentBucket",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "${DocumentBucket.Arn}/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "bedrock:InvokeModel",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3vectors:PutVectors",
+                    "s3vectors:GetVectors",
+                    "s3vectors:DeleteVectors",
+                    "s3vectors:QueryVectors",
+                    "s3vectors:GetIndex"
+                  ],
+                  "Resource": [
+                    {
+                      "Ref": "CommerceCatalogIndex"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "RoleName": {
+          "Fn::Sub": "memeowhub-chatbot-knowledge-role-commerce-catalog-${DeployEnv}"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "CommerceCatalogKnowledgeBase": {
+      "Type": "AWS::Bedrock::KnowledgeBase",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "memeowhub-chatbot-commerce-catalog-${DeployEnv}"
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "KnowledgeRole",
+            "Arn"
+          ]
+        },
+        "KnowledgeBaseConfiguration": {
+          "Type": "VECTOR",
+          "VectorKnowledgeBaseConfiguration": {
+            "EmbeddingModelArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0"
+            },
+            "EmbeddingModelConfiguration": {
+              "BedrockEmbeddingModelConfiguration": {
+                "Dimensions": 1024,
+                "EmbeddingDataType": "FLOAT32"
+              }
+            }
+          }
+        },
+        "StorageConfiguration": {
+          "Type": "S3_VECTORS",
+          "S3VectorsConfiguration": {
+            "IndexArn": {
+              "Ref": "CommerceCatalogIndex"
+            }
+          }
+        },
+        "Tags": {
+          "Project": "chatbot"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "CommerceCatalogDataSource": {
+      "Type": "AWS::Bedrock::DataSource",
+      "Properties": {
+        "Name": "commerce-catalog-documents",
+        "KnowledgeBaseId": {
+          "Ref": "CommerceCatalogKnowledgeBase"
+        },
+        "DataDeletionPolicy": "RETAIN",
+        "DataSourceConfiguration": {
+          "Type": "S3",
+          "S3Configuration": {
+            "BucketArn": {
+              "Fn::GetAtt": [
+                "DocumentBucket",
+                "Arn"
+              ]
+            },
+            "InclusionPrefixes": [
+              "commerce-catalog/"
+            ]
+          }
+        },
+        "VectorIngestionConfiguration": {
+          "ChunkingConfiguration": {
+            "ChunkingStrategy": "NONE"
+          }
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    }
+  },
+  "Outputs": {
+    "CommerceCatalogKnowledgeBaseId": {
+      "Value": {
+        "Ref": "CommerceCatalogKnowledgeBase"
+      }
+    },
+    "CommerceCatalogDataSourceId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CommerceCatalogDataSource",
+          "DataSourceId"
+        ]
+      }
+    },
+    "CommerceCatalogDocumentBucket": {
+      "Value": {
+        "Ref": "DocumentBucket"
+      }
+    },
+    "CommerceCatalogVectorIndexArn": {
+      "Value": {
+        "Ref": "CommerceCatalogIndex"
+      }
+    }
+  }
+}

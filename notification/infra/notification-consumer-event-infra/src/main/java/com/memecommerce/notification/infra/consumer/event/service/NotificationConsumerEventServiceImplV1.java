@@ -94,6 +94,7 @@ public class NotificationConsumerEventServiceImplV1 implements NotificationConsu
         .scheduledAt(outbox.getScheduledAt())
         .createdAt(now)
         .updatedAt(now)
+        .isRead(false)
         .isDeleted(false)
         .ver(1L)
         .sub(outbox.getTargetKey())
@@ -121,7 +122,7 @@ public class NotificationConsumerEventServiceImplV1 implements NotificationConsu
 
   private void markRead(String notificationId) {
     Notification current = get(notificationId);
-    if (current == null || current.isDeleted() || current.getReadAt() != null) {
+    if (current == null || current.isDeleted() || current.isRead() || current.getReadAt() != null) {
       return;
     }
 

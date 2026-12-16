@@ -16,10 +16,9 @@ public enum OrderOutboxStatus {
   DONE("DONE"),
   FAILED("FAILED");
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
-  OrderOutboxStatus(String code){
+  OrderOutboxStatus(String code) {
     this.code = code;
   }
 
@@ -41,11 +40,9 @@ public enum OrderOutboxStatus {
     return PENDING;
   }
 
-  public static OrderOutboxStatus fromCode(String code){
+  public static OrderOutboxStatus fromCode(String code) {
     Set<OrderOutboxStatus> statusSet = Set.of(PENDING, PUBLISHED, PROCESSING, DONE, FAILED);
-    for (OrderOutboxStatus status : statusSet)
-      if (status.getCode().equals(code))
-        return status;
+    for (OrderOutboxStatus status : statusSet) if (status.getCode().equals(code)) return status;
     throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_OUTBOX_ORDER_STATUS);
   }
 }

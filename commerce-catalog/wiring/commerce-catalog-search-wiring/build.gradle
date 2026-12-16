@@ -1,0 +1,12 @@
+dependencies {
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-query-export-wiring")
+    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
+    implementation project(":commerce-catalog:app:commerce-catalog-search-app")
+    implementation project(":commerce-catalog:infra:commerce-catalog-search-infra")
+    implementation project(":commerce-catalog:infra:commerce-catalog-export-infra")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation project(":platform:aws:bedrock")
+    implementation project(":platform:aws:ddb")
+}

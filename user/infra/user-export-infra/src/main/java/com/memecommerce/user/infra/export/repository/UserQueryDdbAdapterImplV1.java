@@ -35,7 +35,7 @@ public class UserQueryDdbAdapterImplV1 {
 
     GetItemResponse response =
         dynamoDbClient.getItem(
-            GetItemRequest.builder()
+            GetItemRequest.builder().consistentRead(true)
                 .tableName(table)
                 .key(UserRepositorySupport.pk(sub))
                 .build());

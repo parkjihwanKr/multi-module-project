@@ -15,115 +15,104 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 /**
- * S3 PUT presign 생성 유틸.
- * - Content-Type 고정
- * - SSE(AES256 또는 KMS) 헤더 포함
- * - 응답은 url + headers(flat) 반환
+ * S3 PUT presign 생성 유틸. - Content-Type 고정 - SSE(AES256 또는 KMS) 헤더 포함 - 응답은 url + headers(flat) 반환
  */
 @RequiredArgsConstructor
 public class PresignServiceImplV1 implements PresignServiceV1 {
 
   private final S3Presigner presigner;
   private final String SSE;
-  private final String PRIVATE_BUCKET;
-  private final String PUBLIC_BUCKET;
-  // private final String KEY_ARN;
+  private final String privateBucket;
+  private final String publicBucket;
 
   @Override
-  public PresignResult putPublicObject(String key, String contentType, Duration ttl) {
-    PutObjectRequest.Builder put = PutObjectRequest.builder()
-        .key(key)
-        .bucket(PUBLIC_BUCKET)
-        .serverSideEncryption(SSE)
-        .contentType(contentType);
+  public PresignResult putPublicObject(
+      String key, String contentType, long contentLength, Duration ttl) {
+    PutObjectRequest.Builder put =
+        PutObjectRequest.builder()
+            .key(key)
+            .bucket(publicBucket)
+            .serverSideEncryption(SSE)
+            .contentType(contentType)
+            .contentLength(contentLength);
 
-    PutObjectPresignRequest preReq = PutObjectPresignRequest.builder()
-        .signatureDuration(ttl)
-        .putObjectRequest(put.build())
-        .build();
+    PutObjectPresignRequest preReq =
+        PutObjectPresignRequest.builder()
+            .signatureDuration(ttl)
+            .putObjectRequest(put.build())
+            .build();
 
     PresignedPutObjectRequest pre = presigner.presignPutObject(preReq);
 
-    Map<String, String> flatHeaders = pre.signedHeaders()
-        .entrySet().stream()
-        .collect(Collectors.toMap(
-            e -> e.getKey(),
-            e -> String.join(",", e.getValue())
-        ));
+    Map<String, String> flatHeaders =
+        pre.signedHeaders().entrySet().stream()
+            .collect(Collectors.toMap(e -> e.getKey(), e -> String.join(",", e.getValue())));
 
     return PresignResult.of(pre.url().toString(), key, flatHeaders);
   }
 
   @Override
   public PresignResult deletePublicObject(String key, Duration ttl) {
-    DeleteObjectRequest delete = DeleteObjectRequest.builder()
-        .key(key)
-        .bucket(PUBLIC_BUCKET)
-        .build();
+    DeleteObjectRequest delete =
+        DeleteObjectRequest.builder().key(key).bucket(publicBucket).build();
 
-    DeleteObjectPresignRequest preReq = DeleteObjectPresignRequest.builder()
-        .signatureDuration(ttl)
-        .deleteObjectRequest(delete)
-        .build();
+    DeleteObjectPresignRequest preReq =
+        DeleteObjectPresignRequest.builder()
+            .signatureDuration(ttl)
+            .deleteObjectRequest(delete)
+            .build();
 
     PresignedDeleteObjectRequest pre = presigner.presignDeleteObject(preReq);
 
-    Map<String, String> flatHeaders = pre.signedHeaders()
-        .entrySet().stream()
-        .collect(Collectors.toMap(
-            e -> e.getKey(),
-            e -> String.join(",", e.getValue())
-        ));
+    Map<String, String> flatHeaders =
+        pre.signedHeaders().entrySet().stream()
+            .collect(Collectors.toMap(e -> e.getKey(), e -> String.join(",", e.getValue())));
 
     return PresignResult.of(pre.url().toString(), key, flatHeaders);
   }
 
   @Override
   public PresignResult putPrivateObject(
-      String key, String contentType, Duration ttl){
-    PutObjectRequest.Builder put = PutObjectRequest.builder()
-        .key(key)
-        .bucket(PRIVATE_BUCKET)
-        .serverSideEncryption(SSE)
-        .contentType(contentType);
+      String key, String contentType, long contentLength, Duration ttl) {
+    PutObjectRequest.Builder put =
+        PutObjectRequest.builder()
+            .key(key)
+            .bucket(privateBucket)
+            .serverSideEncryption(SSE)
+            .contentType(contentType)
+            .contentLength(contentLength);
 
-    PutObjectPresignRequest preReq = PutObjectPresignRequest.builder()
-        .signatureDuration(ttl)
-        .putObjectRequest(put.build())
-        .build();
+    PutObjectPresignRequest preReq =
+        PutObjectPresignRequest.builder()
+            .signatureDuration(ttl)
+            .putObjectRequest(put.build())
+            .build();
 
     PresignedPutObjectRequest pre = presigner.presignPutObject(preReq);
 
-    Map<String, String> flatHeaders = pre.signedHeaders()
-        .entrySet().stream()
-        .collect(Collectors.toMap(
-            e -> e.getKey(),
-            e -> String.join(",", e.getValue())
-        ));
+    Map<String, String> flatHeaders =
+        pre.signedHeaders().entrySet().stream()
+            .collect(Collectors.toMap(e -> e.getKey(), e -> String.join(",", e.getValue())));
 
     return PresignResult.of(pre.url().toString(), key, flatHeaders);
   }
 
   @Override
   public PresignResult deletePrivateObject(String key, Duration ttl) {
-    DeleteObjectRequest delete = DeleteObjectRequest.builder()
-        .key(key)
-        .bucket(PRIVATE_BUCKET)
-        .build();
+    DeleteObjectRequest delete =
+        DeleteObjectRequest.builder().key(key).bucket(privateBucket).build();
 
-    DeleteObjectPresignRequest preReq = DeleteObjectPresignRequest.builder()
-        .signatureDuration(ttl)
-        .deleteObjectRequest(delete)
-        .build();
+    DeleteObjectPresignRequest preReq =
+        DeleteObjectPresignRequest.builder()
+            .signatureDuration(ttl)
+            .deleteObjectRequest(delete)
+            .build();
 
     PresignedDeleteObjectRequest pre = presigner.presignDeleteObject(preReq);
 
-    Map<String, String> flatHeaders = pre.signedHeaders()
-        .entrySet().stream()
-        .collect(Collectors.toMap(
-            e -> e.getKey(),
-            e -> String.join(",", e.getValue())
-        ));
+    Map<String, String> flatHeaders =
+        pre.signedHeaders().entrySet().stream()
+            .collect(Collectors.toMap(e -> e.getKey(), e -> String.join(",", e.getValue())));
 
     return PresignResult.of(pre.url().toString(), key, flatHeaders);
   }

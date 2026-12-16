@@ -20,7 +20,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -65,16 +65,12 @@ public class RejectMemeEmojiApplicationServiceImplV1
 
     // 3) CommerceCatalogOutbox payload 작성
     String catalogPayloadToJson = commerceCatalogOutboxOutboundPort.serialize(
-      SerializeProductCatalogCommand.of(
-          before.getId(), before.getName(), before.getDescription(),
-          before.getPrice().toPlainString(), null, null,
-          before.getOwnerSub(), userQueryOutboundPort.getNickname(before.getOwnerSub()), null,
+      SerializeProductCatalogCommand.ofMemeEmojiDraft(
+          before.getId(), before.getName(), before.getDescription(), before.getOwnerSub(),
+          userQueryOutboundPort.getNickname(before.getOwnerSub()),
           before.getTags().stream().map(CatalogTag::getCode).toList(),
-          before.getSearchable(), before.getSearchBoostScore(),
           MemeEmojiPackStatus.DRAFT_REJECTED.getCode(),
-          UseCaseSupport.isoInstant(before.getCreatedAt()),
-          UseCaseSupport.isoInstant(before.getSaleStartAt()),
-          UseCaseSupport.isoInstant(before.getSaleEndAt())));
+          UseCaseSupport.isoInstant(before.getCreatedAt())));
     String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
 
     // 4) 반려 주체를 계산하고 command 로 상태를 반영
@@ -86,8 +82,8 @@ public class RejectMemeEmojiApplicationServiceImplV1
             before.getName(),
             actor,
             before.getStatus(),
-            MemeEmojiPackCancelReason.fromCode(request.getReason()),
-            request.getCancelReasonDetails(),
+            MemeEmojiPackCommissionRejectReason.fromCode(request.getReason()),
+            request.getRejectReasonDetails(),
             before.getVer(),
             catalogOutboxId, catalogPayloadToJson));
 
@@ -125,7 +121,7 @@ public class RejectMemeEmojiApplicationServiceImplV1
     List<MemeEmojiImageRef> decidedImageRefs = applyFinalImageDecisions(
         before,
         request.getImageDecisions());
-    MemeEmojiPackCancelReason reason = resolveFirstRejectReason(request.getImageDecisions());
+    MemeEmojiPackCommissionRejectReason reason = resolveFirstRejectReason(request.getImageDecisions());
     RejectMemeEmojiTxnResult after = txnService.rejectFinal(
         RejectMemeEmojiFinalTxnCommand.of(
             before.getId(),
@@ -176,14 +172,14 @@ public class RejectMemeEmojiApplicationServiceImplV1
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
-  private MemeEmojiPackCancelReason resolveFirstRejectReason(
+  private MemeEmojiPackCommissionRejectReason resolveFirstRejectReason(
       List<FinalMemeEmojiImageDecisionRequest> decisions) {
     return decisions.stream()
         .filter(decision -> !decision.isApprove())
         .map(FinalMemeEmojiImageDecisionRequest::getRejectReason)
-        .map(MemeEmojiPackCancelReason::fromCode)
+        .map(MemeEmojiPackCommissionRejectReason::fromCode)
         .findFirst()
-        .orElse(MemeEmojiPackCancelReason.OTHER);
+        .orElse(MemeEmojiPackCommissionRejectReason.OTHER);
   }
 
   private List<MemeEmojiImageRef> applyFinalImageDecisions(

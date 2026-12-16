@@ -14,8 +14,3 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
 }
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-}

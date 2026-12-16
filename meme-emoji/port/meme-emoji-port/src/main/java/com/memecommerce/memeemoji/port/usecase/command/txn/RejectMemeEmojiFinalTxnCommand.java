@@ -3,7 +3,7 @@ package com.memecommerce.memeemoji.port.usecase.command.txn;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.support.MemeEmojiAssert;
 import java.util.List;
@@ -18,7 +18,7 @@ public class RejectMemeEmojiFinalTxnCommand {
   private final String name;
   private final MemeEmojiApprovalActor actor;
   private final MemeEmojiPackStatus fromStatus;
-  private final MemeEmojiPackCancelReason reason;
+  private final MemeEmojiPackCommissionRejectReason reason;
   private final String reasonDetails;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
   private final boolean decreaseRequestLimit;
@@ -33,7 +33,7 @@ public class RejectMemeEmojiFinalTxnCommand {
       String name,
       MemeEmojiApprovalActor actor,
       MemeEmojiPackStatus fromStatus,
-      MemeEmojiPackCancelReason reason,
+      MemeEmojiPackCommissionRejectReason reason,
       String reasonDetails,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
       boolean decreaseRequestLimit,
@@ -47,7 +47,7 @@ public class RejectMemeEmojiFinalTxnCommand {
     this.fromStatus = ValidationAssert.requireNonNull("fromStatus", fromStatus);
     this.reason = ValidationAssert.requireNonNull("reason", reason);
     this.reasonDetails = reasonDetails;
-    this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
+    this.memeEmojiImageRefs = MemeEmojiAssert.requireFinalImageRefs(memeEmojiImageRefs);
     this.decreaseRequestLimit = decreaseRequestLimit;
     this.expectedVer = ValidationAssert.requirePositive("expectedVer", expectedVer);
     this.catalogOutboxId = ValidationAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
@@ -61,7 +61,7 @@ public class RejectMemeEmojiFinalTxnCommand {
       String name,
       MemeEmojiApprovalActor actor,
       MemeEmojiPackStatus fromStatus,
-      MemeEmojiPackCancelReason reason,
+      MemeEmojiPackCommissionRejectReason reason,
       String reasonDetails,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
       boolean decreaseRequestLimit,

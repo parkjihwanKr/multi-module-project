@@ -2,8 +2,10 @@ package com.memecommerce.payment.infra.toss.constants;
 
 public final class TossPaymentsConstants {
   private TossPaymentsConstants() {}
+
   public static final String DEFAULT_BASE_URL = "https://api.tosspayments.com";
   public static final String PATH_CONFIRM = "/v1/payments/confirm";
+  public static final String PATH_LOOKUP_FMT = "/v1/payments/%s";
   public static final String PATH_CANCEL_FMT = "/v1/payments/%s/cancel";
   public static final String HEADER_AUTHORIZATION = "Authorization";
   public static final String HEADER_CONTENT_TYPE = "Content-Type";
@@ -17,7 +19,7 @@ public final class TossPaymentsConstants {
   public static final String FIELD_PAYMENT_KEY = "paymentKey";
   public static final String FIELD_ORDER_ID = "orderId";
   public static final String FIELD_STATUS = "status";
-  public static final String FIELD_AMOUNT = "amount";
+  public static final String FIELD_TOTAL_AMOUNT = "totalAmount";
   public static final String FIELD_CURRENCY = "currency";
   public static final String FIELD_METHOD = "method";
   public static final String FIELD_COUNTRY = "country";

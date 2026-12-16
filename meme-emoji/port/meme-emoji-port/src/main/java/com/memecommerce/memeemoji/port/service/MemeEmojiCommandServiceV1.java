@@ -13,7 +13,8 @@ import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnComm
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 
 public interface MemeEmojiCommandServiceV1 {
-  MemeEmojiPack createDraft(CreateMemeEmojiDraftCommand command);
+  MemeEmojiPack createDraft(
+      CreateMemeEmojiDraftCommand command, String catalogOutboxId, String catalogPayloadToJson);
   PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command);
   MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command);
   MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command);

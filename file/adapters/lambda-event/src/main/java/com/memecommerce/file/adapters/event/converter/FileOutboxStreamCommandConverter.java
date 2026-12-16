@@ -29,15 +29,20 @@ public final class FileOutboxStreamCommandConverter {
       List<String> skList = DdbAttr.ss(img, "skList");
       Long attempts = DdbAttr.nLong(img, "attempts");
       Long createdAt = DdbAttr.nLong(img, "createdAt");
+      String workflowPayload = DdbAttr.s(img, "workflowPayload");
+      List<String> expectedObjectKeys = DdbAttr.ss(img, "expectedObjectKeys");
 
       Map<String, Object> payload = new HashMap<>();
       payload.put("userSub", userSub);
       payload.put("pkList", pkList);
       payload.put("skList", skList);
       payload.put("attempts", attempts);
+      payload.put("workflowPayload", workflowPayload);
+      payload.put("expectedObjectKeys", expectedObjectKeys);
 
       String fileId = id;
-      String type = "FILE_CLEANUP";
+      String type = DdbAttr.s(img, "eventType");
+      if (type == null || type.isBlank()) type = "FILE_CLEANUP_REQUESTED";
       String status = DdbAttr.s(img, "status");
 
       out.add(new FileOutboxStreamRecord(id, fileId, type, status, payload, createdAt));

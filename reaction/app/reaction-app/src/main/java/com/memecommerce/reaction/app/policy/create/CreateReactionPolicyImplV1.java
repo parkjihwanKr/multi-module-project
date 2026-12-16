@@ -29,7 +29,9 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
     if (!request.getSub().equals(userIdentitySnapshot.getSub()))
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_REQUESTER_MISMATCH);
 
-    validatePostAvailable(postSnapshot);
+    if (request.getTargetType() != ReactionTargetType.CATALOG_COMMENT) {
+      validatePostAvailable(postSnapshot);
+    }
     validateTargetContext(postSnapshot, commentSnapshot, request, userIdentitySnapshot);
     validateEmojiContext(memeEmojiPackSnapshot, emojiImageSnapshot, request);
     validateDuplicate(reactionAlreadyExists);
@@ -54,7 +56,13 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       return;
     }
 
-    if (request.getTargetType() == ReactionTargetType.COMMENT) {
+    if (request.getTargetType() == ReactionTargetType.CATALOG_COMMENT
+        && (commentSnapshot == null || !commentSnapshot.isVisibleCatalogComment())) {
+      throw new ReactionCustomException(ReactionExceptionCode.NOT_FOUND);
+    }
+
+    if (request.getTargetType() == ReactionTargetType.COMMENT
+        || request.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
       if (commentSnapshot == null || !request.getTargetId().equals(commentSnapshot.getId())) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_COMMENT_MISMATCH);
       }
@@ -80,7 +88,8 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
     if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
       if (emojiImageSnapshot == null
           || !request.getReactionEmojiId().equals(emojiImageSnapshot.getId())
-          || !emojiImageSnapshot.isAvailableForReaction()
+          || !(request.getTargetType() == ReactionTargetType.CATALOG_COMMENT
+              ? emojiImageSnapshot.isAvailableForOwnedReaction() : emojiImageSnapshot.isAvailableForReaction())
           || memeEmojiPackSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }

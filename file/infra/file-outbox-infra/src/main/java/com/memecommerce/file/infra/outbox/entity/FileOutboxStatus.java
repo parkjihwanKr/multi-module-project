@@ -5,9 +5,11 @@ import lombok.Getter;
 
 @Getter
 public enum FileOutboxStatus {
+  WAITING_FOR_UPLOAD("WAITING_FOR_UPLOAD"),
   PENDING("PENDING"),
   PROCESSING("PROCESSING"),
   DONE("DONE"),
+  TERMINAL_FAILED("TERMINAL_FAILED"),
   FAILED("FAILED");
 
   private final String code;
@@ -24,9 +26,10 @@ public enum FileOutboxStatus {
     String normalized = value.trim();
 
     return Arrays.stream(values())
-        .filter(status ->
-            status.name().equalsIgnoreCase(normalized)
-                || status.code.equalsIgnoreCase(normalized))
+        .filter(
+            status ->
+                status.name().equalsIgnoreCase(normalized)
+                    || status.code.equalsIgnoreCase(normalized))
         .findFirst()
         .orElse(PENDING);
   }

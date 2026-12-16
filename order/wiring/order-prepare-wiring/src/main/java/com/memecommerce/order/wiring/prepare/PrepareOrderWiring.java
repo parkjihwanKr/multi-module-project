@@ -1,134 +1,102 @@
 package com.memecommerce.order.wiring.prepare;
 
-import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.order.wiring.line.OrderLineWiring;
 
-import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
+import com.memecommerce.commerce.catalog.wiring.export.CommerceCatalogExportWiring;
+import com.memecommerce.inventory.wiring.export.InventoryExportWiring;
 import com.memecommerce.order.app.prepare.PrepareOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.prepare.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.PrepareOrderApplicationServiceV1;
 import com.memecommerce.order.domain.factory.OrderFactory;
-import com.memecommerce.order.infra.prepare.repository.PrepareOrderRepositoryV1;
+import com.memecommerce.order.infra.prepare.repository.PrepareOrderDdbAdapterV1;
 import com.memecommerce.order.infra.prepare.service.PrepareOrderServiceImplV1;
 import com.memecommerce.order.infra.prepare.validator.PrepareOrderValidator;
 import com.memecommerce.order.port.service.prepare.PrepareOrderServiceV1;
-import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
+import com.memecommerce.platform.aws.ddb.AwsDdbClients;
+import com.memecommerce.promotion.wiring.export.PromotionExportWiring;
+import com.memecommerce.reservation.wiring.export.ReservationExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
-import software.amazon.awssdk.core.retry.RetryPolicy;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PrepareOrderWiring {
-  private PrepareOrderWiring(){}
+  private PrepareOrderWiring() {}
+
   private static final String ORDERS_TABLE =
       Optional.ofNullable(System.getenv("ORDERS_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ORDER_TABLE_NAME")))
           .orElse("memeowhub-orders");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile PrepareOrderApplicationServiceV1 cachedApplicationService;
-  private static volatile PrepareOrderPolicyImplV1 cachedPolicy;
-  private static volatile PrepareOrderServiceV1 cachedService;
-  private static volatile PrepareOrderRepositoryV1 cachedRepository;
-  private static volatile PrepareOrderValidator cachedValidator;
-  private static volatile OrderFactory cachedFactory;
+  private static final LazyWiring<PrepareOrderApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(PrepareOrderWiring.class);
+  private static final LazyWiring<PrepareOrderPolicyImplV1> cachedPolicy =
+      new LazyWiring<>(PrepareOrderWiring.class);
+  private static final LazyWiring<PrepareOrderServiceV1> cachedService =
+      new LazyWiring<>(PrepareOrderWiring.class);
+  private static final LazyWiring<PrepareOrderDdbAdapterV1> cachedAdapter =
+      new LazyWiring<>(PrepareOrderWiring.class);
+  private static final LazyWiring<PrepareOrderValidator> cachedValidator =
+      new LazyWiring<>(PrepareOrderWiring.class);
+  private static final LazyWiring<OrderFactory> cachedFactory =
+      new LazyWiring<>(PrepareOrderWiring.class);
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
+
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
-  private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
-            UrlConnectionHttpClient.builder()
-                .connectionTimeout(Duration.ofMillis(250))
-                .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
-  }
-
-  private static ClientOverrideConfiguration ddbOverrides() {
-    return ClientOverrideConfiguration.builder()
-        .apiCallAttemptTimeout(Duration.ofMillis(800))
-        .apiCallTimeout(Duration.ofSeconds(3))
-        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
-        .build();
-  }
-
-  public static PrepareOrderApplicationServiceV1 applicationService(){
-    PrepareOrderApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedApplicationService == null) cachedApplicationService
-          = new PrepareOrderApplicationServiceImplV1(
-              policy(), prepareOrderService(),
-          UserExportWiring.useOutboundPort(),
-          InventoryEventExportWiring.eventOutboundPort(),
-          InventoryReservationEventExportWiring.eventOutboundPort());
-      return cachedApplicationService;
-    }
+  public static PrepareOrderApplicationServiceV1 applicationService() {
+    return cachedApplicationService.get(
+        () -> {
+          DynamoDbClient dynamoDbClient = ddbClient();
+          return new PrepareOrderApplicationServiceImplV1(
+              policy(),
+              prepareOrderService(dynamoDbClient),
+              UserExportWiring.useOutboundPort(dynamoDbClient),
+              CommerceCatalogExportWiring.outboundPort(dynamoDbClient),
+              () -> PromotionExportWiring.outboundPort(dynamoDbClient),
+              () -> InventoryExportWiring.outboundPort(dynamoDbClient),
+              () -> InventoryExportWiring.commandOutboundPort(dynamoDbClient),
+              () -> ReservationExportWiring.outboundPort(dynamoDbClient),
+              () -> ReservationExportWiring.commandOutboundPort(dynamoDbClient));
+        });
   }
 
   private static PrepareOrderPolicyImplV1 policy() {
-    PrepareOrderPolicyImplV1 local = cachedPolicy;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedPolicy == null) cachedPolicy = new PrepareOrderPolicyImplV1();
-      return cachedPolicy;
-    }
+    return cachedPolicy.get(() -> new PrepareOrderPolicyImplV1());
   }
 
-  public static PrepareOrderServiceV1 prepareOrderService() {
-    PrepareOrderServiceV1 local = cachedService;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedService == null) cachedService = new PrepareOrderServiceImplV1(
-          clock(), factory(), repository());
-      return cachedService;
-    }
+  public static PrepareOrderServiceV1 prepareOrderService(DynamoDbClient dynamoDbClient) {
+    return cachedService.get(
+        () -> new PrepareOrderServiceImplV1(clock(), factory(), repository(dynamoDbClient)));
   }
 
-  private static PrepareOrderRepositoryV1 repository() {
-    PrepareOrderRepositoryV1 local = cachedRepository;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedRepository == null) cachedRepository
-          = new PrepareOrderRepositoryV1(ddbClient(), ORDERS_TABLE, validator());
-      return cachedRepository;
-    }
+  private static PrepareOrderDdbAdapterV1 repository(DynamoDbClient dynamoDbClient) {
+    return cachedAdapter.get(
+        () -> {
+          String reusableTable = ORDERS_TABLE;
+          return new PrepareOrderDdbAdapterV1(
+              dynamoDbClient,
+              reusableTable,
+              validator(),
+              OrderLineWiring.service(
+                  dynamoDbClient,
+                  reusableTable,
+                  System.getenv("OUTBOX_ORDERS_TABLE"),
+                  System.getenv("RESERVATION_TABLE_NAME")));
+        });
   }
 
   private static PrepareOrderValidator validator() {
-    PrepareOrderValidator local = cachedValidator;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedValidator == null) cachedValidator = new PrepareOrderValidator();
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new PrepareOrderValidator());
   }
 
   private static OrderFactory factory() {
-    OrderFactory local = cachedFactory;
-    if (local != null) return local;
-    synchronized (PrepareOrderWiring.class) {
-      if (cachedFactory == null) cachedFactory = new OrderFactory();
-      return cachedFactory;
-    }
+    return cachedFactory.get(() -> new OrderFactory());
   }
 }

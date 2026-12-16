@@ -1,11 +1,11 @@
 package com.memecommerce.order.app.policy;
 
 import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
+import com.memecommerce.order.contract.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.contract.usecase.request.DeleteRestoreOrderRequest;
 
 public class DeleteRestoreOrderPolicyImplV1 implements DeleteRestoreOrderPolicyV1 {
 

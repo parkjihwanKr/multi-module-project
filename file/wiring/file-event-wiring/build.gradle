@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":inventory:wiring:inventory-export-wiring")
     implementation project(":file:infra:file-event-infra")
     implementation project(":file:infra:file-infra")
     implementation project(":file:infra:file-outbox-infra")
@@ -7,11 +9,23 @@ dependencies {
     implementation project(":file:app:file-event-app")
 
     implementation project(":common:port")
+    implementation project(":product:port:product-export")
+    implementation project(":emoji:port:emoji-export")
     implementation project(":user:port:user-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":notification:port:notification-port")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+    implementation project(":notification:wiring:notification-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
 
     implementation project(":platform:json")
     implementation project(":platform:aws:ddb")
     implementation project(":platform:aws:s3")
     implementation project(":platform:aws:sqs")
     implementation project(":platform:aws:ddb-codec")
+    implementation "software.amazon.awssdk:dynamodb"
 }

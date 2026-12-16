@@ -2,22 +2,30 @@ package com.memecommerce.order.contract.usecase.response;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import com.memecommerce.common.contract.response.UseCaseSupport;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class GetOrderResponse {
+  @Builder.Default private final List<String> color = List.of();
+  @Builder.Default private final List<String> size = List.of();
+  @Builder.Default private final List<PrepareOrderLineResponse.Item> items = List.of();
   private final String id;
   private final String targetType;
   private final String targetId;
   private final Long quantity;
   private final String orderStatus;
+  private final boolean refundReviewPending;
+  private final Long returnShippingCost;
+  private final Long approvedRefundAmount;
   private final String idempotencyKey;
-  private final BigDecimal totalPrice;
-  private final Instant createdAt;
-  private final Instant paidAt;
-  private final Instant cancelledAt;
+  private final String totalPrice;
+  private final String createdAt;
+  private final String paidAt;
+  private final String cancelledAt;
   private final String cancelReason;
   private final String itemName;
   private final String itemDescription;
@@ -55,10 +63,10 @@ public class GetOrderResponse {
         .quantity(quantity)
         .orderStatus(orderStatus)
         .idempotencyKey(idempotencyKey)
-        .totalPrice(totalPrice)
-        .createdAt(createdAt)
-        .paidAt(paidAt)
-        .cancelledAt(cancelledAt)
+        .totalPrice(totalPrice == null ? null : totalPrice.toPlainString())
+        .createdAt(UseCaseSupport.isoInstant(createdAt))
+        .paidAt(UseCaseSupport.isoInstant(paidAt))
+        .cancelledAt(UseCaseSupport.isoInstant(cancelledAt))
         .cancelReason(cancelReason)
         .itemName(itemName)
         .itemDescription(itemDescription)

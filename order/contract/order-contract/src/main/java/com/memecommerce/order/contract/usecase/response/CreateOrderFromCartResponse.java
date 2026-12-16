@@ -10,7 +10,7 @@ import lombok.Getter;
 public final class CreateOrderFromCartResponse {
   private final String orderId;
   private final String idempotencyKey;
-  private final BigDecimal amount;
+  private final String amount;
   private final String orderName;
   private final String status;
   private final Long reservationExpiresAtEpochMillis;
@@ -27,7 +27,7 @@ public final class CreateOrderFromCartResponse {
     return CreateOrderFromCartResponse.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .amount(amount)
+        .amount(amount == null ? null : amount.toPlainString())
         .orderName(orderName)
         .status(status)
         .reservationExpiresAtEpochMillis(reservationExpiresAtEpochMillis)
@@ -43,7 +43,7 @@ public final class CreateOrderFromCartResponse {
     private final String targetId;
     private final String itemName;
     private final long quantity;
-    private final BigDecimal unitPrice;
-    private final BigDecimal totalPrice;
+    private final String unitPrice;
+    private final String totalPrice;
   }
 }

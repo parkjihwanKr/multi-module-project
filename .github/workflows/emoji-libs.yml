@@ -19,15 +19,27 @@ jobs:
           - id: emoji-domain
             gradlePath: ':emoji:domain:emoji-domain'
             dir: 'emoji/domain/emoji-domain'
-          - id: emoji-port
-            gradlePath: ':emoji:port:emoji-port'
-            dir: 'emoji/port/emoji-port'
-          - id: emoji-app
-            gradlePath: ':emoji:app:emoji-app'
-            dir: 'emoji/app/emoji-app'
-          - id: emoji-infra
-            gradlePath: ':emoji:infra:emoji-infra'
-            dir: 'emoji/infra/emoji-infra'
+          - id: emoji-crud-port
+            gradlePath: ':emoji:port:emoji-crud-port'
+            dir: 'emoji/port/emoji-crud-port'
+          - id: emoji-crud-app
+            gradlePath: ':emoji:app:emoji-crud-app'
+            dir: 'emoji/app/emoji-crud-app'
+          - id: emoji-crud-infra
+            gradlePath: ':emoji:infra:emoji-crud-infra'
+            dir: 'emoji/infra/emoji-crud-infra'
+          - id: emoji-query-port
+            gradlePath: ':emoji:port:emoji-query-port'
+            dir: 'emoji/port/emoji-query-port'
+          - id: emoji-query-app
+            gradlePath: ':emoji:app:emoji-query-app'
+            dir: 'emoji/app/emoji-query-app'
+          - id: emoji-query-infra
+            gradlePath: ':emoji:infra:emoji-query-infra'
+            dir: 'emoji/infra/emoji-query-infra'
+          - id: emoji-ddb-infra
+            gradlePath: ':emoji:infra:emoji-ddb-infra'
+            dir: 'emoji/infra/emoji-ddb-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

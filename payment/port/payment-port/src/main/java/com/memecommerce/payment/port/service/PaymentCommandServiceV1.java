@@ -8,9 +8,12 @@ import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 
 public interface PaymentCommandServiceV1 {
   Payment create(CreatePaymentCommand command);
+
   Payment createTarget(CreateTargetPaymentCommand command);
+
   Payment confirmSync(ConfirmPaymentCommand command);
+
   void confirmAsync(String orderId, String outboxId);
-  // Payment refundTarget(RefundTargetPaymentCommand command);
+
   Payment refund(RefundPaymentTxnCommand command);
 }

@@ -1,6 +1,7 @@
 package com.memecommerce.order.contract.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.types.ProductInventoryKey;
 import com.memecommerce.order.contract.support.OrderContractAssert;
 import java.math.BigDecimal;
 import lombok.Builder;
@@ -11,9 +12,11 @@ public class PrepareOrderRequest {
   private final String orderedSub;
   private final String idempotencyKey;
   private final String targetId;
+  private final String targetItemColor;
+  private final String targetItemSize;
   private final String targetType;
   private final long quantity;
-  private final BigDecimal totalPrice;
+  private final BigDecimal requestedUnitPrice;
   private final boolean overwriteExisting;
   private final Boolean useProfileShippingInfo;
   private final String recipientName;
@@ -27,8 +30,10 @@ public class PrepareOrderRequest {
       String idempotencyKey,
       String targetId,
       String targetType,
+      String targetItemColor,
+      String targetItemSize,
       long quantity,
-      BigDecimal totalPrice,
+      BigDecimal requestedUnitPrice,
       boolean overwriteExisting,
       Boolean useProfileShippingInfo,
       String recipientName,
@@ -40,15 +45,22 @@ public class PrepareOrderRequest {
         OrderContractAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.targetType = OrderContractAssert.normalizeType("targetType", targetType);
+    this.targetItemColor = ProductInventoryKey.option(targetItemColor);
+    this.targetItemSize = ProductInventoryKey.sizeOption(targetItemSize);
+    ProductInventoryKey.of(targetId, this.targetItemColor, this.targetItemSize);
+    if (!"PRODUCT".equals(this.targetType) && (targetItemColor != null || targetItemSize != null))
+      throw new IllegalArgumentException("색상·사이즈는 실물 상품에만 지정할 수 있습니다.");
     this.quantity = OrderContractAssert.requirePositiveQuantity(quantity);
 
-    this.totalPrice = ValidationAssert.requireNonNull("totalPrice", totalPrice);
-    if (totalPrice.signum() < 0) {
-      throw new IllegalArgumentException("totalPrice must be non-negative");
+    this.requestedUnitPrice =
+        ValidationAssert.requireNonNull("requestedUnitPrice", requestedUnitPrice);
+    if (requestedUnitPrice.signum() < 0) {
+      throw new IllegalArgumentException("requestedUnitPrice must be non-negative");
     }
 
     this.overwriteExisting = overwriteExisting;
-    this.useProfileShippingInfo = useProfileShippingInfo;
+    this.useProfileShippingInfo =
+        ValidationAssert.requireNonNull("useProfileShippingInfo", useProfileShippingInfo);
 
     if (!"PRODUCT".equals(this.targetType)) {
       this.recipientName = OrderContractAssert.trimToNull(recipientName);
@@ -62,7 +74,8 @@ public class PrepareOrderRequest {
       this.recipientName = ValidationAssert.requireNonBlank("recipientName", recipientName);
       this.recipientPhoneNumber =
           ValidationAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
-      this.recipientAddress = ValidationAssert.requireNonBlank("recipientAddress", recipientAddress);
+      this.recipientAddress =
+          ValidationAssert.requireNonBlank("recipientAddress", recipientAddress);
     }
 
     this.shippingMemo = OrderContractAssert.trimToNull(shippingMemo);
@@ -74,7 +87,7 @@ public class PrepareOrderRequest {
       String targetId,
       String targetType,
       long quantity,
-      BigDecimal totalPrice,
+      BigDecimal requestedUnitPrice,
       boolean overwriteExisting,
       Boolean useProfileShippingInfo,
       String recipientName,
@@ -87,7 +100,7 @@ public class PrepareOrderRequest {
         .targetId(targetId)
         .targetType(targetType)
         .quantity(quantity)
-        .totalPrice(totalPrice)
+        .requestedUnitPrice(requestedUnitPrice)
         .overwriteExisting(overwriteExisting)
         .useProfileShippingInfo(useProfileShippingInfo)
         .recipientName(recipientName)

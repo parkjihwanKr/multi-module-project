@@ -6,3 +6,11 @@ dependencies {
     implementation project(":user:port:user-export")
     implementation project(":commerce-metric:port:commerce-metric-export")
 }
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

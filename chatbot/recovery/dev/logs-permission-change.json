@@ -1,0 +1,10 @@
+{
+  "TargetStack": "memeowhub-gitaction-cfn",
+  "LogicalResourceId": "MemeowhubAdminCommerceMetricDeployPolicy",
+  "AddStatement": {
+    "Sid": "ReadChatbotLogGroupInventory",
+    "Effect": "Allow",
+    "Action": "logs:DescribeLogGroups",
+    "Resource": "*"
+  }
+}

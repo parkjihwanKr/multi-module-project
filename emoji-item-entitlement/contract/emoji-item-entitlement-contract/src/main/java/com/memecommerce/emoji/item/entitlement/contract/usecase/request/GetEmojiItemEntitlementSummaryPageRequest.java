@@ -8,22 +8,26 @@ import lombok.Getter;
 public class GetEmojiItemEntitlementSummaryPageRequest {
   private final PageRequest pageRequest;
   private final String userSub;
-  private final String filter;
+  private final String type;
+  private final Boolean isDerivative;
 
   @Builder
   private GetEmojiItemEntitlementSummaryPageRequest(
       PageRequest pageRequest,
       String userSub,
-      String filter) {
+      String type,
+      Boolean isDerivative) {
     this.pageRequest = pageRequest;
     this.userSub = userSub;
-    this.filter = filter == null ? "ALL" : filter;
+    this.type = type == null || type.isBlank() ? "EMOJI_ITEM" : type;
+    this.isDerivative = isDerivative;
   }
 
   public static GetEmojiItemEntitlementSummaryPageRequest of(
       PageRequest pageRequest,
       String userSub,
-      String filter) {
+      String type,
+      Boolean isDerivative) {
     if (pageRequest == null) 
       throw new IllegalArgumentException("pageRequest는 필수입니다.");
     if (userSub == null || userSub.isBlank()) 
@@ -32,7 +36,8 @@ public class GetEmojiItemEntitlementSummaryPageRequest {
     return GetEmojiItemEntitlementSummaryPageRequest.builder()
         .pageRequest(pageRequest)
         .userSub(userSub.trim())
-        .filter(filter)
+        .type(type)
+        .isDerivative(isDerivative)
         .build();
   }
 }

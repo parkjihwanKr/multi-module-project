@@ -29,8 +29,7 @@ public abstract class PaymentItemMapper {
     return Payment.builder()
         .id(id)
         .itemTargetType(
-            PaymentItemTargetType.from(
-                stringValue(attrs, PaymentDdbSchema.FIELD_ITEM_TARGET_TYPE)))
+            PaymentItemTargetType.from(stringValue(attrs, PaymentDdbSchema.FIELD_ITEM_TARGET_TYPE)))
         .targetId(resolveTargetId(attrs, id))
         .sub(stringValue(attrs, PaymentDdbSchema.FIELD_SUB))
         .status(statusValue(attrs, PaymentDdbSchema.FIELD_STATUS))
@@ -56,6 +55,7 @@ public abstract class PaymentItemMapper {
         .refundCompletedAt(
             instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_REFUND_COMPLETED_AT))
         .refundReason(stringValue(attrs, PaymentDdbSchema.FIELD_REFUND_REASON))
+        .requestedRefundAmount(longValue(attrs, "requestedRefundAmount"))
         .build();
   }
 

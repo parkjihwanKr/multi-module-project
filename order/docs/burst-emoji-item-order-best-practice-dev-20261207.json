@@ -1,0 +1,997 @@
+{
+  "schemaVersion": 2,
+  "mode": "best-practice",
+  "intakePath": "/burst/emoji-items/prepare",
+  "itemId": "00af7b6c-aa54-4637-8fd4-f5c36c3ad9bc",
+  "unitPrice": "10",
+  "durationSeconds": 1,
+  "deadlineSeconds": 300,
+  "plannedRates": [
+    1,
+    10,
+    50,
+    100
+  ],
+  "samplesPerRate": 1,
+  "requiredDistinctEligibleBuyers": 361,
+  "fifoExpectation": null,
+  "runs": [
+    {
+      "rate": 1,
+      "durationSeconds": 1,
+      "requestCount": 1,
+      "sample": 1,
+      "actorOffset": 0,
+      "exitCode": 0,
+      "resultFile": "best-practice-1-sample-01-v2.json",
+      "summary": {
+        "targetRps": 1,
+        "durationSeconds": 1,
+        "plannedRequests": 1,
+        "sentRequests": 1,
+        "sentPerSecond": {
+          "0": 1
+        },
+        "dispatchLag": {
+          "samples": 1,
+          "meanMs": 0.0,
+          "p50Ms": 0.0,
+          "p95Ms": 0.0,
+          "p99Ms": 0.0,
+          "maxMs": 0.0
+        },
+        "intakeAccepted": 1,
+        "httpAttemptStatusCounts": {
+          "202": 1
+        },
+        "intakeAcceptedPercent": 100.0,
+        "orderVerifiedPercent": 100.0,
+        "confirmedFailurePercent": 0.0,
+        "unresolvedPercent": 0.0,
+        "intakeHttpAttempts": 1,
+        "orderVerified": 1,
+        "unresolved": 0,
+        "businessFailed": 0,
+        "intakeRejected": 0,
+        "scheduleMet": true,
+        "allOrdersVerified": true,
+        "acceptedLatency": {
+          "samples": 1,
+          "meanMs": 2515.00000001397,
+          "p50Ms": 2515.00000001397,
+          "p95Ms": 2515.00000001397,
+          "p99Ms": 2515.00000001397,
+          "maxMs": 2515.00000001397
+        },
+        "httpResponseLatency": {
+          "samples": 1,
+          "meanMs": 2515.00000001397,
+          "p50Ms": 2515.00000001397,
+          "p95Ms": 2515.00000001397,
+          "p99Ms": 2515.00000001397,
+          "maxMs": 2515.00000001397
+        },
+        "acceptedToQueueSucceededLatency": {
+          "samples": 1,
+          "meanMs": 1641.0000000032596,
+          "p50Ms": 1641.0000000032596,
+          "p95Ms": 1641.0000000032596,
+          "p99Ms": 1641.0000000032596,
+          "maxMs": 1641.0000000032596
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "samples": 1,
+          "meanMs": 4077.999999979511,
+          "p50Ms": 4077.999999979511,
+          "p95Ms": 4077.999999979511,
+          "p99Ms": 4077.999999979511,
+          "maxMs": 4077.999999979511
+        },
+        "orderVerifiedLatency": {
+          "samples": 1,
+          "meanMs": 6592.999999993481,
+          "p50Ms": 6592.999999993481,
+          "p95Ms": 6592.999999993481,
+          "p99Ms": 6592.999999993481,
+          "maxMs": 6592.999999993481
+        },
+        "allOrdersVerifiedMs": 6592.999999993481,
+        "observedCompletionRps": 0.1516760200213846,
+        "costEstimateUsd": null,
+        "minimumCostValidated": false,
+        "notes": "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum.",
+        "deadlineSeconds": 300.0,
+        "intakeAcceptedWithinDeadline": 1,
+        "ordersVerifiedWithinDeadline": 1,
+        "deadlineMet": true
+      }
+    },
+    {
+      "rate": 10,
+      "durationSeconds": 1,
+      "requestCount": 10,
+      "sample": 1,
+      "actorOffset": 1,
+      "exitCode": 0,
+      "resultFile": "best-practice-10-sample-01-v2.json",
+      "summary": {
+        "targetRps": 10,
+        "durationSeconds": 1,
+        "plannedRequests": 10,
+        "sentRequests": 10,
+        "sentPerSecond": {
+          "0": 10
+        },
+        "dispatchLag": {
+          "samples": 10,
+          "meanMs": 9.700000000884753,
+          "p50Ms": 7.000000006519236,
+          "p95Ms": 24.999999999999993,
+          "p99Ms": 24.999999999999993,
+          "maxMs": 24.999999999999993
+        },
+        "intakeAccepted": 10,
+        "httpAttemptStatusCounts": {
+          "202": 10
+        },
+        "intakeAcceptedPercent": 100.0,
+        "orderVerifiedPercent": 100.0,
+        "confirmedFailurePercent": 0.0,
+        "unresolvedPercent": 0.0,
+        "intakeHttpAttempts": 10,
+        "orderVerified": 10,
+        "unresolved": 0,
+        "businessFailed": 0,
+        "intakeRejected": 0,
+        "scheduleMet": true,
+        "allOrdersVerified": true,
+        "acceptedLatency": {
+          "samples": 10,
+          "meanMs": 509.49999999720603,
+          "p50Ms": 202.9999999795109,
+          "p95Ms": 1313.0000000237487,
+          "p99Ms": 1313.0000000237487,
+          "maxMs": 1313.0000000237487
+        },
+        "httpResponseLatency": {
+          "samples": 10,
+          "meanMs": 509.49999999720603,
+          "p50Ms": 202.9999999795109,
+          "p95Ms": 1313.0000000237487,
+          "p99Ms": 1313.0000000237487,
+          "maxMs": 1313.0000000237487
+        },
+        "acceptedToQueueSucceededLatency": {
+          "samples": 10,
+          "meanMs": 1410.9000000054948,
+          "p50Ms": 1578.0000000377186,
+          "p95Ms": 2625.0,
+          "p99Ms": 2625.0,
+          "maxMs": 2625.0
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "samples": 10,
+          "meanMs": 2387.2999999963213,
+          "p50Ms": 2592.9999999934807,
+          "p95Ms": 3343.9999999827705,
+          "p99Ms": 3343.9999999827705,
+          "maxMs": 3343.9999999827705
+        },
+        "orderVerifiedLatency": {
+          "samples": 10,
+          "meanMs": 2896.7999999935273,
+          "p50Ms": 2827.999999979511,
+          "p95Ms": 3579.0000000270084,
+          "p99Ms": 3579.0000000270084,
+          "maxMs": 3579.0000000270084
+        },
+        "allOrdersVerifiedMs": 3782.0000000065193,
+        "observedCompletionRps": 2.6441036488584775,
+        "costEstimateUsd": null,
+        "minimumCostValidated": false,
+        "notes": "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum.",
+        "deadlineSeconds": 300.0,
+        "intakeAcceptedWithinDeadline": 10,
+        "ordersVerifiedWithinDeadline": 10,
+        "deadlineMet": true
+      }
+    },
+    {
+      "rate": 50,
+      "durationSeconds": 1,
+      "requestCount": 50,
+      "sample": 1,
+      "actorOffset": 11,
+      "exitCode": 0,
+      "resultFile": "best-practice-50-sample-01-v2.json",
+      "summary": {
+        "targetRps": 50,
+        "durationSeconds": 1,
+        "plannedRequests": 50,
+        "sentRequests": 50,
+        "sentPerSecond": {
+          "0": 50
+        },
+        "dispatchLag": {
+          "samples": 50,
+          "meanMs": 8.359999997774137,
+          "p50Ms": 7.999999979510952,
+          "p95Ms": 16.00000000325963,
+          "p99Ms": 16.000000017229453,
+          "maxMs": 16.000000017229453
+        },
+        "intakeAccepted": 50,
+        "httpAttemptStatusCounts": {
+          "202": 50
+        },
+        "intakeAcceptedPercent": 100.0,
+        "orderVerifiedPercent": 100.0,
+        "confirmedFailurePercent": 0.0,
+        "unresolvedPercent": 0.0,
+        "intakeHttpAttempts": 50,
+        "orderVerified": 50,
+        "unresolved": 0,
+        "businessFailed": 0,
+        "intakeRejected": 0,
+        "scheduleMet": true,
+        "allOrdersVerified": true,
+        "acceptedLatency": {
+          "samples": 50,
+          "meanMs": 524.0600000007544,
+          "p50Ms": 187.00000003445894,
+          "p95Ms": 1531.0000000172295,
+          "p99Ms": 1657.0000000065193,
+          "maxMs": 1657.0000000065193
+        },
+        "httpResponseLatency": {
+          "samples": 50,
+          "meanMs": 524.0600000007544,
+          "p50Ms": 187.00000003445894,
+          "p95Ms": 1531.0000000172295,
+          "p99Ms": 1657.0000000065193,
+          "maxMs": 1657.0000000065193
+        },
+        "acceptedToQueueSucceededLatency": {
+          "samples": 50,
+          "meanMs": 3893.41999999946,
+          "p50Ms": 3953.0000000377186,
+          "p95Ms": 5718.9999999827705,
+          "p99Ms": 5843.9999999827705,
+          "maxMs": 5843.9999999827705
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "samples": 50,
+          "meanMs": 8389.079999998212,
+          "p50Ms": 8421.999999962281,
+          "p95Ms": 10218.99999998277,
+          "p99Ms": 10718.99999998277,
+          "maxMs": 10718.99999998277
+        },
+        "orderVerifiedLatency": {
+          "samples": 50,
+          "meanMs": 8913.139999998966,
+          "p50Ms": 8922.00000002049,
+          "p95Ms": 10391.00000000326,
+          "p99Ms": 10891.00000000326,
+          "maxMs": 10891.00000000326
+        },
+        "allOrdersVerifiedMs": 11875.0,
+        "observedCompletionRps": 4.2105263157894735,
+        "costEstimateUsd": null,
+        "minimumCostValidated": false,
+        "notes": "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum.",
+        "deadlineSeconds": 300.0,
+        "intakeAcceptedWithinDeadline": 50,
+        "ordersVerifiedWithinDeadline": 50,
+        "deadlineMet": true
+      }
+    },
+    {
+      "rate": 100,
+      "durationSeconds": 1,
+      "requestCount": 100,
+      "sample": 1,
+      "actorOffset": 61,
+      "exitCode": 1,
+      "resultFile": "best-practice-100-sample-01-v2.json",
+      "summary": {
+        "targetRps": 100,
+        "durationSeconds": 1,
+        "plannedRequests": 100,
+        "sentRequests": 100,
+        "sentPerSecond": {
+          "0": 99,
+          "1": 1
+        },
+        "dispatchLag": {
+          "samples": 100,
+          "meanMs": 7.849999980535355,
+          "p50Ms": 7.999999965541016,
+          "p95Ms": 23.999999982770525,
+          "p99Ms": 29.999999986030147,
+          "maxMs": 30.00000000000003
+        },
+        "intakeAccepted": 100,
+        "httpAttemptStatusCounts": {
+          "202": 100
+        },
+        "intakeAcceptedPercent": 100.0,
+        "orderVerifiedPercent": 100.0,
+        "confirmedFailurePercent": 0.0,
+        "unresolvedPercent": 0.0,
+        "intakeHttpAttempts": 100,
+        "orderVerified": 100,
+        "unresolved": 0,
+        "businessFailed": 0,
+        "intakeRejected": 0,
+        "scheduleMet": false,
+        "allOrdersVerified": true,
+        "acceptedLatency": {
+          "samples": 100,
+          "meanMs": 227.59999999718275,
+          "p50Ms": 157.00000000651926,
+          "p95Ms": 297.0000000204891,
+          "p99Ms": 1422.000000020489,
+          "maxMs": 1438.0000000237487
+        },
+        "httpResponseLatency": {
+          "samples": 100,
+          "meanMs": 227.44999999704305,
+          "p50Ms": 157.00000000651926,
+          "p95Ms": 297.0000000204891,
+          "p99Ms": 1422.000000020489,
+          "maxMs": 1438.0000000237487
+        },
+        "acceptedToQueueSucceededLatency": {
+          "samples": 100,
+          "meanMs": 5184.560000002384,
+          "p50Ms": 5219.000000040978,
+          "p95Ms": 8359.99999998603,
+          "p99Ms": 8671.999999962281,
+          "maxMs": 8719.000000040978
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "samples": 100,
+          "meanMs": 13228.960000001243,
+          "p50Ms": 13219.000000040978,
+          "p95Ms": 16391.00000000326,
+          "p99Ms": 16687.99999996554,
+          "maxMs": 16735.000000044238
+        },
+        "orderVerifiedLatency": {
+          "samples": 100,
+          "meanMs": 13456.559999998426,
+          "p50Ms": 13375.0,
+          "p95Ms": 16547.00000002049,
+          "p99Ms": 16827.99999997951,
+          "maxMs": 16891.00000000326
+        },
+        "allOrdersVerifiedMs": 17891.00000000326,
+        "observedCompletionRps": 5.589402492872494,
+        "costEstimateUsd": null,
+        "minimumCostValidated": false,
+        "notes": "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum.",
+        "deadlineSeconds": 300.0,
+        "intakeAcceptedWithinDeadline": 100,
+        "ordersVerifiedWithinDeadline": 100,
+        "deadlineMet": true
+      }
+    },
+    {
+      "rate": 100,
+      "durationSeconds": 2,
+      "requestCount": 200,
+      "sample": 1,
+      "actorOffset": 161,
+      "exitCode": 1,
+      "resultFile": "best-practice-200-sample-01-v2.json",
+      "summary": {
+        "targetRps": 100,
+        "durationSeconds": 2,
+        "plannedRequests": 200,
+        "sentRequests": 200,
+        "sentPerSecond": {
+          "0": 99,
+          "1": 100,
+          "2": 1
+        },
+        "dispatchLag": {
+          "samples": 200,
+          "meanMs": 7.40000002173474,
+          "p50Ms": 7.000000020489061,
+          "p95Ms": 14.000000040978232,
+          "p99Ms": 15.000000044237849,
+          "maxMs": 22.000000006519254
+        },
+        "intakeAccepted": 200,
+        "httpAttemptStatusCounts": {
+          "202": 200
+        },
+        "intakeAcceptedPercent": 100.0,
+        "orderVerifiedPercent": 100.0,
+        "confirmedFailurePercent": 0.0,
+        "unresolvedPercent": 0.0,
+        "intakeHttpAttempts": 200,
+        "orderVerified": 200,
+        "unresolved": 0,
+        "businessFailed": 0,
+        "intakeRejected": 0,
+        "scheduleMet": false,
+        "allOrdersVerified": true,
+        "acceptedLatency": {
+          "samples": 200,
+          "meanMs": 171.05499999772292,
+          "p50Ms": 155.9999999590218,
+          "p95Ms": 250.0,
+          "p99Ms": 297.0000000204891,
+          "maxMs": 1625.0
+        },
+        "httpResponseLatency": {
+          "samples": 200,
+          "meanMs": 171.05499999772292,
+          "p50Ms": 155.9999999590218,
+          "p95Ms": 250.0,
+          "p99Ms": 297.0000000204891,
+          "maxMs": 1625.0
+        },
+        "acceptedToQueueSucceededLatency": {
+          "samples": 200,
+          "meanMs": 8749.945000001462,
+          "p50Ms": 8656.00000001723,
+          "p95Ms": 14812.000000034459,
+          "p99Ms": 15327.99999997951,
+          "maxMs": 15406.00000001723
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "samples": 200,
+          "meanMs": 24939.660000001608,
+          "p50Ms": 25063.00000002375,
+          "p95Ms": 31312.00000003446,
+          "p99Ms": 31875.0,
+          "maxMs": 31967.99999999348
+        },
+        "orderVerifiedLatency": {
+          "samples": 200,
+          "meanMs": 25110.71499999932,
+          "p50Ms": 25204.00000002701,
+          "p95Ms": 31453.00000003772,
+          "p99Ms": 32000.0,
+          "maxMs": 32125.0
+        },
+        "allOrdersVerifiedMs": 34125.0,
+        "observedCompletionRps": 5.86080586080586,
+        "costEstimateUsd": null,
+        "minimumCostValidated": false,
+        "notes": "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum.",
+        "deadlineSeconds": 300.0,
+        "intakeAcceptedWithinDeadline": 200,
+        "ordersVerifiedWithinDeadline": 200,
+        "deadlineMet": true
+      }
+    }
+  ],
+  "byRate": {
+    "1": {
+      "targetRps": 1,
+      "durationSeconds": 1,
+      "sampleCount": 1,
+      "roundAverages": {
+        "sentInFirstSecond": 1,
+        "sentPerSecond": {
+          "0": 1
+        },
+        "intakeAccepted": 1,
+        "ordersVerifiedWithinDeadline": 1,
+        "unresolved": 0,
+        "httpResponseLatency": {
+          "sampleCount": 1,
+          "meanMs": 2515.00000001397,
+          "p50Ms": 2515.00000001397,
+          "p95Ms": 2515.00000001397
+        },
+        "acceptedLatency": {
+          "sampleCount": 1,
+          "meanMs": 2515.00000001397,
+          "p50Ms": 2515.00000001397,
+          "p95Ms": 2515.00000001397
+        },
+        "acceptedToQueueSucceededLatency": {
+          "sampleCount": 1,
+          "meanMs": 1641.0000000032596,
+          "p50Ms": 1641.0000000032596,
+          "p95Ms": 1641.0000000032596
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 4077.999999979511,
+          "p50Ms": 4077.999999979511,
+          "p95Ms": 4077.999999979511
+        },
+        "orderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 6592.999999993481,
+          "p50Ms": 6592.999999993481,
+          "p95Ms": 6592.999999993481
+        },
+        "allOrdersVerifiedMs": 6592.999999993481,
+        "allOrdersVerifiedSamples": 1
+      },
+      "scheduleMetSamples": 1,
+      "deadlineMetSamples": 1,
+      "ordersVerifiedWithinDeadline": 1,
+      "httpResponseLatency": {
+        "samples": 1,
+        "meanMs": 2515.00000001397,
+        "p50Ms": 2515.00000001397,
+        "p95Ms": 2515.00000001397,
+        "p99Ms": 2515.00000001397,
+        "maxMs": 2515.00000001397
+      },
+      "acceptedLatency": {
+        "samples": 1,
+        "meanMs": 2515.00000001397,
+        "p50Ms": 2515.00000001397,
+        "p95Ms": 2515.00000001397,
+        "p99Ms": 2515.00000001397,
+        "maxMs": 2515.00000001397
+      },
+      "acceptedToQueueSucceededLatency": {
+        "samples": 1,
+        "meanMs": 1641.0000000032596,
+        "p50Ms": 1641.0000000032596,
+        "p95Ms": 1641.0000000032596,
+        "p99Ms": 1641.0000000032596,
+        "maxMs": 1641.0000000032596
+      },
+      "acceptedToOrderVerifiedLatency": {
+        "samples": 1,
+        "meanMs": 4077.999999979511,
+        "p50Ms": 4077.999999979511,
+        "p95Ms": 4077.999999979511,
+        "p99Ms": 4077.999999979511,
+        "maxMs": 4077.999999979511
+      },
+      "orderVerifiedLatency": {
+        "samples": 1,
+        "meanMs": 6592.999999993481,
+        "p50Ms": 6592.999999993481,
+        "p95Ms": 6592.999999993481,
+        "p99Ms": 6592.999999993481,
+        "maxMs": 6592.999999993481
+      },
+      "sentRequests": 1,
+      "intakeAccepted": 1,
+      "orderVerified": 1,
+      "businessFailed": 0,
+      "intakeRejected": 0,
+      "unresolved": 0,
+      "httpAttemptStatusCounts": {
+        "202": 1
+      },
+      "intakeAcceptedPercent": 100.0,
+      "orderVerifiedPercent": 100.0,
+      "confirmedFailurePercent": 0.0,
+      "unresolvedPercent": 0.0
+    },
+    "10": {
+      "targetRps": 10,
+      "durationSeconds": 1,
+      "sampleCount": 1,
+      "roundAverages": {
+        "sentInFirstSecond": 10,
+        "sentPerSecond": {
+          "0": 10
+        },
+        "intakeAccepted": 10,
+        "ordersVerifiedWithinDeadline": 10,
+        "unresolved": 0,
+        "httpResponseLatency": {
+          "sampleCount": 1,
+          "meanMs": 509.49999999720603,
+          "p50Ms": 202.9999999795109,
+          "p95Ms": 1313.0000000237487
+        },
+        "acceptedLatency": {
+          "sampleCount": 1,
+          "meanMs": 509.49999999720603,
+          "p50Ms": 202.9999999795109,
+          "p95Ms": 1313.0000000237487
+        },
+        "acceptedToQueueSucceededLatency": {
+          "sampleCount": 1,
+          "meanMs": 1410.9000000054948,
+          "p50Ms": 1578.0000000377186,
+          "p95Ms": 2625.0
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 2387.2999999963213,
+          "p50Ms": 2592.9999999934807,
+          "p95Ms": 3343.9999999827705
+        },
+        "orderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 2896.7999999935273,
+          "p50Ms": 2827.999999979511,
+          "p95Ms": 3579.0000000270084
+        },
+        "allOrdersVerifiedMs": 3782.0000000065193,
+        "allOrdersVerifiedSamples": 1
+      },
+      "scheduleMetSamples": 1,
+      "deadlineMetSamples": 1,
+      "ordersVerifiedWithinDeadline": 10,
+      "httpResponseLatency": {
+        "samples": 10,
+        "meanMs": 509.49999999720603,
+        "p50Ms": 202.9999999795109,
+        "p95Ms": 1313.0000000237487,
+        "p99Ms": 1313.0000000237487,
+        "maxMs": 1313.0000000237487
+      },
+      "acceptedLatency": {
+        "samples": 10,
+        "meanMs": 509.49999999720603,
+        "p50Ms": 202.9999999795109,
+        "p95Ms": 1313.0000000237487,
+        "p99Ms": 1313.0000000237487,
+        "maxMs": 1313.0000000237487
+      },
+      "acceptedToQueueSucceededLatency": {
+        "samples": 10,
+        "meanMs": 1410.9000000054948,
+        "p50Ms": 1578.0000000377186,
+        "p95Ms": 2625.0,
+        "p99Ms": 2625.0,
+        "maxMs": 2625.0
+      },
+      "acceptedToOrderVerifiedLatency": {
+        "samples": 10,
+        "meanMs": 2387.2999999963213,
+        "p50Ms": 2592.9999999934807,
+        "p95Ms": 3343.9999999827705,
+        "p99Ms": 3343.9999999827705,
+        "maxMs": 3343.9999999827705
+      },
+      "orderVerifiedLatency": {
+        "samples": 10,
+        "meanMs": 2896.7999999935273,
+        "p50Ms": 2827.999999979511,
+        "p95Ms": 3579.0000000270084,
+        "p99Ms": 3579.0000000270084,
+        "maxMs": 3579.0000000270084
+      },
+      "sentRequests": 10,
+      "intakeAccepted": 10,
+      "orderVerified": 10,
+      "businessFailed": 0,
+      "intakeRejected": 0,
+      "unresolved": 0,
+      "httpAttemptStatusCounts": {
+        "202": 10
+      },
+      "intakeAcceptedPercent": 100.0,
+      "orderVerifiedPercent": 100.0,
+      "confirmedFailurePercent": 0.0,
+      "unresolvedPercent": 0.0
+    },
+    "50": {
+      "targetRps": 50,
+      "durationSeconds": 1,
+      "sampleCount": 1,
+      "roundAverages": {
+        "sentInFirstSecond": 50,
+        "sentPerSecond": {
+          "0": 50
+        },
+        "intakeAccepted": 50,
+        "ordersVerifiedWithinDeadline": 50,
+        "unresolved": 0,
+        "httpResponseLatency": {
+          "sampleCount": 1,
+          "meanMs": 524.0600000007544,
+          "p50Ms": 187.00000003445894,
+          "p95Ms": 1531.0000000172295
+        },
+        "acceptedLatency": {
+          "sampleCount": 1,
+          "meanMs": 524.0600000007544,
+          "p50Ms": 187.00000003445894,
+          "p95Ms": 1531.0000000172295
+        },
+        "acceptedToQueueSucceededLatency": {
+          "sampleCount": 1,
+          "meanMs": 3893.41999999946,
+          "p50Ms": 3953.0000000377186,
+          "p95Ms": 5718.9999999827705
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 8389.079999998212,
+          "p50Ms": 8421.999999962281,
+          "p95Ms": 10218.99999998277
+        },
+        "orderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 8913.139999998966,
+          "p50Ms": 8922.00000002049,
+          "p95Ms": 10391.00000000326
+        },
+        "allOrdersVerifiedMs": 11875.0,
+        "allOrdersVerifiedSamples": 1
+      },
+      "scheduleMetSamples": 1,
+      "deadlineMetSamples": 1,
+      "ordersVerifiedWithinDeadline": 50,
+      "httpResponseLatency": {
+        "samples": 50,
+        "meanMs": 524.0600000007544,
+        "p50Ms": 187.00000003445894,
+        "p95Ms": 1531.0000000172295,
+        "p99Ms": 1657.0000000065193,
+        "maxMs": 1657.0000000065193
+      },
+      "acceptedLatency": {
+        "samples": 50,
+        "meanMs": 524.0600000007544,
+        "p50Ms": 187.00000003445894,
+        "p95Ms": 1531.0000000172295,
+        "p99Ms": 1657.0000000065193,
+        "maxMs": 1657.0000000065193
+      },
+      "acceptedToQueueSucceededLatency": {
+        "samples": 50,
+        "meanMs": 3893.41999999946,
+        "p50Ms": 3953.0000000377186,
+        "p95Ms": 5718.9999999827705,
+        "p99Ms": 5843.9999999827705,
+        "maxMs": 5843.9999999827705
+      },
+      "acceptedToOrderVerifiedLatency": {
+        "samples": 50,
+        "meanMs": 8389.079999998212,
+        "p50Ms": 8421.999999962281,
+        "p95Ms": 10218.99999998277,
+        "p99Ms": 10718.99999998277,
+        "maxMs": 10718.99999998277
+      },
+      "orderVerifiedLatency": {
+        "samples": 50,
+        "meanMs": 8913.139999998966,
+        "p50Ms": 8922.00000002049,
+        "p95Ms": 10391.00000000326,
+        "p99Ms": 10891.00000000326,
+        "maxMs": 10891.00000000326
+      },
+      "sentRequests": 50,
+      "intakeAccepted": 50,
+      "orderVerified": 50,
+      "businessFailed": 0,
+      "intakeRejected": 0,
+      "unresolved": 0,
+      "httpAttemptStatusCounts": {
+        "202": 50
+      },
+      "intakeAcceptedPercent": 100.0,
+      "orderVerifiedPercent": 100.0,
+      "confirmedFailurePercent": 0.0,
+      "unresolvedPercent": 0.0
+    },
+    "100": {
+      "targetRps": 100,
+      "durationSeconds": 1,
+      "sampleCount": 1,
+      "roundAverages": {
+        "sentInFirstSecond": 99,
+        "sentPerSecond": {
+          "0": 99
+        },
+        "intakeAccepted": 100,
+        "ordersVerifiedWithinDeadline": 100,
+        "unresolved": 0,
+        "httpResponseLatency": {
+          "sampleCount": 1,
+          "meanMs": 227.44999999704305,
+          "p50Ms": 157.00000000651926,
+          "p95Ms": 297.0000000204891
+        },
+        "acceptedLatency": {
+          "sampleCount": 1,
+          "meanMs": 227.59999999718275,
+          "p50Ms": 157.00000000651926,
+          "p95Ms": 297.0000000204891
+        },
+        "acceptedToQueueSucceededLatency": {
+          "sampleCount": 1,
+          "meanMs": 5184.560000002384,
+          "p50Ms": 5219.000000040978,
+          "p95Ms": 8359.99999998603
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 13228.960000001243,
+          "p50Ms": 13219.000000040978,
+          "p95Ms": 16391.00000000326
+        },
+        "orderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 13456.559999998426,
+          "p50Ms": 13375.0,
+          "p95Ms": 16547.00000002049
+        },
+        "allOrdersVerifiedMs": 17891.00000000326,
+        "allOrdersVerifiedSamples": 1
+      },
+      "scheduleMetSamples": 0,
+      "deadlineMetSamples": 1,
+      "ordersVerifiedWithinDeadline": 100,
+      "httpResponseLatency": {
+        "samples": 100,
+        "meanMs": 227.44999999704305,
+        "p50Ms": 157.00000000651926,
+        "p95Ms": 297.0000000204891,
+        "p99Ms": 1422.000000020489,
+        "maxMs": 1438.0000000237487
+      },
+      "acceptedLatency": {
+        "samples": 100,
+        "meanMs": 227.59999999718275,
+        "p50Ms": 157.00000000651926,
+        "p95Ms": 297.0000000204891,
+        "p99Ms": 1422.000000020489,
+        "maxMs": 1438.0000000237487
+      },
+      "acceptedToQueueSucceededLatency": {
+        "samples": 100,
+        "meanMs": 5184.560000002384,
+        "p50Ms": 5219.000000040978,
+        "p95Ms": 8359.99999998603,
+        "p99Ms": 8671.999999962281,
+        "maxMs": 8719.000000040978
+      },
+      "acceptedToOrderVerifiedLatency": {
+        "samples": 100,
+        "meanMs": 13228.960000001243,
+        "p50Ms": 13219.000000040978,
+        "p95Ms": 16391.00000000326,
+        "p99Ms": 16687.99999996554,
+        "maxMs": 16735.000000044238
+      },
+      "orderVerifiedLatency": {
+        "samples": 100,
+        "meanMs": 13456.559999998426,
+        "p50Ms": 13375.0,
+        "p95Ms": 16547.00000002049,
+        "p99Ms": 16827.99999997951,
+        "maxMs": 16891.00000000326
+      },
+      "sentRequests": 100,
+      "intakeAccepted": 100,
+      "orderVerified": 100,
+      "businessFailed": 0,
+      "intakeRejected": 0,
+      "unresolved": 0,
+      "httpAttemptStatusCounts": {
+        "202": 100
+      },
+      "intakeAcceptedPercent": 100.0,
+      "orderVerifiedPercent": 100.0,
+      "confirmedFailurePercent": 0.0,
+      "unresolvedPercent": 0.0
+    }
+  },
+  "sustainedScenario": {
+    "rate": 100,
+    "durationSeconds": 2,
+    "requestCount": 200,
+    "sample": 1,
+    "actorOffset": 161
+  },
+  "bySustainedRequestCount": {
+    "200": {
+      "targetRps": 100,
+      "durationSeconds": 2,
+      "sampleCount": 1,
+      "roundAverages": {
+        "sentInFirstSecond": 99,
+        "sentPerSecond": {
+          "0": 99,
+          "1": 100
+        },
+        "intakeAccepted": 200,
+        "ordersVerifiedWithinDeadline": 200,
+        "unresolved": 0,
+        "httpResponseLatency": {
+          "sampleCount": 1,
+          "meanMs": 171.05499999772292,
+          "p50Ms": 155.9999999590218,
+          "p95Ms": 250.0
+        },
+        "acceptedLatency": {
+          "sampleCount": 1,
+          "meanMs": 171.05499999772292,
+          "p50Ms": 155.9999999590218,
+          "p95Ms": 250.0
+        },
+        "acceptedToQueueSucceededLatency": {
+          "sampleCount": 1,
+          "meanMs": 8749.945000001462,
+          "p50Ms": 8656.00000001723,
+          "p95Ms": 14812.000000034459
+        },
+        "acceptedToOrderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 24939.660000001608,
+          "p50Ms": 25063.00000002375,
+          "p95Ms": 31312.00000003446
+        },
+        "orderVerifiedLatency": {
+          "sampleCount": 1,
+          "meanMs": 25110.71499999932,
+          "p50Ms": 25204.00000002701,
+          "p95Ms": 31453.00000003772
+        },
+        "allOrdersVerifiedMs": 34125.0,
+        "allOrdersVerifiedSamples": 1
+      },
+      "scheduleMetSamples": 0,
+      "deadlineMetSamples": 1,
+      "ordersVerifiedWithinDeadline": 200,
+      "httpResponseLatency": {
+        "samples": 200,
+        "meanMs": 171.05499999772292,
+        "p50Ms": 155.9999999590218,
+        "p95Ms": 250.0,
+        "p99Ms": 297.0000000204891,
+        "maxMs": 1625.0
+      },
+      "acceptedLatency": {
+        "samples": 200,
+        "meanMs": 171.05499999772292,
+        "p50Ms": 155.9999999590218,
+        "p95Ms": 250.0,
+        "p99Ms": 297.0000000204891,
+        "maxMs": 1625.0
+      },
+      "acceptedToQueueSucceededLatency": {
+        "samples": 200,
+        "meanMs": 8749.945000001462,
+        "p50Ms": 8656.00000001723,
+        "p95Ms": 14812.000000034459,
+        "p99Ms": 15327.99999997951,
+        "maxMs": 15406.00000001723
+      },
+      "acceptedToOrderVerifiedLatency": {
+        "samples": 200,
+        "meanMs": 24939.660000001608,
+        "p50Ms": 25063.00000002375,
+        "p95Ms": 31312.00000003446,
+        "p99Ms": 31875.0,
+        "maxMs": 31967.99999999348
+      },
+      "orderVerifiedLatency": {
+        "samples": 200,
+        "meanMs": 25110.71499999932,
+        "p50Ms": 25204.00000002701,
+        "p95Ms": 31453.00000003772,
+        "p99Ms": 32000.0,
+        "maxMs": 32125.0
+      },
+      "sentRequests": 200,
+      "intakeAccepted": 200,
+      "orderVerified": 200,
+      "businessFailed": 0,
+      "intakeRejected": 0,
+      "unresolved": 0,
+      "httpAttemptStatusCounts": {
+        "202": 200
+      },
+      "intakeAcceptedPercent": 100.0,
+      "orderVerifiedPercent": 100.0,
+      "confirmedFailurePercent": 0.0,
+      "unresolvedPercent": 0.0
+    }
+  },
+  "intakeAttempts": 1,
+  "pollRps": 20
+}

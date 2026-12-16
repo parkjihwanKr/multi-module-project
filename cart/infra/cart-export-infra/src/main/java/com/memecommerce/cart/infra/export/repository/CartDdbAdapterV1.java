@@ -2,14 +2,17 @@ package com.memecommerce.cart.infra.export.repository;
 
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.entity.CartSummary;
+import com.memecommerce.cart.domain.entity.CartStatus;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.cart.infra.ddb.mapper.CartItemMapper;
 import com.memecommerce.cart.infra.ddb.mapper.CartSummaryMapper;
 import com.memecommerce.cart.infra.ddb.schema.CartDdbConstants;
 import com.memecommerce.cart.infra.ddb.support.CartRepositorySupport;
+import com.memecommerce.cart.infra.ddb.support.CartActiveTargetKey;
 import com.memecommerce.cart.infra.export.validator.CartOutboundValidator;
 import com.memecommerce.cart.port.export.usecase.query.GetCartQuery;
+import com.memecommerce.cart.port.export.usecase.command.ConfirmCartPaymentCommand;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,10 +21,17 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.Delete;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public class CartDdbAdapterV1 {
   private static final int BATCH_GET_THRESHOLD = 5;
@@ -69,6 +79,82 @@ public class CartDdbAdapterV1 {
     return findSummaryBySub(sub)
         .map(summary -> Math.max(summary.getTotalCount(), 0))
         .orElse(0);
+  }
+
+  /** 주문 라인에 저장된 장바구니 ID만 멱등적으로 결제 확정한다. */
+  public void confirmPayment(ConfirmCartPaymentCommand command) {
+    for (ConfirmCartPaymentCommand.Item item : command.getItems()) {
+      Map<String, AttributeValue> key = Map.of(
+          CartDdbConstants.FIELD_ID, AttributeValue.fromS(item.cartItemId()));
+      Map<String, String> names = Map.of(
+          "#id", CartDdbConstants.FIELD_ID,
+          "#userSub", CartDdbConstants.FIELD_USER_SUB,
+          "#itemType", CartDdbConstants.FIELD_ITEM_TYPE,
+          "#itemId", CartDdbConstants.FIELD_ITEM_ID,
+          "#status", CartDdbConstants.FIELD_STATUS,
+          "#checkoutOrderId", CartDdbConstants.FIELD_CHECKOUT_ORDER_ID,
+          "#updatedAt", CartDdbConstants.FIELD_UPDATED_AT,
+          "#ver", CartDdbConstants.FIELD_VER);
+      Map<String, AttributeValue> values = Map.of(
+          ":sub", AttributeValue.fromS(command.getOrderedSub()),
+          ":type", AttributeValue.fromS(item.targetType().replace('_', '-')),
+          ":targetId", AttributeValue.fromS(item.targetId()),
+          ":active", AttributeValue.fromS(CartStatus.ACTIVE.name()),
+          ":confirmed", AttributeValue.fromS(CartStatus.PAYMENT_CONFIRMED.name()),
+          ":orderId", AttributeValue.fromS(command.getOrderId()),
+          ":now", AttributeValue.fromN(Long.toString(java.time.Instant.now().toEpochMilli())),
+          ":one", AttributeValue.fromN("1"));
+      try {
+        UpdateItemRequest update = UpdateItemRequest.builder()
+            .tableName(table).key(key)
+            .updateExpression("SET #status = :confirmed, #checkoutOrderId = :orderId, #updatedAt = :now ADD #ver :one")
+            .conditionExpression("attribute_exists(#id) AND #userSub = :sub AND #itemType = :type "
+                + "AND #itemId = :targetId "
+                + "AND (attribute_not_exists(#status) OR #status = :active) "
+                + "AND (attribute_not_exists(#checkoutOrderId) OR #checkoutOrderId = :orderId)")
+            .expressionAttributeNames(names)
+            .expressionAttributeValues(values)
+            .build();
+        String markerId = CartActiveTargetKey.idOf(command.getOrderedSub(),
+            com.memecommerce.cart.domain.entity.CartItemType.from(item.targetType().replace('_', '-')),
+            item.targetId());
+        GetItemResponse markerResponse = dynamoDbClient.getItem(GetItemRequest.builder()
+            .tableName(table).key(CartRepositorySupport.pk(markerId))
+            .consistentRead(true).build());
+        Map<String, AttributeValue> marker = markerResponse == null || markerResponse.item() == null
+            ? Map.of() : markerResponse.item();
+        AttributeValue targetCartId = marker.get(CartDdbConstants.FIELD_TARGET_CART_ID);
+        if (targetCartId == null || !item.cartItemId().equals(targetCartId.s())) {
+          dynamoDbClient.updateItem(update);
+        } else {
+          dynamoDbClient.transactWriteItems(TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder().update(Update.builder()
+                      .tableName(table).key(key)
+                      .updateExpression(update.updateExpression())
+                      .conditionExpression(update.conditionExpression())
+                      .expressionAttributeNames(names).expressionAttributeValues(values)
+                      .build()).build(),
+                  TransactWriteItem.builder().delete(Delete.builder()
+                      .tableName(table).key(CartRepositorySupport.pk(markerId))
+                      .conditionExpression("targetCartId = :cartId")
+                      .expressionAttributeValues(Map.of(":cartId", AttributeValue.fromS(item.cartItemId())))
+                      .build()).build()).build());
+        }
+      } catch (ConditionalCheckFailedException | TransactionCanceledException exception) {
+        Map<String, AttributeValue> current = dynamoDbClient.getItem(GetItemRequest.builder()
+            .tableName(table).key(key).consistentRead(true).build()).item();
+        if (!CartStatus.PAYMENT_CONFIRMED.name().equals(stringValue(current, CartDdbConstants.FIELD_STATUS))
+            || !command.getOrderId().equals(stringValue(current, CartDdbConstants.FIELD_CHECKOUT_ORDER_ID))
+            || !command.getOrderedSub().equals(stringValue(current, CartDdbConstants.FIELD_USER_SUB)))
+          throw new CartCustomException(CartExceptionCode.CONFLICT);
+      }
+    }
+  }
+
+  private static String stringValue(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item == null ? null : item.get(key);
+    return value == null ? null : value.s();
   }
 
   private Optional<CartSummary> findSummaryBySub(String sub) {
@@ -172,9 +258,7 @@ public class CartDdbAdapterV1 {
         Map.entry(
             CartDdbConstants.NAME_THUMBNAIL_IMAGE_KEY,
             CartDdbConstants.FIELD_THUMBNAIL_IMAGE_KEY),
-        Map.entry(CartDdbConstants.NAME_QUANTITY, CartDdbConstants.FIELD_QUANTITY),
         Map.entry(CartDdbConstants.NAME_UNIT_PRICE, CartDdbConstants.FIELD_UNIT_PRICE),
-        Map.entry(CartDdbConstants.NAME_TOTAL_PRICE, CartDdbConstants.FIELD_TOTAL_PRICE),
         Map.entry(CartDdbConstants.NAME_SELECTED, CartDdbConstants.FIELD_SELECTED),
         Map.entry(CartDdbConstants.NAME_CREATED_AT, CartDdbConstants.FIELD_CREATED_AT),
         Map.entry(CartDdbConstants.NAME_UPDATED_AT, CartDdbConstants.FIELD_UPDATED_AT),

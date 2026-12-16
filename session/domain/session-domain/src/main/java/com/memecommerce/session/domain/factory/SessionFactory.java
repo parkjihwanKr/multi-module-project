@@ -17,7 +17,9 @@ public class SessionFactory {
   public SessionFactory(){}
 
   // cookie를 되돌려 줄 때, sessionId가 확정되어서 나옴
-  public Session of(String sub, String refreshToken, long refreshTtl, Instant now){
+  public Session of(
+      String sub, String refreshToken, String role, String pubId, String nickname,
+      long refreshTtl, Instant now){
     /**
      *   private final String sessionType; // SK
      *   private final String sessionId;   // GSI (sessionId-index)
@@ -25,6 +27,9 @@ public class SessionFactory {
      *   */
     requireNonBlank(sub, "sub");
     requireNonBlank(refreshToken, "refreshToken");
+    requireNonBlank(role, "role");
+    requireNonBlank(pubId, "pubId");
+    requireNonBlank(nickname, "nickname");
     if (now == null) {
       throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "now");
     }
@@ -43,6 +48,9 @@ public class SessionFactory {
         .sessionId(generateId())
         .sessionType(SessionType.WEB)
         .refreshToken(refreshToken)
+        .role(role)
+        .pubId(pubId)
+        .nickname(nickname)
         .ttl(refreshTtl)
         .createdAt(now)
         .updatedAt(now)
@@ -50,8 +58,10 @@ public class SessionFactory {
         .build();
   }
 
-  public Session rotate(String sub, String refreshToken, long refreshTtl, Instant now) {
-    return of(sub, refreshToken, refreshTtl, now);
+  public Session rotate(
+      String sub, String refreshToken, String role, String pubId, String nickname,
+      long refreshTtl, Instant now) {
+    return of(sub, refreshToken, role, pubId, nickname, refreshTtl, now);
   }
 
   private String generateId(){

@@ -1,0 +1,23 @@
+[
+  {
+    "ResourceType": "AWS::S3Vectors::VectorBucket",
+    "LogicalResourceId": "VectorBucket",
+    "ResourceIdentifier": {
+      "VectorBucketArn": "arn:aws:s3vectors:ap-northeast-2:*:bucket/chatbot-*-ap-northeast-2-dev"
+    }
+  },
+  {
+    "ResourceType": "AWS::S3Vectors::Index",
+    "LogicalResourceId": "ProductIndex",
+    "ResourceIdentifier": {
+      "IndexArn": "arn:aws:s3vectors:ap-northeast-2:*:bucket/chatbot-*-ap-northeast-2-dev/index/product-v1"
+    }
+  },
+  {
+    "ResourceType": "AWS::S3Vectors::Index",
+    "LogicalResourceId": "GuideIndex",
+    "ResourceIdentifier": {
+      "IndexArn": "arn:aws:s3vectors:ap-northeast-2:*:bucket/chatbot-*-ap-northeast-2-dev/index/guide-v1"
+    }
+  }
+]

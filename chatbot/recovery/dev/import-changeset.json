@@ -1,0 +1,4 @@
+{
+    "Id": "arn:aws:cloudformation:ap-northeast-2:*:changeSet/recover-chatbot-resources-20261019064045104/b264b9fc-b931-475f-a153-5c934f89fac1",
+    "StackId": "arn:aws:cloudformation:ap-northeast-2:*:stack/memeowhub-chatbot-dev/03f366b0-cb88-11f1-bc67-06af14ebac1d"
+}

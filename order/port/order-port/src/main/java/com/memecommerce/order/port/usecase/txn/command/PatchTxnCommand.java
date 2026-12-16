@@ -1,4 +1,5 @@
 package com.memecommerce.order.port.usecase.txn.command;
+
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -26,16 +27,27 @@ public class PatchTxnCommand {
   private final BigDecimal totalPrice;
   private final String currency;
 
-  // (?듭뀡) ?몃옖??뀡???④퍡 湲곕줉??refund outbox ?섎룄
+  // 주문 변경 트랜잭션에 함께 저장할 선택적 환불 Outbox
   private final RefundOutboxCommand refundOutboxCommand;
 
   @Builder
   private PatchTxnCommand(
-      String orderId, String idempotencyKey, Long expectedVer, String targetId,
-      long quantity, String orderedSub, String prevOrderId,
-      long prevQuantity, String expectedPrevIdempotencyKey,
-      String paymentKey, String paymentId, String paymentProvider, String paymentMethod,
-      Long amount, BigDecimal totalPrice, String currency,
+      String orderId,
+      String idempotencyKey,
+      Long expectedVer,
+      String targetId,
+      long quantity,
+      String orderedSub,
+      String prevOrderId,
+      long prevQuantity,
+      String expectedPrevIdempotencyKey,
+      String paymentKey,
+      String paymentId,
+      String paymentProvider,
+      String paymentMethod,
+      Long amount,
+      BigDecimal totalPrice,
+      String currency,
       RefundOutboxCommand refundOutboxCommand) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
@@ -57,18 +69,42 @@ public class PatchTxnCommand {
   }
 
   public static PatchTxnCommand of(
-      String orderId, String targetId, long quantity, String orderedSub,
-      String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
-      BigDecimal totalPrice, String currency) {
+      String orderId,
+      String targetId,
+      long quantity,
+      String orderedSub,
+      String idempotencyKey,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      BigDecimal totalPrice,
+      String currency) {
     return of(
-        orderId, targetId, quantity, orderedSub, idempotencyKey, null,
-        paymentKey, paymentProvider, paymentMethod, totalPrice, currency);
+        orderId,
+        targetId,
+        quantity,
+        orderedSub,
+        idempotencyKey,
+        null,
+        paymentKey,
+        paymentProvider,
+        paymentMethod,
+        totalPrice,
+        currency);
   }
 
   public static PatchTxnCommand of(
-      String orderId, String targetId, long quantity, String orderedSub,
-      String idempotencyKey, Long expectedVer, String paymentKey, String paymentProvider,
-      String paymentMethod, BigDecimal totalPrice, String currency) {
+      String orderId,
+      String targetId,
+      long quantity,
+      String orderedSub,
+      String idempotencyKey,
+      Long expectedVer,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      BigDecimal totalPrice,
+      String currency) {
     return PatchTxnCommand.builder()
         .orderId(orderId)
         .targetId(targetId)

@@ -3,3 +3,4 @@ dependencies {
     implementation project(":common:utils")
     implementation project(':meme-emoji:domain:meme-emoji-domain')
 }
+dependencies { implementation project(":common:contract") }

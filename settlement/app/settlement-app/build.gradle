@@ -1,0 +1,9 @@
+dependencies {
+  implementation project(':common:contract')
+  implementation project(':settlement:contract:settlement-contract')
+  implementation project(':settlement:domain:settlement-domain')
+  implementation project(':settlement:port:settlement-port')
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+tasks.named('test') { useJUnitPlatform() }

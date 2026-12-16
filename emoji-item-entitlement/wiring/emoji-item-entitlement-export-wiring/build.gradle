@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":platform:aws:ddb")
+    implementation project(":emoji-item-entitlement:port:emoji-item-entitlement-export")
+    implementation project(":emoji-item-entitlement:infra:emoji-item-entitlement-export-infra")
+
+    implementation "software.amazon.awssdk:dynamodb"
+
+    implementation project(":platform:json")
+}

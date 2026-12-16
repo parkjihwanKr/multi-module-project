@@ -10,7 +10,10 @@ import com.memecommerce.product.port.crud.usecase.result.PatchTxnResult;
 
 public interface ProductCrudServiceV1 {
   Product existAndValidById(String productId, String ownerSub);
+
   CreateTxnResult create(CreateTxnCommand txnCommand);
+
   PatchTxnResult patch(PatchTxnCommand txnCommand);
+
   PatchTagTxnResult patchTag(PatchProductTagsTxnCommand command);
 }

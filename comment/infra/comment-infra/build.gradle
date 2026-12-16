@@ -12,4 +12,9 @@ dependencies {
 
     implementation project(":platform:aws:ddb-codec")
     implementation "software.amazon.awssdk:url-connection-client"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-junit-jupiter:5.12.0"
 }
+
+tasks.withType(Test).configureEach { useJUnitPlatform() }

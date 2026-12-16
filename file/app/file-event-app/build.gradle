@@ -1,4 +1,28 @@
 dependencies {
+    testImplementation "org.mockito:mockito-core:5.14.2"
+    implementation project(":common:domain")
+    implementation project(":file:domain:file-domain")
     implementation project(":file:contract:file-contract")
     implementation project(":file:port:file-event-port")
+
+    implementation project(":inventory:port:inventory-export")
+    implementation project(":notification:port:notification-export")
+    implementation project(":product:port:product-export")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation project(":user:port:user-export")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":platform:json")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation project(":product:infra:product-export-infra")
+    testImplementation project(":emoji:infra:emoji-export-infra")
+    testImplementation project(":emoji:infra:emoji-crud-infra")
+    testImplementation project(":emoji:domain:emoji-domain")
+    testImplementation project(":emoji:port:emoji-crud-port")
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

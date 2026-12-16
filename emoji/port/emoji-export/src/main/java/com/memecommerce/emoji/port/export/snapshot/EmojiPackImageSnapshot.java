@@ -47,6 +47,12 @@ public class EmojiPackImageSnapshot {
         .build();
   }
 
+  public boolean isAvailableForOwnedReaction() {
+    return EmojiImageStatus.APPROVED.equals(imageStatus)
+        && (emojiPackStatus == EmojiPackStatus.ACTIVE || emojiPackStatus == EmojiPackStatus.ON_SALE
+            || emojiPackStatus == EmojiPackStatus.SOLD_OUT || emojiPackStatus == EmojiPackStatus.SALE_ENDED);
+  }
+
   public boolean isAvailableForReaction() {
     return EmojiPackStatus.ACTIVE.equals(emojiPackStatus)
         && EmojiImageStatus.APPROVED.equals(imageStatus);

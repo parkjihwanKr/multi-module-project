@@ -2,3 +2,24 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-databind:2.17.2"
     api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.1"
 }
+// Verify JSON input contracts against the immutable DTOs used by API consumers.
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testImplementation project(":cart:api:cart-api")
+    testImplementation project(":chatbot:api:chatbot-api")
+    testImplementation project(":comment:api:comment-api")
+    testImplementation project(":emoji:api:emoji-api")
+    testImplementation project(":file:api:file-api")
+    testImplementation project(":meme-emoji:api:meme-emoji-api")
+    testImplementation project(":meme:api:meme-api")
+    testImplementation project(":notification:api:notification-api")
+    testImplementation project(":order:api:order-api")
+    testImplementation project(":payment:api:payment-api")
+    testImplementation project(":post:api:post-api")
+    testImplementation project(":product:api:product-api")
+    testImplementation project(":promotion:api:promotion-api")
+    testImplementation project(":reaction:api:reaction-api")
+    testImplementation project(":user:api:user-api")
+}
+tasks.named("test") { useJUnitPlatform() }

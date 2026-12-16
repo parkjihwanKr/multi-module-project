@@ -9,44 +9,44 @@ import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.extern.jackson.Jacksonized;
 
 @Getter
+@Jacksonized
 @Builder
-@NoArgsConstructor
 @AllArgsConstructor
 public class RegisterUploadedFilesRequestDto {
 
   @Valid
   @NotNull(message = "files는 필수입니다.")
   @Size(min = 1, max = 10, message = "files는 1~10개여야 합니다.")
-  private List<FileItemDto> files;
+  private final List<FileItemDto> files;
 
   @Getter
+  @Jacksonized
   @Builder
-  @NoArgsConstructor
   @AllArgsConstructor
   public static class FileItemDto {
 
     @NotBlank(message = "pubId는 필수입니다.")
-    private String pubId;
+    private final String pubId;
 
     @NotBlank(message = "key는 필수입니다.")
-    private String key;
+    private final String key;
 
     @NotBlank(message = "originalFilename은 필수입니다.")
-    private String originalFilename;
+    private final String originalFilename;
 
     @NotBlank(message = "mimeType은 필수입니다.")
-    private String mimeType;
+    private final String mimeType;
 
     @NotNull(message = "size는 필수입니다.")
     @Min(value = 1, message = "size는 1 이상이어야 합니다.")
-    private Long size;
+    private final Long size;
 
     @NotBlank(message = "type은 필수입니다.")
-    private String type;
+    private final String type;
 
-    private String productName;
+    private final String productName;
   }
 }

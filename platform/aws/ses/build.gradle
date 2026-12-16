@@ -1,0 +1,14 @@
+dependencies {
+    implementation project(":common:api")
+    api project(":platform:aws:scheduler")
+    implementation project(":platform:json")
+    implementation project(":common:contract")
+
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

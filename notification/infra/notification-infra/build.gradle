@@ -1,4 +1,6 @@
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
     api project(':notification:infra:notification-ddb-infra')
     implementation project(':notification:port:notification-port')
 
@@ -24,3 +26,5 @@ dependencies {
 
     implementation 'software.amazon.awssdk:sqs'
 }
+
+tasks.named("test") { useJUnitPlatform() }

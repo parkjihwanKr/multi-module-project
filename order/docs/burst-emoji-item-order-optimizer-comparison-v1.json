@@ -1,0 +1,172 @@
+{
+    "schemaVersion":  1,
+    "mode":  "optimizer",
+    "intakeApi":  "https://w2pg5hs7ui.execute-api.ap-northeast-2.amazonaws.com/dev",
+    "readApi":  "https://api.prod.memeowhub.com/v1/orders",
+    "itemId":  "53e5fe54-1b12-4bfe-aef9-6526198a7495",
+    "unitPrice":  "10",
+    "durationSeconds":  1,
+    "plannedRates":  [
+                         1,
+                         10,
+                         50,
+                         100
+                     ],
+    "runs":  [
+                 {
+                     "rate":  1,
+                     "actorOffset":  0,
+                     "exitCode":  0,
+                     "resultFile":  "optimizer-1.json",
+                     "summary":  {
+                                     "targetRps":  1,
+                                     "durationSeconds":  1,
+                                     "plannedRequests":  1,
+                                     "sentRequests":  1,
+                                     "sentPerSecond":  {
+                                                           "0":  1
+                                                       },
+                                     "dispatchLag":  {
+                                                         "samples":  1,
+                                                         "p50Ms":  0.9926999919116497,
+                                                         "p95Ms":  0.9926999919116497,
+                                                         "p99Ms":  0.9926999919116497,
+                                                         "maxMs":  0.9926999919116497
+                                                     },
+                                     "intakeAccepted":  1,
+                                     "intakeHttpAttempts":  1,
+                                     "orderVerified":  1,
+                                     "unresolved":  0,
+                                     "businessFailed":  0,
+                                     "intakeRejected":  0,
+                                     "scheduleMet":  true,
+                                     "allOrdersVerified":  true,
+                                     "acceptedLatency":  {
+                                                             "samples":  1,
+                                                             "p50Ms":  317.6851000171155,
+                                                             "p95Ms":  317.6851000171155,
+                                                             "p99Ms":  317.6851000171155,
+                                                             "maxMs":  317.6851000171155
+                                                         },
+                                     "orderVerifiedLatency":  {
+                                                                  "samples":  1,
+                                                                  "p50Ms":  7288.837700005388,
+                                                                  "p95Ms":  7288.837700005388,
+                                                                  "p99Ms":  7288.837700005388,
+                                                                  "maxMs":  7288.837700005388
+                                                              },
+                                     "allOrdersVerifiedMs":  7289.8303999972995,
+                                     "observedCompletionRps":  0.13717740264579686,
+                                     "costEstimateUsd":  null,
+                                     "minimumCostValidated":  false,
+                                     "notes":  "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum."
+                                 },
+                     "startedAtUtc":  "2026-11-09T07:39:06.350191+00:00",
+                     "lastSavedAtUtc":  "2026-11-09T07:39:13.641295+00:00"
+                 },
+                 {
+                     "rate":  10,
+                     "actorOffset":  1,
+                     "exitCode":  0,
+                     "resultFile":  "optimizer-10.json",
+                     "summary":  {
+                                     "targetRps":  10,
+                                     "durationSeconds":  1,
+                                     "plannedRequests":  10,
+                                     "sentRequests":  10,
+                                     "sentPerSecond":  {
+                                                           "0":  10
+                                                       },
+                                     "dispatchLag":  {
+                                                         "samples":  10,
+                                                         "p50Ms":  0.7240000006277225,
+                                                         "p95Ms":  1.2148999900091217,
+                                                         "p99Ms":  1.2148999900091217,
+                                                         "maxMs":  1.2148999900091217
+                                                     },
+                                     "intakeAccepted":  10,
+                                     "intakeHttpAttempts":  10,
+                                     "orderVerified":  10,
+                                     "unresolved":  0,
+                                     "businessFailed":  0,
+                                     "intakeRejected":  0,
+                                     "scheduleMet":  true,
+                                     "allOrdersVerified":  true,
+                                     "acceptedLatency":  {
+                                                             "samples":  10,
+                                                             "p50Ms":  255.75019998359494,
+                                                             "p95Ms":  4157.854000019142,
+                                                             "p99Ms":  4157.854000019142,
+                                                             "maxMs":  4157.854000019142
+                                                         },
+                                     "orderVerifiedLatency":  {
+                                                                  "samples":  10,
+                                                                  "p50Ms":  6754.719400021713,
+                                                                  "p95Ms":  7051.061500009382,
+                                                                  "p99Ms":  7051.061500009382,
+                                                                  "maxMs":  7051.061500009382
+                                                              },
+                                     "allOrdersVerifiedMs":  7951.4029000129085,
+                                     "observedCompletionRps":  1.2576397053133561,
+                                     "costEstimateUsd":  null,
+                                     "minimumCostValidated":  false,
+                                     "notes":  "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum."
+                                 },
+                     "startedAtUtc":  "2026-11-09T07:40:00.582562+00:00",
+                     "lastSavedAtUtc":  "2026-11-09T07:40:08.535370+00:00"
+                 },
+                 {
+                     "rate":  50,
+                     "actorOffset":  11,
+                     "exitCode":  1,
+                     "resultFile":  "optimizer-50.json",
+                     "summary":  {
+                                     "targetRps":  50,
+                                     "durationSeconds":  1,
+                                     "plannedRequests":  50,
+                                     "sentRequests":  50,
+                                     "sentPerSecond":  {
+                                                           "0":  23,
+                                                           "1":  21,
+                                                           "2":  6
+                                                       },
+                                     "dispatchLag":  {
+                                                         "samples":  50,
+                                                         "p50Ms":  686.2652999884449,
+                                                         "p95Ms":  1248.2372999866493,
+                                                         "p99Ms":  1288.7151999876369,
+                                                         "maxMs":  1288.7151999876369
+                                                     },
+                                     "intakeAccepted":  50,
+                                     "intakeHttpAttempts":  50,
+                                     "orderVerified":  50,
+                                     "unresolved":  0,
+                                     "businessFailed":  0,
+                                     "intakeRejected":  0,
+                                     "scheduleMet":  false,
+                                     "allOrdersVerified":  true,
+                                     "acceptedLatency":  {
+                                                             "samples":  50,
+                                                             "p50Ms":  1293.9741000009235,
+                                                             "p95Ms":  2685.8849999844097,
+                                                             "p99Ms":  3734.361499984516,
+                                                             "maxMs":  3734.361499984516
+                                                         },
+                                     "orderVerifiedLatency":  {
+                                                                  "samples":  50,
+                                                                  "p50Ms":  14882.81020001159,
+                                                                  "p95Ms":  17393.51210001041,
+                                                                  "p99Ms":  17699.267100018915,
+                                                                  "maxMs":  17699.267100018915
+                                                              },
+                                     "allOrdersVerifiedMs":  19907.680700009223,
+                                     "observedCompletionRps":  2.511593427353737,
+                                     "costEstimateUsd":  null,
+                                     "minimumCostValidated":  false,
+                                     "notes":  "Completion includes polling delay. Input RPS differs from consumption RPS. Cost requires measured usage and regional pricing; this run alone cannot prove a minimum."
+                                 },
+                     "startedAtUtc":  "2026-11-09T07:40:19.040848+00:00",
+                     "lastSavedAtUtc":  "2026-11-09T07:40:38.949927+00:00"
+                 }
+             ]
+}

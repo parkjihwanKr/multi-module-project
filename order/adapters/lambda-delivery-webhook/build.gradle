@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
+    api project(':common:error')
+    implementation project(':common:api')
+    implementation project(':order:api:order-api')
+    implementation project(':order:port:order-delivery-port')
+    implementation project(':order:wiring:order-delivery-wiring')
+
+    implementation project(":platform:json")
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:idempotency")
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
+
+    // Lambda fatJar에서 PrepareDto의 Jakarta Validation을 실행하기 위한 구현체
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish:jakarta.el:4.0.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.named('shadowJar') {
+    mergeServiceFiles()
+}

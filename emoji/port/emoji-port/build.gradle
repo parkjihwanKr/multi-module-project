@@ -1,5 +1,0 @@
-dependencies {
-    api project(":common:contract")
-    api project(":common:utils");
-    api project(':emoji:domain:emoji-domain')
-}

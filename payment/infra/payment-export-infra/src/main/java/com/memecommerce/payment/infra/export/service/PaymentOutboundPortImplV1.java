@@ -9,8 +9,8 @@ import com.memecommerce.payment.infra.export.repository.PaymentDdbAdapterV1;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
 import com.memecommerce.payment.port.export.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.export.snapshot.RefundPaymentSnapshot;
-import com.memecommerce.payment.port.export.usecase.command.RequestRefundPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.command.RefundTargetPaymentCommand;
+import com.memecommerce.payment.port.export.usecase.command.RequestRefundPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.command.UpdateRefundPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.query.GetPaymentQuery;
 import java.time.Clock;
@@ -25,8 +25,10 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
   @Override
   public RefundPaymentSnapshot getRefundSnapshot(GetPaymentQuery query) {
-    Payment payment = adapter.findById(query.getTargetItemId())
-        .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
+    Payment payment =
+        adapter
+            .findById(query.getTargetItemId())
+            .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     return RefundPaymentSnapshot.of(
         payment.getId(),
@@ -36,7 +38,9 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
         payment.getProvider() == null ? null : payment.getProvider().getCode(),
         payment.getPaymentMethod(),
         payment.getPaymentKeyId(),
-        payment.getAmount() == null ? null : payment.getAmount().longValue(),
+        payment.getRequestedRefundAmount() == null
+            ? (payment.getAmount() == null ? null : payment.getAmount().longValueExact())
+            : payment.getRequestedRefundAmount(),
         payment.getCurrency(),
         payment.getRefundReason(),
         payment.getVer());
@@ -44,8 +48,10 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
   @Override
   public PaymentSnapshot getById(String id) {
-    Payment payment = adapter.findById(id).orElseThrow(
-        () -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
+    Payment payment =
+        adapter
+            .findById(id)
+            .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     return PaymentSnapshot.of(
         payment.getId(),
@@ -102,7 +108,8 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
     String paymentId = orderPaymentId(command.getTargetId());
 
     Payment before =
-        adapter.findById(paymentId)
+        adapter
+            .findById(paymentId)
             .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     Payment payment =
@@ -127,7 +134,8 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
   private PaymentSnapshot handleRefundingConflict(UpdateRefundPaymentCommand command) {
     Payment current =
-        adapter.findById(command.getOrderId())
+        adapter
+            .findById(command.getOrderId())
             .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     boolean sameIdempotencyKey =

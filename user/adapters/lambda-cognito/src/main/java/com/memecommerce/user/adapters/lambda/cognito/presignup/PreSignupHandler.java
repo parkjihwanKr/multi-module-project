@@ -21,8 +21,8 @@ public class PreSignupHandler
       return event;
     }
 
-    if (!CognitoUserPoolConstants.TriggerSource.PRE_SIGN_UP_EXTERNAL_PROVIDER
-        .equals(event.getTriggerSource())) {
+    if (!CognitoUserPoolConstants.TriggerSource.PRE_SIGN_UP_EXTERNAL_PROVIDER.equals(
+        event.getTriggerSource())) {
       log.info("[PreSignup] non external provider. skip.");
       return event;
     }

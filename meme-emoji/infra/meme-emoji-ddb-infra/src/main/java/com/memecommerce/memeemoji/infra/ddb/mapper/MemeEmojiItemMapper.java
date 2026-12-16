@@ -27,7 +27,7 @@ public abstract class MemeEmojiItemMapper {
   }
 
   public static AttributeValue boolAttr(Boolean value){
-    return AttributeValue.builder().bool(Boolean.TRUE.equals(value)).build();
+    return value == null ? nullAttr() : AttributeValue.builder().bool(value).build();
   }
 
   public static AttributeValue instantAttr(Instant value){
@@ -120,6 +120,26 @@ public abstract class MemeEmojiItemMapper {
       return null;
     }
     return Instant.parse(attributeValue.s());
+  }
+
+  protected static Boolean nullableBoolValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
+      return null;
+    }
+    return attributeValue.bool();
+  }
+
+  protected static Instant instantOrEpochMilliValue(
+      Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
+      return null;
+    }
+    if (attributeValue.n() != null) {
+      return Instant.ofEpochMilli(Long.parseLong(attributeValue.n()));
+    }
+    return attributeValue.s() == null ? null : Instant.parse(attributeValue.s());
   }
 
   protected static Instant nullableInstantValue(Map<String, AttributeValue> item, String fieldName){

@@ -8,6 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   ReactionTableName:
     Type: String
     Default: "memeowhub-reactions-dev"
@@ -26,6 +29,10 @@ Parameters:
   EmojisTableName:
     Type: String
     Default: "memeowhub-emojis-dev"
+  ApiCustomDomainName:
+    Type: String
+    Default: ""
+    Description: "Optional custom domain for the /v1/reactions mapping"
   CommentReactionCleanupQueueName:
     Type: String
     Default: "memeowhub-comment-reaction-cleanup"
@@ -35,17 +42,28 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing reaction adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30
 
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  HasExplicitCustomDomain: !Not [!Equals [!Ref ApiCustomDomainName, ""]]
+  HasCustomDomain: !Or [!Condition HasExplicitCustomDomain, !Equals [!Ref DeployEnv, "prod"]]
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-reaction-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   ReactionsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -173,6 +191,10 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+              - Sid: ReadReactionEntitlement
+                Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-${DeployEnv}"
               - Sid: ConsumeCommentReactionCleanupQueue
                 Effect: Allow
                 Action:
@@ -188,6 +210,27 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, DELETE, OPTIONS]
+        AllowOrigins: [{Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}]
+        MaxAge: 3600
+
+  ReactionSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      Name: !Sub "reaction-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   ReactionHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -196,13 +239,23 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
+  ReactionApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      DomainName: !If [HasExplicitCustomDomain, !Ref ApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}]
+      Stage: !Ref ReactionHttpStage
+      ApiMappingKey: v1/reactions
+
   CreateReactionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-reaction-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.reaction.adapters.lambda.CreateReactionHandler::handleRequest"
       Role: !GetAtt ReactionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -214,14 +267,16 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
 
   CancelReactionFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "cancel-reaction-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.reaction.adapters.lambda.CancelReactionHandler::handleRequest"
       Role: !GetAtt ReactionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -233,14 +288,16 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
 
   GetReactionSummaryPageFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-reaction-summary-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.reaction.adapters.lambda.GetReactionSummaryPageHandler::handleRequest"
       Role: !GetAtt ReactionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -252,14 +309,16 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
+          EMOJI_ITEM_ENTITLEMENT_TABLE: !Sub "memeowhub-emoji-item-entitlements-${DeployEnv}"
 
   CommentReactionCleanupConsumerFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "comment-reaction-cleanup-consumer-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.reaction.adapters.lambda.CommentReactionCleanupConsumerHandler::handleRequest"
       Role: !GetAtt ReactionLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -289,6 +348,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "POST /v1/reactions"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateReaction}"
 
   IntegCancelReaction:
@@ -304,6 +365,8 @@ Resources:
     Properties:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "DELETE /v1/reactions/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
       Target: !Sub "integrations/${IntegCancelReaction}"
 
   IntegGetReactionSummaryPage:
@@ -320,6 +383,61 @@ Resources:
       ApiId: !Ref ReactionHttpApi
       RouteKey: "GET /v1/reactions/summary"
       Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
+  RouteGetMyReactionSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "GET /v1/reactions/summary/me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
+  RouteMappedCreateReaction:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "POST /"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
+      Target: !Sub "integrations/${IntegCreateReaction}"
+
+  RouteMappedCancelReaction:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "DELETE /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
+      Target: !Sub "integrations/${IntegCancelReaction}"
+
+  RouteMappedReactionSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "GET /summary"
+      Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
+  RouteMappedMyReactionSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "GET /summary/me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref ReactionSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
+  PermissionSessionAuthorizerFromReactionApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/authorizers/${ReactionSessionAuthorizer}"
 
   PermInvokeCreateReaction:
     Type: AWS::Lambda::Permission

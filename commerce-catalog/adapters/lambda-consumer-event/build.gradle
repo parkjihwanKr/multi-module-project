@@ -1,0 +1,16 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    api project(':common:error')
+    implementation project(":commerce-catalog:port:commerce-catalog-consumer-event-port")
+    implementation project(":commerce-catalog:contract:commerce-catalog-contract")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-consumer-event-wiring")
+
+    implementation project(":platform:json")
+    // DynamoDB Stream 기술은 lambda:ddb
+    implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.3"
+}

@@ -33,10 +33,22 @@ on:
         description: "Notification CloudFormation stack name"
         required: false
         default: ""
+      auth_stack_name:
+        description: "Cognito auth CloudFormation stack name"
+        required: false
+        default: ""
+      file_stack_name:
+        description: "File CloudFormation stack name"
+        required: false
+        default: ""
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
+      users_table_name:
+        description: "Users DynamoDB table name"
+        required: false
+        default: "memeowhub-users-dev"
       products_table_name:
         description: "Products DynamoDB table name"
         required: false
@@ -44,15 +56,19 @@ on:
       product_outbox_table_name:
         description: "Product outbox DynamoDB table name"
         required: false
-        default: "memeowhub-products-outbox"
+        default: "memeowhub-products-outbox-dev"
       commerce_catalog_outbox_table_name:
         description: "Commerce catalog outbox DynamoDB table name"
         required: false
         default: "memeowhub-catalog-outbox-dev"
+      commerce_metric_table_name:
+        description: "Commerce metric DynamoDB table name"
+        required: false
+        default: "memeowhub-commerce-metric-dev"
       notification_outbox_table_name:
         description: "Notification outbox DynamoDB table name"
         required: false
-        default: "memeowhub-notifications-outbox"
+        default: "memeowhub-notification-outbox-dev"
   workflow_call:
     inputs:
       artifact_bucket:
@@ -91,10 +107,22 @@ on:
         required: false
         type: string
         default: ""
+      auth_stack_name:
+        required: false
+        type: string
+        default: ""
+      file_stack_name:
+        required: false
+        type: string
+        default: ""
       inventory_table_name:
         required: false
         type: string
-        default: "memeowhub-inventories-dev"
+        default: "memeowhub-inventory-dev"
+      users_table_name:
+        required: false
+        type: string
+        default: "memeowhub-users-dev"
       products_table_name:
         required: false
         type: string
@@ -102,15 +130,19 @@ on:
       product_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-products-outbox"
+        default: "memeowhub-products-outbox-dev"
       commerce_catalog_outbox_table_name:
         required: false
         type: string
         default: "memeowhub-catalog-outbox-dev"
+      commerce_metric_table_name:
+        required: false
+        type: string
+        default: "memeowhub-commerce-metric-dev"
       notification_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-notifications-outbox"
+        default: "memeowhub-notification-outbox-dev"
 
 permissions:
   contents: read
@@ -127,6 +159,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/product/product.yml
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -150,7 +183,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          bash scripts/validate-cfn-template.sh "${TEMPLATE_FILE}" "${ARTIFACT_BUCKET}"
 
   deploy:
     needs: validate
@@ -163,21 +196,26 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
+      AUTH_STACK_NAME: ${{ inputs.auth_stack_name || github.event.inputs.auth_stack_name || '' }}
+      FILE_STACK_NAME: ${{ inputs.file_stack_name || github.event.inputs.file_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       CRUD_ARTIFACT_KEY: ${{ inputs.crud_artifact_key || github.event.inputs.crud_artifact_key }}
       QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
       STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || github.event.inputs.artifact_bucket }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-product
-      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
+      CREATE_CUSTOM_DOMAIN_MAPPING: "true"
+      PRODUCT_VERSION_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventory-dev' }}
+      USERS_TABLE_NAME: ${{ inputs.users_table_name || github.event.inputs.users_table_name || 'memeowhub-users-dev' }}
       PRODUCTS_TABLE_NAME: ${{ inputs.products_table_name || github.event.inputs.products_table_name || 'memeowhub-products-dev' }}
-      PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox' }}
+      PRODUCT_OUTBOX_TABLE_NAME: ${{ inputs.product_outbox_table_name || github.event.inputs.product_outbox_table_name || 'memeowhub-products-outbox-dev' }}
       COMMERCE_CATALOG_OUTBOX_TABLE_NAME: ${{ inputs.commerce_catalog_outbox_table_name || github.event.inputs.commerce_catalog_outbox_table_name || 'memeowhub-catalog-outbox-dev' }}
-      NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notifications-outbox' }}
+      COMMERCE_METRIC_TABLE_NAME: ${{ inputs.commerce_metric_table_name || github.event.inputs.commerce_metric_table_name || 'memeowhub-commerce-metric-dev' }}
+      NOTIFICATION_OUTBOX_TABLE_NAME: ${{ inputs.notification_outbox_table_name || github.event.inputs.notification_outbox_table_name || 'memeowhub-notification-outbox-dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -200,13 +238,25 @@ jobs:
           if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
             NOTIFICATION_STACK_NAME="memeowhub-notification-${DEPLOY_ENV}"
           fi
+          if [[ -z "${AUTH_STACK_NAME}" ]]; then
+            AUTH_STACK_NAME="memeowhub-auth-${DEPLOY_ENV}"
+          fi
+          if [[ -z "${FILE_STACK_NAME}" ]]; then
+            FILE_STACK_NAME="memeowhub-file-${DEPLOY_ENV}"
+          fi
           test -n "${NOTIFICATION_STACK_NAME}"
+          test -n "${AUTH_STACK_NAME}"
+          test -n "${FILE_STACK_NAME}"
           test -n "${PRODUCTS_TABLE_NAME}"
           test -n "${PRODUCT_OUTBOX_TABLE_NAME}"
           test -n "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
+          test -n "${COMMERCE_METRIC_TABLE_NAME}"
           test -n "${NOTIFICATION_OUTBOX_TABLE_NAME}"
           test -n "${INVENTORY_TABLE_NAME}"
+          test -n "${USERS_TABLE_NAME}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
+          echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}" >> "$GITHUB_ENV"
+          echo "FILE_STACK_NAME=${FILE_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -264,13 +314,48 @@ jobs:
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
           echo "NOTIFICATION_TABLE_NAME=${NOTIFICATION_TABLE_NAME}" >> "$GITHUB_ENV"
           echo "NOTIFICATION_OUTBOX_QUEUE_URL=${NOTIFICATION_OUTBOX_QUEUE_URL}" >> "$GITHUB_ENV"
+      - name: Resolve session authorizer environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          USER_STACK_NAME="memeowhub-user-${DEPLOY_ENV}"
+          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
+          test -n "${SESSION_AUTHORIZER_ARN}"
+          test "${SESSION_AUTHORIZER_ARN}" != "None"
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
+      - name: Resolve file stack outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE_OUTPUTS="$(aws cloudformation describe-stacks --stack-name "${FILE_STACK_NAME}" --query 'Stacks[0].Outputs' --output json)"
+          FILE_TABLE_NAME="$(jq -r '.[] | select(.OutputKey=="FilesTableName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          FILE_OUTBOX_TABLE_NAME="$(jq -r '.[] | select(.OutputKey=="FileOutboxTableName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          PRIVATE_BUCKET_NAME="$(jq -r '.[] | select(.OutputKey=="PrivateBucketOutputName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          PUBLIC_BUCKET_NAME="$(jq -r '.[] | select(.OutputKey=="PublicBucketOutputName") | .OutputValue // empty' <<< "${FILE_OUTPUTS}")"
+          test -n "${FILE_TABLE_NAME}"
+          test -n "${FILE_OUTBOX_TABLE_NAME}"
+          test -n "${PRIVATE_BUCKET_NAME}"
+          test -n "${PUBLIC_BUCKET_NAME}"
+          echo "FILE_TABLE_NAME=${FILE_TABLE_NAME}" >> "$GITHUB_ENV"
+          echo "FILE_OUTBOX_TABLE_NAME=${FILE_OUTBOX_TABLE_NAME}" >> "$GITHUB_ENV"
+          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
+          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
+      - name: Validate approval dependency tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          for table_name in "${NOTIFICATION_TABLE_NAME}" "${NOTIFICATION_OUTBOX_TABLE_NAME}" "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"; do
+            aws dynamodb describe-table --table-name "${table_name}" --query 'Table.TableName' --output text
+          done
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
+            --s3-bucket "${ARTIFACT_BUCKET}" \
+            --s3-prefix "snapshots/lambda/cloudformation/product" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
@@ -281,14 +366,22 @@ jobs:
               QueryArtifactKey="${QUERY_ARTIFACT_KEY}" \
               StreamEventArtifactKey="${STREAM_EVENT_ARTIFACT_KEY}" \
               ConsumerEventArtifactKey="${CONSUMER_EVENT_ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
+              SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               ApiName="${API_NAME}" \
+              CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}" \
               ProductsTableName="${PRODUCTS_TABLE_NAME}" \
+              CreateProductVersionNonce="${PRODUCT_VERSION_NONCE}" \
               ProductOutboxTableName="${PRODUCT_OUTBOX_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              UsersTableName="${USERS_TABLE_NAME}" \
               CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
+              CommerceMetricTableName="${COMMERCE_METRIC_TABLE_NAME}" \
+              FileTableName="${FILE_TABLE_NAME}" \
+              FileOutboxTableName="${FILE_OUTBOX_TABLE_NAME}" \
+              PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
+              PublicBucketName="${PUBLIC_BUCKET_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
               NotificationOutboxTableName="${NOTIFICATION_OUTBOX_TABLE_NAME}" \
               NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"

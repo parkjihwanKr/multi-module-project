@@ -4,22 +4,17 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
-    api project(":order:api:order-api")
+    implementation project(":common:contract")
+    implementation project(':common:error')
+    implementation project(":order:api:order-api")
     implementation project(":order:wiring:order-wiring")
-
-    implementation project(":user:port:user-export")
 
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "org.slf4j:slf4j-api:2.0.13"
-}
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }

@@ -20,13 +20,13 @@ public class EmojiQueryOutboundValidator {
     }
   }
   
-  private void requireNonBlank(String fieldName, String value) {
+  public void requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, fieldName);
     }
   }
 
-  private void requireNonNull(String fieldName, Object value) {
+  public void requireNonNull(String fieldName, Object value) {
     if (value == null) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, fieldName);
     }

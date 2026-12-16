@@ -4,6 +4,10 @@ plugins {
 }
 
 dependencies {
+    testImplementation project(":order:domain:order-domain")
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
     api project(':common:error')
     api project(":order:api:order-api")
     implementation project(":order:wiring:order-cancel-wiring")
@@ -13,10 +17,17 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:idempotency")
-    implementation project(":platform:lambda:ddb")
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
+
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish:jakarta.el:4.0.2'
 }
 
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.named('shadowJar') {
+    mergeServiceFiles()
 }

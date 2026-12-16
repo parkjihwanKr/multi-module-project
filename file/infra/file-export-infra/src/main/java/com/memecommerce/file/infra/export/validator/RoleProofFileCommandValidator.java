@@ -30,8 +30,7 @@ public class RoleProofFileCommandValidator {
 
     if (newKeys.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "role-doc fileKeys가 비어있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "role-doc fileKeys가 비어있습니다.");
     }
 
     validateRoleProofKeyPrefix(pubId, newKeys);
@@ -42,8 +41,7 @@ public class RoleProofFileCommandValidator {
   public List<String> normalizeRoleProofKeys(List<S3ObjectMeta> s3ObjectMetas) {
     if (s3ObjectMetas == null || s3ObjectMetas.isEmpty()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_FILES_EMPTY,
-          "role-doc fileKeys가 비어있습니다.");
+          FileExceptionCode.INVALID_FILES_EMPTY, "role-doc fileKeys가 비어있습니다.");
     }
 
     List<String> normalized = new ArrayList<>();
@@ -81,8 +79,7 @@ public class RoleProofFileCommandValidator {
   private static FileCommandValidatorSupport requireSupport(FileCommandValidatorSupport support) {
     if (support == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "FileCommandValidatorSupport는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, "FileCommandValidatorSupport는 필수입니다.");
     }
 
     return support;

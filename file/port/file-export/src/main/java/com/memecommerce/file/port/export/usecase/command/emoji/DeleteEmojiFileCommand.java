@@ -20,9 +20,6 @@ public class DeleteEmojiFileCommand {
   }
 
   public static DeleteEmojiFileCommand of(String userSub, List<String> fileKeys) {
-    return DeleteEmojiFileCommand.builder()
-        .userSub(userSub)
-        .fileKeys(fileKeys)
-        .build();
+    return DeleteEmojiFileCommand.builder().userSub(userSub).fileKeys(fileKeys).build();
   }
 }

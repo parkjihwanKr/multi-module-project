@@ -1,12 +1,14 @@
 package com.memecommerce.notification.api.converter;
 
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.notification.api.dto.NotificationRequestDto.MarkReadListDto;
 import com.memecommerce.notification.domain.entity.NotificationAudienceType;
 import com.memecommerce.notification.domain.entity.NotificationChannel;
 import com.memecommerce.notification.domain.entity.NotificationSeverity;
 import com.memecommerce.notification.port.usecase.request.DeleteNotificationRequest;
 import com.memecommerce.notification.port.usecase.request.GetMyNotificationPageRequest;
 import com.memecommerce.notification.port.usecase.request.GetNotificationRequest;
+import com.memecommerce.notification.port.usecase.request.MarkReadNotificationRequest;
 import com.memecommerce.notification.port.usecase.request.SendBroadcastRequest;
 import com.memecommerce.notification.api.dto.NotificationRequestDto.DeleteDto;
 import com.memecommerce.notification.api.dto.NotificationRequestDto.SendBroadcastDto;
@@ -21,6 +23,10 @@ public final class NotificationApiConverter {
 
   public static GetMyNotificationPageRequest toGetMyPageRequest(String sub, PageRequest pageRequest) {
     return GetMyNotificationPageRequest.of(sub, pageRequest);
+  }
+
+  public static MarkReadNotificationRequest toMarkReadNotificationListRequest(String sub, MarkReadListDto dto){
+    return MarkReadNotificationRequest.of(sub, dto.getIdList());
   }
 
   public static DeleteNotificationRequest toDeleteRequest(DeleteDto dto, String sub){

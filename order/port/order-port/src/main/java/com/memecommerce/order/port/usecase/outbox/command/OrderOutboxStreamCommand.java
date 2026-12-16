@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.Getter;
+
 @Getter
 public final class OrderOutboxStreamCommand {
 
@@ -31,7 +32,7 @@ public final class OrderOutboxStreamCommand {
   }
 
   public static final class Record {
-    private final String eventName;           // INSERT, MODIFY ...
+    private final String eventName; // INSERT, MODIFY ...
     private final Map<String, Object> newImage;
 
     private Record(String eventName, Map<String, Object> newImage) {

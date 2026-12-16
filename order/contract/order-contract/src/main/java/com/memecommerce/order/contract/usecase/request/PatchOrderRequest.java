@@ -22,9 +22,17 @@ public final class PatchOrderRequest {
 
   @Builder
   private PatchOrderRequest(
-      String id, String orderedSub, String targetType, String targetId, Long quantity,
-      String idempotencyKey, String paymentKey, String paymentProvider,
-      String paymentMethod, BigDecimal totalPrice, String currency){
+      String id,
+      String orderedSub,
+      String targetType,
+      String targetId,
+      Long quantity,
+      String idempotencyKey,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      BigDecimal totalPrice,
+      String currency) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     this.targetType = OrderContractAssert.normalizeType("targetType", targetType);
@@ -40,9 +48,17 @@ public final class PatchOrderRequest {
   }
 
   public static PatchOrderRequest of(
-      String id, String orderedSub, String targetType, String targetId, Long quantity,
-      String idempotencyKey, String paymentKey, String paymentProvider,
-      String paymentMethod, BigDecimal totalPrice, String currency){
+      String id,
+      String orderedSub,
+      String targetType,
+      String targetId,
+      Long quantity,
+      String idempotencyKey,
+      String paymentKey,
+      String paymentProvider,
+      String paymentMethod,
+      BigDecimal totalPrice,
+      String currency) {
     return PatchOrderRequest.builder()
         .id(id)
         .orderedSub(orderedSub)

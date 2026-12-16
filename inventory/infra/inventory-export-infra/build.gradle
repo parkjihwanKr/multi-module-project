@@ -1,7 +1,12 @@
 dependencies {
+    implementation project(":platform:aws:ddb")
+    implementation project(":common:contract")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
     implementation project(':inventory:domain:inventory-domain')
     implementation project(':inventory:port:inventory-export')
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
 }
+
+tasks.named('test') { useJUnitPlatform() }

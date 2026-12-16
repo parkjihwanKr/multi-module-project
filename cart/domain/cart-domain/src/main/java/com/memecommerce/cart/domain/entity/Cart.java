@@ -11,13 +11,13 @@ public final class Cart {
   private final String itemId;
   private final String title;
   private final String thumbnailImageKey;
-  private final long quantity;
   private final BigDecimal unitPrice;
-  private final BigDecimal totalPrice;
   private final boolean selected;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
+  private final CartStatus status;
+  private final String checkoutOrderId;
 
   private Cart(Builder builder) {
     this.id = builder.id;
@@ -26,13 +26,13 @@ public final class Cart {
     this.itemId = builder.itemId;
     this.title = builder.title;
     this.thumbnailImageKey = builder.thumbnailImageKey;
-    this.quantity = builder.quantity;
     this.unitPrice = builder.unitPrice;
-    this.totalPrice = builder.totalPrice;
     this.selected = builder.selected;
     this.createdAt = builder.createdAt;
     this.updatedAt = builder.updatedAt;
     this.ver = builder.ver;
+    this.status = builder.status == null ? CartStatus.ACTIVE : builder.status;
+    this.checkoutOrderId = builder.checkoutOrderId;
   }
 
   public static Builder builder() {
@@ -63,16 +63,9 @@ public final class Cart {
     return thumbnailImageKey;
   }
 
-  public long getQuantity() {
-    return quantity;
-  }
 
   public BigDecimal getUnitPrice() {
     return unitPrice;
-  }
-
-  public BigDecimal getTotalPrice() {
-    return totalPrice;
   }
 
   public boolean isSelected() {
@@ -90,6 +83,8 @@ public final class Cart {
   public Long getVer() {
     return ver;
   }
+  public CartStatus getStatus() { return status; }
+  public String getCheckoutOrderId() { return checkoutOrderId; }
 
   public Builder toBuilder() {
     return builder()
@@ -99,13 +94,13 @@ public final class Cart {
         .itemId(itemId)
         .title(title)
         .thumbnailImageKey(thumbnailImageKey)
-        .quantity(quantity)
         .unitPrice(unitPrice)
-        .totalPrice(totalPrice)
         .selected(selected)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
-        .ver(ver);
+        .ver(ver)
+        .status(status)
+        .checkoutOrderId(checkoutOrderId);
   }
 
   public static final class Builder {
@@ -115,13 +110,13 @@ public final class Cart {
     private String itemId;
     private String title;
     private String thumbnailImageKey;
-    private long quantity;
     private BigDecimal unitPrice;
-    private BigDecimal totalPrice;
     private boolean selected;
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
+    private CartStatus status = CartStatus.ACTIVE;
+    private String checkoutOrderId;
 
     private Builder() {}
 
@@ -155,18 +150,9 @@ public final class Cart {
       return this;
     }
 
-    public Builder quantity(long quantity) {
-      this.quantity = quantity;
-      return this;
-    }
 
     public Builder unitPrice(BigDecimal unitPrice) {
       this.unitPrice = unitPrice;
-      return this;
-    }
-
-    public Builder totalPrice(BigDecimal totalPrice) {
-      this.totalPrice = totalPrice;
       return this;
     }
 
@@ -189,6 +175,8 @@ public final class Cart {
       this.ver = ver;
       return this;
     }
+    public Builder status(CartStatus status) { this.status = status; return this; }
+    public Builder checkoutOrderId(String checkoutOrderId) { this.checkoutOrderId = checkoutOrderId; return this; }
 
     public Cart build() {
       return new Cart(this);

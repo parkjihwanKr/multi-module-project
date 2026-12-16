@@ -9,6 +9,7 @@ public class GetPromotionSummaryResponse {
   private final String id;
   private final String targetType;
   private final String targetId;
+  private final String targetName;
   private final String userSub;
   private final String type;
   private final String status;
@@ -24,6 +25,7 @@ public class GetPromotionSummaryResponse {
       String id,
       String targetType,
       String targetId,
+      String targetName,
       String userSub,
       String type,
       String status,
@@ -38,6 +40,7 @@ public class GetPromotionSummaryResponse {
         .id(id)
         .targetType(targetType)
         .targetId(targetId)
+        .targetName(targetName)
         .userSub(userSub)
         .type(type)
         .status(status)

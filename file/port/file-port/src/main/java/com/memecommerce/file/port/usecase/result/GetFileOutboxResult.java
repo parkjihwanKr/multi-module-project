@@ -9,7 +9,10 @@ import lombok.Getter;
 public class GetFileOutboxResult {
 
   private final String id;
+  private final String eventType;
   private final String userSub;
+  private final String workflowPayload;
+  private final List<String> expectedObjectKeys;
   private final List<Target> targets;
   private final String reason;
   private final long attempts;
@@ -22,10 +25,7 @@ public class GetFileOutboxResult {
     private final String sk;
 
     public static Target of(String pk, String sk) {
-      return Target.builder()
-          .pk(pk)
-          .sk(sk)
-          .build();
+      return Target.builder().pk(pk).sk(sk).build();
     }
   }
 }

@@ -61,6 +61,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify CloudFormation template sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_bytes=$(wc -c < infra/cfn/gitaction/artifact.yml)
+          cfn_bytes=$(wc -c < infra/cfn/gitaction/cfn.yml)
+          if (( artifact_bytes > 51200 || cfn_bytes > 1048576 )); then
+            echo "CloudFormation template size exceeds the deployment limit (artifact: ${artifact_bytes}/51200, cfn via S3: ${cfn_bytes}/1048576)."
+            exit 1
+          fi
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -167,6 +178,99 @@ jobs:
                   Resource: "*"
                 },
                 {
+                  Sid: "ManageLocalEmojiItemOrderInlinePolicy",
+                  Effect: "Allow",
+                  Action: ["iam:PutUserPolicy", "iam:GetUserPolicy", "iam:DeleteUserPolicy", "iam:ListUserPolicies"],
+                  Resource: ("arn:aws:iam::" + $account_id + ":user/memeowhub-admin")
+                },
+                {
+                  Sid: "ManageLocalDeploymentGroups",
+                  Effect: "Allow",
+                  Action: [
+                    "iam:CreateGroup", "iam:GetGroup", "iam:UpdateGroup", "iam:DeleteGroup",
+                    "iam:PutGroupPolicy", "iam:GetGroupPolicy", "iam:DeleteGroupPolicy", "iam:ListGroupPolicies",
+                    "iam:ListAttachedGroupPolicies",
+                    "iam:AddUserToGroup", "iam:RemoveUserFromGroup"
+                  ],
+                  Resource: [
+                    ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-emoji-item-order-deploy"),
+                    ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-best-practice-emoji-item-order-deploy"),
+                    ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-best-practice-deploy"),
+                    ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-dev-mock-buyers")
+                  ]
+                },
+                {
+                  Sid: "ManageLocalOrderPolicyAttachments",
+                  Effect: "Allow",
+                  Action: ["iam:AttachGroupPolicy", "iam:DetachGroupPolicy"],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-emoji-item-order-deploy"),
+                  Condition: {
+                    ArnEquals: {
+                      "iam:PolicyARN": [
+                        ("arn:aws:iam::" + $account_id + ":policy/memeowhub-admin-order-auto-confirm-schedule"),
+                        ("arn:aws:iam::" + $account_id + ":policy/memeowhub-admin-general-order-alarm-deploy")
+                      ]
+                    }
+                  }
+                },
+                {
+                  Sid: "ManageLocalPaymentRetryGroupPolicyAttachment",
+                  Effect: "Allow",
+                  Action: ["iam:AttachGroupPolicy", "iam:DetachGroupPolicy"],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-best-practice-deploy"),
+                  Condition: {
+                    ArnEquals: {
+                      "iam:PolicyARN": ("arn:aws:iam::" + $account_id + ":policy/memeowhub-admin-payment-retry-recovery-deploy")
+                    }
+                  }
+                },
+                {
+                  Sid: "ManageLocalEmojiDeployGroup",
+                  Effect: "Allow",
+                  Action: [
+                    "iam:CreateGroup", "iam:GetGroup", "iam:UpdateGroup", "iam:DeleteGroup",
+                    "iam:GetGroupPolicy", "iam:DeleteGroupPolicy",
+                    "iam:ListGroupPolicies", "iam:ListAttachedGroupPolicies",
+                    "iam:AddUserToGroup", "iam:RemoveUserFromGroup"
+                  ],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-emoji-deploy")
+                },
+                {
+                  Sid: "ManageLocalEmojiDeployGroupPolicyAttachment",
+                  Effect: "Allow",
+                  Action: ["iam:AttachGroupPolicy", "iam:DetachGroupPolicy"],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-emoji-deploy"),
+                  Condition: {
+                    ArnEquals: {
+                      "iam:PolicyARN": ("arn:aws:iam::" + $account_id + ":policy/memeowhub-admin-emoji-deploy-passrole")
+                    }
+                  }
+                },
+                {
+                  Sid: "ManagePackagedLambdaLayerDeployGroup",
+                  Effect: "Allow",
+                  Action: [
+                    "iam:CreateGroup", "iam:GetGroup", "iam:UpdateGroup", "iam:DeleteGroup",
+                    "iam:ListGroupPolicies", "iam:ListAttachedGroupPolicies",
+                    "iam:AddUserToGroup", "iam:RemoveUserFromGroup"
+                  ],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-packaged-lambda-layer-deploy")
+                },
+                {
+                  Sid: "ManagePackagedLambdaLayerGroupPolicyAttachment",
+                  Effect: "Allow",
+                  Action: ["iam:AttachGroupPolicy", "iam:DetachGroupPolicy"],
+                  Resource: ("arn:aws:iam::" + $account_id + ":group/memeowhub-admin-packaged-lambda-layer-deploy"),
+                  Condition: {
+                    ArnEquals: {
+                      "iam:PolicyARN": [
+                        ("arn:aws:iam::" + $account_id + ":policy/memeowhub-packaged-lambda-layer-deploy"),
+                        ("arn:aws:iam::" + $account_id + ":policy/memeowhub-user-withdrawal-deploy")
+                      ]
+                    }
+                  }
+                },
+                {
                   Sid: "BootstrapGitActionRoles",
                   Effect: "Allow",
                   Action: [
@@ -195,6 +299,12 @@ jobs:
                 }
               ]
             }' > "${POLICY_FILE}"
+
+          POLICY_SIZE="$(jq -c . "${POLICY_FILE}" | tr -d '[:space:]' | wc -c)"
+          if (( POLICY_SIZE > 6144 )); then
+            echo "IAM bootstrap managed policy exceeds the 6144-character limit (${POLICY_SIZE})."
+            exit 1
+          fi
 
           # Keep one version slot free for the following CloudFormation update.
           while [[ "$(aws iam list-policy-versions \
@@ -327,9 +437,26 @@ jobs:
 
       - name: Deploy cfn role stack
         run: |
+          set -euo pipefail
+          GROUP_NAME=memeowhub-admin-best-practice-deploy
+          GROUP_POLICIES_ERR="${RUNNER_TEMP}/list-best-practice-group-policies.err"
+          if GROUP_POLICIES="$(aws iam list-attached-group-policies --group-name "${GROUP_NAME}" \
+            --query 'AttachedPolicies[].PolicyName' --output json 2>"${GROUP_POLICIES_ERR}")"; then
+            if jq -e 'length >= 10 and index("memeowhub-admin-payment-retry-recovery-deploy") == null' \
+              <<< "${GROUP_POLICIES}" >/dev/null; then
+              echo "IAM group ${GROUP_NAME} has reached its 10 managed policy attachment limit."
+              exit 1
+            fi
+          elif ! grep -q '(NoSuchEntity)' "${GROUP_POLICIES_ERR}"; then
+            cat "${GROUP_POLICIES_ERR}" >&2
+            exit 1
+          fi
+
           aws cloudformation deploy \
             --stack-name memeowhub-gitaction-cfn \
             --template-file infra/cfn/gitaction/cfn.yml \
+            --s3-bucket "${ARTIFACT_BUCKET_NAME}" \
+            --s3-prefix cloudformation/gitaction-cfn \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \

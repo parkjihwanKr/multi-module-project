@@ -3,6 +3,7 @@ package com.memecommerce.user.adapters.lambda.cognito.postauth;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostAuthenticationEvent;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.TouchLastLoginUserResponse;
 import com.memecommerce.user.wiring.cognito.CognitoTriggerWiring;
@@ -12,7 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class PostAuthenticationHandler
-    implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
+    implements RequestHandler<
+        CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
 
   private final PostAuthenticationApplicationServiceV1 applicationService;
 
@@ -34,8 +36,9 @@ public class PostAuthenticationHandler
     // 1) Warmup 또는 비정상 이벤트는 Cognito 흐름을 막지 않고 빠르게 반환
     if (event == null
         || event.getTriggerSource() == null
-        || !event.getTriggerSource().startsWith(
-        CognitoUserPoolConstants.TriggerSource.POST_AUTHENTICATION_PREFIX)
+        || !event
+            .getTriggerSource()
+            .startsWith(CognitoUserPoolConstants.TriggerSource.POST_AUTHENTICATION_PREFIX)
         || event.getRequest() == null
         || event.getRequest().getUserAttributes() == null) {
       log.info("[PostAuth] warmup, invalid event, or non-PostAuthentication call. fast-return.");
@@ -61,31 +64,38 @@ public class PostAuthenticationHandler
           response.getSub(),
           response.getLastLoginAt(),
           elapsedMillis(startedAtNanos));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException exception) {
       log.warn(
           "[PostAuth] invalid argument. requestId={}, sub={}, msg={}",
           requestId(context),
           sub,
-          e.getMessage());
-    } catch (IllegalStateException e) {
+          exception.getMessage());
+    } catch (IllegalStateException exception) {
       log.warn(
           "[PostAuth] invalid state. requestId={}, sub={}, msg={}",
           requestId(context),
           sub,
-          e.getMessage());
-    } catch (RuntimeException e) {
+          exception.getMessage());
+    } catch (BusinessException exception) {
       log.error(
           "[PostAuth] runtime error. requestId={}, sub={}, type={}, msg={}",
           requestId(context),
           sub,
-          e.getClass().getSimpleName(),
-          e.getMessage());
-    } catch (Exception e) {
+          exception.getClass().getSimpleName(),
+          exception.getMessage());
+    } catch (RuntimeException exception) {
+      log.error(
+          "[PostAuth] runtime error. requestId={}, sub={}, type={}, msg={}",
+          requestId(context),
+          sub,
+          exception.getClass().getSimpleName(),
+          exception.getMessage());
+    } catch (Exception exception) {
       log.error(
           "[PostAuth] error. requestId={}, sub={}, msg={}",
           requestId(context),
           sub,
-          e.getMessage());
+          exception.getMessage());
     }
 
     return event;

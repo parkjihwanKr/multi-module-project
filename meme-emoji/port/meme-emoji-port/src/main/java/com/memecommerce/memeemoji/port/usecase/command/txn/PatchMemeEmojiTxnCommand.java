@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.port.usecase.command.txn;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
@@ -33,7 +34,9 @@ public class PatchMemeEmojiTxnCommand {
       Boolean searchable, long expectedVer, String catalogOutboxId, String catalogPayloadToJson) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
+    ContentTextAssert.requireTitle("이름", name);
     this.name = name;
+    ContentTextAssert.requireDescription("설명", description);
     this.description = description;
     this.details = details;
     this.tags = tags;

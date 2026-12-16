@@ -46,6 +46,25 @@ public class CommentFactory {
         .build();
   }
 
+  public Comment catalogOf(String sub, String commerceCatalogId, String content,
+      int rating, Instant now) {
+    String id = generateId();
+    return Comment.builder().id(id).rootCommentId(id).userSub(sub)
+        .commerceCatalogId(commerceCatalogId).content(content).rating(rating)
+        .moderationStatus("VISIBLE")
+        .replyCount(0).reactionCount(0).ver(1L)
+        .createdAt(now).updatedAt(now).build();
+  }
+
+  public Comment catalogReplyOf(String sub, Comment parent, String content, Instant now) {
+    return Comment.builder().id(generateId()).userSub(sub)
+        .commerceCatalogId(parent.getCommerceCatalogId())
+        .moderationStatus("VISIBLE")
+        .parentCommentId(parent.getId()).rootCommentId(parent.getRootCommentId())
+        .content(content).replyCount(0).reactionCount(0).ver(1L)
+        .createdAt(now).updatedAt(now).build();
+  }
+
   private String generateId(){
     return UUID.randomUUID().toString();
   }

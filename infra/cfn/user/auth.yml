@@ -2,6 +2,14 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "memecommerce auth infrastructure with Cognito and Kakao OIDC"
 
 Parameters:
+  SesEmailIdentityArn:
+    Type: String
+    Default: ""
+    Description: "Verified SES identity ARN for Cognito email, empty retains the default sender"
+  SesFromEmail:
+    Type: String
+    Default: ""
+    Description: "Verified sender address when SesEmailIdentityArn is set"
   DeployEnv:
     Type: String
     Default: dev
@@ -23,13 +31,10 @@ Parameters:
     Type: String
     Description: "S3 key containing the post authentication trigger jar"
 
-  Runtime:
-    Type: String
-    Default: java17
 
   TriggerMemorySize:
     Type: Number
-    Default: 512
+    Default: 1536
 
   TriggerTimeout:
     Type: Number
@@ -97,7 +102,42 @@ Parameters:
     NoEcho: true
     Description: "Kakao client secret when enabled"
 
+Rules:
+  SesSenderRequired:
+    RuleCondition: !Not [!Equals [!Ref SesEmailIdentityArn, ""]]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref SesFromEmail, ""]]
+        AssertDescription: SesFromEmail is required when using an SES identity.
+
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-auth-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedPostAuthenticationArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedPostAuthenticationArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-auth-postauthentication-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${PostAuthenticationArtifactKey}.layer.zip'
+
+  PackagedPostConfirmationArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedPostConfirmationArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-auth-postconfirmation-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${PostConfirmationArtifactKey}.layer.zip'
+
   CognitoTriggerLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -145,16 +185,24 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: dynamodb:PutItem
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
                 Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+              - Effect: Allow
+                Action: cognito-idp:AdminUpdateUserAttributes
+                # UserPool triggers this Lambda. Referencing the pool resource here would create
+                # UserPool -> Lambda -> Role -> UserPool during stack creation.
+                Resource: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   PreSignupFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "pre-signup-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.cognito.presignup.PreSignupHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -180,9 +228,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "post-confirmation-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.cognito.postconfirm.PostConfirmationHandler::handleRequest"
       Role: !GetAtt PostConfirmationLambdaRole.Arn
+      Layers: !If [UsePackagedPostConfirmationArtifactKey, [!Ref PackagedPostConfirmationArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref PostConfirmationArtifactKey
@@ -211,9 +260,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "post-authentication-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.cognito.postauth.PostAuthenticationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
+      Layers: !If [UsePackagedPostAuthenticationArtifactKey, [!Ref PackagedPostAuthenticationArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref PostAuthenticationArtifactKey
@@ -242,9 +292,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "pre-token-generation-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.user.adapters.lambda.cognito.pretoken.PreTokenGenerationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -282,6 +333,12 @@ Resources:
         - email
       AutoVerifiedAttributes:
         - email
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: [email]
+      EmailConfiguration:
+        EmailSendingAccount: !If [UseSesEmail, DEVELOPER, COGNITO_DEFAULT]
+        SourceArn: !If [UseSesEmail, !Ref SesEmailIdentityArn, !Ref AWS::NoValue]
+        From: !If [UseSesEmail, !Ref SesFromEmail, !Ref AWS::NoValue]
       Policies:
         PasswordPolicy:
           MinimumLength: 8
@@ -297,8 +354,23 @@ Resources:
         PreSignUp: !Ref PreSignupAlias
         PostConfirmation: !Ref PostConfirmationAlias
         PostAuthentication: !Ref PostAuthenticationAlias
-        PreTokenGeneration: !Ref PreTokenGenerationAlias
+        PreTokenGenerationConfig:
+          LambdaArn: !Ref PreTokenGenerationAlias
+          LambdaVersion: V2_0
+      UserPoolTier: ESSENTIALS
       Schema:
+        - Name: id
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: role
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: pubId
+          AttributeDataType: String
+          Mutable: true
+          Required: false
         - Name: email
           AttributeDataType: String
           Mutable: true
@@ -399,6 +471,7 @@ Resources:
       AllowedOAuthFlows:
         - code
       AllowedOAuthScopes:
+        - aws.cognito.signin.user.admin
         - email
         - openid
         - profile
@@ -406,6 +479,8 @@ Resources:
         - COGNITO
         - Kakao
       ReadAttributes:
+        - sub
+        - email_verified
         - email
         - nickname
         - name
@@ -427,6 +502,13 @@ Resources:
         - ALLOW_REFRESH_TOKEN_AUTH
         - ALLOW_USER_SRP_AUTH
         - ALLOW_USER_PASSWORD_AUTH
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 7
+      TokenValidityUnits:
+        AccessToken: days
+        IdToken: days
+        RefreshToken: days
 
   # Cognito -> Lambda invoke permission
   # 2) Trigger 연결이 실제로 동작하려면 Lambda permission 도 필요
@@ -436,7 +518,7 @@ Resources:
       FunctionName: !Ref PreSignupAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePostConfirmation:
     Type: AWS::Lambda::Permission
@@ -444,7 +526,7 @@ Resources:
       FunctionName: !Ref PostConfirmationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePostAuthentication:
     Type: AWS::Lambda::Permission
@@ -452,7 +534,7 @@ Resources:
       FunctionName: !Ref PostAuthenticationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
   AllowCognitoInvokePreTokenGeneration:
     Type: AWS::Lambda::Permission
@@ -460,9 +542,13 @@ Resources:
       FunctionName: !Ref PreTokenGenerationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
-      SourceArn: !GetAtt UserPool.Arn
+      SourceArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
 
 Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedPostAuthenticationArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${PostAuthenticationArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedPostConfirmationArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${PostConfirmationArtifactKey}:.layered.zip:-legacy']], '']
+  UseSesEmail: !Not [!Equals [!Ref SesEmailIdentityArn, ""]]
   HasExplicitUserPoolName: !Not [!Equals [!Ref CognitoUserPoolName, ""]]
   HasExplicitUserPoolClientName: !Not [!Equals [!Ref CognitoUserPoolClientName, ""]]
   HasCognitoCustomDomainName: !Not [!Equals [!Ref CognitoCustomDomainName, ""]]

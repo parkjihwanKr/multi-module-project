@@ -25,8 +25,8 @@ public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
     if (isDeleted) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ALREADY_DELETED_ITEM);
     }
-    // 4) draft 승인 단계가 모두 끝난 DRAFT_APPROVED 상태에서만 final 단계로 넘길 수 있도록 제한
-    if (!MemeEmojiPackStatus.DRAFT_APPROVED.equals(status)) {
+    // 4) 최종안 대기로 배정된 항목만 최종안을 제출할 수 있다.
+    if (!MemeEmojiPackStatus.FINAL_PENDING.equals(status)) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, status.getCode());
     }

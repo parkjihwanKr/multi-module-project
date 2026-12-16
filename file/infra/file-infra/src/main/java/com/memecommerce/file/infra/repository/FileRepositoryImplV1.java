@@ -3,6 +3,7 @@ package com.memecommerce.file.infra.repository;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.infra.command.FileCleanupCommand;
+import com.memecommerce.file.infra.ddb.schema.FileDdbSchema;
 import com.memecommerce.file.infra.ddb.support.FileRepositorySupport;
 import com.memecommerce.file.infra.validator.FileValidator;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult.Target;
@@ -27,10 +28,7 @@ public class FileRepositoryImplV1 {
   private final FileValidator fileValidator;
 
   public FileRepositoryImplV1(
-      DynamoDbClient dynamoDbClient,
-      String tableName,
-      FileValidator fileValidator
-  ) {
+      DynamoDbClient dynamoDbClient, String tableName, FileValidator fileValidator) {
     this.dynamoDbClient = FileRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.tableName = FileRepositorySupport.requireTable(tableName);
     this.fileValidator = requireFileValidator(fileValidator);
@@ -50,11 +48,10 @@ public class FileRepositoryImplV1 {
       String pk = fileValidator.requireCleanupTargetPk(target.getPk());
       String sk = fileValidator.requireCleanupTargetSk(target.getSk());
 
-      requests.add(WriteRequest.builder()
-          .deleteRequest(DeleteRequest.builder()
-              .key(key(pk, sk))
-              .build())
-          .build());
+      requests.add(
+          WriteRequest.builder()
+              .deleteRequest(DeleteRequest.builder().key(key(pk, sk)).build())
+              .build());
 
       if (requests.size() == DDB_BATCH_WRITE_LIMIT) {
         batchWrite(requests);
@@ -74,9 +71,8 @@ public class FileRepositoryImplV1 {
       Map<String, List<WriteRequest>> requestItems = new HashMap<>();
       requestItems.put(tableName, List.copyOf(requests));
 
-      BatchWriteItemRequest request = BatchWriteItemRequest.builder()
-          .requestItems(requestItems)
-          .build();
+      BatchWriteItemRequest request =
+          BatchWriteItemRequest.builder().requestItems(requestItems).build();
 
       Map<String, List<WriteRequest>> unprocessedItems =
           dynamoDbClient.batchWriteItem(request).unprocessedItems();
@@ -103,34 +99,28 @@ public class FileRepositoryImplV1 {
     for (int i = 0; i < MAX_RETRY_COUNT; i++) {
       if (remaining == null || remaining.isEmpty()) return;
 
-      BatchWriteItemRequest retryRequest = BatchWriteItemRequest.builder()
-          .requestItems(remaining)
-          .build();
+      BatchWriteItemRequest retryRequest =
+          BatchWriteItemRequest.builder().requestItems(remaining).build();
 
       remaining = dynamoDbClient.batchWriteItem(retryRequest).unprocessedItems();
     }
 
     if (remaining != null && !remaining.isEmpty()) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "파일 정리 대상 일부를 삭제하지 못했습니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_ARGUMENT, "파일 정리 대상 일부를 삭제하지 못했습니다.");
     }
   }
 
   private static FileValidator requireFileValidator(FileValidator fileValidator) {
     if (fileValidator == null) {
-      throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          "FileValidator는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.INVALID_ARGUMENT, "FileValidator는 필수입니다.");
     }
     return fileValidator;
   }
 
   private static Map<String, AttributeValue> key(String pk, String sk) {
     return Map.of(
-        "pk", AttributeValue.fromS(pk),
-        "sk", AttributeValue.fromS(sk)
-    );
+        FileDdbSchema.FIELD_USER_SUB, AttributeValue.fromS(pk),
+        FileDdbSchema.FIELD_FILE_ID, AttributeValue.fromS(sk));
   }
 
   private static String safeMessage(Exception e) {

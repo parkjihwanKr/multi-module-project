@@ -44,7 +44,7 @@ public class UserApiConverter {
     return SoftDeleteOrRestoreRequest.of(sub, flags);
   }
 
-  public static CheckNicknameRequest checkNicknameRequest(String sub, String id, String nickname){
-    return CheckNicknameRequest.of(sub, id, nickname);
+  public static CheckNicknameRequest checkNicknameRequest(String sub, String nickname){
+    return CheckNicknameRequest.of(sub, nickname);
   }
 }

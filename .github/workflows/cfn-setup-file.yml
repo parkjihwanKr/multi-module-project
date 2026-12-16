@@ -27,14 +27,6 @@ on:
         description: "S3 key for file event jar (must already exist)"
         required: true
         default: "bootstrap/file-event-adapters.jar"
-      private_bucket_name:
-        description: "Private asset bucket name override"
-        required: false
-        default: ""
-      public_bucket_name:
-        description: "Public asset bucket name override"
-        required: false
-        default: ""
       enable_file_outbox_consumers:
         description: "Enable DDB Stream/SQS event source mappings"
         required: false
@@ -66,14 +58,6 @@ on:
         required: false
         type: string
         default: "bootstrap/file-event-adapters.jar"
-      private_bucket_name:
-        required: false
-        type: string
-        default: ""
-      public_bucket_name:
-        required: false
-        type: string
-        default: ""
       enable_file_outbox_consumers:
         required: false
         type: string
@@ -103,12 +87,12 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
       REGISTER_UPLOADED_FILES_ARTIFACT_KEY: ${{ inputs.register_artifact_key || 'bootstrap/file-create-adapters.jar' }}
       FILE_EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || 'bootstrap/file-event-adapters.jar' }}
-      PRIVATE_BUCKET_NAME_INPUT: ${{ inputs.private_bucket_name || '' }}
-      PUBLIC_BUCKET_NAME_INPUT: ${{ inputs.public_bucket_name || '' }}
       ENABLE_FILE_OUTBOX_CONSUMERS: ${{ inputs.enable_file_outbox_consumers || 'true' }}
 
-      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
-      AUTH_STACK_NAME: memeowhub-auth-dev
+      USER_STACK_NAME: memeowhub-user-${{ inputs.deploy_env || 'dev' }}
+      PRODUCT_STACK_NAME: memeowhub-product-${{ inputs.deploy_env || 'dev' }}
+      INVENTORY_STACK_NAME: memeowhub-inventory-${{ inputs.deploy_env || 'dev' }}
+      COMMERCE_CATALOG_STACK_NAME: memeowhub-commerce-catalog-${{ inputs.deploy_env || 'dev' }}
       USERS_TABLE_NAME: memeowhub-users-${{ inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
@@ -131,48 +115,53 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
 
-      - name: Resolve Cognito authorizer environment
+      - name: Resolve session authorizer environment
         shell: bash
         run: |
           set -euo pipefail
 
-          AUTH_OUTPUTS="$(aws cloudformation describe-stacks \
-            --stack-name "${AUTH_STACK_NAME}" \
+          USER_OUTPUTS="$(aws cloudformation describe-stacks \
+            --stack-name "${USER_STACK_NAME}" \
             --query 'Stacks[0].Outputs' \
             --output json)"
 
-          COGNITO_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
-          COGNITO_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          SESSION_AUTHORIZER_ARN="$(jq -r '.[] | select(.OutputKey=="SessionAuthorizerArn") | .OutputValue // empty' <<< "${USER_OUTPUTS}")"
 
-          if [[ -z "${COGNITO_CLIENT_ID}" || "${COGNITO_CLIENT_ID}" == "None" ]]; then
-            echo "UserPoolClientId output is missing from ${AUTH_STACK_NAME}"
+          if [[ -z "${SESSION_AUTHORIZER_ARN}" || "${SESSION_AUTHORIZER_ARN}" == "None" ]]; then
+            echo "SessionAuthorizerArn output is missing from ${USER_STACK_NAME}"
             exit 1
           fi
 
-          if [[ -z "${COGNITO_USER_POOL_ID}" || "${COGNITO_USER_POOL_ID}" == "None" ]]; then
-            echo "UserPoolId output is missing from ${AUTH_STACK_NAME}"
-            exit 1
-          fi
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
 
-          echo "COGNITO_CLIENT_ID=${COGNITO_CLIENT_ID}" >> "$GITHUB_ENV"
-          echo "COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}" >> "$GITHUB_ENV"
-
-      - name: Derive file bucket names
+      - name: Resolve product draft table names
         shell: bash
         run: |
           set -euo pipefail
-          ACCOUNT_ID="$(aws sts get-caller-identity --query 'Account' --output text)"
 
-          PRIVATE_BUCKET_NAME="${PRIVATE_BUCKET_NAME_INPUT}"
-          if [[ -z "${PRIVATE_BUCKET_NAME}" ]]; then
-            PRIVATE_BUCKET_NAME="memeowhub-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
-          fi
+          resolve_output() {
+            local stack_name="$1"
+            local output_key="$2"
+            local value
+            value="$(aws cloudformation describe-stacks \
+              --stack-name "${stack_name}" \
+              --query "Stacks[0].Outputs[?OutputKey=='${output_key}'].OutputValue | [0]" \
+              --output text)"
+            if [[ -z "${value}" || "${value}" == "None" ]]; then
+              echo "${output_key} output is missing from ${stack_name}" >&2
+              exit 1
+            fi
+            printf '%s' "${value}"
+          }
 
-          PUBLIC_BUCKET_NAME="${PUBLIC_BUCKET_NAME_INPUT}"
-          if [[ -z "${PUBLIC_BUCKET_NAME}" ]]; then
-            PUBLIC_BUCKET_NAME="memeowhub-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
-          fi
+          echo "PRODUCTS_TABLE_NAME=$(resolve_output "${PRODUCT_STACK_NAME}" ProductsTableName)" >> "$GITHUB_ENV"
+          echo "INVENTORY_TABLE_NAME=$(resolve_output "${INVENTORY_STACK_NAME}" InventoryTableName)" >> "$GITHUB_ENV"
+          echo "COMMERCE_CATALOG_OUTBOX_TABLE_NAME=$(resolve_output "${COMMERCE_CATALOG_STACK_NAME}" CommerceCatalogOutboxTableName)" >> "$GITHUB_ENV"
 
+      - name: Set file bucket names
+        shell: bash
+        run: |
+          set -euo pipefail
           CREATE_CUSTOM_DOMAIN_MAPPING="true"
 
           if [[ "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "true" && "${ENABLE_FILE_OUTBOX_CONSUMERS}" != "false" ]]; then
@@ -180,8 +169,6 @@ jobs:
             exit 1
           fi
 
-          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
-          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}" >> "$GITHUB_ENV"
 
       - name: Validate CloudFormation template
@@ -197,13 +184,13 @@ jobs:
 
           PARAMETER_OVERRIDES=(
             DeployEnv="${DEPLOY_ENV}"
-            PrivateBucketName="${PRIVATE_BUCKET_NAME}"
-            PublicBucketName="${PUBLIC_BUCKET_NAME}"
             UsersTableName="${USERS_TABLE_NAME}"
+            ProductsTableName="${PRODUCTS_TABLE_NAME}"
+            InventoryTableName="${INVENTORY_TABLE_NAME}"
+            CommerceCatalogOutboxTableName="${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
             CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
-            ApiCustomDomainName="${API_CUSTOM_DOMAIN}"
-            CognitoClientId="${COGNITO_CLIENT_ID}"
-            CognitoUserPoolId="${COGNITO_USER_POOL_ID}"
+            ApiCustomDomainName="__shared__"
+            SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}"
             EnableFileOutboxConsumers="${ENABLE_FILE_OUTBOX_CONSUMERS}"
           )
 
@@ -228,7 +215,7 @@ jobs:
           fi
 
           set +e
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

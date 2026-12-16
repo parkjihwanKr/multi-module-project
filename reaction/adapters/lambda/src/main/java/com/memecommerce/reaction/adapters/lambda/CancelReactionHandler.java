@@ -4,11 +4,11 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -16,6 +16,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.reaction.api.converter.ReactionApiConverter;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.wiring.ReactionWiring;
+import java.util.Objects;
 
 /*
  * Route Path : DELETE /v1/reactions/{id}
@@ -24,47 +25,45 @@ import com.memecommerce.reaction.wiring.ReactionWiring;
 public class CancelReactionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final ReactionApplicationServiceV1 reactionApplicationService;
+  private final ReactionApplicationServiceV1 applicationService;
 
   public CancelReactionHandler() {
     this(ReactionWiring.applicationService());
   }
 
-  public CancelReactionHandler(ReactionApplicationServiceV1 reactionApplicationService) {
-    this.reactionApplicationService = reactionApplicationService;
+  public CancelReactionHandler(ReactionApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long startedAtNanos = System.nanoTime();
     try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+            startedAtNanos);
 
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      reactionApplicationService.cancel(
-          ReactionApiConverter.toCancelRequest(sub, id));
+      applicationService.cancel(ReactionApiConverter.toCancelRequest(sub, id));
 
-      return ApiSuccessResponses.noContents(t0, event.getRequestContext().getRequestId());
-    } catch (BusinessException be) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
-          be.getErrorCode(),
-          be.getMessage(),
-          t0);
-    } catch (IllegalArgumentException iae) {
+      return ApiSuccessResponses.noContents(
+          startedAtNanos, event.getRequestContext().getRequestId());
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (IllegalArgumentException exception) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.VALID_ERROR.getCode(), iae.getMessage(), t0);
-    } catch (Exception e) {
+          ErrorCode.VALID_ERROR.getCode(), exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
       return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", t0);
+          ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", startedAtNanos);
     }
   }
 }

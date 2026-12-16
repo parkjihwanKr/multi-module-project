@@ -11,6 +11,6 @@ import lombok.ToString;
 @RequiredArgsConstructor
 public final class ProviderCancelResult {
   private final String provider;
-  private final String providerPaymentKey;  // PG 결제키
-  private final String rawReceipt;          // 원본 응답(로그/감사용)
+  private final String providerPaymentKey; // PG 결제키
+  private final String rawReceipt; // 원본 응답(로그/감사용)
 }

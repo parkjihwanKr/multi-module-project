@@ -23,10 +23,18 @@ public class RefundProviderResult {
   private final String cancelStatus;
 
   public static RefundProviderResult of(
-      String provider, String paymentKey, String orderId,
-      String currency, String method, String status, String country,
-      String cancelReason, OffsetDateTime canceledAt, Long cancelAmount,
-      Long taxFreeAmount, String cancelStatus) {
+      String provider,
+      String paymentKey,
+      String orderId,
+      String currency,
+      String method,
+      String status,
+      String country,
+      String cancelReason,
+      OffsetDateTime canceledAt,
+      Long cancelAmount,
+      Long taxFreeAmount,
+      String cancelStatus) {
     return RefundProviderResult.builder()
         .provider(provider)
         .paymentKey(paymentKey)

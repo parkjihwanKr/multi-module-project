@@ -1,0 +1,18 @@
+plugins { id 'com.github.johnrengelman.shadow' }
+
+dependencies {
+    implementation project(":common:api")
+    implementation project(":common:error")
+    implementation project(":chatbot:api:chatbot-api")
+    implementation project(":chatbot:contract:chatbot-contract")
+    implementation project(":chatbot:wiring:chatbot-wiring")
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:json")
+    implementation "com.amazonaws:aws-lambda-java-core:1.2.3"
+    implementation "com.amazonaws:aws-lambda-java-events:3.11.5"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named("test") { useJUnitPlatform() }
+tasks.named("shadowJar") { archiveBaseName.set("chatbot-adapters"); archiveClassifier.set(""); mergeServiceFiles() }
+

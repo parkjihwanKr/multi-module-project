@@ -12,12 +12,11 @@ public final class ConfirmTossPaymentCommand {
   private final String orderId;
   private final String idempotencyKey;
   private final Long amount;
-  private final String currency;           // ISO-4217 ("KRW")
+  private final String currency; // ISO-4217 ("KRW")
 
   @Builder(toBuilder = true)
   private ConfirmTossPaymentCommand(
-      String paymentKey, String orderId, String idempotencyKey,
-      Long amount, String currency) {
+      String paymentKey, String orderId, String idempotencyKey, Long amount, String currency) {
     ValidationAssert.requireNonBlank("paymentKey", paymentKey);
     ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     ValidationAssert.requireNonBlank("orderId", orderId);
@@ -31,7 +30,7 @@ public final class ConfirmTossPaymentCommand {
     this.currency = currency;
   }
 
-  public static ConfirmTossPaymentCommand from(ConfirmApplyProviderCommand command){
+  public static ConfirmTossPaymentCommand from(ConfirmApplyProviderCommand command) {
     return ConfirmTossPaymentCommand.builder()
         .orderId(command.getOrderId())
         .amount(command.getTotalPrice().longValue())

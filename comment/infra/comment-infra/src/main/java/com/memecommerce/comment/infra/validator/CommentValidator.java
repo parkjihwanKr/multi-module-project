@@ -35,7 +35,15 @@ public class CommentValidator {
       throw new CommentCustomException(CommentExceptionCode.VALIDATION_COMMENT_REQUIRED);
 
     requireNonBlank(comment.getId(), CommentExceptionCode.VALIDATION_COMMENT_ID_REQUIRED);
-    requireNonBlank(comment.getPostId(), CommentExceptionCode.VALIDATION_POST_ID_REQUIRED);
+    if ((comment.getPostId() == null) == (comment.getCommerceCatalogId() == null))
+      throw new CommentCustomException(CommentExceptionCode.INVALID_ARGUMENT);
+    if (comment.getCommerceCatalogId() != null) {
+      if (comment.getParentCommentId() == null &&
+          (comment.getRating() == null || comment.getRating() < 1 || comment.getRating() > 5))
+        throw new CommentCustomException(CommentExceptionCode.INVALID_ARGUMENT);
+      if (comment.getParentCommentId() != null && comment.getRating() != null)
+        throw new CommentCustomException(CommentExceptionCode.INVALID_ARGUMENT);
+    }
     requireNonBlank(comment.getUserSub(), CommentExceptionCode.VALIDATION_USER_SUB_REQUIRED);
     requireNonBlank(comment.getContent(), CommentExceptionCode.VALIDATION_CONTENT_REQUIRED);
     requireNonNullInstant(comment.getCreatedAt());

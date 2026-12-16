@@ -5,6 +5,7 @@ import com.memecommerce.notification.port.stream.event.service.NotificationStrea
 import com.memecommere.notification.infra.stream.event.service.NotificationStreamEventServiceImplV1;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.util.Optional;
 
 public class NotificationStreamEventWiring {
@@ -14,23 +15,19 @@ public class NotificationStreamEventWiring {
       Optional.ofNullable(System.getenv("NOTIFICATION_OUTBOX_QUEUE_URL"))
           .orElse("notification.outbox.fifo");
 
-  private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile SqsEventPublisher cachedSqsPublisher;
-  private static volatile NotificationStreamEventServiceV1 cachedService;
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(NotificationStreamEventWiring.class);
+  private static final LazyWiring<SqsEventPublisher> cachedSqsPublisher =
+      new LazyWiring<>(NotificationStreamEventWiring.class);
+  private static final LazyWiring<NotificationStreamEventServiceV1> cachedService =
+      new LazyWiring<>(NotificationStreamEventWiring.class);
 
-  public static NotificationStreamEventServiceV1 streamEventService(){
-    NotificationStreamEventServiceV1 local = cachedService;
-    if (local != null) return local;
-
-    synchronized (NotificationStreamEventWiring.class) {
-      if (cachedService == null) {
-        cachedService =
+  public static NotificationStreamEventServiceV1 streamEventService() {
+    return cachedService.get(
+        () ->
             new NotificationStreamEventServiceImplV1(
                 sqsEventPublisher(),
-                requireNonBlank("NOTIFICATION_OUTBOX_QUEUE_URL", NOTIFICATION_OUTBOX_QUEUE_URL));
-      }
-      return cachedService;
-    }
+                requireNonBlank("NOTIFICATION_OUTBOX_QUEUE_URL", NOTIFICATION_OUTBOX_QUEUE_URL)));
   }
 
   public static NotificationStreamEventServiceV1 service(){
@@ -38,27 +35,11 @@ public class NotificationStreamEventWiring {
   }
 
   private static SqsEventPublisher sqsEventPublisher() {
-    SqsEventPublisher local = cachedSqsPublisher;
-    if (local != null) return local;
-
-    synchronized (NotificationStreamEventWiring.class) {
-      if (cachedSqsPublisher == null) {
-        cachedSqsPublisher = new SqsEventPublisher(objectMapper());
-      }
-      return cachedSqsPublisher;
-    }
+    return cachedSqsPublisher.get(() -> new SqsEventPublisher(objectMapper()));
   }
 
   private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) return local;
-
-    synchronized (NotificationStreamEventWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      }
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
 
   private static String requireNonBlank(String name, String value) {

@@ -27,6 +27,15 @@ on:
       consumer_event_artifact_key:
         description: "S3 key containing order consumer event deployment jar"
         required: true
+      fulfillment_artifact_key:
+        description: "S3 key containing fulfillment deployment jar"
+        required: true
+      delivery_artifact_key:
+        description: "S3 key containing delivery deployment jar"
+        required: true
+      delivery_webhook_artifact_key:
+        description: "S3 key containing delivery webhook deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -54,7 +63,11 @@ on:
       reservation_outbox_table_name:
         description: "Reservation outbox DynamoDB table name"
         required: false
-        default: "memeowhub-reservation-outbox-dev"
+        default: "memeowhub-reservations-outbox-dev"
+      promotions_table_name:
+        description: "Promotion DynamoDB table name"
+        required: false
+        default: "memeowhub-promotions-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -79,6 +92,15 @@ on:
         required: true
         type: string
       consumer_event_artifact_key:
+        required: true
+        type: string
+      fulfillment_artifact_key:
+        required: true
+        type: string
+      delivery_artifact_key:
+        required: true
+        type: string
+      delivery_webhook_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -108,7 +130,11 @@ on:
       reservation_outbox_table_name:
         required: false
         type: string
-        default: "memeowhub-reservation-outbox-dev"
+        default: "memeowhub-reservations-outbox-dev"
+      promotions_table_name:
+        required: false
+        type: string
+        default: "memeowhub-promotions-dev"
 
 permissions:
   contents: read
@@ -153,7 +179,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          if (( $(wc -c < "${TEMPLATE_FILE}") <= 51200 )); then
+            aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          else
+            echo "Order template exceeds the inline limit. CloudFormation validates it during the S3-backed deployment."
+          fi
 
   deploy:
     needs: validate
@@ -176,19 +206,22 @@ jobs:
       REFUND_ARTIFACT_KEY: ${{ inputs.refund_artifact_key || github.event.inputs.refund_artifact_key }}
       STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
       CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
+      FULFILLMENT_ARTIFACT_KEY: ${{ inputs.fulfillment_artifact_key || github.event.inputs.fulfillment_artifact_key }}
+      DELIVERY_ARTIFACT_KEY: ${{ inputs.delivery_artifact_key || github.event.inputs.delivery_artifact_key }}
+      DELIVERY_WEBHOOK_ARTIFACT_KEY: ${{ inputs.delivery_webhook_artifact_key || github.event.inputs.delivery_webhook_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
-      TOSS_BASE_URL: https://api.tosspayments.com
       PAYMENT_TABLE_NAME: memeowhub-payments-dev
       PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
       PRODUCT_TABLE_NAME: memeowhub-products-dev
-      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
+      COMMERCE_CATALOG_TABLE_NAME: memeowhub-commerce-catalog-dev
+      PROMOTIONS_TABLE_NAME: ${{ inputs.promotions_table_name || github.event.inputs.promotions_table_name || 'memeowhub-promotions-dev' }}
+      INVENTORY_TABLE_NAME: memeowhub-inventory-dev
       RESERVATION_TABLE_NAME: memeowhub-reservations-dev
       CART_TABLE_NAME: ${{ inputs.cart_table_name || github.event.inputs.cart_table_name || 'memeowhub-carts-dev' }}
       INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
-      RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservation-outbox-dev' }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservations-outbox-dev' }}
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-order
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -229,11 +262,16 @@ jobs:
           : "${REFUND_ARTIFACT_KEY:?REFUND_ARTIFACT_KEY is required}"
           : "${STREAM_EVENT_ARTIFACT_KEY:?STREAM_EVENT_ARTIFACT_KEY is required}"
           : "${CONSUMER_EVENT_ARTIFACT_KEY:?CONSUMER_EVENT_ARTIFACT_KEY is required}"
+          : "${FULFILLMENT_ARTIFACT_KEY:?FULFILLMENT_ARTIFACT_KEY is required}"
+          : "${DELIVERY_ARTIFACT_KEY:?DELIVERY_ARTIFACT_KEY is required}"
+          : "${DELIVERY_WEBHOOK_ARTIFACT_KEY:?DELIVERY_WEBHOOK_ARTIFACT_KEY is required}"
           : "${ORDERS_TABLE_NAME:?ORDERS_TABLE_NAME is required}"
           : "${ORDER_OUTBOX_TABLE_NAME:?ORDER_OUTBOX_TABLE_NAME is required}"
           : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
           : "${PAYMENT_OUTBOX_TABLE_NAME:?PAYMENT_OUTBOX_TABLE_NAME is required}"
           : "${PRODUCT_TABLE_NAME:?PRODUCT_TABLE_NAME is required}"
+          : "${COMMERCE_CATALOG_TABLE_NAME:?COMMERCE_CATALOG_TABLE_NAME is required}"
+          : "${PROMOTIONS_TABLE_NAME:?PROMOTIONS_TABLE_NAME is required}"
           : "${INVENTORY_TABLE_NAME:?INVENTORY_TABLE_NAME is required}"
           : "${RESERVATION_TABLE_NAME:?RESERVATION_TABLE_NAME is required}"
           : "${CART_TABLE_NAME:?CART_TABLE_NAME is required}"
@@ -248,6 +286,8 @@ jobs:
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
+            "SdkLayerArtifactKey="
+            "BurstPrepareArtifactKey="
             "PrepareArtifactKey=${PREPARE_ARTIFACT_KEY}"
             "CreateArtifactKey=${CREATE_ARTIFACT_KEY}"
             "QueryArtifactKey=${QUERY_ARTIFACT_KEY}"
@@ -255,7 +295,10 @@ jobs:
             "RefundArtifactKey=${REFUND_ARTIFACT_KEY}"
             "StreamEventArtifactKey=${STREAM_EVENT_ARTIFACT_KEY}"
             "ConsumerEventArtifactKey=${CONSUMER_EVENT_ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
+            "BurstConsumerEventArtifactKey="
+            "FulfillmentArtifactKey=${FULFILLMENT_ARTIFACT_KEY}"
+            "DeliveryArtifactKey=${DELIVERY_ARTIFACT_KEY}"
+            "DeliveryWebhookArtifactKey=${DELIVERY_WEBHOOK_ARTIFACT_KEY}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
             "ApiName=${API_NAME}"
@@ -264,19 +307,30 @@ jobs:
             "PaymentTableName=${PAYMENT_TABLE_NAME}"
             "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
             "ProductTableName=${PRODUCT_TABLE_NAME}"
+            "CommerceCatalogTableName=${COMMERCE_CATALOG_TABLE_NAME}"
+            "PromotionsTableName=${PROMOTIONS_TABLE_NAME}"
             "InventoryTableName=${INVENTORY_TABLE_NAME}"
             "ReservationTableName=${RESERVATION_TABLE_NAME}"
             "CartTableName=${CART_TABLE_NAME}"
             "InventoryOutboxTableName=${INVENTORY_OUTBOX_TABLE_NAME}"
             "ReservationOutboxTableName=${RESERVATION_OUTBOX_TABLE_NAME}"
-            "TossBaseUrl=${TOSS_BASE_URL}"
           )
-          if [[ -n "${TOSS_SECRET_KEY}" ]]; then
-            PARAMETER_OVERRIDES+=("TossSecretKey=${TOSS_SECRET_KEY}")
+          if [[ "${DEPLOY_ENV}" == "dev" ]]; then
+            PARAMETER_OVERRIDES+=(
+              "OrderPrepareQueueReadCapacityUnits=1"
+              "OrderPrepareQueueWriteCapacityUnits=1"
+            )
           fi
-          aws cloudformation deploy \
+          if [[ -z "${TOSS_SECRET_KEY}" ]]; then
+            echo "TOSS_SECRET_KEY is required for order expiry reconciliation" >&2
+            exit 1
+          fi
+          PARAMETER_OVERRIDES+=("TossSecretKey=${TOSS_SECRET_KEY}")
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
+            --s3-bucket "${ARTIFACT_BUCKET}" \
+            --s3-prefix "cloudformation/order/${GITHUB_SHA}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides "${PARAMETER_OVERRIDES[@]}"

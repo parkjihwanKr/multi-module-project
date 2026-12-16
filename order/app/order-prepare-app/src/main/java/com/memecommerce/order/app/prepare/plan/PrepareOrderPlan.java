@@ -1,19 +1,23 @@
 package com.memecommerce.order.app.prepare.plan;
 
-import com.memecommerce.order.port.service.prepare.usecase.command.DraftPrepareCommand;
 import com.memecommerce.order.app.prepare.command.HoldInventoryReservationCommand;
+import com.memecommerce.order.port.service.prepare.usecase.command.DraftPrepareCommand;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 @Builder
 public class PrepareOrderPlan {
-  public enum PrepareMode { NEW, REUSE, OVERWRITE }
+  public enum PrepareMode {
+    NEW,
+    REUSE,
+    OVERWRITE
+  }
 
   public enum InventoryAction {
     NONE,
-    INCREASE_RESERVED,
-    DECREASE_RESERVED
+    RESERVE,
+    RELEASE
   }
 
   private final DraftPrepareCommand orderCommand;
@@ -29,8 +33,7 @@ public class PrepareOrderPlan {
       InventoryAction inventoryAction,
       long inventoryDelta,
       PrepareMode prepareMode,
-      boolean duplicated
-  ) {
+      boolean duplicated) {
     return PrepareOrderPlan.builder()
         .orderCommand(orderCommand)
         .reservationCommand(reservationCommand)

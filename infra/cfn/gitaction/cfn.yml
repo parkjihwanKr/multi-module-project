@@ -1,5 +1,3 @@
-# 테스트
-
 AWSTemplateFormatVersion: "2010-09-09"
 Description: "GitHub Actions CFN Deploy Role - CloudFormation deploy and app infrastructure management"
 
@@ -25,6 +23,14 @@ Parameters:
     Type: String
     Description: "S3 artifact bucket name"
 
+  ArnPrefix:
+    Type: String
+    Default: "arn:aws"
+    Description: "AWS ARN prefix"
+
+Conditions:
+  CreateLegacyIamManagedPolicy: !Equals ["1", "0"]
+
 Resources:
   GitActionCfnCorePolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -34,7 +40,6 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) CloudFormation 배포 제어
           - Sid: CloudFormationDeploy
             Effect: Allow
             Action:
@@ -42,6 +47,7 @@ Resources:
               - cloudformation:UpdateStack
               - cloudformation:DeleteStack
               - cloudformation:ListStacks
+              - cloudformation:ListExports
               - cloudformation:ListStackResources
               - cloudformation:DescribeStacks
               - cloudformation:DescribeStackEvents
@@ -59,31 +65,28 @@ Resources:
               - cloudformation:ContinueUpdateRollback
             Resource: "*"
 
-          # 2) 배포 artifact bucket 조회
           - Sid: ReadDeploymentArtifactsBucket
             Effect: Allow
             Action:
               - s3:ListBucket
               - s3:GetBucketLocation
-            Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}"
+            Resource: !Sub "${ArnPrefix}:s3:::${ArtifactBucketName}"
 
-          # 3) 배포 artifact object 조회
           - Sid: ReadDeploymentArtifactsObject
             Effect: Allow
             Action:
               - s3:GetObject
               - s3:GetObjectVersion
-            Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
+            Resource: !Sub "${ArnPrefix}:s3:::${ArtifactBucketName}/*"
 
-  GitActionCfnIamManagedPolicyPolicy:
-    Type: AWS::IAM::ManagedPolicy
-    Properties:
-      ManagedPolicyName: gitaction-cfn-iam-managed-policy
-      Description: "Managed policy lifecycle policy for GitHub Actions CloudFormation deploy role"
-      PolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          # 1) Managed Policy 생성/조회/삭제
+          # Lambda artifact를 업로드한 뒤 동일 객체를 CloudFormation 배포에서 참조한다.
+          - Sid: WriteDeploymentArtifactsObject
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+            Resource: !Sub "${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/lambda/*"
+
           - Sid: ManageManagedPolicies
             Effect: Allow
             Action:
@@ -98,8 +101,9 @@ Resources:
               - iam:TagPolicy
               - iam:UntagPolicy
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/memeowhub-*"
+
           - Sid: ListManagedPolicies
             Effect: Allow
             Action:
@@ -107,7 +111,41 @@ Resources:
               - iam:ListPolicyTags
             Resource: "*"
 
-  # Gitaction / IAM 권한 생성 정책
+  GitActionCfnIamManagedPolicyPolicy:
+    Condition: CreateLegacyIamManagedPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-iam-managed-policy
+      Description: "Managed policy lifecycle policy for GitHub Actions CloudFormation deploy role"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManageManagedPolicies
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+              - iam:DeletePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/memeowhub-*"
+
+          - Sid: ListManagedPolicies
+            Effect: Allow
+            Action:
+              - iam:ListPolicies
+              - iam:ListPolicyTags
+            Resource: "*"
+
   GitActionCfnRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -116,7 +154,6 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) GitHub Actions 역할 생성/조회/수정/삭제
           - Sid: ManageGitActionRoles
             Effect: Allow
             Action:
@@ -136,28 +173,28 @@ Resources:
               - iam:ListRolePolicies
               - iam:GetRolePolicy
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-uploads-presign-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-register-uploaded-files-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-stream-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-consume-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-check-nickname-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-user-health-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/gitAction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-gitaction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-uploads-presign-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-register-uploaded-files-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-consume-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-auth-callback-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-login-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-get-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-logout-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-patch-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-check-nickname-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-patch-role-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-restore-user-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-refresh-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-health-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-commerce-catalog-scheduler-role-*"
 
-          # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
           - Sid: ReadGitActionPoliciesForAttachment
             Effect: Allow
             Action:
@@ -165,9 +202,10 @@ Resources:
               - iam:GetPolicyVersion
               - iam:ListPolicyVersions
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/memeowhub-gitaction-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:policy/memeowhub-*"
+
           - Sid: ListRolesAndAttachedPolicies
             Effect: Allow
             Action:
@@ -177,6 +215,26 @@ Resources:
               - iam:ListEntitiesForPolicy
             Resource: "*"
 
+          - Sid: ManageUserWithdrawalRoles
+            Effect: Allow
+            Action:
+            - iam:CreateRole
+            - iam:DeleteRole
+            - iam:GetRole
+            - iam:UpdateAssumeRolePolicy
+            - iam:TagRole
+            - iam:UntagRole
+            - iam:ListRolePolicies
+            - iam:ListAttachedRolePolicies
+            - iam:GetRolePolicy
+            - iam:PutRolePolicy
+            - iam:DeleteRolePolicy
+            - iam:AttachRolePolicy
+            - iam:DetachRolePolicy
+            Resource:
+            - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-lambda-role-*"
+            - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-scheduler-role-*"
+
   GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -185,32 +243,48 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) Lambda 실행 역할 전달
           - Sid: PassLambdaExecutionRoles
             Effect: Allow
             Action:
               - iam:PassRole
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-register-uploaded-files-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-check-nickname-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-register-uploaded-files-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-file-outbox-consume-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-auth-callback-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-login-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-get-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-logout-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-patch-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-check-nickname-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-patch-role-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-restore-user-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-refresh-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-user-health-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
 
-          # 2) Lambda 실행 역할 생성/수정/삭제
+          - Sid: PassGeneratedUserEmailRoleToLambda
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-*-UserEmailLambdaRole-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: PassPromotionSchedulerInvokeRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+
           - Sid: ManageLambdaExecutionRoles
             Effect: Allow
             Action:
@@ -232,32 +306,1591 @@ Resources:
               - iam:AttachRolePolicy
               - iam:DetachRolePolicy
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-uploads-presign-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-register-uploaded-files-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-stream-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-file-outbox-consume-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-check-nickname-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-uploads-presign-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-register-uploaded-files-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-file-outbox-stream-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-file-outbox-consume-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-auth-callback-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-login-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-get-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-logout-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-patch-my-info-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-check-nickname-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-patch-role-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-restore-user-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-refresh-role-*"
+              - !Sub "${ArnPrefix}:iam::*:role/memeowhub-user-health-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-promotion-scheduler-role-*"
 
-          # 3) AWS managed service-linked roles can be required the first time
-          # a region/account uses some managed services through CloudFormation.
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-*-UserEmailLambdaRole-*"
+
           - Sid: CreateAwsServiceLinkedRoles
             Effect: Allow
             Action:
               - iam:CreateServiceLinkedRole
-            Resource: !Sub "arn:${AWS::Partition}:iam::*:role/aws-service-role/*"
+            Resource: !Sub "${ArnPrefix}:iam::*:role/aws-service-role/*"
+
+          - Sid: PassUserWithdrawalLambdaRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+          - Sid: PassUserWithdrawalSchedulerRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-scheduler-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+
+  MemeowhubAdminCommerceCatalogDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-commerce-catalog-deploy
+      Description: "Unified CloudFormation deployment policy for the local administrator"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        # Commerce catalog tables
+        - Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:DescribeStream
+          - dynamodb:ListTagsOfResource
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          - dynamodb:UpdateTable
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:UpdateContinuousBackups
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-*/index/*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-*/stream/*
+        # Commerce catalog queues
+        - Effect: Allow
+          Action:
+          - sqs:CreateQueue
+          - sqs:DeleteQueue
+          - sqs:GetQueueAttributes
+          - sqs:GetQueueUrl
+          - sqs:ListQueueTags
+          - sqs:SetQueueAttributes
+          - sqs:TagQueue
+          - sqs:UntagQueue
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-*
+          - Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:commerce-catalog-*
+        # Promotion schedule groups
+        - Effect: Allow
+          Action:
+          - scheduler:CreateScheduleGroup
+          - scheduler:DeleteScheduleGroup
+          - scheduler:GetScheduleGroup
+          - scheduler:ListTagsForResource
+          - scheduler:TagResource
+          - scheduler:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/promotion-*
+        # Promotion schedules
+        - Effect: Allow
+          Action:
+          - scheduler:CreateSchedule
+          - scheduler:DeleteSchedule
+          - scheduler:GetSchedule
+          - scheduler:UpdateSchedule
+          - scheduler:ListTagsForResource
+          - scheduler:TagResource
+          - scheduler:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/promotion-*
+        # Reservation expiry rule
+        - Effect: Allow
+          Action:
+          - events:PutRule
+          - events:DescribeRule
+          - events:DeleteRule
+          - events:PutTargets
+          - events:RemoveTargets
+          - events:ListTargetsByRule
+          - events:ListTagsForResource
+          - events:TagResource
+          - events:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/expire-reservation-*
+        - Sid: ManageCommerceCatalogRoles
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:ListAttachedRolePolicies
+          - iam:ListInstanceProfilesForRole
+          - iam:ListRoleTags
+          - iam:UpdateRole
+          - iam:UpdateRoleDescription
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PutRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:DeleteRolePolicy
+          - iam:PassRole
+          - iam:CreateServiceLinkedRole
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-commerce-catalog-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/aws-service-role/*
+        # Lambda functions
+        - Effect: Allow
+          Action:
+          - lambda:CreateFunction
+          - lambda:DeleteFunction
+          - lambda:GetFunction
+          - lambda:GetFunctionConfiguration
+          - lambda:GetPolicy
+          - lambda:PublishVersion
+          - lambda:CreateAlias
+          - lambda:DeleteAlias
+          - lambda:GetAlias
+          - lambda:ListAliases
+          - lambda:UpdateAlias
+          - lambda:PutProvisionedConcurrencyConfig
+          - lambda:GetProvisionedConcurrencyConfig
+          - lambda:DeleteProvisionedConcurrencyConfig
+          - lambda:ListVersionsByFunction
+          - lambda:UpdateFunctionCode
+          - lambda:UpdateFunctionConfiguration
+          - lambda:TagResource
+          - lambda:UntagResource
+          - lambda:ListTags
+          - lambda:AddPermission
+          - lambda:RemovePermission
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*:*
+        # Publish uses layer names; read and delete use version ARNs.
+        - Effect: Allow
+          Action: lambda:PublishLayerVersion
+          Resource:
+          - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-order-aws-sdk-dev"
+          - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-order-best-practice-dev-aws-sdk"
+        - Effect: Allow
+          Action:
+          - lambda:GetLayerVersion
+          - lambda:DeleteLayerVersion
+          Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-order-aws-sdk-dev:*"
+        - Sid: ManageReservationInvocationSettings
+          Effect: Allow
+          Action:
+          - lambda:PutFunctionConcurrency
+          - lambda:GetFunctionConcurrency
+          - lambda:DeleteFunctionConcurrency
+          - lambda:PutFunctionEventInvokeConfig
+          - lambda:GetFunctionEventInvokeConfig
+          - lambda:UpdateFunctionEventInvokeConfig
+          - lambda:DeleteFunctionEventInvokeConfig
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:expire-reservation-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:burst-expire-reservation-adapters-*
+        - Sid: ReadLambdaResourcesForDeployment
+          Effect: Allow
+          Action:
+          - lambda:ListFunctions
+          Resource: '*'
+        # Lambda event source mappings
+        - Effect: Allow
+          Action:
+          - lambda:CreateEventSourceMapping
+          - lambda:DeleteEventSourceMapping
+          - lambda:GetEventSourceMapping
+          - lambda:ListEventSourceMappings
+          - lambda:UpdateEventSourceMapping
+          Resource: '*'
+        # HTTP APIs
+        - Effect: Allow
+          Action:
+          - apigateway:POST
+          - apigateway:PATCH
+          - apigateway:PUT
+          - apigateway:GET
+          - apigateway:DELETE
+          - apigateway:TagResource
+          - apigateway:UntagResource
+          Resource: '*'
+        - Sid: DescribeDevOrderPreparationCapacity
+          Effect: Allow
+          Action:
+          - dynamodb:DescribeTable
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-dev
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-orders-dev
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-prepare-queue-dev
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-inventory-dev
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-reservations-dev
+        - Sid: ReadDevProductForOrderPreparation
+          Effect: Allow
+          Action:
+          - dynamodb:GetItem
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-dev
+        - Sid: InvokeDevOrderPreparationAndStatus
+          Effect: Allow
+          Action:
+          - lambda:InvokeFunction
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:prepare-order-line-adapters-dev
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-queued-product-order-adapters-dev
+        - Sid: ReadOrderBurstMetrics
+          Effect: Allow
+          Action: cloudwatch:GetMetricStatistics
+          Resource: '*'
+          Condition:
+            StringEquals:
+              aws:RequestedRegion:
+                Ref: AWS::Region
+        - Sid: ReadDevOrderBurstConsumerLogs
+          Effect: Allow
+          Action: logs:FilterLogEvents
+          Resource:
+            Fn::Sub: ${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/consume-product-order-queue-adapters-dev:*
+
+  MemeowhubAdminProductDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-product-deploy-passrole
+      Description: "Product CloudFormation deployment policy for the local user"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PassProductLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+
+          # AWS::Lambda::Version 생성 시 CloudFormation이 기존 버전을 조회한다.
+          - Sid: ManageProductLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:PublishVersion
+              - lambda:CreateAlias
+              - lambda:DeleteAlias
+              - lambda:GetAlias
+              - lambda:ListAliases
+              - lambda:UpdateAlias
+              - lambda:PutProvisionedConcurrencyConfig
+              - lambda:GetProvisionedConcurrencyConfig
+              - lambda:DeleteProvisionedConcurrencyConfig
+              - lambda:ListTags
+              - lambda:ListVersionsByFunction
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-product-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-product-*:*"
+
+          - Sid: ManageProductLambdaEventSourceMappings
+            Effect: Allow
+            Action:
+              - lambda:CreateEventSourceMapping
+              - lambda:DeleteEventSourceMapping
+              - lambda:GetEventSourceMapping
+              - lambda:ListEventSourceMappings
+              - lambda:UpdateEventSourceMapping
+            Resource: "*"
+
+          - Sid: ReadDynamoDbAccountStateForDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageDeploymentRoute53
+            Effect: Allow
+            Action:
+              - route53:ChangeResourceRecordSets
+              - route53:GetHostedZone
+              - route53:ListResourceRecordSets
+              - route53:ListHostedZonesByName
+              - route53:ListTagsForResource
+            Resource: "*"
+
+          - Sid: ReadLambdaResourcesForProductDeployment
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManageProductLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-product-lambda-role-*"
+
+          - Sid: ManageProductTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-*/stream/*"
+
+          - Sid: ReadDynamoDbAccountStateForProductDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageProductQueues
+            Effect: Allow
+            Action:
+              - sqs:CreateQueue
+              - sqs:DeleteQueue
+              - sqs:GetQueueAttributes
+              - sqs:GetQueueUrl
+              - sqs:ListQueueTags
+              - sqs:SetQueueAttributes
+              - sqs:TagQueue
+              - sqs:UntagQueue
+            Resource: !Sub "${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-product-outbox-*"
+
+          - Sid: ManageProductHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+  MemeowhubAdminEmojiDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-emoji-deploy-passrole
+      Description: "Emoji CloudFormation deployment policy for the local user"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PassEmojiLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource:
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-emoji-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-emoji-item-entitlement-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManageEmojiLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:PublishVersion
+              - lambda:CreateAlias
+              - lambda:DeleteAlias
+              - lambda:GetAlias
+              - lambda:ListAliases
+              - lambda:UpdateAlias
+              - lambda:PutProvisionedConcurrencyConfig
+              - lambda:GetProvisionedConcurrencyConfig
+              - lambda:DeleteProvisionedConcurrencyConfig
+              - lambda:ListTags
+              - lambda:ListVersionsByFunction
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-emoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-emoji-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-emojis-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-emojis-*:*"
+
+          - Sid: ReadLambdaResourcesForEmojiDeployment
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManageEmojiLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource:
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-emoji-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-emoji-item-entitlement-lambda-role-*"
+
+          - Sid: ManageEmojiTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emojis-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emojis-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emojis-*/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-emoji-item-entitlements-*/index/*"
+
+          - Sid: ReadDynamoDbAccountStateForEmojiDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageEmojiHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+          - Sid: ManageEmojiCustomDomainDns
+            Effect: Allow
+            Action:
+              - route53:ChangeResourceRecordSets
+              - route53:GetHostedZone
+              - route53:ListResourceRecordSets
+              - route53:ListHostedZonesByName
+              - route53:ListTagsForResource
+            Resource: "*"
+
+  MemeowhubAdminEmojiDeployGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: memeowhub-admin-emoji-deploy
+      ManagedPolicyArns:
+        - !Ref MemeowhubAdminEmojiDeployPassRolePolicy
+  MemeowhubAdminEmojiDeployMembership:
+    Type: AWS::IAM::UserToGroupAddition
+    Properties:
+      GroupName: !Ref MemeowhubAdminEmojiDeployGroup
+      Users:
+        - memeowhub-admin
+
+  MemeowhubAdminMemeEmojiDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-meme-emoji-deploy-passrole
+      Description: "Meme Emoji CloudFormation deployment policy for the local user"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PassMemeEmojiLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-meme-emoji-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManageMemeEmojiLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:ListTags
+              - lambda:ListVersionsByFunction
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-meme-emoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-meme-emoji-*:*"
+
+          - Sid: ReadLambdaResourcesForMemeEmojiDeployment
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManageMemeEmojiLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-meme-emoji-lambda-role-*"
+
+          - Sid: ManageMemeEmojiTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-emojis-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-emojis-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-emojis-*/stream/*"
+
+          - Sid: ReadDynamoDbAccountStateForMemeEmojiDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageMemeEmojiHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+          - Sid: ManageMemeEmojiCustomDomainDns
+            Effect: Allow
+            Action:
+              - route53:ChangeResourceRecordSets
+              - route53:GetHostedZone
+              - route53:ListResourceRecordSets
+              - route53:ListHostedZonesByName
+              - route53:ListTagsForResource
+            Resource: "*"
+
+  MemeowhubAdminOrderDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-order-deploy-passrole
+      Description: "Order CloudFormation deployment policy for the local user"
+      Roles:
+        - !Ref GitHubOidcCfnRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PassOrderLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource:
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-*-EmojiItemOrderRole-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManageOrderLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:PublishVersion
+              - lambda:CreateAlias
+              - lambda:DeleteAlias
+              - lambda:GetAlias
+              - lambda:ListAliases
+              - lambda:UpdateAlias
+              - lambda:PutProvisionedConcurrencyConfig
+              - lambda:GetProvisionedConcurrencyConfig
+              - lambda:DeleteProvisionedConcurrencyConfig
+              - lambda:ListTags
+              - lambda:ListVersionsByFunction
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*order-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*order-*:*"
+
+          - Sid: ManageOrderLambdaEventSourceMappings
+            Effect: Allow
+            Action:
+              - lambda:CreateEventSourceMapping
+              - lambda:DeleteEventSourceMapping
+              - lambda:GetEventSourceMapping
+              - lambda:ListEventSourceMappings
+              - lambda:UpdateEventSourceMapping
+            Resource: "*"
+
+          - Sid: ReadOrderLambdaResources
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManageOrderLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource:
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-lambda-role-*"
+              - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-*-EmojiItemOrderRole-*"
+
+          - Sid: ManageOrderTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-orders-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-orders-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-orders-*/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-*-EmojiItemOrder*"
+
+          - Sid: ReadDynamoDbAccountStateForOrderDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageOrderQueues
+            Effect: Allow
+            Action:
+              - sqs:CreateQueue
+              - sqs:DeleteQueue
+              - sqs:GetQueueAttributes
+              - sqs:GetQueueUrl
+              - sqs:ListQueueTags
+              - sqs:SetQueueAttributes
+              - sqs:TagQueue
+              - sqs:UntagQueue
+            Resource:
+              - !Sub "${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-order-outbox-*"
+              - !Sub "${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-order-*-EmojiItemOrder*"
+
+          # 자동 생성된 이름과 롤백 시 삭제/조회까지 같은 범위로 허용한다.
+          - Sid: ManageEmojiItemOrderDlqAlarm
+            Effect: Allow
+            Action:
+              - cloudwatch:PutMetricAlarm
+              - cloudwatch:DeleteAlarms
+              - cloudwatch:DescribeAlarms
+              - cloudwatch:ListTagsForResource
+              - cloudwatch:TagResource
+              - cloudwatch:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-*-EmojiItemOrderDlqAlarm-*"
+              - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-*-memeowhub-order-*-*"
+              - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-*-memeowhub-burst-order-*-*"
+
+          - Sid: ManageEmojiItemOrderPublishRecoveryRule
+            Effect: Allow
+            Action:
+              - events:PutRule
+              - events:DeleteRule
+              - events:DescribeRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTargetsByRule
+              - events:ListTagsForResource
+              - events:TagResource
+              - events:UntagResource
+            Resource: !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-order-*-RecoverBurstEmojiItemOrder*"
+
+          - Sid: ManageOrderAutoConfirmSchedule
+            Effect: Allow
+            Action:
+              - scheduler:CreateSchedule
+              - scheduler:GetSchedule
+              - scheduler:UpdateSchedule
+              - scheduler:DeleteSchedule
+            Resource: !Sub "${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/memeowhub-order-*-AutoConfirmCompletedOrdersSche*"
+
+          - Sid: PassOrderAutoConfirmSchedulerRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-auto-confirm-scheduler-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+
+          - Sid: ManageOrderHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+  MemeowhubAdminDevEmojiItemOrderIntakeLogsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-dev-emoji-item-order-intake-logs
+      Groups:
+        - !Ref MemeowhubAdminEmojiItemOrderDeployGroup
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: logs:FilterLogEvents
+            Resource:
+              - !Sub '${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/memeowhub-order-dev-BurstPrepareEmojiItemOrderLine-*:*'
+              - !Sub '${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/memeowhub-order-cost-optimizer-dev-IntakeFn-*:*'
+
+  MemeowhubAdminOrderAutoConfirmSchedulePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-order-auto-confirm-schedule
+      Groups:
+        - !Ref MemeowhubAdminEmojiItemOrderDeployGroup
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - scheduler:CreateSchedule
+              - scheduler:GetSchedule
+              - scheduler:UpdateSchedule
+              - scheduler:DeleteSchedule
+            Resource: !Sub "${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/memeowhub-order-*-AutoConfirmCompletedOrdersSche*"
+
+          - Sid: PassOrderAutoConfirmSchedulerRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-auto-confirm-scheduler-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+
+  MemeowhubAdminGeneralOrderAlarmDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-general-order-alarm-deploy
+      Groups:
+        - !Ref MemeowhubAdminEmojiItemOrderDeployGroup
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManageGeneralOrderMonitoringAlarms
+            Effect: Allow
+            Action:
+              - cloudwatch:PutMetricAlarm
+              - cloudwatch:DescribeAlarms
+              - cloudwatch:DeleteAlarms
+              - cloudwatch:ListTagsForResource
+              - cloudwatch:TagResource
+              - cloudwatch:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-dev-memeowhub-order-dev-*"
+              - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-prod-memeowhub-order-prod-*"
+
+  # 사용자 인라인 정책 합계와 관리형 정책 직접 연결 제한을 피한다.
+  MemeowhubAdminEmojiItemOrderDeployGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: memeowhub-admin-emoji-item-order-deploy
+      Policies:
+        - PolicyName: emoji-item-order-deployment
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListInstanceProfilesForRole
+                  - iam:ListRoleTags
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-*-EmojiItemOrderRole-*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-*-EmojiItemOrderRole-*"
+                  - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-cost-optimizer-*-*Role-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Sid: ManageCostOptimizerExecutionRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:GetRole
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:DeleteRole
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:DeleteRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-cost-optimizer-*-*Role-*"
+              - Sid: ManageCostOptimizerBasicExecutionPolicyAttachment
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-cost-optimizer-*-*Role-*"
+                Condition:
+                  ArnEquals:
+                    iam:PolicyARN: !Sub "${ArnPrefix}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              - Sid: ReadCostOptimizerLambdaConfiguration
+                Effect: Allow
+                Action:
+                  - lambda:GetFunctionCodeSigningConfig
+                  - lambda:GetFunctionRecursionConfig
+                  - lambda:GetFunctionScalingConfig
+                  - lambda:GetRuntimeManagementConfig
+                Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:memeowhub-order-cost-optimizer-*"
+              - Sid: ManageCostOptimizerRecoveryInvokeConfig
+                Effect: Allow
+                Action:
+                  - lambda:PutFunctionEventInvokeConfig
+                  - lambda:GetFunctionEventInvokeConfig
+                  - lambda:UpdateFunctionEventInvokeConfig
+                  - lambda:DeleteFunctionEventInvokeConfig
+                  - lambda:ListFunctionEventInvokeConfigs
+                Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:memeowhub-order-cost-optimizer-*-PublishRecovery*"
+              - Sid: TagCostOptimizerEventSourceMappings
+                Effect: Allow
+                Action:
+                  - lambda:TagResource
+                  - lambda:UntagResource
+                  - lambda:ListTags
+                Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:event-source-mapping:*"
+              - Sid: ReadCostOptimizerTableConfiguration
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeContributorInsights
+                  - dynamodb:DescribeKinesisStreamingDestination
+                  - dynamodb:GetResourcePolicy
+                Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-cost-optimizer-*-EmojiItemOrder*"
+              - Sid: ManageCostOptimizerStagedTemplates
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${ArnPrefix}:s3:::${ArtifactBucketName}/cloudformation/burst-cost-optimizer/*"
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                Resource:
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-*-EmojiItemOrderDlqAlarm-*"
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-cost-optimizer-*-*Alarm-*"
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-*-memeowhub-order-cost-optimizer-*-*"
+              - Sid: ManageOrderCostOptimizerApiAccessLogDelivery
+                Effect: Allow
+                Action:
+                  - logs:CreateLogDelivery
+                  - logs:UpdateLogDelivery
+                  - logs:DeleteLogDelivery
+                  - logs:GetLogDelivery
+                  - logs:ListLogDeliveries
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeLogGroups
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: ManageCostOptimizerLogGroups
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DeleteLogGroup
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - logs:ListTagsForResource
+                  - logs:GetDataProtectionPolicy
+                  - logs:DeleteDataProtectionPolicy
+                Resource:
+                  - !Sub "${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:memeowhub-order-cost-optimizer-*-ApiAccessLogGroup-*"
+                  - !Sub "${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/memeowhub-order-cost-optimizer-*"
+              - Sid: ReadCostOptimizerRegionalResourceLists
+                Effect: Allow
+                Action:
+                  - logs:DescribeIndexPolicies
+                  - events:ListRules
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Effect: Allow
+                Action:
+                  - events:PutRule
+                  - events:DeleteRule
+                  - events:DescribeRule
+                  - events:PutTargets
+                  - events:RemoveTargets
+                  - events:ListTargetsByRule
+                  - events:ListTagsForResource
+                  - events:TagResource
+                  - events:UntagResource
+                Resource:
+                  - !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-order-*-RecoverBurstEmojiItemOrder*"
+                  - !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-order-cost-optimizer-*-PublishRecovery*"
+
+  MemeowhubAdminEmojiItemOrderDeployMembership:
+    Type: AWS::IAM::UserToGroupAddition
+    Properties:
+      GroupName: !Ref MemeowhubAdminEmojiItemOrderDeployGroup
+      Users:
+        - memeowhub-admin
+
+  MemeowhubAdminBestPracticeDeployGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: memeowhub-admin-best-practice-deploy
+      Policies:
+        - PolicyName: best-practice-deployment
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PublishBestPracticeSdkLayer
+                Effect: Allow
+                Action: lambda:PublishLayerVersion
+                Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-order-best-practice-*-aws-sdk"
+              - Sid: ManageBestPracticeSdkLayerVersions
+                Effect: Allow
+                Action:
+                  - lambda:GetLayerVersion
+                  - lambda:DeleteLayerVersion
+                Resource: !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-order-best-practice-*-aws-sdk:*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-best-practice-*-*Role-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Sid: ManageBestPracticeExecutionRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:GetRole
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:DeleteRole
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:DeleteRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource:
+                  - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-best-practice-*-*Role-*"
+              - Sid: ManageBestPracticeBasicExecutionPolicyAttachment
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource:
+                  - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-best-practice-*-*Role-*"
+                Condition:
+                  ArnEquals:
+                    iam:PolicyARN: !Sub "${ArnPrefix}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              - Sid: ReadBestPracticeLambdaConfiguration
+                Effect: Allow
+                Action:
+                  - lambda:GetFunctionCodeSigningConfig
+                  - lambda:GetFunctionRecursionConfig
+                  - lambda:GetFunctionScalingConfig
+                  - lambda:GetRuntimeManagementConfig
+                Resource:
+                  - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:memeowhub-order-best-practice-*"
+              - Sid: ManageBestPracticeRecoveryInvokeConfig
+                Effect: Allow
+                Action:
+                  - lambda:PutFunctionEventInvokeConfig
+                  - lambda:GetFunctionEventInvokeConfig
+                  - lambda:UpdateFunctionEventInvokeConfig
+                  - lambda:DeleteFunctionEventInvokeConfig
+                  - lambda:ListFunctionEventInvokeConfigs
+                Resource:
+                  - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:memeowhub-order-best-practice-*-PublishRecovery*"
+              - Sid: ReadBestPracticeTableConfiguration
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeContributorInsights
+                  - dynamodb:DescribeKinesisStreamingDestination
+                  - dynamodb:GetResourcePolicy
+                Resource:
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-best-practice-*-EmojiItemOrder*"
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                Resource:
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-best-practice-*-*Alarm-*"
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-*-memeowhub-order-best-practice-*-*"
+                  - !Sub "${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-order-monitoring-*-memeowhub-order-blue-green-*-OrderRouterApiServerErrorAlarm"
+              - Sid: ChangeBlueGreenRoutingPhase
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-blue-green-*-RoutingState-*"
+              - Sid: CheckBestPracticeOrderDrain
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-order-best-practice-*-EmojiItemOrder*"
+              - Sid: CheckBestPracticePaymentDrain
+                Effect: Allow
+                Action: dynamodb:BatchGetItem
+                Resource:
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-orders-*"
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-payments-*"
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-payment-retries-*"
+              - Sid: ManageBestPracticeLogGroups
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DeleteLogGroup
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - logs:ListTagsForResource
+                  - logs:GetDataProtectionPolicy
+                  - logs:DeleteDataProtectionPolicy
+                Resource:
+                  - !Sub "${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:memeowhub-order-best-practice-*-ApiAccessLogGroup-*"
+                  - !Sub "${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/memeowhub-order-best-practice-*"
+              - Effect: Allow
+                Action:
+                  - events:PutRule
+                  - events:DeleteRule
+                  - events:DescribeRule
+                  - events:PutTargets
+                  - events:RemoveTargets
+                  - events:ListTargetsByRule
+                  - events:ListTagsForResource
+                  - events:TagResource
+                  - events:UntagResource
+                Resource:
+                  - !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-order-best-practice-*-PublishRecovery*"
+
+  MemeowhubAdminBestPracticeDeployMembership:
+    Type: AWS::IAM::UserToGroupAddition
+    Properties:
+      GroupName: !Ref MemeowhubAdminBestPracticeDeployGroup
+      Users:
+        - memeowhub-admin
+
+  MemeowhubAdminDevMockBuyerGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: memeowhub-admin-dev-mock-buyers
+      Policies:
+        - PolicyName: dev-mock-buyer-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-users-dev"
+                  - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-sessions-dev"
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-sessions-dev/index/sessionId-index"
+
+  MemeowhubAdminDevMockBuyerDeletePolicy:
+    Type: AWS::IAM::GroupPolicy
+    Properties:
+      GroupName: !Ref MemeowhubAdminDevMockBuyerGroup
+      PolicyName: dev-mock-buyer-delete
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: dynamodb:DeleteItem
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-users-dev"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-sessions-dev"
+
+  MemeowhubAdminDevMockBuyerMembership:
+    Type: AWS::IAM::UserToGroupAddition
+    Properties:
+      GroupName: !Ref MemeowhubAdminDevMockBuyerGroup
+      Users:
+        - memeowhub-admin
+
+  MemeowhubAdminMemeDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-meme-deploy-passrole
+      Description: "Meme CloudFormation deployment policy for the local user"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # meme.yml의 모든 Lambda Function이 공통 MemeLambdaRole을 전달한다.
+          - Sid: PassMemeLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-meme-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManageMemeLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:ListTags
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-meme-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-meme-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-memes-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*-memes-*:*"
+
+          - Sid: ReadMemeLambdaResources
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManageMemeLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-meme-lambda-role-*"
+
+          - Sid: ManageMemeTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-meme-*/stream/*"
+
+          - Sid: ReadDynamoDbAccountStateForMemeDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManageMemeHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+          # CreateCustomDomain=true인 배포에서만 MemeDomainName/MemeRoute53Record가 생성된다.
+          - Sid: ManageMemeCustomDomainDns
+            Effect: Allow
+            Action:
+              - route53:ChangeResourceRecordSets
+              - route53:GetHostedZone
+              - route53:ListResourceRecordSets
+              - route53:ListHostedZonesByName
+              - route53:ListTagsForResource
+            Resource: "*"
+
+  MemeowhubAdminPaymentDeployPassRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-payment-deploy-passrole
+      Description: "Payment CloudFormation deployment policy for the local user"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PassPaymentLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-payment-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManagePaymentLambdas
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              # SnapStart는 published version에서만 적용되므로 Version/Alias lifecycle 권한이 필요하다.
+              - lambda:PublishVersion
+              - lambda:CreateAlias
+              - lambda:DeleteAlias
+              - lambda:GetAlias
+              - lambda:ListAliases
+              - lambda:UpdateAlias
+              - lambda:ListVersionsByFunction
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:ListTags
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*payment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:*payment-*:*"
+
+          - Sid: ManagePaymentLambdaEventSourceMappings
+            Effect: Allow
+            Action:
+              - lambda:CreateEventSourceMapping
+              - lambda:DeleteEventSourceMapping
+              - lambda:GetEventSourceMapping
+              - lambda:ListEventSourceMappings
+              - lambda:UpdateEventSourceMapping
+            Resource: "*"
+
+          - Sid: ReadPaymentLambdaResources
+            Effect: Allow
+            Action:
+              - lambda:ListFunctions
+            Resource: "*"
+
+          - Sid: ManagePaymentLambdaExecutionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-payment-lambda-role-*"
+
+          - Sid: ManagePaymentTables
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:DescribeStream
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:UpdateTable
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:UpdateContinuousBackups
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-payments-*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-payments-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-payments-*/stream/*"
+
+          - Sid: ReadDynamoDbAccountStateForPaymentDeployment
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: ManagePaymentQueues
+            Effect: Allow
+            Action:
+              - sqs:CreateQueue
+              - sqs:DeleteQueue
+              - sqs:GetQueueAttributes
+              - sqs:GetQueueUrl
+              - sqs:ListQueueTags
+              - sqs:SetQueueAttributes
+              - sqs:TagQueue
+              - sqs:UntagQueue
+            Resource: !Sub "${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-payment-outbox-*"
+
+          - Sid: ManagePaymentHttpApi
+            Effect: Allow
+            Action:
+              - apigateway:POST
+              - apigateway:PATCH
+              - apigateway:PUT
+              - apigateway:GET
+              - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource: "*"
+
+  MemeowhubAdminPaymentRetryRecoveryManagedPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-payment-retry-recovery-deploy
+      Groups:
+        - !Ref MemeowhubAdminBestPracticeDeployGroup
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManagePaymentRetryRecoveryRules
+            Effect: Allow
+            Action:
+              - events:DescribeRule
+              - events:PutRule
+              - events:DeleteRule
+              - events:ListTargetsByRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTagsForResource
+              - events:TagResource
+              - events:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-payment-*-RetryRecoverySchedule?-*"
+              - !Sub "${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-payment-*-BurstRetryRecoverySchedule?-*"
+
+          - Sid: PassBlueGreenRouterExecutionRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-order-blue-green-*-RouterRole-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+          - Sid: ManagePaymentRetryRecoveryInvokeConfig
+            Effect: Allow
+            Action:
+              - lambda:GetFunctionEventInvokeConfig
+              - lambda:PutFunctionEventInvokeConfig
+              - lambda:UpdateFunctionEventInvokeConfig
+              - lambda:DeleteFunctionEventInvokeConfig
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:recover-payments-adapters-*:$LATEST"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:burst-recover-payments-adapters-*:$LATEST"
 
   GitActionCfnAppResourcePolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -267,7 +1900,28 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) Lambda 함수 생성/수정/삭제
+          # Keep the order deployment grants already provided by the packaged layer policy.
+          - Sid: PublishExistingOrderLayers
+            Effect: Allow
+            Action: lambda:PublishLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-*-order-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-order-*"
+          - Sid: ManageExistingOrderLayerVersions
+            Effect: Allow
+            Action:
+              - lambda:GetLayerVersion
+              - lambda:DeleteLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-*-order-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-order-*:*"
+          - Sid: InvokePromotionManifestBootstrap
+            Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-dev"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-prod"
+
           - Sid: ManageApplicationLambdas
             Effect: Allow
             Action:
@@ -294,32 +1948,48 @@ Resources:
               - lambda:TagResource
               - lambda:UntagResource
             Resource:
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memeowhub-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-comment-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-reply-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-consumer-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:comment-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:reply-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:post-confirmation-handler-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:auth-callback-adapters-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memeowhub-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-comment-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-reply-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-consumer-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:comment-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:reply-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:post-confirmation-handler-*:*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:auth-callback-adapters-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:memeowhub-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-adapters"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-adapters-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:api-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-handler"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-handler-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-comment-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-reply-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-consumer-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:comment-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:reply-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:post-confirmation-handler-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:auth-callback-adapters-*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:memeowhub-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-adapters:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-adapters-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:api-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-handler:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-handler-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-comment-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-reply-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-consumer-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:comment-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:reply-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:post-confirmation-handler-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:auth-callback-adapters-*:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-product:*"
+              - !Sub "${ArnPrefix}:lambda:*:*:function:*-product-*:*"
+
+          - Sid: ManageReservationInvocationSettings
+            Effect: Allow
+            Action:
+              - lambda:PutFunctionConcurrency
+              - lambda:GetFunctionConcurrency
+              - lambda:DeleteFunctionConcurrency
+              - lambda:PutFunctionEventInvokeConfig
+              - lambda:GetFunctionEventInvokeConfig
+              - lambda:UpdateFunctionEventInvokeConfig
+              - lambda:DeleteFunctionEventInvokeConfig
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:expire-reservation-adapters-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:burst-expire-reservation-adapters-*"
 
           - Sid: ManageLambdaEventSourceMappings
             Effect: Allow
@@ -338,7 +2008,63 @@ Resources:
               - lambda:ListEventSourceMappings
             Resource: "*"
 
-          # 2) API Gateway 관리
+          - Sid: ManageUserWithdrawalLambda
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:PutFunctionConcurrency
+              - lambda:GetFunctionConcurrency
+              - lambda:DeleteFunctionConcurrency
+              - lambda:TagResource
+              - lambda:UntagResource
+              - lambda:ListTags
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:prepare-user-withdrawal-adapters-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:archive-user-withdrawal-adapters-*"
+          - Sid: ManageUserWithdrawalArchiveBucket
+            Effect: Allow
+            Action:
+              - s3:CreateBucket
+              - s3:GetBucketLocation
+              - s3:GetBucketPolicy
+              - s3:PutBucketPolicy
+              - s3:DeleteBucketPolicy
+              - s3:GetBucketPublicAccessBlock
+              - s3:PutBucketPublicAccessBlock
+              - s3:GetBucketOwnershipControls
+              - s3:PutBucketOwnershipControls
+              - s3:GetEncryptionConfiguration
+              - s3:PutEncryptionConfiguration
+              - s3:GetBucketTagging
+              - s3:PutBucketTagging
+              - s3:ListBucket
+            Resource: !Sub "${ArnPrefix}:s3:::memeowhub-withdrawal-archive-${AWS::AccountId}-*-${AWS::Region}"
+          - Sid: ManageUserWithdrawalTable
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:UpdateTable
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:ListTagsOfResource
+            Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-user-withdrawal-jobs-*"
+
+          - Sid: ManageUserWithdrawalSchedule
+            Effect: Allow
+            Action:
+            - scheduler:CreateSchedule
+            - scheduler:GetSchedule
+            - scheduler:UpdateSchedule
+            - scheduler:DeleteSchedule
+            Resource: !Sub "${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/memeowhub-user-withdrawal-*"
+
   GitActionCfnPlatformPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -359,7 +2085,6 @@ Resources:
               - apigateway:UntagResource
             Resource: "*"
 
-          # 3) DynamoDB 테이블 관리
           - Sid: ManageApplicationTables
             Effect: Allow
             Action:
@@ -377,15 +2102,27 @@ Resources:
               - dynamodb:DescribeStream
               - dynamodb:ListStreams
             Resource:
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/index/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/stream/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*/index/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*/stream/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*/index/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memeowhub-*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memeowhub-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memeowhub-*/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-users-*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-users-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-users-*/stream/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-sessions-*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-sessions-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-sessions-*/stream/*"
+
+          - Sid: ReadExternalApplicationTables
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:ListTagsOfResource
+            Resource:
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memeowhub-*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memeowhub-*/index/*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-users-*"
+              - !Sub "${ArnPrefix}:dynamodb:*:*:table/memecommerce-users-*/index/*"
 
           - Sid: ReadDynamoDbAccountStateForCfn
             Effect: Allow
@@ -394,15 +2131,1290 @@ Resources:
               - dynamodb:ListTables
             Resource: "*"
 
-          - Sid: CreateSessionRefreshKmsKey
+          - Sid: ManageApplicationQueues
+            Effect: Allow
+            Action:
+              - sqs:CreateQueue
+              - sqs:DeleteQueue
+              - sqs:GetQueueAttributes
+              - sqs:GetQueueUrl
+              - sqs:ListQueueTags
+              - sqs:SetQueueAttributes
+              - sqs:TagQueue
+              - sqs:UntagQueue
+            Resource:
+              - !Sub "${ArnPrefix}:sqs:*:*:memeowhub-*"
+              - !Sub "${ArnPrefix}:sqs:*:*:commerce-catalog-*"
+
+          - Sid: ManageApplicationEventRules
+            Effect: Allow
+            Action:
+              - events:PutRule
+              - events:DeleteRule
+              - events:DescribeRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTargetsByRule
+              - events:ListTagsForResource
+              - events:TagResource
+              - events:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:events:*:*:rule/promotion-*"
+              - !Sub "${ArnPrefix}:events:*:*:rule/expire-reservation-*"
+
+          - Sid: ManageApplicationScheduleGroups
+            Effect: Allow
+            Action:
+              - scheduler:CreateScheduleGroup
+              - scheduler:DeleteScheduleGroup
+              - scheduler:GetScheduleGroup
+              - scheduler:ListTagsForResource
+              - scheduler:TagResource
+              - scheduler:UntagResource
+            Resource:
+              - !Sub "${ArnPrefix}:scheduler:*:*:schedule-group/promotion"
+              - !Sub "${ArnPrefix}:scheduler:*:*:schedule-group/memeowhub-product-sale-*"
+
+          - Sid: ManagePromotionSchedules
+            Effect: Allow
+            Action:
+              - scheduler:CreateSchedule
+              - scheduler:GetSchedule
+              - scheduler:UpdateSchedule
+              - scheduler:DeleteSchedule
+              - scheduler:ListTagsForResource
+              - scheduler:TagResource
+              - scheduler:UntagResource
+            Resource: !Sub "${ArnPrefix}:scheduler:*:*:schedule/*/promotion-*"
+
+          - Sid: ReadLogGroupsForManageApplicationLogGroups
+            Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: "*"
+          - Sid: ManageApplicationLogGroups
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DeleteRetentionPolicy
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:ListTagsForResource
+            Resource:
+              - !Sub "${ArnPrefix}:logs:*:*:log-group:/aws/lambda/memeowhub-*"
+              - !Sub "${ArnPrefix}:logs:*:*:log-group:/aws/lambda/*-handler-*"
+              - !Sub "${ArnPrefix}:logs:*:*:log-group:/aws/lambda/*-comment-*"
+              - !Sub "${ArnPrefix}:logs:*:*:log-group:/aws/lambda/*-reply-*"
+
+  MemeowhubAdminFileDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-file-deploy
+      Description: "Direct CloudFormation deployment policy for the File asset and HTTP API stack"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:ListStacks
+          - cloudformation:ListStackResources
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:GetTemplateSummary
+          - cloudformation:ValidateTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:ListChangeSets
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - cloudfront:CreateOriginAccessControl
+          - cloudfront:UpdateOriginAccessControl
+          - cloudfront:DeleteOriginAccessControl
+          - cloudfront:GetOriginAccessControl
+          - cloudfront:GetOriginAccessControlConfig
+          - cloudfront:ListOriginAccessControls
+          - cloudfront:CreateDistribution
+          - cloudfront:UpdateDistribution
+          - cloudfront:DeleteDistribution
+          - cloudfront:GetDistribution
+          - cloudfront:GetDistributionConfig
+          - cloudfront:ListDistributions
+          - cloudfront:TagResource
+          - cloudfront:UntagResource
+          - cloudfront:ListTagsForResource
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - s3:CreateBucket
+          - s3:DeleteBucket
+          - s3:GetBucketLocation
+          - s3:GetBucketPolicy
+          - s3:PutBucketPolicy
+          - s3:DeleteBucketPolicy
+          - s3:GetBucketPublicAccessBlock
+          - s3:PutBucketPublicAccessBlock
+          - s3:GetBucketOwnershipControls
+          - s3:PutBucketOwnershipControls
+          - s3:GetEncryptionConfiguration
+          - s3:PutEncryptionConfiguration
+          - s3:GetBucketCors
+          - s3:PutBucketCors
+          - s3:GetLifecycleConfiguration
+          - s3:PutLifecycleConfiguration
+          - s3:GetBucketTagging
+          - s3:PutBucketTagging
+          - s3:ListBucket
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:s3:::memeowhub-file-private-*
+          - Fn::Sub: ${ArnPrefix}:s3:::memeowhub-file-public-*
+        - Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:UpdateTable
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:UpdateContinuousBackups
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          - dynamodb:ListTagsOfResource
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-files-*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-file-outbox-*
+        - Effect: Allow
+          Action:
+          - dynamodb:DescribeLimits
+          - dynamodb:ListTables
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - sqs:CreateQueue
+          - sqs:DeleteQueue
+          - sqs:GetQueueAttributes
+          - sqs:SetQueueAttributes
+          - sqs:GetQueueUrl
+          - sqs:ListQueueTags
+          - sqs:TagQueue
+          - sqs:UntagQueue
+          Resource:
+            Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-file-outbox-*
+        - Effect: Allow
+          Action:
+          - sqs:ListQueues
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - lambda:CreateFunction
+          - lambda:DeleteFunction
+          - lambda:GetFunction
+          - lambda:GetFunctionConfiguration
+          - lambda:GetPolicy
+          - lambda:PublishVersion
+          - lambda:CreateAlias
+          - lambda:DeleteAlias
+          - lambda:GetAlias
+          - lambda:ListAliases
+          - lambda:UpdateAlias
+          - lambda:PutProvisionedConcurrencyConfig
+          - lambda:GetProvisionedConcurrencyConfig
+          - lambda:DeleteProvisionedConcurrencyConfig
+          - lambda:ListVersionsByFunction
+          - lambda:UpdateFunctionCode
+          - lambda:UpdateFunctionConfiguration
+          - lambda:AddPermission
+          - lambda:RemovePermission
+          - lambda:TagResource
+          - lambda:UntagResource
+          - lambda:ListTags
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:uploads-presign-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:register-uploaded-files-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:file-outbox-stream-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:file-outbox-consume-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:uploads-presign-handler-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:register-uploaded-files-handler-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:file-outbox-stream-handler-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:file-outbox-consume-handler-*:*
+        - Effect: Allow
+          Action:
+          - lambda:CreateEventSourceMapping
+          - lambda:DeleteEventSourceMapping
+          - lambda:GetEventSourceMapping
+          - lambda:ListEventSourceMappings
+          - lambda:UpdateEventSourceMapping
+          - lambda:ListFunctions
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:ListRoleTags
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:PassRole
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-uploads-presign-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-register-uploaded-files-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-stream-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-file-outbox-consume-role-*
+        - Effect: Allow
+          Action:
+          - apigateway:POST
+          - apigateway:PATCH
+          - apigateway:PUT
+          - apigateway:GET
+          - apigateway:DELETE
+          - apigateway:TagResource
+          - apigateway:UntagResource
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:GetObjectVersion
+          - s3:PutObject
+          - s3:AbortMultipartUpload
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/lambda/*
+          - Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/maven/*
+        - Effect: Allow
+          Action:
+          - s3:ListBucket
+          - s3:GetBucketLocation
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}
+        - Effect: Allow
+          Action: s3:ListBucket
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::memeowhub.com
+        - Effect: Allow
+          Action:
+          - s3:PutObject
+          - s3:DeleteObject
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::memeowhub.com/*
+        - Effect: Allow
+          Action: cloudfront:CreateInvalidation
+          Resource:
+            Fn::Sub: ${ArnPrefix}:cloudfront::${AWS::AccountId}:distribution/E3DBK4ZWC52ASZ
+        - Sid: ManageChatbotSyncRules
+          Effect: Allow
+          Action:
+          - events:PutRule
+          - events:DeleteRule
+          - events:DescribeRule
+          - events:PutTargets
+          - events:RemoveTargets
+          - events:ListTargetsByRule
+          - events:ListTagsForResource
+          - events:TagResource
+          - events:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-chatbot-*
+
+  UserWithdrawalDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-user-withdrawal-deploy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManageUserWithdrawalLambda
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:PutFunctionConcurrency
+              - lambda:GetFunctionConcurrency
+              - lambda:DeleteFunctionConcurrency
+              - lambda:TagResource
+              - lambda:UntagResource
+              - lambda:ListTags
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:prepare-user-withdrawal-adapters-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:archive-user-withdrawal-adapters-*"
+          - Sid: ManageUserWithdrawalArchiveBucket
+            Effect: Allow
+            Action:
+              - s3:CreateBucket
+              - s3:GetBucketLocation
+              - s3:GetBucketPolicy
+              - s3:PutBucketPolicy
+              - s3:DeleteBucketPolicy
+              - s3:GetBucketPublicAccessBlock
+              - s3:PutBucketPublicAccessBlock
+              - s3:GetBucketOwnershipControls
+              - s3:PutBucketOwnershipControls
+              - s3:GetEncryptionConfiguration
+              - s3:PutEncryptionConfiguration
+              - s3:GetBucketTagging
+              - s3:PutBucketTagging
+              - s3:ListBucket
+            Resource: !Sub "${ArnPrefix}:s3:::memeowhub-withdrawal-archive-${AWS::AccountId}-*-${AWS::Region}"
+          - Sid: ManageUserWithdrawalTable
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:DeleteTable
+              - dynamodb:DescribeTable
+              - dynamodb:UpdateTable
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+              - dynamodb:ListTagsOfResource
+            Resource: !Sub "${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-user-withdrawal-jobs-*"
+
+          - Sid: ManageUserWithdrawalSchedule
+            Effect: Allow
+            Action:
+            - scheduler:CreateSchedule
+            - scheduler:GetSchedule
+            - scheduler:UpdateSchedule
+            - scheduler:DeleteSchedule
+            Resource: !Sub "${ArnPrefix}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/memeowhub-user-withdrawal-*"
+          - Sid: ManageUserWithdrawalRoles
+            Effect: Allow
+            Action:
+            - iam:CreateRole
+            - iam:DeleteRole
+            - iam:GetRole
+            - iam:UpdateAssumeRolePolicy
+            - iam:TagRole
+            - iam:UntagRole
+            - iam:ListRolePolicies
+            - iam:ListAttachedRolePolicies
+            - iam:GetRolePolicy
+            - iam:PutRolePolicy
+            - iam:DeleteRolePolicy
+            - iam:AttachRolePolicy
+            - iam:DetachRolePolicy
+            Resource:
+            - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-lambda-role-*"
+            - !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-scheduler-role-*"
+          - Sid: PassUserWithdrawalLambdaRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-lambda-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+          - Sid: PassUserWithdrawalSchedulerRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-withdrawal-scheduler-role-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+
+  MemeowhubAdminUserDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-user-deploy
+      Description: "Direct CloudFormation deployment policy for the User HTTP API stack"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: UserStack
+          Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:ListStacks
+          - cloudformation:ListStackResources
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:GetTemplateSummary
+          - cloudformation:ValidateTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:ListChangeSets
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource: '*'
+        - Sid: UserFunctions
+          Effect: Allow
+          Action:
+          - lambda:CreateFunction
+          - lambda:DeleteFunction
+          - lambda:GetFunction
+          - lambda:GetFunctionConfiguration
+          - lambda:GetPolicy
+          - lambda:PublishVersion
+          - lambda:CreateAlias
+          - lambda:DeleteAlias
+          - lambda:GetAlias
+          - lambda:ListAliases
+          - lambda:UpdateAlias
+          - lambda:ListVersionsByFunction
+          - lambda:UpdateFunctionCode
+          - lambda:UpdateFunctionConfiguration
+          - lambda:AddPermission
+          - lambda:RemovePermission
+          - lambda:TagResource
+          - lambda:UntagResource
+          - lambda:ListTags
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:auth-callback-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:login-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-my-info-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:logout-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:patch-my-info-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:check-nickname-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:patch-role-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:soft-delete-user-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:restore-user-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:refresh-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:health-check-user-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:change-users-email-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:verify-users-email-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:resend-users-email-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:session-authorizer-*
+        - Sid: ListFunctions
+          Effect: Allow
+          Action:
+          - lambda:ListFunctions
+          Resource: '*'
+        - Sid: NamedRoles
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:ListRoleTags
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-*-role-*
+        - Sid: UserEmailRole
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:ListRoleTags
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-*-UserEmailLambdaRole-*
+        - Sid: PassUserEmailRole
+          Effect: Allow
+          Action: iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-user-*-UserEmailLambdaRole-*
+          Condition:
+            StringEquals:
+              iam:PassedToService: lambda.amazonaws.com
+        - Sid: UserPolicies
+          Effect: Allow
+          Action:
+          - iam:CreatePolicy
+          - iam:DeletePolicy
+          - iam:GetPolicy
+          - iam:GetPolicyVersion
+          - iam:ListPolicyVersions
+          - iam:CreatePolicyVersion
+          - iam:DeletePolicyVersion
+          - iam:SetDefaultPolicyVersion
+          - iam:TagPolicy
+          - iam:UntagPolicy
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:policy/memeowhub-*
+        - Sid: ReadIam
+          Effect: Allow
+          Action:
+          - iam:ListRoles
+          - iam:ListRoleTags
+          - iam:ListAttachedRolePolicies
+          - iam:ListEntitiesForPolicy
+          - iam:ListPolicies
+          - iam:ListPolicyTags
+          Resource: '*'
+        - Sid: ManageUserTable
+          Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:UpdateTable
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:UpdateContinuousBackups
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          - dynamodb:ListTagsOfResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-users-*
+        - Sid: ReadDynamo
+          Effect: Allow
+          Action:
+          - dynamodb:DescribeLimits
+          - dynamodb:ListTables
+          Resource: '*'
+        - Sid: ManageUserHttpApi
+          Effect: Allow
+          Action:
+          - apigateway:POST
+          - apigateway:PATCH
+          - apigateway:PUT
+          - apigateway:GET
+          - apigateway:DELETE
+          - apigateway:TagResource
+          - apigateway:UntagResource
+          Resource: '*'
+        - Sid: ManageUserApiCustomDomainDns
+          Effect: Allow
+          Action:
+          - acm:DescribeCertificate
+          - acm:ListCertificates
+          - route53:ChangeTagsForResource
+          - route53:ChangeResourceRecordSets
+          - route53:GetChange
+          - route53:GetDNSSEC
+          - route53:GetHostedZone
+          - route53:GetHostedZoneCount
+          - route53:ListHostedZones
+          - route53:ListHostedZonesByName
+          - route53:ListHostedZonesByVPC
+          - route53:ListQueryLoggingConfigs
+          - route53:ListResourceRecordSets
+          - route53:ListTagsForResource
+          - route53:ListTagsForResources
+          Resource: '*'
+        - Sid: UploadUserLambdaArtifacts
+          Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:GetObjectVersion
+          - s3:PutObject
+          - s3:AbortMultipartUpload
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/lambda/*
+        - Sid: ReadUserArtifactBucket
+          Effect: Allow
+          Action:
+          - s3:ListBucket
+          - s3:GetBucketLocation
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}
+        - Sid: ManageChatbotVectorBuckets
+          Effect: Allow
+          Action:
+          - s3vectors:CreateVectorBucket
+          - s3vectors:DeleteVectorBucket
+          - s3vectors:GetVectorBucket
+          - s3vectors:GetVectorBucketPolicy
+          - s3vectors:PutVectorBucketPolicy
+          - s3vectors:DeleteVectorBucketPolicy
+          - s3vectors:ListIndexes
+          - s3vectors:TagResource
+          - s3vectors:UntagResource
+          - s3vectors:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/chatbot-*
+
+  MemeowhubAdminNotificationDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-notification-deploy
+      Description: "Direct CloudFormation deployment policy for the Notification API and outbox stack"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: DeployNotificationCloudFormationStack
+          Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:DeleteStack
+          - cloudformation:ListStacks
+          - cloudformation:ListStackResources
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:GetTemplateSummary
+          - cloudformation:ValidateTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:ListChangeSets
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource: '*'
+        - Sid: ManageNotificationDynamoTables
+          Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:UpdateTable
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:UpdateContinuousBackups
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          - dynamodb:ListTagsOfResource
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-notifications-*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-notification-outbox-*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-notifications-*/index/*
+        - Sid: ReadNotificationDynamoDeploymentState
+          Effect: Allow
+          Action:
+          - dynamodb:DescribeLimits
+          - dynamodb:ListTables
+          Resource: '*'
+        - Sid: ManageNotificationOutboxQueues
+          Effect: Allow
+          Action:
+          - sqs:CreateQueue
+          - sqs:DeleteQueue
+          - sqs:GetQueueAttributes
+          - sqs:SetQueueAttributes
+          - sqs:GetQueueUrl
+          - sqs:ListQueueTags
+          - sqs:TagQueue
+          - sqs:UntagQueue
+          Resource:
+            Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-notification-outbox-*
+        - Sid: ReadNotificationQueueDeploymentState
+          Effect: Allow
+          Action:
+          - sqs:ListQueues
+          Resource: '*'
+        - Sid: ManageNotificationLambdas
+          Effect: Allow
+          Action:
+          - lambda:CreateFunction
+          - lambda:DeleteFunction
+          - lambda:GetFunction
+          - lambda:GetFunctionConfiguration
+          - lambda:GetPolicy
+          - lambda:PublishVersion
+          - lambda:ListVersionsByFunction
+          - lambda:UpdateFunctionCode
+          - lambda:UpdateFunctionConfiguration
+          - lambda:AddPermission
+          - lambda:RemovePermission
+          - lambda:TagResource
+          - lambda:UntagResource
+          - lambda:ListTags
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:health-check-notification-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-notification-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-notification-summary-page-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:delete-notification-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:mark-notification-read-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:send-broadcast-notification-adapters-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:notification-outbox-stream-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:notification-outbox-consume-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:health-check-notification-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-notification-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:get-notification-summary-page-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:delete-notification-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:mark-notification-read-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:send-broadcast-notification-adapters-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:notification-outbox-stream-handler-*:*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:notification-outbox-consume-handler-*:*
+        - Sid: ManageNotificationLambdaEventSourceMappings
+          Effect: Allow
+          Action:
+          - lambda:CreateEventSourceMapping
+          - lambda:DeleteEventSourceMapping
+          - lambda:GetEventSourceMapping
+          - lambda:ListEventSourceMappings
+          - lambda:UpdateEventSourceMapping
+          - lambda:ListFunctions
+          Resource: '*'
+        - Sid: ManageNotificationLambdaRole
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:ListRoleTags
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-notification-lambda-role-*
+        - Sid: ManageNotificationHttpApi
+          Effect: Allow
+          Action:
+          - apigateway:POST
+          - apigateway:PATCH
+          - apigateway:PUT
+          - apigateway:GET
+          - apigateway:DELETE
+          - apigateway:TagResource
+          - apigateway:UntagResource
+          Resource: '*'
+        - Sid: UploadNotificationLambdaArtifacts
+          Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:GetObjectVersion
+          - s3:PutObject
+          - s3:AbortMultipartUpload
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/lambda/*
+        - Sid: ReadNotificationArtifactBucket
+          Effect: Allow
+          Action:
+          - s3:ListBucket
+          - s3:GetBucketLocation
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}
+        - Sid: ManageChatbotKnowledgeBases
+          Effect: Allow
+          Action:
+          - bedrock:GetKnowledgeBase
+          - bedrock:UpdateKnowledgeBase
+          - bedrock:DeleteKnowledgeBase
+          - bedrock:CreateDataSource
+          - bedrock:GetDataSource
+          - bedrock:UpdateDataSource
+          - bedrock:DeleteDataSource
+          - bedrock:ListDataSources
+          - bedrock:StartIngestionJob
+          - bedrock:GetIngestionJob
+          - bedrock:ListIngestionJobs
+          - bedrock:TagResource
+          - bedrock:UntagResource
+          - bedrock:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*
+        - Sid: ManageChatbotExecutionRoles
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:ListAttachedRolePolicies
+          - iam:ListRoleTags
+          - iam:ListInstanceProfilesForRole
+          - iam:UpdateRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:UpdateRoleDescription
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-*-role-*
+
+  MemeowhubAdminCommerceMetricDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-commerce-metric-deploy
+      Description: "Direct CloudFormation deployment policy for the Commerce Metric DynamoDB stack"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: DeployCommerceMetricCloudFormationStack
+          Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:DeleteStack
+          - cloudformation:ListStacks
+          - cloudformation:ListStackResources
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:GetTemplateSummary
+          - cloudformation:ValidateTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:ListChangeSets
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource: '*'
+        - Sid: InvokePromotionManifestBootstrap
+          Effect: Allow
+          Action: lambda:InvokeFunction
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-dev
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-prod
+        - Sid: ManageCommerceMetricTable
+          Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:UpdateTable
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:UpdateContinuousBackups
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          - dynamodb:ListTagsOfResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-commerce-metric-*
+        - Sid: ReadCommerceMetricDynamoDeploymentState
+          Effect: Allow
+          Action:
+          - dynamodb:DescribeLimits
+          - dynamodb:ListTables
+          Resource: '*'
+        - Sid: ConnectionDiscovery
+          Effect: Allow
+          Action:
+          - chatbot:DescribeSlackWorkspaces
+          - chatbot:DescribeSlackChannelConfigurations
+          - chatbot:DescribeSlackChannels
+          - chatbot:ListTagsForResource
+          - chatbot:GetSlackOauthParameters
+          - chatbot:RedeemSlackOauthCode
+          - chatbot:CreateSlackChannelConfiguration
+          - sns:ListTopics
+          - sqs:ListQueues
+          - cloudformation:ValidateTemplate
+          - cloudformation:GetTemplateSummary
+          Resource: '*'
+        - Sid: ManagedSlackConfiguration
+          Effect: Allow
+          Action:
+          - chatbot:UpdateSlackChannelConfiguration
+          - chatbot:DeleteSlackChannelConfiguration
+          - chatbot:TagResource
+          - chatbot:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:chatbot::${AWS::AccountId}:chat-configuration/slack-channel/memeowhub-admin-dlq-*
+        - Sid: ConnectionStack
+          Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:ListStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/memeowhub-slack-dlq-*/*
+          - Fn::Sub: ${ArnPrefix}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/awscli-cloudformation-package-deploy-*/*
+        - Sid: ScopedNotificationTopic
+          Effect: Allow
+          Action:
+          - sns:CreateTopic
+          - sns:DeleteTopic
+          - sns:GetTopicAttributes
+          - sns:SetTopicAttributes
+          - sns:Subscribe
+          - sns:Unsubscribe
+          - sns:GetSubscriptionAttributes
+          - sns:SetSubscriptionAttributes
+          - sns:ListSubscriptionsByTopic
+          - sns:TagResource
+          - sns:UntagResource
+          - sns:Publish
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:sns:${AWS::Region}:${AWS::AccountId}:memeowhub-admin-dlq-alerts-*
+          - Fn::Sub: ${ArnPrefix}:sns:${AWS::Region}:${AWS::AccountId}:memeowhub-admin-dlq-alerts-*:*
+        - Sid: DlqAlarms
+          Effect: Allow
+          Action:
+          - cloudwatch:PutMetricAlarm
+          - cloudwatch:DeleteAlarms
+          - cloudwatch:DescribeAlarms
+          - cloudwatch:DescribeAlarmHistory
+          - cloudwatch:TagResource
+          - cloudwatch:UntagResource
+          - cloudwatch:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-admin-dlq-*
+        - Sid: NotificationRole
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:GetRole
+          - iam:DeleteRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:PutRolePolicy
+          - iam:GetRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:ListRolePolicies
+          - iam:TagRole
+          - iam:UntagRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-slack-dlq-readonly-*
+        - Sid: PassOnlyNotificationRole
+          Effect: Allow
+          Action:
+          - iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-slack-dlq-readonly-*
+          Condition:
+            StringEquals:
+              iam:PassedToService: chatbot.amazonaws.com
+        - Sid: ChatbotServiceLinkedRole
+          Effect: Allow
+          Action:
+          - iam:CreateServiceLinkedRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/aws-service-role/chatbot.amazonaws.com/AWSServiceRoleForAWSChatbot
+          Condition:
+            StringEquals:
+              iam:AWSServiceName: chatbot.amazonaws.com
+        - Sid: ManageChatbotDocumentBucket
+          Effect: Allow
+          Action:
+          - s3:CreateBucket
+          - s3:DeleteBucket
+          - s3:GetBucketLocation
+          - s3:GetBucketTagging
+          - s3:PutBucketTagging
+          - s3:GetBucketPublicAccessBlock
+          - s3:PutBucketPublicAccessBlock
+          - s3:GetEncryptionConfiguration
+          - s3:PutEncryptionConfiguration
+          - s3:GetBucketPolicy
+          - s3:PutBucketPolicy
+          - s3:DeleteBucketPolicy
+          - s3:GetBucketAcl
+          - s3:GetBucketVersioning
+          - s3:GetBucketOwnershipControls
+          - s3:ListBucket
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::memeowhub-chatbot-*
+        - Sid: ReadLogGroupsForManageChatbotLogGroups
+          Effect: Allow
+          Action: logs:DescribeLogGroups
+          Resource: "*"
+        - Sid: ManageChatbotLogGroups
+          Effect: Allow
+          Action:
+          - logs:CreateLogGroup
+          - logs:DeleteLogGroup
+          - logs:PutRetentionPolicy
+          - logs:DeleteRetentionPolicy
+          - logs:TagResource
+          - logs:UntagResource
+          - logs:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*-chatbot-*
+        - Sid: PassChatbotLambdaRoles
+          Effect: Allow
+          Action: iam:PassRole
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-api-lambda-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-index-lambda-role-*
+          Condition:
+            StringEquals:
+              iam:PassedToService: lambda.amazonaws.com
+        - Sid: ManageChatbotVectorIndexes
+          Effect: Allow
+          Action:
+          - s3vectors:CreateIndex
+          - s3vectors:DeleteIndex
+          - s3vectors:GetIndex
+          - s3vectors:TagResource
+          - s3vectors:UntagResource
+          - s3vectors:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/chatbot-*/index/*
+
+  MemeowhubAdminAuthSessionDeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-auth-session-deploy
+      Description: "Direct deployment policy for the auth Cognito triggers and session infrastructure"
+      Users:
+        - memeowhub-admin
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: bedrock:Retrieve
+          Resource:
+            Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*
+        - Effect: Allow
+          Action:
+          - logs:DescribeLogStreams
+          - logs:GetLogEvents
+          - logs:FilterLogEvents
+          Resource:
+            Fn::Sub: ${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*-chatbot-*
+        - Effect: Allow
+          Action:
+          - cognito-idp:CreateUserPool
+          - cognito-idp:DeleteUserPool
+          - cognito-idp:DescribeUserPool
+          - cognito-idp:ListUserPools
+          - cognito-idp:UpdateUserPool
+          - cognito-idp:CreateUserPoolClient
+          - cognito-idp:DeleteUserPoolClient
+          - cognito-idp:DescribeUserPoolClient
+          - cognito-idp:UpdateUserPoolClient
+          - cognito-idp:CreateUserPoolDomain
+          - cognito-idp:DeleteUserPoolDomain
+          - cognito-idp:DescribeUserPoolDomain
+          - cognito-idp:CreateIdentityProvider
+          - cognito-idp:DeleteIdentityProvider
+          - cognito-idp:DescribeIdentityProvider
+          - cognito-idp:UpdateIdentityProvider
+          - cognito-idp:ListTagsForResource
+          - cognito-idp:TagResource
+          - cognito-idp:UntagResource
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - lambda:CreateFunction
+          - lambda:DeleteFunction
+          - lambda:GetFunction
+          - lambda:GetFunctionConfiguration
+          - lambda:GetPolicy
+          - lambda:PublishVersion
+          - lambda:CreateAlias
+          - lambda:DeleteAlias
+          - lambda:GetAlias
+          - lambda:ListAliases
+          - lambda:UpdateAlias
+          - lambda:ListVersionsByFunction
+          - lambda:UpdateFunctionCode
+          - lambda:UpdateFunctionConfiguration
+          - lambda:AddPermission
+          - lambda:RemovePermission
+          - lambda:TagResource
+          - lambda:UntagResource
+          - lambda:ListTags
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:pre-signup-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:post-confirmation-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:post-authentication-handler-*
+          - Fn::Sub: ${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:function:pre-token-generation-handler-*
+        - Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:DeleteRole
+          - iam:GetRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:TagRole
+          - iam:UntagRole
+          - iam:PutRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:GetRolePolicy
+          - iam:ListRolePolicies
+          - iam:ListRoleTags
+          - iam:AttachRolePolicy
+          - iam:DetachRolePolicy
+          - iam:ListAttachedRolePolicies
+          - iam:PassRole
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-cognito-userpool-trigger-lambda-role-*
+          - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-post-confirmation-lambda-role-*
+        - Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:GetObjectVersion
+          - s3:PutObject
+          - s3:AbortMultipartUpload
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}/snapshots/lambda/*
+        - Effect: Allow
+          Action:
+          - s3:ListBucket
+          - s3:GetBucketLocation
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::${ArtifactBucketName}
+        - Effect: Allow
+          Action:
+          - kms:CreateKey
+          - kms:DescribeKey
+          - kms:GetKeyPolicy
+          - kms:ListKeyPolicies
+          - kms:PutKeyPolicy
+          - kms:EnableKeyRotation
+          - kms:GetKeyRotationStatus
+          - kms:ScheduleKeyDeletion
+          - kms:CancelKeyDeletion
+          - kms:TagResource
+          - kms:UntagResource
+          - kms:ListResourceTags
+          - kms:CreateAlias
+          - kms:UpdateAlias
+          - kms:DeleteAlias
+          - kms:ListAliases
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - dynamodb:CreateTable
+          - dynamodb:DeleteTable
+          - dynamodb:DescribeTable
+          - dynamodb:UpdateTable
+          - dynamodb:DescribeTimeToLive
+          - dynamodb:UpdateTimeToLive
+          - dynamodb:DescribeContinuousBackups
+          - dynamodb:UpdateContinuousBackups
+          - dynamodb:ListTagsOfResource
+          - dynamodb:TagResource
+          - dynamodb:UntagResource
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-sessions-*
+          - Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-sessions-*/index/*
+        - Effect: Allow
+          Action:
+          - dynamodb:DescribeLimits
+          - dynamodb:ListTables
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - bedrock:GetInferenceProfile
+          - bedrock:GetFoundationModel
+          - bedrock:GetFoundationModelAvailability
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*anthropic.claude-*
+          - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}::foundation-model/anthropic.claude-*
+          - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0
+          - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0
+        - Effect: Allow
+          Action:
+          - bedrock:ListFoundationModelAgreementOffers
+          - bedrock:CreateFoundationModelAgreement
+          - bedrock:DeleteFoundationModelAgreement
+          - bedrock:InvokeModel
+          Resource:
+            Fn::Sub: ${ArnPrefix}:bedrock:ap-northeast-2::foundation-model/anthropic.claude-sonnet-5
+        - Effect: Allow
+          Action:
+          - bedrock:ListFoundationModelAgreementOffers
+          - bedrock:CreateFoundationModelAgreement
+          - bedrock:InvokeModel
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:bedrock:ap-northeast-2::foundation-model/anthropic.claude-sonnet-5-5
+          - Fn::Sub: ${ArnPrefix}:bedrock:::foundation-model/anthropic.claude-sonnet-5-5
+          - Fn::Sub: ${ArnPrefix}:bedrock:ap-northeast-2:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-5-5
+        - Effect: Allow
+          Action: iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-knowledge-role-*
+          Condition:
+            StringEquals:
+              iam:PassedToService: bedrock.amazonaws.com
+        - Effect: Allow
+          Action: dynamodb:Query
+          Resource:
+            Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-commerce-catalog-*/index/SourceTypeUpdatedAtIndex
+        - Effect: Allow
+          Action: dynamodb:BatchGetItem
+          Resource:
+            Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-commerce-catalog-*
+        - Effect: Allow
+          Action:
+          - bedrock:CreateKnowledgeBase
+          Resource: '*'
+          Condition:
+            StringEquals:
+              aws:RequestTag/Project: chatbot
+        - Effect: Allow
+          Action: sqs:SendMessage
+          Resource:
+            Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-chatbot-*.fifo
+        - Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:PutObject
+          Resource:
+            Fn::Sub: ${ArnPrefix}:s3:::memeowhub-chatbot-*/*
+        - Effect: Allow
+          Action:
+          - bedrock:ListKnowledgeBases
+          - s3vectors:ListVectorBuckets
+          - bedrock:PutUseCaseForModelAccess
+          - bedrock:GetUseCaseForModelAccess
+          - aws-marketplace:ViewSubscriptions
+          - aws-marketplace:Unsubscribe
+          Resource: '*'
+        - Effect: Allow
+          Action: aws-marketplace:Subscribe
+          Resource: '*'
+          Condition:
+            'Null':
+              aws-marketplace:ProductId: 'false'
+            ForAllValues:StringEquals:
+              aws-marketplace:ProductId:
+              - prod-4ezhkeia6k2cs
+              - prod-pjfguoisodbd6
+
+  GitActionCfnSecurityPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-security
+      Description: "KMS, Cognito and CloudFront deployment policy"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ManageSessionRefreshKms
             Effect: Allow
             Action:
               - kms:CreateKey
-            Resource: "*"
-
-          - Sid: ManageSessionRefreshKmsKeys
-            Effect: Allow
-            Action:
               - kms:DescribeKey
               - kms:GetKeyPolicy
               - kms:ListKeyPolicies
@@ -417,65 +3429,16 @@ Resources:
               - kms:TagResource
               - kms:UntagResource
               - kms:ListResourceTags
-            Resource: !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
-
+            Resource: "*"
           - Sid: ManageSessionRefreshKmsAliases
             Effect: Allow
             Action:
               - kms:CreateAlias
               - kms:UpdateAlias
               - kms:DeleteAlias
-            Resource:
-              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
-              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memeowhub-session-refresh-*"
-              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memecommerce-session-refresh-*"
-
-          - Sid: ListKmsResourcesForCfn
-            Effect: Allow
-            Action:
               - kms:ListAliases
               - kms:ListKeys
             Resource: "*"
-
-          # 4) SQS / DLQ 관리
-          - Sid: ManageApplicationQueues
-            Effect: Allow
-            Action:
-              - sqs:CreateQueue
-              - sqs:DeleteQueue
-              - sqs:GetQueueAttributes
-              - sqs:GetQueueUrl
-              - sqs:ListQueueTags
-              - sqs:SetQueueAttributes
-              - sqs:TagQueue
-              - sqs:UntagQueue
-            Resource: !Sub "arn:${AWS::Partition}:sqs:*:*:memeowhub-*"
-
-          - Sid: ManageApplicationEventRules
-            Effect: Allow
-            Action:
-              - events:PutRule
-              - events:DeleteRule
-              - events:DescribeRule
-              - events:PutTargets
-              - events:RemoveTargets
-              - events:ListTargetsByRule
-              - events:ListTagsForResource
-              - events:TagResource
-              - events:UntagResource
-            Resource: !Sub "arn:${AWS::Partition}:events:*:*:rule/promotion-*"
-
-          - Sid: ManageApplicationSchedules
-            Effect: Allow
-            Action:
-              - scheduler:CreateScheduleGroup
-              - scheduler:DeleteScheduleGroup
-              - scheduler:GetScheduleGroup
-              - scheduler:ListTagsForResource
-              - scheduler:TagResource
-              - scheduler:UntagResource
-            Resource: !Sub "arn:${AWS::Partition}:scheduler:*:*:schedule-group/promotion"
-
           - Sid: ManageCognitoUserPoolAuth
             Effect: Allow
             Action:
@@ -498,25 +3461,6 @@ Resources:
               - cognito-idp:TagResource
               - cognito-idp:UntagResource
             Resource: "*"
-
-          # 5) Optional explicit log groups are common in Lambda stacks.
-          - Sid: ManageApplicationLogGroups
-            Effect: Allow
-            Action:
-              - logs:CreateLogGroup
-              - logs:DeleteLogGroup
-              - logs:DescribeLogGroups
-              - logs:PutRetentionPolicy
-              - logs:DeleteRetentionPolicy
-              - logs:TagResource
-              - logs:UntagResource
-              - logs:ListTagsForResource
-            Resource:
-              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/memeowhub-*"
-              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-handler-*"
-              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-comment-*"
-              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-reply-*"
-
           - Sid: ManageCloudFrontForFileAssets
             Effect: Allow
             Action:
@@ -537,6 +3481,84 @@ Resources:
               - cloudfront:ListTagsForResource
             Resource: "*"
 
+  GitActionCfnOperationsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-operations
+      # Changing a managed policy description requires replacement in CloudFormation.
+      Description: "Application operations policy for file asset buckets"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # Keep the application layer ARNs in sync with PackagedLambdaLayerPolicy.
+          - Sid: PublishApplicationLayers
+            Effect: Allow
+            Action: lambda:PublishLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-auth-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-cart-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-commerce-catalog-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-emoji-item-entitlement-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-inventory-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-notification-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-payment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-product-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-reservation-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-cart-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-chatbot-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-comment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-commerce-catalog-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-emoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-file-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-inventory-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-meme-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-memeemoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-mypage-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-notification-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-payment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-platform-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-post-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-product-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-promotion-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reaction-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reservation-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-time-sale-routing-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-user-*"
+          - Sid: ManageApplicationLayerVersions
+            Effect: Allow
+            Action:
+              - lambda:GetLayerVersion
+              - lambda:DeleteLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-auth-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-cart-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-commerce-catalog-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-emoji-item-entitlement-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-inventory-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-notification-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-payment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-product-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-reservation-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-cart-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-chatbot-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-comment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-commerce-catalog-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-emoji-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-file-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-inventory-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-meme-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-memeemoji-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-mypage-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-notification-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-payment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-platform-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-post-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-product-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-promotion-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reaction-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reservation-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-time-sale-routing-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-user-*:*"
           - Sid: ManageFileAssetBuckets
             Effect: Allow
             Action:
@@ -560,8 +3582,8 @@ Resources:
               - s3:PutBucketTagging
               - s3:ListBucket
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::memeowhub-file-*"
-              - !Sub "arn:${AWS::Partition}:s3:::memeowhub-*-file-*"
+              - !Sub "${ArnPrefix}:s3:::memeowhub-file-*"
+              - !Sub "${ArnPrefix}:s3:::memeowhub-*-file-*"
 
   GitActionCfnDnsAcmPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -571,7 +3593,6 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) Route53 레코드 변경
           - Sid: ManageRoute53Records
             Effect: Allow
             Action:
@@ -590,13 +3611,233 @@ Resources:
               - route53:ListTagsForResources
             Resource: "*"
 
-          # 2) ACM 인증서 조회
           - Sid: ReadCertificates
             Effect: Allow
             Action:
               - acm:DescribeCertificate
               - acm:ListCertificates
             Resource: "*"
+
+  # Slack 권한은 기존 관리형 정책의 6,144자 한도와 분리한다.
+  GitActionCfnSlackDlqPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-admin-slack-dlq-deploy
+      Description: Slack DLQ notification deployment for GitHub Actions
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: ConnectionDiscovery
+          Effect: Allow
+          Action:
+          - chatbot:DescribeSlackWorkspaces
+          - chatbot:DescribeSlackChannelConfigurations
+          - chatbot:DescribeSlackChannels
+          - chatbot:ListTagsForResource
+          - chatbot:GetSlackOauthParameters
+          - chatbot:RedeemSlackOauthCode
+          - chatbot:CreateSlackChannelConfiguration
+          - sns:ListTopics
+          - sqs:ListQueues
+          - cloudformation:ValidateTemplate
+          - cloudformation:GetTemplateSummary
+          Resource: '*'
+        - Sid: ManagedSlackConfiguration
+          Effect: Allow
+          Action:
+          - chatbot:UpdateSlackChannelConfiguration
+          - chatbot:DeleteSlackChannelConfiguration
+          - chatbot:TagResource
+          - chatbot:UntagResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:chatbot::${AWS::AccountId}:chat-configuration/slack-channel/memeowhub-admin-dlq-*
+        - Sid: ConnectionStack
+          Effect: Allow
+          Action:
+          - cloudformation:CreateStack
+          - cloudformation:UpdateStack
+          - cloudformation:DescribeStacks
+          - cloudformation:DescribeStackEvents
+          - cloudformation:DescribeStackResources
+          - cloudformation:ListStackResources
+          - cloudformation:GetTemplate
+          - cloudformation:CreateChangeSet
+          - cloudformation:DescribeChangeSet
+          - cloudformation:ExecuteChangeSet
+          - cloudformation:DeleteChangeSet
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/memeowhub-slack-dlq-*/*
+          - Fn::Sub: ${ArnPrefix}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/awscli-cloudformation-package-deploy-*/*
+        - Sid: ScopedNotificationTopic
+          Effect: Allow
+          Action:
+          - sns:CreateTopic
+          - sns:DeleteTopic
+          - sns:GetTopicAttributes
+          - sns:SetTopicAttributes
+          - sns:Subscribe
+          - sns:Unsubscribe
+          - sns:GetSubscriptionAttributes
+          - sns:SetSubscriptionAttributes
+          - sns:ListSubscriptionsByTopic
+          - sns:TagResource
+          - sns:UntagResource
+          - sns:Publish
+          Resource:
+          - Fn::Sub: ${ArnPrefix}:sns:${AWS::Region}:${AWS::AccountId}:memeowhub-admin-dlq-alerts-*
+          - Fn::Sub: ${ArnPrefix}:sns:${AWS::Region}:${AWS::AccountId}:memeowhub-admin-dlq-alerts-*:*
+        - Sid: DlqAlarms
+          Effect: Allow
+          Action:
+          - cloudwatch:PutMetricAlarm
+          - cloudwatch:DeleteAlarms
+          - cloudwatch:DescribeAlarms
+          - cloudwatch:DescribeAlarmHistory
+          - cloudwatch:TagResource
+          - cloudwatch:UntagResource
+          - cloudwatch:ListTagsForResource
+          Resource:
+            Fn::Sub: ${ArnPrefix}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:memeowhub-admin-dlq-*
+        - Sid: NotificationRole
+          Effect: Allow
+          Action:
+          - iam:CreateRole
+          - iam:GetRole
+          - iam:DeleteRole
+          - iam:UpdateAssumeRolePolicy
+          - iam:PutRolePolicy
+          - iam:GetRolePolicy
+          - iam:DeleteRolePolicy
+          - iam:ListRolePolicies
+          - iam:TagRole
+          - iam:UntagRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-slack-dlq-readonly-*
+        - Sid: PassOnlyNotificationRole
+          Effect: Allow
+          Action:
+          - iam:PassRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-slack-dlq-readonly-*
+          Condition:
+            StringEquals:
+              iam:PassedToService: chatbot.amazonaws.com
+        - Sid: ChatbotServiceLinkedRole
+          Effect: Allow
+          Action:
+          - iam:CreateServiceLinkedRole
+          Resource:
+            Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/aws-service-role/chatbot.amazonaws.com/AWSServiceRoleForAWSChatbot
+          Condition:
+            StringEquals:
+              iam:AWSServiceName: chatbot.amazonaws.com
+
+  PackagedLambdaLayerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: memeowhub-packaged-lambda-layer-deploy
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Keep the order deployment grants already provided by the packaged layer policy.
+          - Sid: PublishExistingOrderLayers
+            Effect: Allow
+            Action: lambda:PublishLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-*-order-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-order-*"
+          - Sid: ManageExistingOrderLayerVersions
+            Effect: Allow
+            Action:
+              - lambda:GetLayerVersion
+              - lambda:DeleteLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-*-order-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-order-*:*"
+          # Keep the application layer ARNs in sync with GitActionCfnOperationsPolicy.
+          - Sid: PublishApplicationLayers
+            Effect: Allow
+            Action: lambda:PublishLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-auth-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-cart-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-commerce-catalog-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-emoji-item-entitlement-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-inventory-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-notification-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-payment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-product-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-reservation-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-cart-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-chatbot-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-comment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-commerce-catalog-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-emoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-file-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-inventory-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-meme-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-memeemoji-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-mypage-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-notification-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-payment-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-platform-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-post-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-product-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-promotion-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reaction-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reservation-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-time-sale-routing-*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-user-*"
+          - Sid: ManageApplicationLayerVersions
+            Effect: Allow
+            Action:
+              - lambda:GetLayerVersion
+              - lambda:DeleteLayerVersion
+            Resource:
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-auth-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-cart-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-commerce-catalog-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-emoji-item-entitlement-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-inventory-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-notification-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-payment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-product-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-burst-reservation-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-cart-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-chatbot-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-comment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-commerce-catalog-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-emoji-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-file-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-inventory-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-meme-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-memeemoji-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-mypage-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-notification-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-payment-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-platform-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-post-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-product-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-promotion-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reaction-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-reservation-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-time-sale-routing-*:*"
+              - !Sub "${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-packaged-user-*:*"
+
+  MemeowhubAdminPackagedLambdaLayerDeployGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: memeowhub-admin-packaged-lambda-layer-deploy
+      ManagedPolicyArns:
+        - !Ref PackagedLambdaLayerPolicy
+        - !Ref UserWithdrawalDeployPolicy
+
+  MemeowhubAdminPackagedLambdaLayerDeployMembership:
+    Type: AWS::IAM::UserToGroupAddition
+    Properties:
+      GroupName: !Ref MemeowhubAdminPackagedLambdaLayerDeployGroup
+      Users:
+        - memeowhub-admin
 
   GitHubOidcCfnRole:
     Type: AWS::IAM::Role
@@ -605,11 +3846,10 @@ Resources:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) GitHub OIDC 신뢰 정책
           - Sid: GitHubOidcAssumeRole
             Effect: Allow
             Principal:
-              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+              Federated: !Sub "${ArnPrefix}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
             Action: sts:AssumeRoleWithWebIdentity
             Condition:
               StringEquals:
@@ -622,16 +3862,248 @@ Resources:
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/tags/*"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:pull_request"
 
+      # 챗봇 배포 권한은 inline policy로 추가한다.
+      Policies:
+      - PolicyName: chatbot-infrastructure
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Sid: ReadChatbotGenerationModels
+            Effect: Allow
+            Action:
+            - bedrock:GetInferenceProfile
+            - bedrock:GetFoundationModel
+            - bedrock:GetFoundationModelAvailability
+            Resource:
+            - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*anthropic.claude-*
+            - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}::foundation-model/anthropic.claude-*
+            - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0
+            - Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0
+          - Sid: CreateChatbotKnowledgeBases
+            Effect: Allow
+            Action:
+            - bedrock:CreateKnowledgeBase
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestTag/Project: chatbot
+          - Sid: ManageChatbotKnowledgeBases
+            Effect: Allow
+            Action:
+            - bedrock:Retrieve
+            - bedrock:GetKnowledgeBase
+            - bedrock:UpdateKnowledgeBase
+            - bedrock:DeleteKnowledgeBase
+            - bedrock:CreateDataSource
+            - bedrock:GetDataSource
+            - bedrock:UpdateDataSource
+            - bedrock:DeleteDataSource
+            - bedrock:ListDataSources
+            - bedrock:StartIngestionJob
+            - bedrock:GetIngestionJob
+            - bedrock:ListIngestionJobs
+            - bedrock:TagResource
+            - bedrock:UntagResource
+            - bedrock:ListTagsForResource
+            Resource:
+              Fn::Sub: ${ArnPrefix}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*
+          - Sid: ManageChatbotVectorBuckets
+            Effect: Allow
+            Action:
+            - s3vectors:CreateVectorBucket
+            - s3vectors:DeleteVectorBucket
+            - s3vectors:GetVectorBucket
+            - s3vectors:GetVectorBucketPolicy
+            - s3vectors:PutVectorBucketPolicy
+            - s3vectors:DeleteVectorBucketPolicy
+            - s3vectors:ListIndexes
+            - s3vectors:TagResource
+            - s3vectors:UntagResource
+            - s3vectors:ListTagsForResource
+            Resource:
+              Fn::Sub: ${ArnPrefix}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/chatbot-*
+          - Sid: ManageChatbotVectorIndexes
+            Effect: Allow
+            Action:
+            - s3vectors:CreateIndex
+            - s3vectors:DeleteIndex
+            - s3vectors:GetIndex
+            - s3vectors:TagResource
+            - s3vectors:UntagResource
+            - s3vectors:ListTagsForResource
+            Resource:
+              Fn::Sub: ${ArnPrefix}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/chatbot-*/index/*
+          - Sid: ReadChatbotServiceInventory
+            Effect: Allow
+            Action:
+            - bedrock:ListKnowledgeBases
+            - s3vectors:ListVectorBuckets
+            Resource: '*'
+          - Sid: ManageChatbotDocumentBucket
+            Effect: Allow
+            Action:
+            - s3:CreateBucket
+            - s3:DeleteBucket
+            - s3:GetBucketLocation
+            - s3:GetBucketTagging
+            - s3:PutBucketTagging
+            - s3:GetBucketPublicAccessBlock
+            - s3:PutBucketPublicAccessBlock
+            - s3:GetEncryptionConfiguration
+            - s3:PutEncryptionConfiguration
+            - s3:GetBucketPolicy
+            - s3:PutBucketPolicy
+            - s3:DeleteBucketPolicy
+            - s3:GetBucketAcl
+            - s3:GetBucketVersioning
+            - s3:GetBucketOwnershipControls
+            - s3:ListBucket
+            Resource:
+              Fn::Sub: ${ArnPrefix}:s3:::memeowhub-chatbot-*
+          - Sid: BootstrapChatbotGuideDocuments
+            Effect: Allow
+            Action:
+            - s3:GetObject
+            - s3:PutObject
+            Resource:
+              Fn::Sub: ${ArnPrefix}:s3:::memeowhub-chatbot-*/*
+          - Sid: ManageChatbotExecutionRoles
+            Effect: Allow
+            Action:
+            - iam:CreateRole
+            - iam:DeleteRole
+            - iam:GetRole
+            - iam:GetRolePolicy
+            - iam:ListRolePolicies
+            - iam:ListAttachedRolePolicies
+            - iam:ListRoleTags
+            - iam:ListInstanceProfilesForRole
+            - iam:UpdateRole
+            - iam:UpdateAssumeRolePolicy
+            - iam:UpdateRoleDescription
+            - iam:PutRolePolicy
+            - iam:DeleteRolePolicy
+            - iam:TagRole
+            - iam:UntagRole
+            Resource:
+              Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-*-role-*
+          - Sid: PassChatbotKnowledgeRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource:
+              Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-knowledge-role-*
+            Condition:
+              StringEquals:
+                iam:PassedToService: bedrock.amazonaws.com
+          - Sid: PassChatbotLambdaRoles
+            Effect: Allow
+            Action: iam:PassRole
+            Resource:
+            - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-api-lambda-role-*
+            - Fn::Sub: ${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-chatbot-index-lambda-role-*
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+          - Sid: ManageChatbotSyncRules
+            Effect: Allow
+            Action:
+            - events:PutRule
+            - events:DeleteRule
+            - events:DescribeRule
+            - events:PutTargets
+            - events:RemoveTargets
+            - events:ListTargetsByRule
+            - events:ListTagsForResource
+            - events:TagResource
+            - events:UntagResource
+            Resource:
+              Fn::Sub: ${ArnPrefix}:events:${AWS::Region}:${AWS::AccountId}:rule/memeowhub-chatbot-*
+          - Sid: ReadLogGroupsForManageChatbotLogGroups
+            Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: "*"
+          - Sid: ManageChatbotLogGroups
+            Effect: Allow
+            Action:
+            - logs:CreateLogGroup
+            - logs:DeleteLogGroup
+            - logs:PutRetentionPolicy
+            - logs:DeleteRetentionPolicy
+            - logs:TagResource
+            - logs:UntagResource
+            - logs:ListTagsForResource
+            Resource:
+              Fn::Sub: ${ArnPrefix}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*-chatbot-*
+          - Sid: BootstrapChatbotCatalogIndex
+            Effect: Allow
+            Action: dynamodb:Query
+            Resource:
+              Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-commerce-catalog-*/index/SourceTypeUpdatedAtIndex
+          - Sid: ReadChatbotCatalogTitles
+            Effect: Allow
+            Action: dynamodb:BatchGetItem
+            Resource:
+              Fn::Sub: ${ArnPrefix}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-commerce-catalog-*
+          - Sid: PublishChatbotBootstrap
+            Effect: Allow
+            Action: sqs:SendMessage
+            Resource:
+              Fn::Sub: ${ArnPrefix}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-chatbot-*.fifo
+
+      - PolicyName: settlement-deployment
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action: lambda:PublishLayerVersion
+            Resource: !Sub '${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-settlement-*-deps'
+          - Effect: Allow
+            Action: [lambda:GetLayerVersion, lambda:DeleteLayerVersion]
+            Resource: !Sub '${ArnPrefix}:lambda:${AWS::Region}:${AWS::AccountId}:layer:memeowhub-settlement-*-deps:*'
+          - Effect: Allow
+            Action:
+            - iam:CreateRole
+            - iam:GetRole
+            - iam:DeleteRole
+            - iam:UpdateAssumeRolePolicy
+            - iam:TagRole
+            - iam:UntagRole
+            - iam:PutRolePolicy
+            - iam:GetRolePolicy
+            - iam:DeleteRolePolicy
+            - iam:ListRolePolicies
+            - iam:ListAttachedRolePolicies
+            - iam:ListRoleTags
+            Resource: !Sub '${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-settlement-*-SettlementRole-*'
+          - Effect: Allow
+            Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+            Resource: !Sub '${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-settlement-*-SettlementRole-*'
+            Condition:
+              ArnEquals:
+                iam:PolicyARN: !Sub '${ArnPrefix}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub '${ArnPrefix}:iam::${AWS::AccountId}:role/memeowhub-settlement-*-SettlementRole-*'
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
       ManagedPolicyArns:
         - !Ref GitActionCfnCorePolicy
         - !Ref GitActionCfnRolePolicy
-        - !Ref GitActionCfnIamManagedPolicyPolicy
         - !Ref GitActionCfnPassRolePolicy
         - !Ref GitActionCfnAppResourcePolicy
         - !Ref GitActionCfnPlatformPolicy
+        - !Ref GitActionCfnSecurityPolicy
+        - !Ref GitActionCfnOperationsPolicy
         - !Ref GitActionCfnDnsAcmPolicy
+        - !Ref GitActionCfnSlackDlqPolicy
 
 Outputs:
+  GitActionCfnSlackDlqPolicyArn:
+    Description: "Slack DLQ deployment policy attached only to the GitHub role"
+    Value: !Ref GitActionCfnSlackDlqPolicy
+
   GitActionCfnRoleName:
     Description: "GitHub Actions CloudFormation deploy role name"
     Value: !Ref GitHubOidcCfnRole
@@ -647,10 +4119,6 @@ Outputs:
   GitActionCfnCorePolicyArn:
     Description: "CloudFormation managed policy ARN"
     Value: !Ref GitActionCfnCorePolicy
-
-  GitActionCfnIamManagedPolicyPolicyArn:
-    Description: "IAM managed policy lifecycle policy ARN"
-    Value: !Ref GitActionCfnIamManagedPolicyPolicy
 
   GitActionCfnPassRolePolicyArn:
     Description: "PassRole managed policy ARN"

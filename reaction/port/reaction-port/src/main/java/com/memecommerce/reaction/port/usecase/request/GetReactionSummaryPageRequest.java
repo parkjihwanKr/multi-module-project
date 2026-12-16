@@ -15,15 +15,17 @@ public class GetReactionSummaryPageRequest {
   private final ReactionEmojiType emojiType;
   private final ReactionPageSort sort;
   private final PageRequest pageRequest;
+  private final String viewerSub;
 
   @Builder
   private GetReactionSummaryPageRequest(
       ReactionTargetType targetType, String targetId, ReactionEmojiType emojiType,
-      ReactionPageSort sort, PageRequest pageRequest) {
+      ReactionPageSort sort, PageRequest pageRequest, String viewerSub) {
 
     // 1) target 식별 값 검증
     ValidationAssert.requireNonNull("targetType", targetType);
     this.targetType = targetType;
+    this.viewerSub = viewerSub;
 
     this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
 

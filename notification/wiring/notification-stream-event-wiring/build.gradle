@@ -5,8 +5,3 @@ dependencies {
     implementation project(':platform:aws:sqs')
     implementation project(":platform:json")
 }
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
-}

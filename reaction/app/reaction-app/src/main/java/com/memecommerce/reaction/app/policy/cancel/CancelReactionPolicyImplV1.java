@@ -2,6 +2,7 @@ package com.memecommerce.reaction.app.policy.cancel;
 
 import com.memecommerce.post.port.export.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.Reaction;
+import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
@@ -17,7 +18,9 @@ public class CancelReactionPolicyImplV1 implements CancelReactionPolicy{
       throw new ReactionCustomException(ReactionExceptionCode.CANCEL_CONTEXT_REQUIRED);
     }
 
-    validatePostAvailable(postSnapshot);
+    if (reaction.getTargetType() != ReactionTargetType.CATALOG_COMMENT) {
+      validatePostAvailable(postSnapshot);
+    }
 
     if (!request.getId().equals(reaction.getId())) {
       throw new ReactionCustomException(ReactionExceptionCode.CANCEL_REACTION_MISMATCH);

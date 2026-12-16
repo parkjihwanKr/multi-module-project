@@ -1,0 +1,56 @@
+plugins { id 'com.github.johnrengelman.shadow' }
+// 1) burst 접수와 상태 조회 핸들러를 배포한다.
+sourceSets {
+  main.java.include 'com/memecommerce/order/adapters/lambda/burst/prepare/**'
+  test.java.include 'com/memecommerce/order/adapters/lambda/burst/prepare/**'
+}
+dependencies {
+  implementation project(':common:error')
+  implementation project(":order:api:order-api")
+  implementation project(":order:contract:order-contract")
+  implementation project(":order:wiring:order-burst-prepare-wiring")
+  implementation project(":platform:json")
+  implementation project(":platform:lambda:http")
+  implementation project(":platform:lambda:http-contract")
+  implementation project(":platform:lambda:http-auth")
+  implementation project(":platform:idempotency")
+  implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+  implementation 'org.glassfish:jakarta.el:4.0.2'
+  implementation 'org.slf4j:slf4j-api:2.0.13'
+  testImplementation project(":order:app:order-burst-prepare-app")
+  testImplementation project(":order:port:order-burst-prepare-port")
+  testImplementation project(":order:infra:order-ddb-infra")
+  testImplementation project(":order:infra:order-burst-prepare-infra")
+  testImplementation project(":order:infra:order-prepare-infra")
+  testImplementation project(":product:port:product-export")
+  testImplementation project(":user:port:user-export")
+  testImplementation 'software.amazon.awssdk:dynamodb'
+  testImplementation 'software.amazon.awssdk:sqs'
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
+}
+tasks.named('test') { useJUnitPlatform { excludeTags 'live' } }
+tasks.register('liveBurstLoadTest', Test) {
+  description = 'Send authenticated 50-request burst scenarios to a deployed test API'
+  group = 'verification'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform { includeTags 'live' }
+  outputs.upToDateWhen { false }
+  doFirst {
+    ['BURST_LIVE_API_URL', 'BURST_LIVE_ACTORS_FILE', 'BURST_LIVE_PRODUCTS'].each {
+      if (!System.getenv(it)) throw new GradleException("${it} 설정이 필요합니다.")
+    }
+  }
+}
+tasks.named('shadowJar') { mergeServiceFiles() }
+
+tasks.register('lambdaZip', Zip) {
+  archiveFileName = 'lambda-burst-prepare.zip'
+  destinationDirectory = layout.buildDirectory.dir('distributions')
+  into('lib') {
+    from(tasks.named('jar')) { rename { 'handler.jar' } }
+    from(configurations.runtimeClasspath)
+  }
+}

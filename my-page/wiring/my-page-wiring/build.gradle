@@ -19,7 +19,6 @@ dependencies {
     implementation project(":cart:wiring:cart-export-wiring")
     implementation project(":promotion:wiring:promotion-export-wiring")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 

@@ -13,21 +13,22 @@ public enum PaymentOutboxStatus {
   FAILED("FAILED"),
   PROCESSED("PROCESSED");
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
   PaymentOutboxStatus(String code) {
     this.code = code;
   }
 
-  public static PaymentOutboxStatusPort transitToPort(PaymentOutboxStatus s){
-    Set<PaymentOutboxStatusPort> paymentOutboxStatusSet
-        = Set.of(PaymentOutboxStatusPort.PENDING,
-        PaymentOutboxStatusPort.DONE, PaymentOutboxStatusPort.FAILED,
-        PaymentOutboxStatusPort.PROCESSED, PaymentOutboxStatusPort.PROCESSING);
-    for (PaymentOutboxStatusPort status : paymentOutboxStatusSet){
-      if(status.getCode().equals(s.getCode()))
-        return status;
+  public static PaymentOutboxStatusPort transitToPort(PaymentOutboxStatus s) {
+    Set<PaymentOutboxStatusPort> paymentOutboxStatusSet =
+        Set.of(
+            PaymentOutboxStatusPort.PENDING,
+            PaymentOutboxStatusPort.DONE,
+            PaymentOutboxStatusPort.FAILED,
+            PaymentOutboxStatusPort.PROCESSED,
+            PaymentOutboxStatusPort.PROCESSING);
+    for (PaymentOutboxStatusPort status : paymentOutboxStatusSet) {
+      if (status.getCode().equals(s.getCode())) return status;
     }
     throw new PaymentCustomException(PaymentExceptionCode.NOT_EXIST_STATUS);
   }

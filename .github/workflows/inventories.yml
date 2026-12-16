@@ -38,5 +38,6 @@ jobs:
     uses: ./.github/workflows/cfn-setup-inventory.yml
     with:
       artifact_bucket: ${{ needs.inventory-adapters.outputs.artifact_bucket }}
-      artifact_key: ${{ needs.inventory-adapters.outputs.artifact_key }}
+      stream_event_artifact_key: ${{ needs.inventory-adapters.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ needs.inventory-adapters.outputs.consumer_event_artifact_key }}
     secrets: inherit

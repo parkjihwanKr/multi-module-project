@@ -1,6 +1,5 @@
 package com.memecommerce.user.wiring.cognito;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
@@ -9,15 +8,20 @@ import com.memecommerce.user.app.cognito.PostConfirmationTriggerApplicationServi
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.infra.ddb.factory.UserFactory;
+import com.memecommerce.user.infra.cognito.client.CognitoIdentityProviderClients;
+import com.memecommerce.user.infra.cognito.identity.CognitoTriggerIdentityParser;
+import com.memecommerce.user.infra.cognito.service.CognitoUserAttributeCommandPortImplV1;
 import com.memecommerce.user.infra.ddb.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.port.auth.identity.IdentityParser;
+import com.memecommerce.user.port.cognito.identity.CognitoIdentityProviderNameParser;
+import com.memecommerce.user.port.cognito.service.CognitoUserAttributeCommandPort;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -26,245 +30,91 @@ public final class CognitoTriggerWiring {
 
   private static final String USERS_TABLE =
       Optional.ofNullable(System.getenv("USERS_TABLE")).orElse("memeowhub-users");
+  private static final String USER_OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("USER_OUTBOX_TABLE")).orElse("memeowhub-user-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
 
-  private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile PubIdGeneratorImplV1 cachedPubIdGenerator;
-  private static volatile UserFactory cachedUserFactory;
-  private static volatile UserValidator cachedUserValidator;
-  private static volatile UserQueryRepositoryV1 cachedUserQueryRepository;
-  private static volatile UserAtomicRepositoryV1 cachedUserAtomicRepository;
-  private static volatile UserServiceV1 cachedUserService;
-  private static volatile IdentityParser cachedIdentityParser;
-  private static volatile PostConfirmationApplicationServiceV1 cachedPostConfirmationApplicationService;
-  private static volatile PostAuthenticationApplicationServiceV1 cachedPostAuthenticationApplicationService;
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<PubIdGeneratorImplV1> cachedPubIdGenerator =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<UserFactory> cachedUserFactory =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<UserValidator> cachedUserValidator =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<UserQueryRepositoryV1> cachedUserQueryRepository =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<UserAtomicRepositoryV1> cachedUserAtomicRepository =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<UserServiceV1> cachedUserService =
+      new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<CognitoIdentityProviderNameParser>
+      cachedIdentityProviderNameParser = new LazyWiring<>(CognitoTriggerWiring.class);
+  private static final LazyWiring<PostAuthenticationApplicationServiceV1>
+      cachedPostAuthenticationApplicationService = new LazyWiring<>(CognitoTriggerWiring.class);
 
   private CognitoTriggerWiring() {}
 
-  public static PostConfirmationApplicationServiceV1 postConfirmationApplicationService() {
-    PostConfirmationApplicationServiceV1 local = cachedPostConfirmationApplicationService;
-    if (local != null) {
-      return local;
-    }
+  public static PostConfirmationApplicationServiceV1 postConfirmationApplicationService(
+      String userPoolId) {
+    return new PostConfirmationTriggerApplicationServiceImplV1(
+        userService(ddbClient()), identityProviderNameParser(), cognitoUserAttributeCommandPort(userPoolId));
+  }
 
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedPostConfirmationApplicationService == null) {
-        cachedPostConfirmationApplicationService =
-            new PostConfirmationTriggerApplicationServiceImplV1(
-                userService(ddbClient()), identityParser());
-      }
-      return cachedPostConfirmationApplicationService;
-    }
+  private static CognitoUserAttributeCommandPort cognitoUserAttributeCommandPort(String userPoolId) {
+    return new CognitoUserAttributeCommandPortImplV1(
+        CognitoIdentityProviderClients.create(), userPoolId);
   }
 
   public static PostAuthenticationApplicationServiceV1 postAuthenticationApplicationService() {
-    PostAuthenticationApplicationServiceV1 local = cachedPostAuthenticationApplicationService;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedPostAuthenticationApplicationService == null) {
-        cachedPostAuthenticationApplicationService =
-            new PostAuthenticationTriggerApplicationServiceImplV1(userService(ddbClient()));
-      }
-      return cachedPostAuthenticationApplicationService;
-    }
+    return cachedPostAuthenticationApplicationService.get(
+        () -> new PostAuthenticationTriggerApplicationServiceImplV1(userService(ddbClient())));
   }
 
   private static UserServiceV1 userService(DynamoDbClient dynamoDbClient) {
-    UserServiceV1 local = cachedUserService;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserService == null) {
-        cachedUserService =
+    return cachedUserService.get(
+        () ->
             new UserServiceImplV1(
                 UTC_CLOCK,
                 userFactory(),
                 userQueryRepository(dynamoDbClient),
-                userAtomicRepository(dynamoDbClient));
-      }
-      return cachedUserService;
-    }
+                userAtomicRepository(dynamoDbClient)));
   }
 
   private static UserFactory userFactory() {
-    UserFactory local = cachedUserFactory;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserFactory == null) {
-        cachedUserFactory = new UserFactory(pubIdGenerator());
-      }
-      return cachedUserFactory;
-    }
+    return cachedUserFactory.get(() -> new UserFactory(pubIdGenerator()));
   }
 
   private static PubIdGeneratorImplV1 pubIdGenerator() {
-    PubIdGeneratorImplV1 local = cachedPubIdGenerator;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedPubIdGenerator == null) {
-        cachedPubIdGenerator = new PubIdGeneratorImplV1();
-      }
-      return cachedPubIdGenerator;
-    }
+    return cachedPubIdGenerator.get(() -> new PubIdGeneratorImplV1());
   }
 
   private static UserQueryRepositoryV1 userQueryRepository(DynamoDbClient dynamoDbClient) {
-    UserQueryRepositoryV1 local = cachedUserQueryRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserQueryRepository == null) {
-        cachedUserQueryRepository =
-            new UserQueryRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator());
-      }
-      return cachedUserQueryRepository;
-    }
+    return cachedUserQueryRepository.get(
+        () -> new UserQueryRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator()));
   }
 
   private static UserAtomicRepositoryV1 userAtomicRepository(DynamoDbClient dynamoDbClient) {
-    UserAtomicRepositoryV1 local = cachedUserAtomicRepository;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserAtomicRepository == null) {
-        cachedUserAtomicRepository =
-            new UserAtomicRepositoryImplV1(dynamoDbClient, USERS_TABLE, userValidator());
-      }
-      return cachedUserAtomicRepository;
-    }
+    return cachedUserAtomicRepository.get(
+        () ->
+            new UserAtomicRepositoryImplV1(
+                dynamoDbClient, USERS_TABLE, USER_OUTBOX_TABLE, userValidator()));
   }
 
   private static UserValidator userValidator() {
-    UserValidator local = cachedUserValidator;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedUserValidator == null) {
-        cachedUserValidator = new UserValidator();
-      }
-      return cachedUserValidator;
-    }
+    return cachedUserValidator.get(() -> new UserValidator());
   }
 
-  private static IdentityParser identityParser() {
-    IdentityParser local = cachedIdentityParser;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedIdentityParser == null) {
-        cachedIdentityParser = new CognitoTriggerIdentityParser(objectMapper());
-      }
-      return cachedIdentityParser;
-    }
+  private static CognitoIdentityProviderNameParser identityProviderNameParser() {
+    return cachedIdentityProviderNameParser.get(
+        () -> new CognitoTriggerIdentityParser(objectMapper()));
   }
 
   private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (CognitoTriggerWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      }
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
 
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
-  }
-
-  private static final class CognitoTriggerIdentityParser implements IdentityParser {
-
-    private final ObjectMapper objectMapper;
-
-    private CognitoTriggerIdentityParser(ObjectMapper objectMapper) {
-      this.objectMapper = objectMapper;
-    }
-
-    @Override
-    public String extractProviderNameOrNull(String identitiesJson) {
-      JsonNode root = readTreeOrNull(identitiesJson);
-      if (root == null || !root.isArray() || root.isEmpty()) {
-        return null;
-      }
-
-      for (JsonNode node : root) {
-        if (isTrue(node.get("primary"))) {
-          String providerName = textOrNull(node.get("providerName"));
-          if (providerName != null) {
-            return providerName;
-          }
-        }
-      }
-
-      return textOrNull(root.get(0).get("providerName"));
-    }
-
-    @Override
-    public String extractSub(String idToken) {
-      throw new UnsupportedOperationException(
-          "CognitoTriggerIdentityParser only supports Cognito trigger identities.");
-    }
-
-    @Override
-    public String extractSubFromAccessToken(String accessToken) {
-      throw new UnsupportedOperationException(
-          "CognitoTriggerIdentityParser only supports Cognito trigger identities.");
-    }
-
-    private JsonNode readTreeOrNull(String json) {
-      if (json == null || json.isBlank()) {
-        return null;
-      }
-      try {
-        return objectMapper.readTree(json);
-      } catch (Exception e) {
-        return null;
-      }
-    }
-
-    private static String textOrNull(JsonNode node) {
-      if (node == null || node.isNull()) {
-        return null;
-      }
-      String value = node.asText(null);
-      if (value == null) {
-        return null;
-      }
-      value = value.trim();
-      return value.isEmpty() ? null : value;
-    }
-
-    private static boolean isTrue(JsonNode node) {
-      if (node == null || node.isNull()) {
-        return false;
-      }
-      if (node.isBoolean()) {
-        return node.booleanValue();
-      }
-      return node.isTextual() && "true".equalsIgnoreCase(node.textValue());
-    }
   }
 }

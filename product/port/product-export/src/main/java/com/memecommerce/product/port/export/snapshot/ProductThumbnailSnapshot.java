@@ -7,10 +7,9 @@ import lombok.Getter;
 @Getter
 public final class ProductThumbnailSnapshot {
 
-  /**
-   * 썸네일(리스트/그리드)에서 사용하는 최소 정보만 담는 Snapshot
-   */
+  /** 썸네일(리스트/그리드)에서 사용하는 최소 정보만 담는 Snapshot */
   private final String id;
+
   private final String name;
   private final BigDecimal price;
   private final String status;
@@ -26,8 +25,7 @@ public final class ProductThumbnailSnapshot {
       String status,
       String coverImageKey,
       String ownerNickname,
-      boolean certVisible
-  ) {
+      boolean certVisible) {
     this.id = id;
     this.name = name;
     this.price = price;
@@ -44,8 +42,7 @@ public final class ProductThumbnailSnapshot {
       String status,
       String coverImageKey,
       String ownerNickname,
-      boolean certVisible
-  ) {
+      boolean certVisible) {
     return ProductThumbnailSnapshot.builder()
         .id(id)
         .name(name)

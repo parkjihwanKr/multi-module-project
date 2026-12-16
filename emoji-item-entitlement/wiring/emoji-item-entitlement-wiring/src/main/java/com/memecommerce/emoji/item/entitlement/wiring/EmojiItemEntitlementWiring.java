@@ -7,6 +7,8 @@ import com.memecommerce.emoji.item.entitlement.contract.app.EmojiItemEntitlement
 import com.memecommerce.emoji.item.entitlement.infra.repository.EmojiItemEntitlementQueryRepositoryImplV1;
 import com.memecommerce.emoji.item.entitlement.infra.service.EmojiItemEntitlementQueryServiceImplV1;
 import com.memecommerce.emoji.item.entitlement.port.EmojiItemEntitlementQueryServiceV1;
+import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
@@ -21,32 +23,26 @@ public class EmojiItemEntitlementWiring {
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("EMOJI_ITEM_ENTITLEMENT_TABLE"))
           .orElse("memeowhub-emoji-item-entitlements");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile EmojiItemEntitlementQueryRepositoryImplV1 cachedQueryRepository;
-  private static volatile EmojiItemEntitlementQueryServiceV1 cachedQueryService;
-  private static volatile EmojiItemEntitlementApplicationServiceV1 cachedApplicationService;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(EmojiItemEntitlementWiring.class);
+  private static final LazyWiring<EmojiItemEntitlementQueryRepositoryImplV1> cachedQueryRepository =
+      new LazyWiring<>(EmojiItemEntitlementWiring.class);
+  private static final LazyWiring<EmojiItemEntitlementQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(EmojiItemEntitlementWiring.class);
+  private static final LazyWiring<EmojiItemEntitlementApplicationServiceV1>
+      cachedApplicationService = new LazyWiring<>(EmojiItemEntitlementWiring.class);
 
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (EmojiItemEntitlementWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {
@@ -58,44 +54,19 @@ public class EmojiItemEntitlementWiring {
   }
 
   public static EmojiItemEntitlementQueryRepositoryImplV1 queryRepository() {
-    EmojiItemEntitlementQueryRepositoryImplV1 local = cachedQueryRepository;
-    if (local == null) {
-      synchronized (EmojiItemEntitlementWiring.class) {
-        local = cachedQueryRepository;
-        if (local == null) {
-          local = new EmojiItemEntitlementQueryRepositoryImplV1(ddbClient(), ENV_TABLE);
-          cachedQueryRepository = local;
-        }
-      }
-    }
-    return local;
+    return cachedQueryRepository.get(
+        () -> new EmojiItemEntitlementQueryRepositoryImplV1(ddbClient(), ENV_TABLE));
   }
 
   public static EmojiItemEntitlementQueryServiceV1 queryService() {
-    EmojiItemEntitlementQueryServiceV1 local = cachedQueryService;
-    if (local == null) {
-      synchronized (EmojiItemEntitlementWiring.class) {
-        local = cachedQueryService;
-        if (local == null) {
-          local = new EmojiItemEntitlementQueryServiceImplV1(queryRepository());
-          cachedQueryService = local;
-        }
-      }
-    }
-    return local;
+    return cachedQueryService.get(
+        () -> new EmojiItemEntitlementQueryServiceImplV1(queryRepository()));
   }
 
   public static EmojiItemEntitlementApplicationServiceV1 applicationService() {
-    EmojiItemEntitlementApplicationServiceV1 local = cachedApplicationService;
-    if (local == null) {
-      synchronized (EmojiItemEntitlementWiring.class) {
-        local = cachedApplicationService;
-        if (local == null) {
-          local = new EmojiItemEntitlementApplicationServiceImplV1(queryService());
-          cachedApplicationService = local;
-        }
-      }
-    }
-    return local;
+    return cachedApplicationService.get(
+        () ->
+            new EmojiItemEntitlementApplicationServiceImplV1(
+                queryService(), EmojiExportWiring.queryOutboundPort()));
   }
 }

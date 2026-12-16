@@ -17,8 +17,7 @@ public class DeleteProductPolicyImplV1 implements DeleteProductPolicy {
       DeleteProductRequest request,
       Instant now,
       UserIdentitySnapshot userIdentitySnapshot,
-      Product product
-  ) {
+      Product product) {
     // 1) 필수 객체 검증
     validateRequiredObjects(request, now, userIdentitySnapshot, product);
 
@@ -44,8 +43,7 @@ public class DeleteProductPolicyImplV1 implements DeleteProductPolicy {
       DeleteProductRequest request,
       Instant now,
       UserIdentitySnapshot userIdentitySnapshot,
-      Product product
-  ) {
+      Product product) {
     // 1) 요청 객체 검증
     if (request == null) {
       throw new ProductCustomException(ProductExceptionCode.PRODUCT_DELETE_REQUEST_REQUIRED);
@@ -68,10 +66,7 @@ public class DeleteProductPolicyImplV1 implements DeleteProductPolicy {
   }
 
   private void validateOwner(
-      DeleteProductRequest request,
-      UserIdentitySnapshot userIdentitySnapshot,
-      Product product
-  ) {
+      DeleteProductRequest request, UserIdentitySnapshot userIdentitySnapshot, Product product) {
     // 1) 요청자 sub 검증
     if (request.getUserSub() == null || request.getUserSub().isBlank()) {
       throw new ProductCustomException(ProductExceptionCode.PRODUCT_CALLER_SUB_REQUIRED);
@@ -144,12 +139,14 @@ public class DeleteProductPolicyImplV1 implements DeleteProductPolicy {
 
     // 2) 복원에 필요한 이전 상태 존재 여부 검증
     if (product.getPreviousStatus() == null) {
-      throw new ProductCustomException(ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_REQUIRED);
+      throw new ProductCustomException(
+          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_REQUIRED);
     }
 
     // 3) 복원 가능한 이전 상태인지 검증
     if (!ProductStatus.isAvailableRestore(product.getPreviousStatus())) {
-      throw new ProductCustomException(ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_INVALID);
+      throw new ProductCustomException(
+          ProductExceptionCode.PRODUCT_RESTORE_PREVIOUS_STATUS_INVALID);
     }
   }
 }

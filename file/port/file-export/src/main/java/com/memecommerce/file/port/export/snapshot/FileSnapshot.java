@@ -19,8 +19,7 @@ public class FileSnapshot {
 
   @Builder
   private FileSnapshot(
-      String id, String bucket, String key, String contentType,
-      Instant createdAt, Long size) {
+      String id, String bucket, String key, String contentType, Instant createdAt, Long size) {
     this.id = id;
     this.bucket = bucket;
     this.key = key;
@@ -29,16 +28,14 @@ public class FileSnapshot {
     this.size = size;
   }
 
-  public static <T> List<FileSnapshot> ofList(
-      List<T> items, Function<T, FileSnapshot> mapper) {
+  public static <T> List<FileSnapshot> ofList(List<T> items, Function<T, FileSnapshot> mapper) {
     if (items == null || items.isEmpty()) return List.of();
 
     return items.stream().map(mapper).toList();
   }
 
   public static FileSnapshot of(
-      String id, String bucket, String key, String contentType,
-      Instant createdAt, Long size) {
+      String id, String bucket, String key, String contentType, Instant createdAt, Long size) {
     return FileSnapshot.builder()
         .id(id)
         .bucket(bucket)

@@ -10,14 +10,15 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class ProductPoliciesImplV1 implements ProductPolicies{
+public class ProductPoliciesImplV1 implements ProductPolicies {
   private final DeleteProductPolicy delete;
   private final ApproveRejectProductPolicyImplV1 approveReject;
 
   @Override
   public void validateDelete(
       DeleteProductRequest request,
-      Instant now, UserIdentitySnapshot userIdentitySnapshot,
+      Instant now,
+      UserIdentitySnapshot userIdentitySnapshot,
       Product product) {
     delete.validate(request, now, userIdentitySnapshot, product);
   }

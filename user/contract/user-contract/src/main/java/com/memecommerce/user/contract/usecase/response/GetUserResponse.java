@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 public class GetUserResponse {
 
+  private final String id;
   private final String name;
   private final String gender;
   private final String nickname;
@@ -17,8 +18,9 @@ public class GetUserResponse {
 
   @Builder
   private GetUserResponse(
-      String name, String gender, String nickname, String phoneNumber,
+      String id, String name, String gender, String nickname, String phoneNumber,
       String address, String email, String role) {
+    this.id = id;
     this.name = PiiMasker.maskName(name);
     this.gender = gender;
     this.nickname = nickname;
@@ -29,9 +31,10 @@ public class GetUserResponse {
   }
 
   public static GetUserResponse of(
-      String name, String gender, String nickname,
+      String id, String name, String gender, String nickname,
       String phoneNumber, String address, String email, String role) {
     return GetUserResponse.builder()
+        .id(id)
         .name(name)
         .gender(gender)
         .nickname(nickname)
@@ -40,6 +43,12 @@ public class GetUserResponse {
         .email(email)
         .role(role)
         .build();
+  }
+
+  public static GetUserResponse of(
+      String name, String gender, String nickname,
+      String phoneNumber, String address, String email, String role) {
+    return of(null, name, gender, nickname, phoneNumber, address, email, role);
   }
 
 }

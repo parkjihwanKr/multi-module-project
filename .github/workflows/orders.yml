@@ -39,3 +39,6 @@ jobs:
       refund_artifact_key: ${{ needs.order-adapters.outputs.refund_artifact_key }}
       stream_event_artifact_key: ${{ needs.order-adapters.outputs.stream_event_artifact_key }}
       consumer_event_artifact_key: ${{ needs.order-adapters.outputs.consumer_event_artifact_key }}
+      fulfillment_artifact_key: ${{ needs.order-adapters.outputs.fulfillment_artifact_key }}
+      delivery_artifact_key: ${{ needs.order-adapters.outputs.delivery_artifact_key }}
+      delivery_webhook_artifact_key: ${{ needs.order-adapters.outputs.delivery_webhook_artifact_key }}

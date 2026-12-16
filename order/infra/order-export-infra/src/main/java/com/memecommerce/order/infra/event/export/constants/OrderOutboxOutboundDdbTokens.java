@@ -1,7 +1,8 @@
 package com.memecommerce.order.infra.event.export.constants;
 
 public class OrderOutboxOutboundDdbTokens {
-  private OrderOutboxOutboundDdbTokens(){}
+  private OrderOutboxOutboundDdbTokens() {}
+
   public static final String NAME_PK = "#pk";
   public static final String NAME_ID = "#id";
   public static final String NAME_ORDER_TYPE = "#orderType";
@@ -81,5 +82,4 @@ public class OrderOutboxOutboundDdbTokens {
   public static final String VALUE_EXPECTED_VER = ":expectedVer";
   public static final String VALUE_INITIAL_VER = ":initialVer";
   public static final String VALUE_VER_INCREMENT = ":verIncrement";
-
 }

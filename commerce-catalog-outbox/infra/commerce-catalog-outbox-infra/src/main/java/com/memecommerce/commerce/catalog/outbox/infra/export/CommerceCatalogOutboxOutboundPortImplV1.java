@@ -45,13 +45,13 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
         );
       }
 
-      return SerializeProductCatalogCommand.of(
+      return SerializeProductCatalogCommand.withImageKeyList(SerializeProductCatalogCommand.of(
           textValue(rootNode, "id"),
           textValue(rootNode, "name"),
           textValue(rootNode, "description"),
           textValue(rootNode, "price"),
-          textValue(rootNode, "color"),
-          textValue(rootNode, "size"),
+          optionCodes(rootNode, "color"),
+          optionCodes(rootNode, "size"),
           textValue(rootNode, "ownerSub"),
           textValue(rootNode, "ownerNickname"),
           textValue(rootNode, "coverImageKey"),
@@ -62,7 +62,7 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
           textValue(rootNode, "createdAt"),
           textValue(rootNode, "saleStartAt"),
           textValue(rootNode, "saleEndAt")
-      );
+      ), stringListValue(rootNode, "imageKeyList"));
     } catch (JsonProcessingException e) {
       throw new IllegalStateException(
           "ProductCatalogPayload 역직렬화에 실패했습니다.",
@@ -90,6 +90,14 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
     }
 
     return fieldNode.textValue();
+  }
+
+  private static List<String> optionCodes(JsonNode root, String field) {
+    JsonNode value = root.path(field);
+    if (value.isMissingNode() || value.isNull()) return List.of();
+    if (value.isTextual()) return List.of(value.textValue());
+    if (!value.isArray()) throw new IllegalArgumentException(field + "는 문자열 배열이어야 합니다.");
+    return toStringList(value, field);
   }
 
   private static List<String> stringListValue(

@@ -4,8 +4,4 @@ dependencies {
     implementation project(":product:port:product-consumer-event-port")
 
     implementation project(":notification:port:notification-export")
-    implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
-
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

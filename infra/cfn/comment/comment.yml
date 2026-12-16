@@ -8,6 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   CommentTableName:
     Type: String
     Default: "memeowhub-comments-dev"
@@ -17,6 +20,18 @@ Parameters:
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
+  CommerceCatalogTableName:
+    Type: String
+    Default: "memeowhub-commerce-catalog-dev"
+  CommerceCatalogApiId:
+    Type: String
+    Description: "Commerce catalog HTTP API id for catalog comment routes"
+  CommerceCatalogSessionAuthorizerId:
+    Type: String
+    Description: "Session authorizer id of the commerce catalog HTTP API"
+  ApiCustomDomainName:
+    Type: String
+    Default: '__shared__'
   CommentReactionCleanupQueueName:
     Type: String
     Default: "memeowhub-comment-reaction-cleanup"
@@ -26,17 +41,27 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing comment adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30
 
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-comment-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   CommentsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -50,6 +75,8 @@ Resources:
           AttributeType: S
         - AttributeName: postId
           AttributeType: S
+        - AttributeName: commerceCatalogId
+          AttributeType: S
         - AttributeName: parentCommentId
           AttributeType: S
         - AttributeName: createdAt
@@ -61,6 +88,17 @@ Resources:
         - IndexName: PostIdCreatedAtIndex
           KeySchema:
             - AttributeName: postId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+        - IndexName: CommerceCatalogIdCreatedAtIndex
+          KeySchema:
+            - AttributeName: commerceCatalogId
               KeyType: HASH
             - AttributeName: createdAt
               KeyType: RANGE
@@ -168,6 +206,12 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+              - Sid: CommerceCatalogCommentTargetRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
               - Sid: CommentTableStreamRead
                 Effect: Allow
                 Action:
@@ -189,6 +233,35 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: true
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowOrigins:
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
+        MaxAge: 3600
+
+  CommentSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      Name: !Sub "comment-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   CommentHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -201,9 +274,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-comment-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.CreateCommentHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -217,9 +291,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-reply-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.CreateReplyHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -233,9 +308,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-comment-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.GetCommentPageHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -249,9 +325,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-reply-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.GetReplyPageHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -265,9 +342,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-comment-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.PatchCommentHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -281,9 +359,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-reply-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.PatchReplyHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -297,9 +376,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-comment-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.SoftDeleteCommentHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -313,9 +393,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-reply-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.SoftDeleteReplyHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -329,9 +410,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "hard-delete-comment-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.HardDeleteCommentHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -345,9 +427,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "hard-delete-reply-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.HardDeleteReplyHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -361,9 +444,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "comment-hard-delete-reaction-cleanup-stream-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.comment.adapters.lambda.CommentHardDeleteReactionCleanupStreamHandler::handleRequest"
       Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -380,6 +464,268 @@ Resources:
       BatchSize: 100
       MaximumRetryAttempts: 3
 
+  CatalogCommentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "catalog-comment-adapters-${DeployEnv}"
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
+      Handler: "com.memecommerce.comment.adapters.lambda.CatalogCommentHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  IntegCatalogComment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CatalogCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateCatalogComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "POST /v1/commerce-catalogs/{id}/comments"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetCatalogCommentPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/commerce-catalogs/{id}/comments"
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteCreateCatalogReply:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "POST /v1/catalog-comments/{commentId}/replies"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetCatalogReplyPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/catalog-comments/{commentId}/replies"
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetMyCatalogCommentIdentity:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/catalog-comments/me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RoutePatchCatalogComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/catalog-comments/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteDeleteCatalogComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "DELETE /v1/catalog-comments/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteHideCatalogComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/catalog-comments/{id}/hide"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteRestoreCatalogComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/catalog-comments/{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetCatalogCommentPolicy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/catalog-comment-policy"
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  PermInvokeCatalogComment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CatalogCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeCatalogCommentDefaultRoute:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CatalogCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/${CommentHttpStage}/$default"
+
+  RouteOptionsComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "OPTIONS /{proxy+}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  IntegCatalogCommentFromCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogApiId
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CatalogCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateCatalogCommentFromCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogApiId
+      RouteKey: "POST /{id}/comments"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommerceCatalogSessionAuthorizerId
+      Target: !Sub "integrations/${IntegCatalogCommentFromCommerceCatalog}"
+
+  RouteGetCatalogCommentPageFromCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogApiId
+      RouteKey: "GET /{id}/comments"
+      Target: !Sub "integrations/${IntegCatalogCommentFromCommerceCatalog}"
+
+  PermInvokeCatalogCommentFromCommerceCatalog:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CatalogCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogApiId}/*/*/*"
+
+  RouteCreateCatalogReplyMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "POST /{commentId}/replies"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetCatalogReplyPageMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /{commentId}/replies"
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetMyCatalogCommentIdentityMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /me"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RoutePatchCatalogCommentMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteDeleteCatalogCommentMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "DELETE /{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteHideCatalogCommentMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /{id}/hide"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteRestoreCatalogCommentMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  RouteGetCatalogCommentPolicyMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "$default"
+      Target: !Sub "integrations/${IntegCatalogComment}"
+
+  CatalogCommentsApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - CommentHttpStage
+      - RouteCreateCatalogReplyMapped
+      - RouteGetCatalogReplyPageMapped
+      - RouteGetMyCatalogCommentIdentityMapped
+      - RoutePatchCatalogCommentMapped
+      - RouteDeleteCatalogCommentMapped
+      - RouteHideCatalogCommentMapped
+      - RouteRestoreCatalogCommentMapped
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
+      Stage: !Ref CommentHttpStage
+      ApiMappingKey: v1/catalog-comments
+
+  CatalogCommentPolicyApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - CommentHttpStage
+      - RouteGetCatalogCommentPolicyMapped
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
+      Stage: !Ref CommentHttpStage
+      ApiMappingKey: v1/catalog-comment-policy
+
+
   IntegCreateComment:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -393,6 +739,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "POST /v1/posts/{postId}/comments"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateComment}"
 
   IntegCreateReply:
@@ -408,6 +756,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "POST /v1/comments/{commentId}/replies"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateReply}"
 
   IntegGetCommentPage:
@@ -423,6 +773,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "GET /v1/comments"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegGetCommentPage}"
 
   IntegGetReplyPage:
@@ -438,6 +790,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "GET /v1/comments/{commentId}/replies"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegGetReplyPage}"
 
   IntegPatchComment:
@@ -453,6 +807,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchComment}"
 
   IntegPatchReply:
@@ -468,6 +824,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchReply}"
 
   IntegSoftDeleteComment:
@@ -483,6 +841,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteComment}"
 
   IntegSoftDeleteReply:
@@ -498,6 +858,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteReply}"
 
   IntegHardDeleteComment:
@@ -513,6 +875,8 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "DELETE /v1/comments/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegHardDeleteComment}"
 
   IntegHardDeleteReply:
@@ -528,7 +892,17 @@ Resources:
     Properties:
       ApiId: !Ref CommentHttpApi
       RouteKey: "DELETE /v1/comments/{commentId}/replies/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CommentSessionAuthorizer
       Target: !Sub "integrations/${IntegHardDeleteReply}"
+
+  PermissionSessionAuthorizerFromCommentApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/authorizers/${CommentSessionAuthorizer}"
 
   PermInvokeCreateComment:
     Type: AWS::Lambda::Permission

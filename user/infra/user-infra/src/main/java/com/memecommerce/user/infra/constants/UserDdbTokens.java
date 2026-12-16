@@ -14,7 +14,11 @@ public final class UserDdbTokens {
   public static final String NAME_EMAIL = "#email";
   public static final String NAME_NAME = "#name";
   public static final String NAME_GENDER = "#gender";
+  public static final String NAME_WITHDRAWAL_STATE = "#withdrawalState";
+  public static final String VALUE_WITHDRAWAL_PENDING = ":withdrawalPending";
+  public static final String VALUE_RESTORE_CUTOFF = ":restoreCutoff";
   public static final String NAME_DELETED = "#deleted";
+  public static final String NAME_OUTBOX_ID = "#outboxId";
 
   public static final String VALUE_ROLE = ":role";
   public static final String VALUE_UPDATED_AT = ":updatedAt";

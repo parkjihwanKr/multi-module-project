@@ -1,5 +1,6 @@
 package com.memecommerce.meme.port.usecase.command;
 
+import com.memecommerce.common.contract.ContentTextAssert;
 import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,9 @@ public final class CreateMemeCommand {
   private CreateMemeCommand(
       String name, String description,
       String ownerNickname, boolean allowDerivative, boolean allowCommercialUse) {
+    ContentTextAssert.requireTitle("이름", name);
     this.name = ValidationAssert.requireNonBlank("name",name);
+    ContentTextAssert.requireDescription("설명", description);
     this.description = ValidationAssert.requireNonBlank("description",description);
     this.ownerNickname = ValidationAssert.requireNonBlank("ownerNickname", ownerNickname);
     this.allowDerivative = allowDerivative;

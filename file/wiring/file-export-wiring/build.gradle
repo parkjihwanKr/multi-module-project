@@ -1,6 +1,7 @@
 dependencies {
     implementation project(":common:port")
     implementation project(":file:domain:file-domain")
+    implementation project(":file:port:file-port")
     implementation project(":file:port:file-export")
     implementation project(":file:infra:file-export-infra")
     implementation project(":file:infra:file-outbox-infra")
@@ -9,7 +10,6 @@ dependencies {
     implementation project(":platform:aws:ddb-codec")
     implementation project(":platform:aws:s3")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

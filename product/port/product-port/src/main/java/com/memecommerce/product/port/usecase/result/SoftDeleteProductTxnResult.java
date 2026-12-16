@@ -20,7 +20,7 @@ public class SoftDeleteProductTxnResult {
   }
 
   public static SoftDeleteProductTxnResult from(
-      SoftDeleteRestoreProductTxnCommand command, ProductStatus status){
+      SoftDeleteRestoreProductTxnCommand command, ProductStatus status) {
     return SoftDeleteProductTxnResult.builder()
         .id(command.getId())
         .currentStatus(status)

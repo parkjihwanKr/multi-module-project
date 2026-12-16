@@ -14,6 +14,8 @@ import com.memecommerce.user.port.auth.refresh.service.AuthRefreshServiceV1;
 import com.memecommerce.user.port.auth.refresh.usecase.command.RefreshTokenCommand;
 import com.memecommerce.user.port.auth.refresh.usecase.result.RefreshTokenResult;
 import com.memecommerce.user.port.auth.refresh.usecase.status.AuthProcessStatus;
+import java.time.Clock;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -22,12 +24,14 @@ public class AuthRefreshApplicationServiceImplV1 implements AuthRefreshApplicati
   private final AuthRefreshServiceV1 authRefreshService;
   private final SessionQueryOutboundPortV1 sessionQueryOutboundPort;
   private final SessionCommandOutboundPortV1 sessionCommandOutboundPort;
+  private final Clock clock;
 
   @Override
   public RefreshResponse refresh(String sessionId) {
     final String sessionType = "WEB_PREFIX";
     SessionSnapshot sessionSnapshot =
         sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+    long remainingSessionTtlSec = remainingSessionTtlSec(sessionSnapshot);
 
     RefreshTokenResult result =
         authRefreshService.refresh(
@@ -50,14 +54,25 @@ public class AuthRefreshApplicationServiceImplV1 implements AuthRefreshApplicati
                 sessionType,
                 user.getSub(),
                 result.getRefreshToken(),
-                result.getRefreshTtl()));
+                user.getRole().getAuthority(),
+                user.getPubId(),
+                user.getNickname(),
+                remainingSessionTtlSec));
 
     return RefreshResponse.of(
         "session refreshed",
-        result.getAccessToken(),
         newSessionSnapshot.getSessionId(),
-        (int) newSessionSnapshot.getRefreshTtl(),
+        Math.toIntExact(remainingSessionTtlSec),
         result.getCookieDomain());
+  }
+
+  private long remainingSessionTtlSec(SessionSnapshot sessionSnapshot) {
+    long remainingSeconds =
+        Duration.between(clock.instant(), sessionSnapshot.getExpiresAt()).getSeconds();
+    if (remainingSeconds <= 0) {
+      throw new IllegalArgumentException("session is expired");
+    }
+    return remainingSeconds;
   }
 
   private static void validateRefreshResult(RefreshTokenResult result) {

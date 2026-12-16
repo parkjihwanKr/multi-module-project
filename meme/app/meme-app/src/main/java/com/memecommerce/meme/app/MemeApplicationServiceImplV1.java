@@ -43,10 +43,12 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
   @Override
   public PageResult<GetMemeListResponse> findList(GetMemeListRequest request) {
     // 1) Query 생성
-    GetMemeListQuery query = GetMemeListQuery.of(
-        request.getStatus(),
-        request.getOrder(),
-        request.getPageRequest());
+      GetMemeListQuery query = GetMemeListQuery.of(
+          request.getStatus(),
+          request.getOrder(),
+          request.getPageRequest(),
+          request.getAllowDerivative(),
+          request.getAllowCommercialUse());
 
     // 2) 인프라에 PageResult 요청
     PageResult<Meme> pageResult = memeQueryService.findList(query);
@@ -81,7 +83,7 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
     // 3) 밈 수정
     PatchMemeCommand command
         = PatchMemeCommand.of(
-            meme.getId(), meme.getVer(), meme.getName(), meme.getDescription());
+            meme.getId(), meme.getVer(), request.getName(), request.getDescription());
     Meme after = memeCommandService.patch(command);
 
     // 4) 응답 반환
@@ -102,5 +104,10 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
     DeleteMemeCommand command = DeleteMemeCommand.of(request.getId(), meme.getVer(), isDeleted);
     Meme after = memeCommandService.softDeleteOrRestore(command);
     return SoftDeleteMemeResponse.from(after);
+  }
+
+  @Override
+  public void checkDuplicateName(String name) {
+    memeQueryService.assertNameNotDuplicated(name);
   }
 }

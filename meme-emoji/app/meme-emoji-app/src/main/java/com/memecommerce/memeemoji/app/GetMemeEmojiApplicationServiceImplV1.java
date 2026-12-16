@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplicationServiceV1 {
-  private static final String METRIC_TARGET_TYPE = "MEME_EMOJI_PACK";
+  private static final String METRIC_TARGET_TYPE = "MEME_EMOJI";
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
@@ -46,29 +46,51 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
     String sub = request.getSub();
     boolean isAdmin = false;
     boolean isSeller = false;
+    boolean isIllustrator = false;
 
     if (sub != null && !sub.isBlank()) {
       UserIdentitySnapshot userIdentitySnapshot = userQueryOutboundPort.getIdentitySnapshot(sub);
       isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(userIdentitySnapshot.getRole());
       isSeller = MemeEmojiRoleAuthorities.SELLER.equals(userIdentitySnapshot.getRole());
+      isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(userIdentitySnapshot.getRole());
       sub = userIdentitySnapshot.getSub();
     }
 
     // 3) 조회 정책 기준으로 상세 조회 가능 여부를 검증
-    policies.get().validateCanGet(isAdmin, isSeller, sub, memeEmojiPack);
+    policies.get().validateCanGet(isAdmin, isSeller, isIllustrator, sub, memeEmojiPack);
 
     // 5) 최종 상세 응답을 반환
     commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, memeEmojiPack.getId());
+    String ownerNickname = memeEmojiPack.getOwnerNickname();
+    if (ownerNickname == null || ownerNickname.isBlank()) {
+      ownerNickname = userQueryOutboundPort.getNickname(memeEmojiPack.getOwnerSub());
+    }
     return GetMemeEmojiResponse.from(
         memeEmojiPack, memeEmojiTargetSnapshot.getMemeSnapshot().getName(),
-        memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName());
+        memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName(), ownerNickname);
   }
 
   @Override
   public PageResult<GetMemeEmojiSummaryResponse> getSummaryPage(
       GetMemeEmojiSummaryPageRequest request) {
-    // 1) 요약 조회용 query 를 구성
+    // 1) 최종 심사 목록은 관리자 또는 해당 밈모지 요청자만 조회한다.
     GetSummarizedMemeEmojiQuery query = GetSummarizedMemeEmojiQuery.from(request);
+    if (request.getFinalStage() != null) {
+      UserIdentitySnapshot identity =
+          userQueryOutboundPort.getIdentitySnapshot(request.getRequesterSub());
+      boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
+      if (!isAdmin) {
+        query = GetSummarizedMemeEmojiQuery.builder()
+            .pageRequest(request.getPageRequest())
+            .sort(request.getSort())
+            .status(request.getStatus())
+            .reviewStage(request.getReviewStage())
+            .finalStage(request.getFinalStage())
+            .ownerSub(identity.getSub())
+            .mine(true)
+            .build();
+      }
+    }
 
     // 2) 요약 페이지 결과를 조회
     PageResult<GetSummarizedMemeEmojiResult> pageResult =

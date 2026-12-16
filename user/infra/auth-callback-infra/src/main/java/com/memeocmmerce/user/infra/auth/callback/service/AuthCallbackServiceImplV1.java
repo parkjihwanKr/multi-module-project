@@ -22,6 +22,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -30,7 +32,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @RequiredArgsConstructor
 public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
-  private static final int DEFAULT_REFRESH_TTL_SEC = 2592000;
+  private static final int DEFAULT_REFRESH_TTL_SEC = 604800;
   private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://memeowhub.com/";
   private static final String DEFAULT_PROVIDER_NAME = "KAKAO";
   private static final String DEFAULT_DISPLAY_NAME = "User";
@@ -43,14 +45,16 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
   private final Clock clock;
 
   @Override
-  public void ensureUserExists(AuthCallbackExchangeResult result) {
+  public User ensureUserExists(AuthCallbackExchangeResult result) {
     String sub = result.getSub();
-    if (authCallbackRepository.findBySub(sub).isPresent()) {
-      return;
+    Optional<User> existingUser = authCallbackRepository.findBySub(sub);
+    if (existingUser.isPresent()) {
+      return existingUser.get();
     }
 
     Instant now = Instant.now(clock);
     User user = User.builder()
+        .id(UUID.randomUUID().toString())
         .sub(sub)
         .email(trimToNull(result.getEmail()))
         .provider(DEFAULT_PROVIDER_NAME)
@@ -66,8 +70,11 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
 
     try {
       authCallbackRepository.create(user, now);
+      return user;
     } catch (ConditionalCheckFailedException ignored) {
       log.info("AuthCallback user already created by another request. sub={}", sub);
+      return authCallbackRepository.findBySub(sub)
+          .orElseThrow(() -> new IllegalStateException("created user is missing"));
     }
   }
 
@@ -117,6 +124,7 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     String tokenEndpoint = CognitoHttpClients.tokenUri(domain).toString();
 
     final TokenBundle tokens;
+    long tokenStartedAt = System.nanoTime();
     try {
       tokens =
           cognitoTokenClient.exchangeAuthCode(
@@ -129,6 +137,8 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     } catch (RuntimeException e) {
       log.error("Cognito token exchange failed", e);
       return AuthCallbackExchangeResult.failed("Cognito token exchange failed");
+    } finally {
+      logElapsed("cognito-token-exchange", tokenStartedAt);
     }
 
     String sub = null;
@@ -215,5 +225,12 @@ public class AuthCallbackServiceImplV1 implements AuthCallbackServiceV1 {
     byte[] buf = new byte[10];
     RANDOM.nextBytes(buf);
     return "ns-" + B64.encodeToString(buf);
+  }
+
+  private static void logElapsed(String step, long startedAt) {
+    log.info(
+        "AuthCallback elapsed. step={}, elapsedMs={}",
+        step,
+        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
   }
 }

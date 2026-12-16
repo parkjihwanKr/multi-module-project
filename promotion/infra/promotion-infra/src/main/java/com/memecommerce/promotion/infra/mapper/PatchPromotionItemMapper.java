@@ -52,6 +52,16 @@ public final class PatchPromotionItemMapper {
         PromotionDdbExpressions.NAME_CANCEL_REASON,
         PromotionDdbSchema.FIELD_CANCEL_REASON,
         command.getCancelReason());
+    putName(
+        names,
+        PromotionDdbExpressions.NAME_REJECT_REASON,
+        PromotionDdbSchema.FIELD_REJECT_REASON,
+        command.getRejectReason());
+    putName(
+        names,
+        PromotionDdbExpressions.NAME_REJECT_REASON_DETAIL,
+        PromotionDdbSchema.FIELD_REJECT_REASON_DETAIL,
+        command.getRejectReasonDetail());
     names.put(PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT);
     return names;
   }
@@ -94,6 +104,16 @@ public final class PatchPromotionItemMapper {
           PromotionDdbExpressions.VALUE_CANCEL_REASON,
           PromotionItemMapper.stringAttr(command.getCancelReason().getCode()));
     }
+    if (command.getRejectReason() != null) {
+      putValue(
+          values,
+          PromotionDdbExpressions.VALUE_REJECT_REASON,
+          PromotionItemMapper.stringAttr(command.getRejectReason().getCode()));
+    }
+    putValue(
+        values,
+        PromotionDdbExpressions.VALUE_REJECT_REASON_DETAIL,
+        PromotionItemMapper.stringAttr(command.getRejectReasonDetail()));
     values.put(PromotionDdbExpressions.VALUE_UPDATED_AT, PromotionItemMapper.instantEpochMillisAttr(now));
     return values;
   }
@@ -132,6 +152,16 @@ public final class PatchPromotionItemMapper {
         PromotionDdbExpressions.NAME_CANCEL_REASON,
         PromotionDdbExpressions.VALUE_CANCEL_REASON,
         command.getCancelReason());
+    putAssignment(
+        updates,
+        PromotionDdbExpressions.NAME_REJECT_REASON,
+        PromotionDdbExpressions.VALUE_REJECT_REASON,
+        command.getRejectReason());
+    putAssignment(
+        updates,
+        PromotionDdbExpressions.NAME_REJECT_REASON_DETAIL,
+        PromotionDdbExpressions.VALUE_REJECT_REASON_DETAIL,
+        command.getRejectReasonDetail());
     updates.add(PromotionDdbExpressions.NAME_UPDATED_AT
         + PromotionDdbExpressions.UPDATE_ASSIGN
         + PromotionDdbExpressions.VALUE_UPDATED_AT);

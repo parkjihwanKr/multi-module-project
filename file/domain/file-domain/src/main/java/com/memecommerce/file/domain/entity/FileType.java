@@ -10,13 +10,18 @@ public enum FileType {
   EMOJI_DRAFT_IMAGE("emoji-draft-image"),
   EMOJI_IMAGE("emoji-image"),
   MEME_EMOJI_IMAGE("meme-emoji-image"),
+  PROMOTION_IMAGE("promotion-image"),
   PROFILE_IMAGE("profile-image"),
   ;
   private final String value;
 
-  FileType(String value) { this.value = value; }
+  FileType(String value) {
+    this.value = value;
+  }
 
-  public String value() { return value; }
+  public String value() {
+    return value;
+  }
 
   public static FileType from(String raw) {
     if (raw == null) return null;
@@ -27,7 +32,7 @@ public enum FileType {
     throw new IllegalArgumentException("Unknown fileType: " + raw);
   }
 
-  public String toLowerCase(Locale locale){
+  public String toLowerCase(Locale locale) {
     return value.toLowerCase(locale).trim();
   }
 }

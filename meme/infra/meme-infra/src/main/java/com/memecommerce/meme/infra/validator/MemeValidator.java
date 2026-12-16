@@ -26,6 +26,10 @@ public final class MemeValidator {
     validateRequired("id", id);
   }
 
+  public void validateName(String name) {
+    validateRequired("name", name);
+  }
+
   public void validatePatch(String id, String name, String description, Instant now) {
     validateRequired("id", id);
     validateRequired("name", name);

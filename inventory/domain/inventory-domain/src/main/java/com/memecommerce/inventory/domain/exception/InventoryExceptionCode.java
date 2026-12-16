@@ -27,7 +27,7 @@ public enum InventoryExceptionCode {
   ),
 
   OUT_OF_STOCK(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "INVENTORY-004",
       "해당 상품의 재고 부족"
   ),
@@ -39,7 +39,7 @@ public enum InventoryExceptionCode {
   ),
 
   ALREADY_EXISTS(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "INVENTORY-006",
       "이미 해당 재고는 존재합니다."
   ),
@@ -87,7 +87,7 @@ public enum InventoryExceptionCode {
   ),
 
   NOT_ENOUGH_STOCK(
-      DomainHttpStatus.BAD_REQUEST.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "INVENTORY-013",
       "현재 존재하는 재고의 양보다 더 많이 요청하셨습니다."
   ),

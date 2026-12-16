@@ -7,6 +7,9 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum PromotionExceptionCode {
+  OPERATION_FAILED(
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(), "PROMOTION-018",
+      "프로모션 처리에 실패했습니다."),
 
   NOT_FOUND(
       DomainHttpStatus.NOT_FOUND.getValue(), "PROMOTION-001",
@@ -45,15 +48,15 @@ public enum PromotionExceptionCode {
       "존재하지 않는 프로모션 상태입니다."),
 
   IS_NOT_COMPLETED_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "PROMOTION-010",
+      DomainHttpStatus.CONFLICT.getValue(), "PROMOTION-010",
       "아직 완료되지 않은 프로모션 상태입니다."),
 
   CAN_NOT_HARD_DELETE_DATE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "PROMOTION-011",
+      DomainHttpStatus.CONFLICT.getValue(), "PROMOTION-011",
       "프로모션 종료 후 1년이 지나지 않아 삭제할 수 없습니다."),
 
   IS_NOT_DISPLAY_STATUS(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "PROMOTION-012",
+      DomainHttpStatus.CONFLICT.getValue(), "PROMOTION-012",
       "전시할 수 없는 프로모션 상태입니다."),
 
   NOT_EXIST_TYPE(
@@ -69,8 +72,11 @@ public enum PromotionExceptionCode {
       "프로모션 성과를 조회할 권한이 없습니다."),
 
   CAN_NOT_UPDATE(
-      DomainHttpStatus.BAD_REQUEST.getValue(), "PROMOTION-016",
+      DomainHttpStatus.CONFLICT.getValue(), "PROMOTION-016",
       "프로모션을 수정할 수 없는 상태입니다."),
+  UNAUTHORIZED(
+      DomainHttpStatus.FORBIDDEN.getValue(), "PROMOTION-017",
+      "프로모션에 접근할 수 없는 권한입니다."),
   ;
 
   private final int httpStatus;

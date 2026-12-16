@@ -38,6 +38,7 @@ import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -55,46 +56,54 @@ public final class PostWiring {
       = Optional.ofNullable(System.getenv("POST_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-posts");
-  private static volatile PostFactory cachedFactory;
-  private static volatile PostTxnRepositoryV1 cachedTxnRepository;
-  private static volatile PostQueryRepositoryV1 cachedQueryRepository;
-  private static volatile PostTxnServiceV1 cachedTxnService;
-  private static volatile PostQueryServiceV1 cachedQueryService;
-  private static volatile ProfanityFilter cachedProfanityFilter;
-  private static volatile PostContentPolicy cachedPostContentPolicy;
-  private static volatile CreatePostPolicy cachedCreatePostPolicy;
-  private static volatile GetPostPolicy cachedGetPostPolicy;
-  private static volatile SoftDeleteOrRestorePostPolicy cachedSoftDeleteOrRestorePostPolicy;
-  private static volatile PatchPostPolicy patchPostPolicy;
-  private static volatile PostPolicies cachedPolicies;
-  private static volatile CreatePostApplicationServiceV1 cachedCreateApplicationService;
-  private static volatile GetPostApplicationServiceV1 cachedGetApplicationService;
-  private static volatile SoftDeleteOrRestorePostApplicationServiceV1 cachedSoftDeleteOrRestoreApplicationService;
-  private static volatile PatchPostApplicationServiceV1 cachedPatchApplicationService;
-  private static volatile PostApplicationServiceV1 cachedApplicationService;
-  private static volatile PostValidator cachedValidator;
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
+  private static final LazyWiring<PostFactory> cachedFactory = new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostTxnRepositoryV1> cachedTxnRepository =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostQueryRepositoryV1> cachedQueryRepository =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostTxnServiceV1> cachedTxnService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<ProfanityFilter> cachedProfanityFilter =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostContentPolicy> cachedPostContentPolicy =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<CreatePostPolicy> cachedCreatePostPolicy =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<GetPostPolicy> cachedGetPostPolicy =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<SoftDeleteOrRestorePostPolicy>
+      cachedSoftDeleteOrRestorePostPolicy = new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PatchPostPolicy> patchPostPolicy =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostPolicies> cachedPolicies = new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<CreatePostApplicationServiceV1> cachedCreateApplicationService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<GetPostApplicationServiceV1> cachedGetApplicationService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<SoftDeleteOrRestorePostApplicationServiceV1>
+      cachedSoftDeleteOrRestoreApplicationService = new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PatchPostApplicationServiceV1> cachedPatchApplicationService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<PostValidator> cachedValidator =
+      new LazyWiring<>(PostWiring.class);
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(PostWiring.class);
+
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (PostWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {
@@ -110,259 +119,105 @@ public final class PostWiring {
     return UTC_CLOCK;
   }
 
-
-  private static PostFactory factory(){
-    PostFactory local = cachedFactory;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedFactory == null) {
-        cachedFactory = new PostFactory();
-      }
-      return cachedFactory;
-    }
+  private static PostFactory factory() {
+    return cachedFactory.get(() -> new PostFactory());
   }
 
-  private static PostValidator validator(){
-    PostValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new PostValidator();
-      }
-      return cachedValidator;
-    }
+  private static PostValidator validator() {
+    return cachedValidator.get(() -> new PostValidator());
   }
 
   private static PostTxnRepositoryV1 txnRepository() {
-    PostTxnRepositoryV1 local = cachedTxnRepository;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedTxnRepository == null) {
-        cachedTxnRepository = new PostTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
-      }
-      return cachedTxnRepository;
-    }
+    return cachedTxnRepository.get(
+        () -> new PostTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator()));
   }
 
   private static PostQueryRepositoryV1 queryRepository() {
-    PostQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository
-            = new PostQueryRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
-      }
-      return cachedQueryRepository;
-    }
+    return cachedQueryRepository.get(
+        () -> new PostQueryRepositoryImplV1(ddbClient(), ENV_TABLE, validator()));
   }
 
   private static PostTxnServiceV1 txnService() {
-    PostTxnServiceV1 local = cachedTxnService;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedTxnService == null) {
-        cachedTxnService
-            = new PostTxnServiceImplV1(clock(), factory(), txnRepository());
-      }
-      return cachedTxnService;
-    }
+    return cachedTxnService.get(
+        () -> new PostTxnServiceImplV1(clock(), factory(), txnRepository()));
   }
 
   private static PostQueryServiceV1 queryService() {
-    PostQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new PostQueryServiceImplV1(queryRepository());
-      }
-      return cachedQueryService;
-    }
+    return cachedQueryService.get(() -> new PostQueryServiceImplV1(queryRepository()));
   }
-  
-  private static PostPolicies policies() {
-    PostPolicies local = cachedPolicies;
-    if (local != null) return local;
 
-    synchronized (PostWiring.class) {
-      if (cachedPolicies == null) {
-        cachedPolicies = new PostPolicies(
-            createPostPolicy(), getPostPolicy(),
-            softDeleteOrRestorePostPolicy(), patchPostPolicy());
-      }
-      return cachedPolicies;
-    }
+  private static PostPolicies policies() {
+    return cachedPolicies.get(
+        () ->
+            new PostPolicies(
+                createPostPolicy(), getPostPolicy(),
+                softDeleteOrRestorePostPolicy(), patchPostPolicy()));
   }
 
   private static CreatePostPolicy createPostPolicy() {
-    CreatePostPolicy local = cachedCreatePostPolicy;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedCreatePostPolicy == null) {
-        cachedCreatePostPolicy = new CreatePostPolicyImplV1(postContentPolicy());
-      }
-      return cachedCreatePostPolicy;
-    }
+    return cachedCreatePostPolicy.get(() -> new CreatePostPolicyImplV1(postContentPolicy()));
   }
 
   private static GetPostPolicy getPostPolicy() {
-    GetPostPolicy local = cachedGetPostPolicy;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedGetPostPolicy == null) {
-        cachedGetPostPolicy = new GetPostPolicyImplV1();
-      }
-      return cachedGetPostPolicy;
-    }
+    return cachedGetPostPolicy.get(() -> new GetPostPolicyImplV1());
   }
 
   private static SoftDeleteOrRestorePostPolicy softDeleteOrRestorePostPolicy() {
-    SoftDeleteOrRestorePostPolicy local = cachedSoftDeleteOrRestorePostPolicy;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedSoftDeleteOrRestorePostPolicy == null) {
-        cachedSoftDeleteOrRestorePostPolicy = new SoftDeleteOrRestorePostPolicyImplV1();
-      }
-      return cachedSoftDeleteOrRestorePostPolicy;
-    }
+    return cachedSoftDeleteOrRestorePostPolicy.get(() -> new SoftDeleteOrRestorePostPolicyImplV1());
   }
 
   private static PatchPostPolicy patchPostPolicy() {
-    PatchPostPolicy local = patchPostPolicy;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (patchPostPolicy == null) {
-        patchPostPolicy = new PatchPostPolicyImplV1();
-      }
-      return patchPostPolicy;
-    }
+    return patchPostPolicy.get(() -> new PatchPostPolicyImplV1());
   }
 
   private static PostContentPolicy postContentPolicy() {
-    PostContentPolicy local = cachedPostContentPolicy;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedPostContentPolicy == null) {
-        cachedPostContentPolicy = new PostContentPolicyImplV1(profanityFilter());
-      }
-      return cachedPostContentPolicy;
-    }
+    return cachedPostContentPolicy.get(() -> new PostContentPolicyImplV1(profanityFilter()));
   }
 
   private static ProfanityFilter profanityFilter() {
-    ProfanityFilter local = cachedProfanityFilter;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedProfanityFilter == null) {
-        cachedProfanityFilter = ProfanityFilter.defaultFilter();
-      }
-      return cachedProfanityFilter;
-    }
+    return cachedProfanityFilter.get(() -> ProfanityFilter.defaultFilter());
   }
 
   public static PostApplicationServiceV1 applicationService() {
-    PostApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedApplicationService == null) {
-        cachedApplicationService =
+    return cachedApplicationService.get(
+        () ->
             new PostApplicationServiceImplV1(
                 createApplicationService(
-                    UserExportWiring.useOutboundPort(),
-                    FileExportWiring.outboundPort()),
-                getApplicationService(
-                    UserExportWiring.useOutboundPort()),
-                softDeleteOrRestoreApplicationService(
-                    UserExportWiring.useOutboundPort()),
+                    UserExportWiring.useOutboundPort(), FileExportWiring.outboundPort()),
+                getApplicationService(UserExportWiring.useOutboundPort()),
+                softDeleteOrRestoreApplicationService(UserExportWiring.useOutboundPort()),
                 patchApplicationService(
-                    UserExportWiring.useOutboundPort(),
-                    FileExportWiring.outboundPort()));
-      }
-      return cachedApplicationService;
-    }
+                    UserExportWiring.useOutboundPort(), FileExportWiring.outboundPort())));
   }
 
   private static CreatePostApplicationServiceV1 createApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
-    CreatePostApplicationServiceV1 local = cachedCreateApplicationService;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedCreateApplicationService == null) {
-        cachedCreateApplicationService =
+      UserQueryOutboundPortV1 userQueryOutboundPort, FileOutboundPortV1 fileOutboundPort) {
+    return cachedCreateApplicationService.get(
+        () ->
             new CreatePostApplicationServiceImplV1(
-                txnService(),
-                policies(),
-                userQueryOutboundPort,
-                fileOutboundPort);
-      }
-      return cachedCreateApplicationService;
-    }
+                txnService(), policies(), userQueryOutboundPort, fileOutboundPort));
   }
 
   private static GetPostApplicationServiceV1 getApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort
-  ) {
-    GetPostApplicationServiceV1 local = cachedGetApplicationService;
-    if (local != null) return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedGetApplicationService == null) {
-        cachedGetApplicationService
-            = new GetPostApplicationServiceImplV1(
-                queryService(),
-                policies(),
-                userQueryOutboundPort);
-      }
-      return cachedGetApplicationService;
-    }
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
+    return cachedGetApplicationService.get(
+        () ->
+            new GetPostApplicationServiceImplV1(queryService(), policies(), userQueryOutboundPort));
   }
 
   private static SoftDeleteOrRestorePostApplicationServiceV1 softDeleteOrRestoreApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort) {
-    SoftDeleteOrRestorePostApplicationServiceV1 local = cachedSoftDeleteOrRestoreApplicationService;
-    if (local != null)
-      return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedSoftDeleteOrRestoreApplicationService == null) {
-        cachedSoftDeleteOrRestoreApplicationService
-            = new SoftDeleteOrRestorePostApplicationServiceImplV1(
-            queryService(), txnService(), policies(), userQueryOutboundPort);
-      }
-      return cachedSoftDeleteOrRestoreApplicationService;
-    }
+    return cachedSoftDeleteOrRestoreApplicationService.get(
+        () ->
+            new SoftDeleteOrRestorePostApplicationServiceImplV1(
+                queryService(), txnService(), policies(), userQueryOutboundPort));
   }
 
   private static PatchPostApplicationServiceV1 patchApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
-    PatchPostApplicationServiceV1 local = cachedPatchApplicationService;
-    if (local != null)
-      return local;
-
-    synchronized (PostWiring.class) {
-      if (cachedPatchApplicationService == null) {
-        cachedPatchApplicationService
-            = new PatchPostApplicationServiceImplV1(
-            queryService(), txnService(), policies(),
-            userQueryOutboundPort, fileOutboundPort);
-      }
-      return cachedPatchApplicationService;
-    }
+      UserQueryOutboundPortV1 userQueryOutboundPort, FileOutboundPortV1 fileOutboundPort) {
+    return cachedPatchApplicationService.get(
+        () ->
+            new PatchPostApplicationServiceImplV1(
+                queryService(), txnService(), policies(), userQueryOutboundPort, fileOutboundPort));
   }
-
 }

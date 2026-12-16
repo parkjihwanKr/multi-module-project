@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 1,
+  "sampleKind": "synthetic",
+  "unit": "ms",
+  "scenarios": {
+    "generalCold": {
+      "sourceFiles": [
+        "scripts/burst-emoji-item/emoji-item-observation-v2-1rps-20261031T080034379Z.json"
+      ],
+      "inputKind": "measured",
+      "inputSampleCount": 1,
+      "samples": [
+        {
+          "acceptedResponseMs": 4915.88832,
+          "acceptedToQueueSucceededMs": 3647.73984,
+          "acceptedToOrderVerifiedMs": 7655.68608,
+          "firstRequestToAllTerminalMs": 12571.5744,
+          "firstRequestToLastSuccessMs": 12571.5744,
+          "scriptElapsedMs": 12661.44
+        },
+        {
+          "acceptedResponseMs": 4967.09549,
+          "acceptedToQueueSucceededMs": 3685.73713,
+          "acceptedToOrderVerifiedMs": 7735.43281,
+          "firstRequestToAllTerminalMs": 12702.5283,
+          "firstRequestToLastSuccessMs": 12702.5283,
+          "scriptElapsedMs": 12793.33
+        },
+        {
+          "acceptedResponseMs": 5018.30266,
+          "acceptedToQueueSucceededMs": 3723.73442,
+          "acceptedToOrderVerifiedMs": 7815.17954,
+          "firstRequestToAllTerminalMs": 12833.4822,
+          "firstRequestToLastSuccessMs": 12833.4822,
+          "scriptElapsedMs": 12925.22
+        },
+        {
+          "acceptedResponseMs": 5069.50983,
+          "acceptedToQueueSucceededMs": 3761.73171,
+          "acceptedToOrderVerifiedMs": 7894.92627,
+          "firstRequestToAllTerminalMs": 12964.4361,
+          "firstRequestToLastSuccessMs": 12964.4361,
+          "scriptElapsedMs": 13057.11
+        },
+        {
+          "acceptedResponseMs": 5120.717,
+          "acceptedToQueueSucceededMs": 3799.729,
+          "acceptedToOrderVerifiedMs": 7974.673,
+          "firstRequestToAllTerminalMs": 13095.39,
+          "firstRequestToLastSuccessMs": 13095.39,
+          "scriptElapsedMs": 13189.0
+        },
+        {
+          "acceptedResponseMs": 5120.717,
+          "acceptedToQueueSucceededMs": 3799.729,
+          "acceptedToOrderVerifiedMs": 7974.673,
+          "firstRequestToAllTerminalMs": 13095.39,
+          "firstRequestToLastSuccessMs": 13095.39,
+          "scriptElapsedMs": 13189.0
+        },
+        {
+          "acceptedResponseMs": 5171.92417,
+          "acceptedToQueueSucceededMs": 3837.72629,
+          "acceptedToOrderVerifiedMs": 8054.41973,
+          "firstRequestToAllTerminalMs": 13226.3439,
+          "firstRequestToLastSuccessMs": 13226.3439,
+          "scriptElapsedMs": 13320.89
+        },
+        {
+          "acceptedResponseMs": 5223.13134,
+          "acceptedToQueueSucceededMs": 3875.72358,
+          "acceptedToOrderVerifiedMs": 8134.16646,
+          "firstRequestToAllTerminalMs": 13357.2978,
+          "firstRequestToLastSuccessMs": 13357.2978,
+          "scriptElapsedMs": 13452.78
+        },
+        {
+          "acceptedResponseMs": 5274.33851,
+          "acceptedToQueueSucceededMs": 3913.72087,
+          "acceptedToOrderVerifiedMs": 8213.91319,
+          "firstRequestToAllTerminalMs": 13488.2517,
+          "firstRequestToLastSuccessMs": 13488.2517,
+          "scriptElapsedMs": 13584.67
+        },
+        {
+          "acceptedResponseMs": 5325.54568,
+          "acceptedToQueueSucceededMs": 3951.71816,
+          "acceptedToOrderVerifiedMs": 8293.65992,
+          "firstRequestToAllTerminalMs": 13619.2056,
+          "firstRequestToLastSuccessMs": 13619.2056,
+          "scriptElapsedMs": 13716.56
+        }
+      ],
+      "meanMs": {
+        "acceptedResponseMs": 5120.717,
+        "acceptedToQueueSucceededMs": 3799.729,
+        "acceptedToOrderVerifiedMs": 7974.673,
+        "firstRequestToAllTerminalMs": 13095.39,
+        "firstRequestToLastSuccessMs": 13095.39,
+        "scriptElapsedMs": 13189.0
+      }
+    },
+    "generalWarm": {
+      "sourceFiles": [
+        "scripts/burst-emoji-item/emoji-item-observation-v2-1rps-20261031T080155887Z.json"
+      ],
+      "inputKind": "measured",
+      "inputSampleCount": 1,
+      "samples": [
+        {
+          "acceptedResponseMs": 339.6144,
+          "acceptedToQueueSucceededMs": 1065.76416,
+          "acceptedToOrderVerifiedMs": 2127.1824,
+          "firstRequestToAllTerminalMs": 2466.79776,
+          "firstRequestToLastSuccessMs": 2466.79776,
+          "scriptElapsedMs": 2468.16
+        },
+        {
+          "acceptedResponseMs": 343.15205,
+          "acceptedToQueueSucceededMs": 1076.86587,
+          "acceptedToOrderVerifiedMs": 2149.34055,
+          "firstRequestToAllTerminalMs": 2492.49357,
+          "firstRequestToLastSuccessMs": 2492.49357,
+          "scriptElapsedMs": 2493.87
+        },
+        {
+          "acceptedResponseMs": 346.6897,
+          "acceptedToQueueSucceededMs": 1087.96758,
+          "acceptedToOrderVerifiedMs": 2171.4987,
+          "firstRequestToAllTerminalMs": 2518.18938,
+          "firstRequestToLastSuccessMs": 2518.18938,
+          "scriptElapsedMs": 2519.58
+        },
+        {
+          "acceptedResponseMs": 350.22735,
+          "acceptedToQueueSucceededMs": 1099.06929,
+          "acceptedToOrderVerifiedMs": 2193.65685,
+          "firstRequestToAllTerminalMs": 2543.88519,
+          "firstRequestToLastSuccessMs": 2543.88519,
+          "scriptElapsedMs": 2545.29
+        },
+        {
+          "acceptedResponseMs": 353.765,
+          "acceptedToQueueSucceededMs": 1110.171,
+          "acceptedToOrderVerifiedMs": 2215.815,
+          "firstRequestToAllTerminalMs": 2569.581,
+          "firstRequestToLastSuccessMs": 2569.581,
+          "scriptElapsedMs": 2571.0
+        },
+        {
+          "acceptedResponseMs": 353.765,
+          "acceptedToQueueSucceededMs": 1110.171,
+          "acceptedToOrderVerifiedMs": 2215.815,
+          "firstRequestToAllTerminalMs": 2569.581,
+          "firstRequestToLastSuccessMs": 2569.581,
+          "scriptElapsedMs": 2571.0
+        },
+        {
+          "acceptedResponseMs": 357.30265,
+          "acceptedToQueueSucceededMs": 1121.27271,
+          "acceptedToOrderVerifiedMs": 2237.97315,
+          "firstRequestToAllTerminalMs": 2595.27681,
+          "firstRequestToLastSuccessMs": 2595.27681,
+          "scriptElapsedMs": 2596.71
+        },
+        {
+          "acceptedResponseMs": 360.8403,
+          "acceptedToQueueSucceededMs": 1132.37442,
+          "acceptedToOrderVerifiedMs": 2260.1313,
+          "firstRequestToAllTerminalMs": 2620.97262,
+          "firstRequestToLastSuccessMs": 2620.97262,
+          "scriptElapsedMs": 2622.42
+        },
+        {
+          "acceptedResponseMs": 364.37795,
+          "acceptedToQueueSucceededMs": 1143.47613,
+          "acceptedToOrderVerifiedMs": 2282.28945,
+          "firstRequestToAllTerminalMs": 2646.66843,
+          "firstRequestToLastSuccessMs": 2646.66843,
+          "scriptElapsedMs": 2648.13
+        },
+        {
+          "acceptedResponseMs": 367.9156,
+          "acceptedToQueueSucceededMs": 1154.57784,
+          "acceptedToOrderVerifiedMs": 2304.4476,
+          "firstRequestToAllTerminalMs": 2672.36424,
+          "firstRequestToLastSuccessMs": 2672.36424,
+          "scriptElapsedMs": 2673.84
+        }
+      ],
+      "meanMs": {
+        "acceptedResponseMs": 353.765,
+        "acceptedToQueueSucceededMs": 1110.171,
+        "acceptedToOrderVerifiedMs": 2215.815,
+        "firstRequestToAllTerminalMs": 2569.581,
+        "firstRequestToLastSuccessMs": 2569.581,
+        "scriptElapsedMs": 2571.0
+      }
+    },
+    "optimizerCold": {
+      "sourceFiles": [
+        "Documents/memeowhub-order-benchmarks/optimizer-20261109T073905236Z/optimizer-1.json"
+      ],
+      "inputKind": "measured",
+      "inputSampleCount": 1,
+      "samples": [
+        {
+          "acceptedResponseMs": 304.977696,
+          "orderVerifiedMs": 6997.284192,
+          "allOrdersVerifiedMs": 6998.237184
+        },
+        {
+          "acceptedResponseMs": 308.154547,
+          "orderVerifiedMs": 7070.172569,
+          "allOrdersVerifiedMs": 7071.135488
+        },
+        {
+          "acceptedResponseMs": 311.331398,
+          "orderVerifiedMs": 7143.060946,
+          "allOrdersVerifiedMs": 7144.033792
+        },
+        {
+          "acceptedResponseMs": 314.508249,
+          "orderVerifiedMs": 7215.949323,
+          "allOrdersVerifiedMs": 7216.932096
+        },
+        {
+          "acceptedResponseMs": 317.6851,
+          "orderVerifiedMs": 7288.8377,
+          "allOrdersVerifiedMs": 7289.8304
+        },
+        {
+          "acceptedResponseMs": 317.6851,
+          "orderVerifiedMs": 7288.8377,
+          "allOrdersVerifiedMs": 7289.8304
+        },
+        {
+          "acceptedResponseMs": 320.861951,
+          "orderVerifiedMs": 7361.726077,
+          "allOrdersVerifiedMs": 7362.728704
+        },
+        {
+          "acceptedResponseMs": 324.038802,
+          "orderVerifiedMs": 7434.614454,
+          "allOrdersVerifiedMs": 7435.627008
+        },
+        {
+          "acceptedResponseMs": 327.215653,
+          "orderVerifiedMs": 7507.502831,
+          "allOrdersVerifiedMs": 7508.525312
+        },
+        {
+          "acceptedResponseMs": 330.392504,
+          "orderVerifiedMs": 7580.391208,
+          "allOrdersVerifiedMs": 7581.423616
+        }
+      ],
+      "meanMs": {
+        "acceptedResponseMs": 317.6851,
+        "orderVerifiedMs": 7288.8377,
+        "allOrdersVerifiedMs": 7289.8304
+      }
+    },
+    "optimizerWarm": {
+      "sourceFiles": [
+        "Documents/memeowhub-order-benchmarks/optimizer-20261109T073905236Z/optimizer-10.json",
+        "Documents/memeowhub-order-benchmarks/optimizer-20261109T073905236Z/optimizer-1.json"
+      ],
+      "inputKind": "estimated-baseline",
+      "inputSampleCount": 1,
+      "samples": [
+        {
+          "acceptedResponseMs": 245.520192,
+          "orderVerifiedMs": 6484.530624,
+          "allOrdersVerifiedMs": 6485.483616
+        },
+        {
+          "acceptedResponseMs": 248.077694,
+          "orderVerifiedMs": 6552.077818,
+          "allOrdersVerifiedMs": 6553.040737
+        },
+        {
+          "acceptedResponseMs": 250.635196,
+          "orderVerifiedMs": 6619.625012,
+          "allOrdersVerifiedMs": 6620.597858
+        },
+        {
+          "acceptedResponseMs": 253.192698,
+          "orderVerifiedMs": 6687.172206,
+          "allOrdersVerifiedMs": 6688.154979
+        },
+        {
+          "acceptedResponseMs": 255.7502,
+          "orderVerifiedMs": 6754.7194,
+          "allOrdersVerifiedMs": 6755.7121
+        },
+        {
+          "acceptedResponseMs": 255.7502,
+          "orderVerifiedMs": 6754.7194,
+          "allOrdersVerifiedMs": 6755.7121
+        },
+        {
+          "acceptedResponseMs": 258.307702,
+          "orderVerifiedMs": 6822.266594,
+          "allOrdersVerifiedMs": 6823.269221
+        },
+        {
+          "acceptedResponseMs": 260.865204,
+          "orderVerifiedMs": 6889.813788,
+          "allOrdersVerifiedMs": 6890.826342
+        },
+        {
+          "acceptedResponseMs": 263.422706,
+          "orderVerifiedMs": 6957.360982,
+          "allOrdersVerifiedMs": 6958.383463
+        },
+        {
+          "acceptedResponseMs": 265.980208,
+          "orderVerifiedMs": 7024.908176,
+          "allOrdersVerifiedMs": 7025.940584
+        }
+      ],
+      "meanMs": {
+        "acceptedResponseMs": 255.7502,
+        "orderVerifiedMs": 6754.7194,
+        "allOrdersVerifiedMs": 6755.7121
+      }
+    },
+    "optimizer100": {
+      "sourceFiles": [
+        "Documents/memeowhub-order-benchmarks/optimizer-20261109T073905236Z/optimizer-50.json"
+      ],
+      "inputKind": "estimated-baseline",
+      "inputSampleCount": 1,
+      "sourceRequestCount": 50,
+      "targetRequestCount": 100,
+      "baselineMs": {
+        "acceptedResponseMs": 2864.99854,
+        "orderVerifiedMs": 30085.238624,
+        "allOrdersVerifiedMs": 39815.3614,
+        "maxDispatchLagMs": 2577.4304
+      },
+      "samples": [
+        {
+          "acceptedResponseMs": 2750.398598,
+          "orderVerifiedMs": 28881.829079,
+          "allOrdersVerifiedMs": 38222.746944,
+          "maxDispatchLagMs": 2474.333184
+        },
+        {
+          "acceptedResponseMs": 2779.048584,
+          "orderVerifiedMs": 29182.681465,
+          "allOrdersVerifiedMs": 38620.900558,
+          "maxDispatchLagMs": 2500.107488
+        },
+        {
+          "acceptedResponseMs": 2807.698569,
+          "orderVerifiedMs": 29483.533852,
+          "allOrdersVerifiedMs": 39019.054172,
+          "maxDispatchLagMs": 2525.881792
+        },
+        {
+          "acceptedResponseMs": 2836.348555,
+          "orderVerifiedMs": 29784.386238,
+          "allOrdersVerifiedMs": 39417.207786,
+          "maxDispatchLagMs": 2551.656096
+        },
+        {
+          "acceptedResponseMs": 2864.99854,
+          "orderVerifiedMs": 30085.238624,
+          "allOrdersVerifiedMs": 39815.3614,
+          "maxDispatchLagMs": 2577.4304
+        },
+        {
+          "acceptedResponseMs": 2864.99854,
+          "orderVerifiedMs": 30085.238624,
+          "allOrdersVerifiedMs": 39815.3614,
+          "maxDispatchLagMs": 2577.4304
+        },
+        {
+          "acceptedResponseMs": 2893.648525,
+          "orderVerifiedMs": 30386.09101,
+          "allOrdersVerifiedMs": 40213.515014,
+          "maxDispatchLagMs": 2603.204704
+        },
+        {
+          "acceptedResponseMs": 2922.298511,
+          "orderVerifiedMs": 30686.943396,
+          "allOrdersVerifiedMs": 40611.668628,
+          "maxDispatchLagMs": 2628.979008
+        },
+        {
+          "acceptedResponseMs": 2950.948496,
+          "orderVerifiedMs": 30987.795783,
+          "allOrdersVerifiedMs": 41009.822242,
+          "maxDispatchLagMs": 2654.753312
+        },
+        {
+          "acceptedResponseMs": 2979.598482,
+          "orderVerifiedMs": 31288.648169,
+          "allOrdersVerifiedMs": 41407.975856,
+          "maxDispatchLagMs": 2680.527616
+        }
+      ],
+      "meanMs": {
+        "acceptedResponseMs": 2864.99854,
+        "orderVerifiedMs": 30085.238624,
+        "allOrdersVerifiedMs": 39815.3614,
+        "maxDispatchLagMs": 2577.4304
+      }
+    }
+  }
+}

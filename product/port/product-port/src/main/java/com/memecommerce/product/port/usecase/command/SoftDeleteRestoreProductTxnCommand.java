@@ -15,8 +15,6 @@ public class SoftDeleteRestoreProductTxnCommand {
   private final ProductStatus expectedStatus;
   private final ProductStatus previousStatus;
   private final ProductStatus targetStatus;
-
-  private final boolean searchable;
   private final String statusCreatedAt;
   private final long expectedVer;
   private final String catalogOutboxId;
@@ -29,18 +27,15 @@ public class SoftDeleteRestoreProductTxnCommand {
       ProductStatus expectedStatus,
       ProductStatus previousStatus,
       ProductStatus targetStatus,
-      boolean searchable,
       String statusCreatedAt,
       long expectedVer,
       String catalogOutboxId,
-      String catalogPayloadToJson
-  ) {
+      String catalogPayloadToJson) {
     this.id = ProductAssert.requireNonBlank("id", id);
     this.userSub = ProductAssert.requireNonBlank("userSub", userSub);
     this.expectedStatus = ProductAssert.requireStatus("expectedStatus", expectedStatus);
     this.previousStatus = previousStatus;
     this.targetStatus = ProductAssert.requireStatus("targetStatus", targetStatus);
-    this.searchable = searchable;
     this.statusCreatedAt = ProductAssert.requireNonBlank("statusCreatedAt", statusCreatedAt);
     this.expectedVer = ProductAssert.requirePositive("expectedVer", expectedVer);
     this.catalogOutboxId = ProductAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
@@ -55,11 +50,9 @@ public class SoftDeleteRestoreProductTxnCommand {
       long expectedVer,
       Instant now,
       String catalogOutboxId,
-      String catalogPayloadToJson
-  ) {
+      String catalogPayloadToJson) {
     // 1) 삭제 가능한 현재 상태 검증
-    ProductStatus expectedStatus =
-        ProductAssert.requireSoftDeletableStatus(currentStatus);
+    ProductStatus expectedStatus = ProductAssert.requireSoftDeletableStatus(currentStatus);
 
     // 2) 삭제 Command 생성
     return SoftDeleteRestoreProductTxnCommand.builder()
@@ -68,7 +61,6 @@ public class SoftDeleteRestoreProductTxnCommand {
         .expectedStatus(expectedStatus)
         .previousStatus(expectedStatus)
         .targetStatus(ProductStatus.DELETED)
-        .searchable(false)
         .statusCreatedAt(ProductAssert.buildStatusCreatedAt(ProductStatus.DELETED, now))
         .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
@@ -84,15 +76,12 @@ public class SoftDeleteRestoreProductTxnCommand {
       long expectedVer,
       Instant now,
       String catalogOutboxId,
-      String catalogPayloadToJson
-  ) {
+      String catalogPayloadToJson) {
     // 1) 현재 상품이 삭제 상태인지 검증
-    ProductStatus expectedStatus =
-        ProductAssert.requireRestorableCurrentStatus(currentStatus);
+    ProductStatus expectedStatus = ProductAssert.requireRestorableCurrentStatus(currentStatus);
 
     // 2) 복원 가능한 이전 상태인지 검증
-    ProductStatus restoreStatus =
-        ProductAssert.requireRestorablePreviousStatus(previousStatus);
+    ProductStatus restoreStatus = ProductAssert.requireRestorablePreviousStatus(previousStatus);
 
     // 3) 복원 Command 생성
     return SoftDeleteRestoreProductTxnCommand.builder()
@@ -101,7 +90,6 @@ public class SoftDeleteRestoreProductTxnCommand {
         .expectedStatus(expectedStatus)
         .previousStatus(null)
         .targetStatus(restoreStatus)
-        .searchable(true)
         .statusCreatedAt(ProductAssert.buildStatusCreatedAt(restoreStatus, now))
         .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)

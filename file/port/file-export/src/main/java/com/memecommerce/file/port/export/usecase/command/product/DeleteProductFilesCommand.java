@@ -18,12 +18,7 @@ public final class DeleteProductFilesCommand {
     this.skList = skList;
   }
 
-  public static DeleteProductFilesCommand of(
-      String sub, List<String> pkList, List<String> skList) {
-    return DeleteProductFilesCommand.builder()
-        .sub(sub)
-        .pkList(pkList)
-        .skList(skList)
-        .build();
+  public static DeleteProductFilesCommand of(String sub, List<String> pkList, List<String> skList) {
+    return DeleteProductFilesCommand.builder().sub(sub).pkList(pkList).skList(skList).build();
   }
 }

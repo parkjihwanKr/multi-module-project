@@ -14,10 +14,9 @@ import java.time.temporal.ChronoUnit;
 
 public class PromotionRegistrationPeriodPolicyImplV1 implements PromotionRegistrationPeriodPolicy {
   private static final ZoneId PROMOTION_ZONE = ZoneId.of("Asia/Seoul");
-  private static final LocalTime REQUIRED_START_TIME = LocalTime.of(9, 0);
-  private static final LocalTime REQUIRED_END_TIME = LocalTime.of(8, 59);
-  private static final LocalTime REGISTRATION_BLOCK_START_TIME = LocalTime.of(18, 1);
-  private static final LocalTime REGISTRATION_BLOCK_END_TIME = LocalTime.of(8, 59);
+  private static final LocalTime REQUIRED_START_TIME = LocalTime.MIDNIGHT;
+  private static final LocalTime REQUIRED_END_TIME = LocalTime.of(23, 59);
+  private static final LocalTime SUNDAY_REGISTRATION_BLOCK_START_TIME = LocalTime.of(22, 0);
   private static final long WEEK_DAYS = 7L;
 
   private final Clock clock;
@@ -28,15 +27,22 @@ public class PromotionRegistrationPeriodPolicyImplV1 implements PromotionRegistr
 
   @Override
   public void validate(PromotionType type, Instant startAt, Instant endAt, int registeredCount) {
+    if (type == PromotionType.TIME_SALE) {
+      com.memecommerce.promotion.domain.validator.TimeSalePromotionPolicy.validatePeriod(startAt, endAt, PROMOTION_ZONE);
+      if (!clock.instant().isBefore(startAt))
+        com.memecommerce.promotion.domain.validator.TimeSalePromotionPolicy.invalid("타임세일 시작 전에 신청해야 합니다.");
+      validateCapacity(type, registeredCount);
+      return;
+    }
     if (type == null || startAt == null || endAt == null || !startAt.isBefore(endAt)) {
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
     }
 
-    LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), PROMOTION_ZONE);
+    LocalDateTime now = LocalDateTime.now(clock);
     if (isRegistrationBlocked(now)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "금요일 오후 06시 01분부터 월요일 오전 08시 59까지 이용할 수 없습니다.");
+          "일요일 22:00부터 23:59까지는 프로모션을 신청할 수 없습니다.");
     }
 
     LocalDateTime start = LocalDateTime.ofInstant(startAt, PROMOTION_ZONE);
@@ -46,14 +52,14 @@ public class PromotionRegistrationPeriodPolicyImplV1 implements PromotionRegistr
         || !start.toLocalTime().equals(REQUIRED_START_TIME)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "프로모션 시작 일시는 월요일 09:00이어야 합니다.");
+          "프로모션 시작 일시는 월요일 00:00이어야 합니다.");
     }
 
     if (end.getDayOfWeek() != DayOfWeek.SUNDAY
         || !end.toLocalTime().equals(REQUIRED_END_TIME)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "프로모션 종료 일시는 일요일 08:59이어야 합니다.");
+          "프로모션 종료 일시는 일요일 23:59이어야 합니다.");
     }
 
     long days = ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()) + 1;
@@ -82,20 +88,12 @@ public class PromotionRegistrationPeriodPolicyImplV1 implements PromotionRegistr
 
   @Override
   public int registrationLimit(PromotionType type) {
-    return switch (type) {
-      case MAIN_BANNER -> 10;
-      case CATEGORY_FEATURED -> 30;
-      case SEARCH_BOOST -> 50;
-    };
+    return 7;
   }
 
   private boolean isRegistrationBlocked(LocalDateTime now) {
-    DayOfWeek day = now.getDayOfWeek();
-    LocalTime time = now.toLocalTime();
-    return (day == DayOfWeek.FRIDAY && !time.isBefore(REGISTRATION_BLOCK_START_TIME))
-        || day == DayOfWeek.SATURDAY
-        || day == DayOfWeek.SUNDAY
-        || (day == DayOfWeek.MONDAY && !time.isAfter(REGISTRATION_BLOCK_END_TIME));
+    return now.getDayOfWeek() == DayOfWeek.SUNDAY
+        && !now.toLocalTime().isBefore(SUNDAY_REGISTRATION_BLOCK_START_TIME);
   }
 
   private LocalDate nextWeekMonday(LocalDate date) {

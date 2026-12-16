@@ -10,6 +10,9 @@ public final class PaymentOutboxDdbConstants {
   public static final String FIELD_TARGET_TYPE = "targetType";
   public static final String FIELD_TARGET_ID = "targetId";
   public static final String FIELD_ORDER_ID = "orderId";
+  public static final String FIELD_ORDERED_SUB = "orderedSub";
+  public static final String FIELD_IDEMPOTENCY_KEY = "idempotencyKey";
+  public static final String FIELD_TARGET_ITEM_ID = "targetItemId";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";
@@ -53,16 +56,10 @@ public final class PaymentOutboxDdbConstants {
           + " = "
           + VALUE_EXPECTED_VER;
 
-  public static final String CONDITION_ID_NOT_EXISTS =
-      "attribute_not_exists(" + NAME_ID + ")";
+  public static final String CONDITION_ID_NOT_EXISTS = "attribute_not_exists(" + NAME_ID + ")";
 
   public static final String CONDITION_PENDING_EXISTS =
-      "attribute_exists("
-          + NAME_ID
-          + ") AND "
-          + NAME_STATUS
-          + " = "
-          + VALUE_EXPECTED_STATUS;
+      "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = " + VALUE_EXPECTED_STATUS;
 
   public static final String UPDATE_STATUS_ONLY =
       "SET "

@@ -7,5 +7,6 @@ import com.memecommerce.product.contract.usecase.response.PatchProductTagsRespon
 
 public interface PatchProductApplicationServiceV1 {
   PatchProductResponse patch(PatchProductRequest request);
+
   PatchProductTagsResponse patchTags(PatchProductTagsRequest request);
 }

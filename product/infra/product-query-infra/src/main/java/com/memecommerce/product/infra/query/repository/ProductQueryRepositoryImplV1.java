@@ -3,6 +3,7 @@ package com.memecommerce.product.infra.query.repository;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.ddb.constants.ProductDdbExpressions;
@@ -32,16 +33,16 @@ public class ProductQueryRepositoryImplV1 {
   private static final String VALUE_TO = ":to";
   private static final String VALUE_NAME = ":summaryName";
   private static final String VALUE_NAME_PREFIX = ":summaryNamePrefix";
+  private static final String VALUE_PRODUCT_SUMMARY_ID_PREFIX = ":productSummaryIdPrefix";
+  private static final String VALUE_CATEGORY = ":category";
+  private static final String VALUE_TAG_PREFIX = ":tag";
 
   private final String table;
   private final DynamoDbClient dynamoDbClient;
   private final ProductQueryValidator validator;
 
   public ProductQueryRepositoryImplV1(
-      String table,
-      DynamoDbClient dynamoDbClient,
-      ProductQueryValidator validator
-  ) {
+      String table, DynamoDbClient dynamoDbClient, ProductQueryValidator validator) {
     this.table = ProductRepositorySupport.requireTable(table);
     this.dynamoDbClient = ProductRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.validator = validator;
@@ -53,10 +54,12 @@ public class ProductQueryRepositoryImplV1 {
 
     // 2) PK 기반 상품 단건 조회
     Map<String, AttributeValue> item =
-        dynamoDbClient.getItem(
+        dynamoDbClient
+            .getItem(
                 GetItemRequest.builder()
                     .tableName(table)
                     .key(ProductRepositorySupport.pk(productId))
+                    .consistentRead(true)
                     .build())
             .item();
 
@@ -94,13 +97,24 @@ public class ProductQueryRepositoryImplV1 {
     validator.requireNonNull("query", query);
 
     QueryRequest request = buildSummaryQueryRequest(query);
-    QueryResponse response = dynamoDbClient.query(request);
     List<GetProductSummaryResult> items = new ArrayList<>();
-    for (Map<String, AttributeValue> item : response.items()) {
-      items.add(GetProductSummaryResult.from(ProductItemMapper.toDomain(item)));
-    }
+    Map<String, AttributeValue> lastEvaluatedKey;
+    do {
+      QueryResponse response = dynamoDbClient.query(request);
+      for (Map<String, AttributeValue> item : response.items()) {
+        items.add(GetProductSummaryResult.from(ProductItemMapper.toDomain(item)));
+      }
+      lastEvaluatedKey = response.lastEvaluatedKey();
+      if (items.size() < query.pageSize()
+          && lastEvaluatedKey != null
+          && !lastEvaluatedKey.isEmpty()) {
+        request = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
+      }
+    } while (items.size() < query.pageSize()
+        && lastEvaluatedKey != null
+        && !lastEvaluatedKey.isEmpty());
 
-    String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
+    String nextCursor = CursorCodec.encode(lastEvaluatedKey);
     return PageResult.of(items, nextCursor, nextCursor != null);
   }
 
@@ -112,14 +126,15 @@ public class ProductQueryRepositoryImplV1 {
     String keyCondition = buildKeyCondition(query, indexName, names, values);
     String filterExpression = buildFilterExpression(query, names, values);
 
-    QueryRequest.Builder builder = QueryRequest.builder()
-        .tableName(table)
-        .indexName(indexName)
-        .keyConditionExpression(keyCondition)
-        .expressionAttributeNames(names)
-        .expressionAttributeValues(values)
-        .limit(query.pageSize())
-        .scanIndexForward(query.isAsc());
+    QueryRequest.Builder builder =
+        QueryRequest.builder()
+            .tableName(table)
+            .indexName(indexName)
+            .keyConditionExpression(keyCondition)
+            .expressionAttributeNames(names)
+            .expressionAttributeValues(values)
+            .limit(query.pageSize())
+            .scanIndexForward(query.isAsc());
 
     Map<String, AttributeValue> cursor = CursorCodec.decode(query.cursor());
     if (cursor != null && !cursor.isEmpty()) {
@@ -152,12 +167,9 @@ public class ProductQueryRepositoryImplV1 {
       GetProductSummaryPageQuery query,
       String indexName,
       Map<String, String> names,
-      Map<String, AttributeValue> values
-  ) {
+      Map<String, AttributeValue> values) {
     if (ProductDdbSchema.INDEX_USER_SUB_CREATED_AT.equals(indexName)) {
       validator.requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, query.getOwnerSub());
-      addName(names, ProductDdbSchema.FIELD_USER_SUB);
-      addName(names, ProductDdbSchema.FIELD_CREATED_AT);
       values.put(VALUE_OWNER_SUB, ProductItemMapper.stringAttr(query.getOwnerSub()));
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_USER_SUB,
@@ -169,11 +181,9 @@ public class ProductQueryRepositoryImplV1 {
           values);
     }
 
-    addName(names, ProductDdbSchema.FIELD_STATUS);
     values.put(VALUE_STATUS, ProductItemMapper.stringAttr(query.getStatus().getCode()));
 
     if (ProductDdbSchema.INDEX_STATUS_PRICE.equals(indexName)) {
-      addName(names, ProductDdbSchema.FIELD_PRICE);
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_STATUS,
           VALUE_STATUS,
@@ -185,7 +195,6 @@ public class ProductQueryRepositoryImplV1 {
     }
 
     if (ProductDdbSchema.INDEX_UPDATED_AT.equals(indexName)) {
-      addName(names, ProductDdbSchema.FIELD_UPDATED_AT);
       return equalityWithOptionalRange(
           ProductDdbSchema.FIELD_STATUS,
           VALUE_STATUS,
@@ -196,7 +205,6 @@ public class ProductQueryRepositoryImplV1 {
           values);
     }
 
-    addName(names, ProductDdbSchema.FIELD_CREATED_AT);
     return equalityWithOptionalRange(
         ProductDdbSchema.FIELD_STATUS,
         VALUE_STATUS,
@@ -214,8 +222,7 @@ public class ProductQueryRepositoryImplV1 {
       Long from,
       Long to,
       Map<String, String> names,
-      Map<String, AttributeValue> values
-  ) {
+      Map<String, AttributeValue> values) {
     String partitionName = addName(names, partitionField);
     String expression = partitionName + " = " + partitionValueToken;
     if (from == null && to == null) {
@@ -239,16 +246,46 @@ public class ProductQueryRepositoryImplV1 {
   private String buildFilterExpression(
       GetProductSummaryPageQuery query,
       Map<String, String> names,
-      Map<String, AttributeValue> values
-  ) {
+      Map<String, AttributeValue> values) {
     List<String> filters = new ArrayList<>();
+    if (query.isMine()) {
+      filters.add(addName(names, ProductDdbSchema.FIELD_STATUS) + " = " + VALUE_STATUS);
+      values.put(VALUE_STATUS, ProductItemMapper.stringAttr(query.getStatus().getCode()));
+      filters.add(
+          "NOT begins_with("
+              + addName(names, ProductDdbSchema.FIELD_ID)
+              + ", "
+              + VALUE_PRODUCT_SUMMARY_ID_PREFIX
+              + ")");
+      values.put(
+          VALUE_PRODUCT_SUMMARY_ID_PREFIX, ProductItemMapper.stringAttr(ProductSummary.ID_PREFIX));
+    }
     if (query.getName() != null) {
       filters.add(addName(names, ProductDdbSchema.FIELD_NAME) + " = " + VALUE_NAME);
       values.put(VALUE_NAME, ProductItemMapper.stringAttr(query.getName()));
     }
     if (query.getNamePrefix() != null) {
-      filters.add("begins_with(" + addName(names, ProductDdbSchema.FIELD_NAME) + ", " + VALUE_NAME_PREFIX + ")");
+      filters.add(
+          "begins_with("
+              + addName(names, ProductDdbSchema.FIELD_NAME)
+              + ", "
+              + VALUE_NAME_PREFIX
+              + ")");
       values.put(VALUE_NAME_PREFIX, ProductItemMapper.stringAttr(query.getNamePrefix()));
+    }
+    if (!query.getCategories().isEmpty()) {
+      List<String> categoryFilters = new ArrayList<>();
+      for (int i = 0; i < query.getCategories().size(); i++) {
+        String token = VALUE_CATEGORY + i;
+        categoryFilters.add(addName(names, ProductDdbSchema.FIELD_CATEGORIES) + " = " + token);
+        values.put(token, ProductItemMapper.stringAttr(query.getCategories().get(i).getCode()));
+      }
+      filters.add("(" + String.join(" OR ", categoryFilters) + ")");
+    }
+    for (int i = 0; i < query.getTags().size(); i++) {
+      String token = VALUE_TAG_PREFIX + i;
+      filters.add("contains(" + addName(names, ProductDdbSchema.FIELD_TAGS) + ", " + token + ")");
+      values.put(token, ProductItemMapper.stringAttr(query.getTags().get(i).getCode()));
     }
     return filters.isEmpty() ? null : String.join(" AND ", filters);
   }
@@ -262,7 +299,8 @@ public class ProductQueryRepositoryImplV1 {
   private static Map<String, String> namesOf(String... fields) {
     Set<String> targets = Set.of(fields);
     Map<String, String> names = new LinkedHashMap<>();
-    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+    for (Map.Entry<String, String> entry :
+        ProductDdbExpressions.namesForProductFields().entrySet()) {
       if (targets.contains(entry.getValue())) {
         names.put(entry.getKey(), entry.getValue());
       }

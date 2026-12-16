@@ -11,15 +11,15 @@ dependencies {
 
     implementation project(":cart:port:cart-export")
     implementation project(":cart:wiring:cart-export-wiring")
+    implementation project(":commerce-catalog:wiring:commerce-catalog-export-wiring")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
     implementation project(":user:port:user-export")
     implementation project(":user:wiring:user-export-wiring")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":inventory:wiring:inventory-event-export-wiring")
+    implementation project(":inventory:port:inventory-outbox-export")
+    implementation project(":inventory:wiring:inventory-outbox-export-wiring")
     implementation project(":reservation:port:reservation-event-export")
     implementation project(":reservation:wiring:reservation-event-export-wiring")
     implementation project(":platform:json")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
-    implementation "software.amazon.awssdk:url-connection-client"
 }

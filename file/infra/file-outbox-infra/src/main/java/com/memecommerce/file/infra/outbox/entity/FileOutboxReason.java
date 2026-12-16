@@ -40,9 +40,10 @@ public enum FileOutboxReason {
     String normalized = value.trim();
 
     return Arrays.stream(values())
-        .filter(reason ->
-            reason.name().equalsIgnoreCase(normalized)
-                || reason.code.equalsIgnoreCase(normalized))
+        .filter(
+            reason ->
+                reason.name().equalsIgnoreCase(normalized)
+                    || reason.code.equalsIgnoreCase(normalized))
         .findFirst()
         .orElse(UNKNOWN);
   }

@@ -12,41 +12,41 @@ import com.memecommerce.notification.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notification.port.usecase.request.DeleteNotificationRequest;
 import com.memecommerce.notification.port.usecase.request.GetMyNotificationPageRequest;
 import com.memecommerce.notification.port.usecase.request.GetNotificationRequest;
+import com.memecommerce.notification.port.usecase.request.MarkReadNotificationRequest;
 import com.memecommerce.notification.port.usecase.request.SendBroadcastRequest;
-import com.memecommerce.notification.port.usecase.response.GetNotificationResponse;
+import com.memecommerce.notification.port.usecase.response.GetNotificationResponseV1;
+import com.memecommerce.notification.port.usecase.response.GetNotificationResponseV2;
 import com.memecommerce.notification.port.usecase.response.SendBroadcastResponse;
 import com.memecommerce.notification.port.usecase.snapshot.NotificationSnapshot;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class NotificationApplicationServiceImplV1 implements NotificationApplicationServiceV1 {
 
-  private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final NotificationQueryServiceV1 notificationQueryService;
   private final NotificationCommandServiceV1 notificationCommandService;
 
   @Override
-  public GetNotificationResponse get(GetNotificationRequest request) {
-    userQueryOutboundPort.getUserSnapshot(request.getSub());
+  public GetNotificationResponseV1 get(GetNotificationRequest request) {
     Notification notification = getReadableNotificationOrThrow(request);
 
-    boolean shouldMarkRead = notification.getReadAt() == null && !notification.isDeleted();
-    return GetNotificationResponse.from(notification, shouldMarkRead);
+    boolean shouldMarkRead = !notification.isRead() && !notification.isDeleted();
+    return GetNotificationResponseV1.from(notification, shouldMarkRead);
   }
 
   @Override
-  public PageResult<GetNotificationResponse> getSummaryPage(
+  public PageResult<GetNotificationResponseV2> getSummaryPage(
       GetMyNotificationPageRequest request) {
-    userQueryOutboundPort.getUserSnapshot(request.getSub());
     return notificationQueryService.getMyPage(request.getSub(), request.getPageRequest())
-        .mapItems(GetNotificationResponse::from);
+        .mapItems(GetNotificationResponseV2::from);
   }
 
   @Override
   public void delete(DeleteNotificationRequest request) {
     // 1) 사용자 권한 검증
-    userQueryOutboundPort.validateUserOrThrow(request.getSub());
 
     // 2) 삭제 커맨드 생성 및 soft delete 수행
     DeleteNotificationCommand command =
@@ -62,11 +62,52 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
 
   @Override
   public SendBroadcastResponse send(SendBroadcastRequest request) {
-    userQueryOutboundPort.validateUserOrThrow(request.getSub());
 
     NotificationSnapshot snapshot =
         notificationCommandService.sendBroadcast(SendBroadcastCommand.from(request));
     return SendBroadcastResponse.from(snapshot, request.getBroadcastId());
+  }
+
+  @Override
+  public void markReadList(MarkReadNotificationRequest request) {
+
+    Set<String> requestedIdSet = normalizeRequestedIdSet(request.getIdList());
+    List<Notification> notifications = notificationQueryService.getByIdList(List.copyOf(requestedIdSet));
+
+    if (notifications.size() != requestedIdSet.size()
+        || notifications.stream().anyMatch(notification -> !isReadableBy(notification, request.getSub()))) {
+      throw new NotificationCustomException(NotificationExceptionCode.NOT_FOUND);
+    }
+
+    List<String> unreadIdList = notifications.stream()
+        .filter(notification -> !notification.isRead())
+        .map(Notification::getId)
+        .toList();
+    if (!unreadIdList.isEmpty()) {
+      notificationCommandService.markReadList(unreadIdList);
+    }
+  }
+
+  private static Set<String> normalizeRequestedIdSet(List<String> idList) {
+    if (idList == null || idList.isEmpty()) {
+      throw new NotificationCustomException(NotificationExceptionCode.NOT_FOUND);
+    }
+
+    Set<String> idSet = new LinkedHashSet<>();
+    for (String id : idList) {
+      if (id == null || id.isBlank()) {
+        throw new NotificationCustomException(NotificationExceptionCode.NOT_FOUND);
+      }
+      idSet.add(id.trim());
+    }
+    return idSet;
+  }
+
+  private static boolean isReadableBy(Notification notification, String sub) {
+    return notification != null
+        && !notification.isDeleted()
+        && notification.getTargetKey() != null
+        && notification.getTargetKey().trim().equals(sub.trim());
   }
 
   private Notification getReadableNotificationOrThrow(GetNotificationRequest request) {

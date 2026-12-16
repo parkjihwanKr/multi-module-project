@@ -3,6 +3,10 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB + S3 + CloudFront + Outbox"
 
 Parameters:
+  SettlementConsentTableName:
+    Type: String
+    Default: ''
+    Description: Set to the deployed settlement table to enforce draft policy consent.
   ApiName:
     Type: String
     Description: "Base name for API Gateway HTTP API"
@@ -32,30 +36,54 @@ Parameters:
     Type: String
     Description: "S3 key containing file event lambda jar"
 
-  Runtime:
-    Type: String
-    Default: "java17"
 
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
+
+  UploadsPresignProvisionedConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: "Provisioned concurrency for uploads presign when SnapStart is disabled. Use 0 to disable it."
+
+  EnableUploadsPresignSnapStart:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Whether to enable SnapStart for the uploads presign Lambda version."
 
   Timeout:
     Type: Number
     Default: 30
 
-  PrivateBucketName:
-    Type: String
-    Description: "S3 private bucket used for private asset uploads"
-
-  PublicBucketName:
-    Type: String
-    Description: "S3 public asset bucket used for presigned uploads and CloudFront origin"
-
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
     Description: "Users DynamoDB table used to resolve owner profile data for presigned uploads"
+
+  ProductsTableName:
+    Type: String
+    Default: "memeowhub-products-dev"
+
+  InventoryTableName:
+    Type: String
+    Default: "memeowhub-inventory-dev"
+
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memeowhub-catalog-outbox-dev"
+
+  EmojiTableName:
+    Type: String
+    Default: "memeowhub-emojis-dev"
+    Description: "Emoji DynamoDB table used by the file outbox emoji draft workflow"
+
+  MemeEmojiTableName:
+    Type: String
+    Description: "Meme emoji DynamoDB table used by the file outbox final submission workflow"
 
   CreateCustomDomainMapping:
     Type: String
@@ -67,16 +95,12 @@ Parameters:
 
   ApiCustomDomainName:
     Type: String
-    Default: "api.prod.memeowhub.com"
+    Default: '__shared__'
     Description: "Existing API Gateway custom domain name used by clients"
 
-  CognitoClientId:
+  SessionAuthorizerArn:
     Type: String
-    Description: "Cognito user pool client id used by the HTTP API JWT authorizer"
-
-  CognitoUserPoolId:
-    Type: String
-    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
 
   EnableFileOutboxConsumers:
     Type: String
@@ -87,14 +111,74 @@ Parameters:
     Description: "Whether to enable DynamoDB Stream and SQS consumer event source mappings"
 
 Conditions:
+  EnforceSettlementConsent: !Not [!Equals [!Ref SettlementConsentTableName, '']]
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedFileEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${FileEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedRegisterUploadedFilesArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${RegisterUploadedFilesArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  IsDevelopment: !Equals [!Ref DeployEnv, "dev"]
   UseCustomDomainMapping: !Equals [!Ref CreateCustomDomainMapping, "true"]
   EnableOutboxConsumers: !Equals [!Ref EnableFileOutboxConsumers, "true"]
+  UseUploadsPresignProvisionedConcurrency: !And
+    - !Not [!Condition IsDevelopment]
+    - !Not [!Equals [!Ref UploadsPresignProvisionedConcurrency, 0]]
+  UseUploadsPresignSnapStart: !Or
+    - !Condition IsDevelopment
+    - !Equals [!Ref EnableUploadsPresignSnapStart, "true"]
+  UseUploadsPresignProvisionedConcurrencyWithoutSnapStart: !And
+    - !Condition UseUploadsPresignProvisionedConcurrency
+    - !Not [!Condition UseUploadsPresignSnapStart]
 
 Resources:
+  SettlementConsentReadPolicy:
+    Type: AWS::IAM::Policy
+    Condition: EnforceSettlementConsent
+    Properties:
+      PolicyName: read-settlement-consent
+      Roles: [!Ref UploadsPresignRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: dynamodb:GetItem
+            Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SettlementConsentTableName}'
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-file-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
+  PackagedFileEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedFileEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-file-fileevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${FileEventArtifactKey}.layer.zip'
+
+  PackagedRegisterUploadedFilesArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedRegisterUploadedFilesArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-file-registeruploadedfiles-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${RegisterUploadedFilesArtifactKey}.layer.zip'
+
   PrivateBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref PrivateBucketName
+      BucketName: !Sub "memeowhub-file-private-${DeployEnv}"
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireEmojiUploadArchives
+            Status: Enabled
+            Prefix: private/emoji-archives/
+            ExpirationInDays: 3
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
@@ -116,7 +200,7 @@ Resources:
               - GET
               - HEAD
             AllowedOrigins:
-              - "https://memeowhub.com"
+              - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
             ExposedHeaders:
               - ETag
             MaxAge: 3000
@@ -124,7 +208,7 @@ Resources:
   PublicBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref PublicBucketName
+      BucketName: !Sub "memeowhub-file-public-${DeployEnv}"
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
@@ -146,7 +230,7 @@ Resources:
               - GET
               - HEAD
             AllowedOrigins:
-              - "https://memeowhub.com"
+              - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
             ExposedHeaders:
               - ETag
             MaxAge: 3000
@@ -186,6 +270,9 @@ Resources:
             - HEAD
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # CloudFront를 통해 정적 manifest를 fetch할 수 있도록 Origin 및 CORS 응답 헤더를 처리한다.
+          OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf
+          ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c
         ViewerCertificate:
           CloudFrontDefaultCertificate: true
 
@@ -300,7 +387,7 @@ Resources:
                   - s3:PutObject
                   - s3:AbortMultipartUpload
                 Resource:
-                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PrivateBucket}/*"
 
               - Sid: PublicBucketPresignPut
                 Effect: Allow
@@ -308,7 +395,7 @@ Resources:
                   - s3:PutObject
                   - s3:AbortMultipartUpload
                 Resource:
-                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PublicBucket}/*"
 
               - Sid: UsersTableRead
                 Effect: Allow
@@ -317,6 +404,14 @@ Resources:
                   - dynamodb:DescribeTable
                 Resource:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+
+              - Sid: FileOutboxWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FileOutboxTable.Arn
 
   RegisterUploadedFilesRole:
     Type: AWS::IAM::Role
@@ -424,30 +519,145 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # HeadObject가 없는 객체를 404로 식별하려면 ListBucket 권한도 필요하다.
+              - Sid: FileBucketObjectExistenceCheck
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt PrivateBucket.Arn
+                  - !GetAtt PublicBucket.Arn
+
               - Sid: PrivateBucketCleanup
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
+                  - s3:GetObject
                 Resource:
-                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PrivateBucket}/*"
 
               - Sid: PublicBucketCleanup
                 Effect: Allow
                 Action:
                   - s3:DeleteObject
+                  - s3:GetObject
                 Resource:
-                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PublicBucket}/*"
+
+              - Sid: PublishExtractedEmojiImages
+                Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub "arn:aws:s3:::${PublicBucket}/public/users/*/emojis/drafts/*.items/*"
+                  - !Sub "arn:aws:s3:::${PublicBucket}/public/meme-emojis/*.items/*"
 
               - Sid: FileOutboxUpdate
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
+                  - dynamodb:PutItem
                   - dynamodb:UpdateItem
+                  - dynamodb:TransactWriteItems
                   - dynamodb:DeleteItem
                   - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FileOutboxTable.Arn
+
+        - PolicyName: file-outbox-product-draft
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ProductDraftTransactWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:GetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:DeleteItem
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+
+              - Sid: ProductDraftFileMetadataWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource: !GetAtt FilesTable.Arn
+
+        - PolicyName: file-outbox-emoji-draft
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: EmojiDraftTransactWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  # TransactWriteItems 내부 Put 작업도 개별 PutItem 권한으로 평가된다.
+                  - dynamodb:PutItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+
+              - Sid: EmojiDraftFileMetadataWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:DescribeTable
+                Resource: !GetAtt FilesTable.Arn
+
+        - PolicyName: file-outbox-meme-emoji-final-submission
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: MemeEmojiFinalSubmission
+                Effect: Allow
+                Action:
+                  - dynamodb:UpdateItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
+
+        - PolicyName: file-outbox-promotion-final-submission
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PromotionFinalImageSubmission
+                Effect: Allow
+                Action:
+                  - dynamodb:UpdateItem
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-promotions-${DeployEnv}"
+
+        - PolicyName: file-outbox-role-proof-files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: UserRoleApplicationRead
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+
+              - Sid: RoleProofFilesReplace
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FilesTable.Arn
+                  - !Sub "${FilesTable.Arn}/index/*"
 
   FileHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -456,7 +666,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - "https://memeowhub.com"
+          - {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}
         AllowHeaders:
           - authorization
           - content-type
@@ -469,18 +679,20 @@ Resources:
         AllowCredentials: true
         MaxAge: 3600
 
-  FileJwtAuthorizer:
+  FileSessionAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref FileHttpApi
-      Name: !Sub "file-jwt-authorizer-${DeployEnv}"
-      AuthorizerType: JWT
+      Name: !Sub "file-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
       IdentitySource:
-        - "$request.header.Authorization"
-      JwtConfiguration:
-        Audience:
-          - !Ref CognitoClientId
-        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 900
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -493,9 +705,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "uploads-presign-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest"
       Role: !GetAtt UploadsPresignRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -503,20 +716,43 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          SETTLEMENT_CONSENT_TABLE: !Ref SettlementConsentTableName
           FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
           USERS_TABLE: !Ref UsersTableName
+      SnapStart: !If
+        - UseUploadsPresignSnapStart
+        - ApplyOn: PublishedVersions
+        - !Ref AWS::NoValue
+
+  UploadsPresignVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref UploadsPresignFn
+      Description: !Sub "ArtifactKey=${ArtifactKey};MemorySize=${MemorySize};SnapStart=${EnableUploadsPresignSnapStart};Env=${DeployEnv};policy=dev-snapstart-v1"
+
+  UploadsPresignAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref UploadsPresignFn
+      FunctionVersion: !GetAtt UploadsPresignVersion.Version
+      Name: live
+      ProvisionedConcurrencyConfig: !If
+        - UseUploadsPresignProvisionedConcurrencyWithoutSnapStart
+        - ProvisionedConcurrentExecutions: !Ref UploadsPresignProvisionedConcurrency
+        - !Ref AWS::NoValue
 
   RegisterUploadedFilesFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "register-uploaded-files-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.file.adapters.lambda.create.RegisterUploadedFilesHandler::handleRequest"
       Role: !GetAtt RegisterUploadedFilesRole.Arn
+      Layers: !If [UsePackagedRegisterUploadedFilesArtifactKey, [!Ref PackagedRegisterUploadedFilesArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref RegisterUploadedFilesArtifactKey
@@ -526,21 +762,22 @@ Resources:
         Variables:
           FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
   FileOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-stream-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.file.adapters.event.FileOutboxStreamHandler::handleRequest"
       Role: !GetAtt FileOutboxStreamRole.Arn
+      Layers: !If [UsePackagedFileEventArtifactKey, [!Ref PackagedFileEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 30
       Environment:
         Variables:
@@ -548,8 +785,8 @@ Resources:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
           FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
           FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
 
   FileOutboxStreamEventSourceMapping:
     Condition: EnableOutboxConsumers
@@ -566,13 +803,14 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-consume-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.file.adapters.event.FileOutboxConsumeHandler::handleRequest"
       Role: !GetAtt FileOutboxConsumeRole.Arn
+      Layers: !If [UsePackagedFileEventArtifactKey, [!Ref PackagedFileEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref FileEventArtifactKey
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 60
       Environment:
         Variables:
@@ -580,8 +818,15 @@ Resources:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
           FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
           FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
-          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
-          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+          PROMOTION_TABLE: !Sub "memeowhub-promotions-${DeployEnv}"
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucket
+          PUBLIC_BUCKET_NAME: !Ref PublicBucket
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
   FileOutboxConsumeEventSourceMapping:
@@ -608,7 +853,7 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignAlias}/invocations"
       PayloadFormatVersion: "2.0"
 
   RouteUploadsPresign:
@@ -616,8 +861,8 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /presign"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref FileJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref FileSessionAuthorizer
       Target: !Sub "integrations/${IntegUploadsPresign}"
 
   RouteRegisterUploadedFilesRoot:
@@ -625,11 +870,12 @@ Resources:
     Properties:
       ApiId: !Ref FileHttpApi
       RouteKey: "POST /"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref FileJwtAuthorizer
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref FileSessionAuthorizer
       Target: !Sub "integrations/${IntegRegisterUploadedFiles}"
 
-  UploadsApiMapping:
+  # CloudFormation 밖에서 삭제된 /v1/uploads 매핑을 다음 배포에서 다시 생성한다.
+  UploadsApiMappingV2:
     Condition: UseCustomDomainMapping
     Type: AWS::ApiGatewayV2::ApiMapping
     DependsOn:
@@ -640,7 +886,7 @@ Resources:
       - PermApiInvokeRegisterUploadedFilesFromFileApi
     Properties:
       ApiId: !Ref FileHttpApi
-      DomainName: !Ref ApiCustomDomainName
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
       Stage: !Ref FileHttpStage
       ApiMappingKey: v1/uploads
 
@@ -648,7 +894,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref UploadsPresignFn
+      FunctionName: !Ref UploadsPresignAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/presign"
 
@@ -659,6 +905,14 @@ Resources:
       FunctionName: !Ref RegisterUploadedFilesFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/POST/"
+
+  PermissionSessionAuthorizerFromFileApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/authorizers/${FileSessionAuthorizer}"
 
 Outputs:
   FileApiId:
@@ -676,7 +930,7 @@ Outputs:
   FileApiCustomDomainInvokeUrl:
     Condition: UseCustomDomainMapping
     Description: "Custom domain invoke URL for uploads presign"
-    Value: !Sub "https://${ApiCustomDomainName}/v1/uploads/presign"
+    Value: !Join ["", ["https://", {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}, "/v1/uploads/presign"]]
 
   RegisterUploadedFilesDefaultInvokeUrl:
     Description: "Default API Gateway invoke URL for register uploaded files"
@@ -685,7 +939,7 @@ Outputs:
   RegisterUploadedFilesCustomDomainInvokeUrl:
     Condition: UseCustomDomainMapping
     Description: "Custom domain invoke URL for register uploaded files"
-    Value: !Sub "https://${ApiCustomDomainName}/v1/uploads"
+    Value: !Join ["", ["https://", {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}, "/v1/uploads"]]
 
   FilesTableName:
     Description: "Files DynamoDB table name"
@@ -721,11 +975,11 @@ Outputs:
 
   PrivateBucketOutputName:
     Description: "Private asset bucket name"
-    Value: !Ref PrivateBucketName
+    Value: !Ref PrivateBucket
 
   PublicBucketOutputName:
     Description: "Public asset bucket name"
-    Value: !Ref PublicBucketName
+    Value: !Ref PublicBucket
 
   PublicAssetDistributionId:
     Description: "CloudFront distribution id for public assets"
@@ -734,6 +988,10 @@ Outputs:
   PublicAssetDistributionDomainName:
     Description: "CloudFront domain name for public assets"
     Value: !GetAtt PublicAssetDistribution.DomainName
+
+  PublicAssetBaseUrl:
+    Description: "HTTPS base URL for public assets served through CloudFront"
+    Value: !Sub "https://${PublicAssetDistribution.DomainName}"
 
   UploadsPresignFnName:
     Description: "Uploads presign lambda function name"

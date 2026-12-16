@@ -1,0 +1,11 @@
+dependencies {
+    implementation project(":user:domain:user-domain")
+    implementation project(":user:port:user-consumer-event-port")
+    implementation project(":user:infra:user-ddb")
+
+    implementation "software.amazon.awssdk:dynamodb"
+
+    implementation project(":platform:json")
+    implementation "software.amazon.awssdk:sqs"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

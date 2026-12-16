@@ -2,6 +2,8 @@ package com.memecommerce.commerce.metric.domain;
 
 public enum CommerceMetricType {
   PRODUCT,
+  EMOJI,
+  MEME_EMOJI,
   EMOJI_PACK,
   MEME_EMOJI_PACK,
   PROMOTION;

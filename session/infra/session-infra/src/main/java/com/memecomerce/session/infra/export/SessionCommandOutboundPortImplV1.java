@@ -29,7 +29,8 @@ public class SessionCommandOutboundPortImplV1 implements SessionCommandOutboundP
     requireInput(query, "query");
     Instant now = Instant.now(clock);
     Session session = sessionFactory.of(
-        query.getSub(), query.getRefreshToken(), query.getRefreshTtlSec(), now);
+        query.getSub(), query.getRefreshToken(), "USER", "legacy", "legacy",
+        query.getRefreshTtlSec(), now);
     sessionRepository.create(session);
     return SessionSnapshot.from(session);
   }
@@ -39,7 +40,8 @@ public class SessionCommandOutboundPortImplV1 implements SessionCommandOutboundP
     requireInput(query, "query");
     Instant now = Instant.now(clock);
     Session updatedSession = sessionFactory.rotate(
-        query.getUserSub(), query.getRefreshToken(), query.getRefreshTtl(), now);
+        query.getUserSub(), query.getRefreshToken(), query.getRole(), query.getPubId(),
+        query.getNickname(), query.getRefreshTtl(), now);
     sessionRepository.upsert(updatedSession);
     return SessionSnapshot.from(updatedSession);
   }

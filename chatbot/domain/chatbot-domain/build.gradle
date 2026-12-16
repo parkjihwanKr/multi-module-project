@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":common:contract")
+    api project(":common:error")
+    api project(":common:domain")
+}

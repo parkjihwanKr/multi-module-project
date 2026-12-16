@@ -2,8 +2,7 @@ package com.memecommerce.product.infra.ddb.constants;
 
 public final class ProductDdbTokens {
 
-  private ProductDdbTokens() {
-  }
+  private ProductDdbTokens() {}
 
   public static final String NAME_ID = "#id";
   public static final String NAME_PK = "#pk";
@@ -15,8 +14,6 @@ public final class ProductDdbTokens {
   public static final String NAME_COLOR = "#color";
   public static final String NAME_SIZE = "#size";
   public static final String NAME_TAGS = "#tags";
-  public static final String NAME_SEARCHABLE = "#searchable";
-  public static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
   public static final String NAME_TOTAL_COUNT = "#totalCount";
   public static final String NAME_STATUS_COUNT = "#statusCount";
   public static final String NAME_FROM_STATUS_COUNT = "#fromStatusCount";
@@ -26,6 +23,7 @@ public final class ProductDdbTokens {
   public static final String NAME_UPDATED_AT = "#updatedAt";
   public static final String NAME_CERT_VISIBILITY = "#certVisibility";
   public static final String NAME_COVER_IMAGE_KEY = "#coverImageKey";
+  public static final String NAME_THUMBNAIL_PRODUCT_IMAGE_KEY = "#thumbnailProductImageKey";
   public static final String NAME_IMAGE_KEY_LIST = "#imageKeyList";
   public static final String NAME_CERTIFICATE_KEY_LIST = "#certificateKeyList";
   public static final String NAME_STATUS_CREATED_AT = "#statusCreatedAt";
@@ -46,13 +44,12 @@ public final class ProductDdbTokens {
   public static final String VALUE_COLOR = ":color";
   public static final String VALUE_SIZE = ":size";
   public static final String VALUE_TAGS = ":tags";
-  public static final String VALUE_SEARCHABLE = ":searchable";
-  public static final String VALUE_SEARCH_BOOST_SCORE = ":searchBoostScore";
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_CREATED_AT = ":createdAt";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_CERT_VISIBILITY = ":certVisibility";
   public static final String VALUE_COVER_IMAGE_KEY = ":coverImageKey";
+  public static final String VALUE_THUMBNAIL_PRODUCT_IMAGE_KEY = ":thumbnailProductImageKey";
   public static final String VALUE_IMAGE_KEY_LIST = ":imageKeyList";
   public static final String VALUE_CERTIFICATE_KEY_LIST = ":certificateKeyList";
   public static final String VALUE_STATUS_CREATED_AT = ":statusCreatedAt";

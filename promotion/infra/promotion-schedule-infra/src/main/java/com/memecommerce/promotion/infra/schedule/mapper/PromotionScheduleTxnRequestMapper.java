@@ -105,10 +105,13 @@ public class PromotionScheduleTxnRequestMapper {
       return null;
     }
     return switch (status) {
-      case PAYMENT_PENDING -> PromotionDdbSchema.FIELD_PAYMENT_PENDING_COUNT;
+      case PAYMENT_PENDING, PAYMENT_COMPLETE -> PromotionDdbSchema.FIELD_PAYMENT_PENDING_COUNT;
       case DRAFT_SUBMITTED -> PromotionDdbSchema.FIELD_DRAFT_SUBMITTED_COUNT;
-      case SCHEDULED -> PromotionDdbSchema.FIELD_SCHEDULED_COUNT;
-      case IN_PROGRESS -> PromotionDdbSchema.FIELD_IN_PROGRESS_COUNT;
+      case FINALS_PENDING, FINALS_REQUESTER_PENDING, REQUESTER_APPROVED, FINALS_REQUESTER_REJECTED,
+          FINALS_ADMIN_REJECTED, IMAGE_SUBMITTED -> null;
+      case COMING_SOON -> PromotionDdbSchema.FIELD_COMING_SOON_COUNT;
+      case ACTIVE -> PromotionDdbSchema.FIELD_ACTIVE_COUNT;
+      case CANCELLED -> null;
       case ENDED -> PromotionDdbSchema.FIELD_ENDED_COUNT;
       case DRAFT_REJECTED -> PromotionDdbSchema.FIELD_DRAFT_REJECTED_COUNT;
       case DELETED -> PromotionDdbSchema.FIELD_DELETED_COUNT;

@@ -1,0 +1,13 @@
+dependencies {
+  implementation project(':order:port:order-delivery-port')
+  implementation project(':order:infra:order-ddb-infra')
+  implementation project(':platform:json')
+  implementation 'software.amazon.awssdk:dynamodb'
+
+  testImplementation platform('org.junit:junit-bom:5.10.2')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+tasks.named('test') {
+  useJUnitPlatform()
+}

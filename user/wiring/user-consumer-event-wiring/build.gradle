@@ -1,0 +1,26 @@
+dependencies {
+    implementation project(":user:infra:user-consumer-event-infra")
+    implementation project(":user:port:user-consumer-event-port")
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:app:user-consumer-event-app")
+
+    implementation project(":file:wiring:file-export-wiring")
+    implementation project(":file:port:file-export")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":product:port:product-export")
+    implementation project(":order:wiring:order-export-wiring")
+    implementation project(":order:port:order-export")
+    implementation project(":payment:wiring:payment-export-wiring")
+    implementation project(":payment:port:payment-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+
+    implementation project(":platform:aws:ddb")
+
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

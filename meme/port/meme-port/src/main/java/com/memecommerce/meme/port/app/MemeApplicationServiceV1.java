@@ -17,4 +17,5 @@ public interface MemeApplicationServiceV1 {
   CreateMemeResponse create(CreateMemeRequest request);
   PatchMemeResponse patch(PatchMemeRequest request);
   SoftDeleteMemeResponse softDeleteOrRestore(DeleteMemeRequest request);
+  void checkDuplicateName(String name);
 }

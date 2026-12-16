@@ -1,4 +1,6 @@
 dependencies {
+    implementation project(":common:api")
+    implementation project(":common:error")
     implementation project(":platform:json")
     implementation project(":platform:lambda:http-contract")
     api 'com.amazonaws:aws-lambda-java-core:1.2.3'
@@ -6,4 +8,7 @@ dependencies {
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
+
+tasks.named('test') { useJUnitPlatform() }

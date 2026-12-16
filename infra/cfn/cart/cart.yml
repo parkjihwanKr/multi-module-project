@@ -8,38 +8,52 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
+  CorsAllowedOrigin:
+    Type: String
+    Default: '__shared__'
+    Description: "Allowed browser origin for cart API requests"
+  ApiCustomDomainName:
+    Type: String
+    Default: ""
+    Description: "Existing API Gateway custom domain for the /v1/carts mapping; leave empty to skip"
   CartTableName:
     Type: String
     Default: "memeowhub-carts-dev"
-  UsersTableName:
+  CommerceCatalogTableName:
     Type: String
-    Default: "memeowhub-users-dev"
-  ProductsTableName:
-    Type: String
-    Default: "memeowhub-products-dev"
-  EmojisTableName:
-    Type: String
-    Default: "memeowhub-emojis-dev"
-  MemeEmojisTableName:
-    Type: String
-    Default: "memeowhub-meme-emojis-dev"
+    Default: "memeowhub-commerce-catalog-dev"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing cart adapters jar"
   ArtifactKey:
     Type: String
     Description: "S3 key containing cart adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30
 
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+  UseSharedApiCustomDomainName: !Equals [!Ref ApiCustomDomainName, '__shared__']
+  UseSharedCorsAllowedOrigin: !Equals [!Ref CorsAllowedOrigin, '__shared__']
+  UseCustomDomainMapping: !Not [!Equals [!Ref ApiCustomDomainName, ""]]
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-cart-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   CartsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -56,6 +70,8 @@ Resources:
         - AttributeName: createdAt
           AttributeType: N
         - AttributeName: itemType
+          AttributeType: S
+        - AttributeName: userTargetKey
           AttributeType: S
       KeySchema:
         - AttributeName: id
@@ -77,6 +93,17 @@ Resources:
             - AttributeName: userSub
               KeyType: HASH
             - AttributeName: itemType
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+        - IndexName: UserSubTargetKeyIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: userTargetKey
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
@@ -127,28 +154,47 @@ Resources:
                 Resource:
                   - !GetAtt CartsTable.Arn
                   - !Sub "${CartsTable.Arn}/index/*"
-              - Sid: CartCrossDomainRead
+              - Sid: CommerceCatalogRead
                 Effect: Allow
                 Action:
-                  - dynamodb:BatchGetItem
-                  - dynamodb:DescribeTable
                   - dynamodb:GetItem
-                  - dynamodb:Query
                 Resource:
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogTableName}"
 
   CartHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - {Fn::If: [UseSharedCorsAllowedOrigin, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: CorsAllowedOrigin}}, !Ref CorsAllowedOrigin]}
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowCredentials: true
+        MaxAge: 3600
+
+  CartSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref CartHttpApi
+      Name: !Sub "cart-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
 
   CartHttpStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -161,9 +207,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "create-cart-item-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.cart.adapters.lambda.CreateCartItemHandler::handleRequest"
       Role: !GetAtt CartLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -171,18 +218,16 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           CARTS_TABLE: !Ref CartsTable
-          USERS_TABLE: !Ref UsersTableName
-          PRODUCTS_TABLE: !Ref ProductsTableName
-          EMOJIS_TABLE: !Ref EmojisTableName
-          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
 
   GetCartSummaryPageFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "get-cart-summary-page-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.cart.adapters.lambda.GetCartSummaryPageHandler::handleRequest"
       Role: !GetAtt CartLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -190,37 +235,16 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           CARTS_TABLE: !Ref CartsTable
-          USERS_TABLE: !Ref UsersTableName
-          PRODUCTS_TABLE: !Ref ProductsTableName
-          EMOJIS_TABLE: !Ref EmojisTableName
-          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
-
-  PatchCartItemQuantityFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: "patch-cart-item-quantity-adapters"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.cart.adapters.lambda.PatchCartItemQuantityHandler::handleRequest"
-      Role: !GetAtt CartLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          DEPLOY_ENV: !Ref DeployEnv
-          CARTS_TABLE: !Ref CartsTable
-          USERS_TABLE: !Ref UsersTableName
-          PRODUCTS_TABLE: !Ref ProductsTableName
-          EMOJIS_TABLE: !Ref EmojisTableName
-          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
 
   DeleteCartItemFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: "delete-cart-item-adapters"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.cart.adapters.lambda.HardDeleteCartHandler::handleRequest"
       Role: !GetAtt CartLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -228,10 +252,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           CARTS_TABLE: !Ref CartsTable
-          USERS_TABLE: !Ref UsersTableName
-          PRODUCTS_TABLE: !Ref ProductsTableName
-          EMOJIS_TABLE: !Ref EmojisTableName
-          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          COMMERCE_CATALOG_TABLE: !Ref CommerceCatalogTableName
 
   IntegCreateCartItem:
     Type: AWS::ApiGatewayV2::Integration
@@ -246,6 +267,17 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "POST /v1/carts/items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
+      Target: !Sub "integrations/${IntegCreateCartItem}"
+
+  RouteCreateCartItemMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "POST /items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegCreateCartItem}"
 
   IntegGetCartSummaryPage:
@@ -261,22 +293,18 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "GET /v1/carts/summary"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegGetCartSummaryPage}"
 
-  IntegPatchCartItemQuantity:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref CartHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchCartItemQuantityFn.Arn}/invocations"
-      PayloadFormatVersion: "2.0"
-
-  RoutePatchCartItemQuantity:
+  RouteGetCartSummaryPageMapped:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref CartHttpApi
-      RouteKey: "PATCH /v1/carts/items/{id}/quantity"
-      Target: !Sub "integrations/${IntegPatchCartItemQuantity}"
+      RouteKey: "GET /summary"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
+      Target: !Sub "integrations/${IntegGetCartSummaryPage}"
 
   IntegDeleteCartItem:
     Type: AWS::ApiGatewayV2::Integration
@@ -291,7 +319,40 @@ Resources:
     Properties:
       ApiId: !Ref CartHttpApi
       RouteKey: "DELETE /v1/carts/items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
       Target: !Sub "integrations/${IntegDeleteCartItem}"
+
+  RouteDeleteCartItemMapped:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "DELETE /items"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref CartSessionAuthorizer
+      Target: !Sub "integrations/${IntegDeleteCartItem}"
+
+  CartApiMapping:
+    Condition: UseCustomDomainMapping
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn:
+      - CartHttpStage
+      - RouteCreateCartItemMapped
+      - RouteGetCartSummaryPageMapped
+      - RouteDeleteCartItemMapped
+    Properties:
+      ApiId: !Ref CartHttpApi
+      DomainName: {Fn::If: [UseSharedApiCustomDomainName, {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: ApiCustomDomainName}}, !Ref ApiCustomDomainName]}
+      Stage: !Ref CartHttpStage
+      ApiMappingKey: v1/carts
+
+  PermissionSessionAuthorizerFromCartApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/authorizers/${CartSessionAuthorizer}"
 
   PermInvokeCreateCartItem:
     Type: AWS::Lambda::Permission
@@ -306,14 +367,6 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetCartSummaryPageFn
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
-
-  PermInvokePatchCartItemQuantity:
-    Type: AWS::Lambda::Permission
-    Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref PatchCartItemQuantityFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
 

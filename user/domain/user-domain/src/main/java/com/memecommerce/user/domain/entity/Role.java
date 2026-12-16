@@ -13,7 +13,6 @@ public enum Role {
   ;
 
   private final String authority;
-  private static final String ROLE_PREFIX = "ROLE_";
   Role(String authority) {
     this.authority = authority;
   }
@@ -24,6 +23,9 @@ public enum Role {
     public static final String USER = "ROLE_USER";
     public static final String SELLER = "ROLE_SELLER";
     public static final String ILLUSTRATOR = "ROLE_ILLUSTRATOR";
+
+    /** 과거에 저장된 일러스트레이터 권한 오타와의 호환용 값입니다. */
+    public static final String LEGACY_ILLUSTRACTOR = "ROLE_ILLUSTRACTOR";
   }
 
   public static Role fromAuthority(String authority) {
@@ -32,6 +34,9 @@ public enum Role {
     if (norm.isEmpty()) throw new IllegalArgumentException("권한이 공란입니다.");
     norm = norm.toUpperCase(Locale.ROOT);            // 대문자 통일
     if (!norm.startsWith("ROLE_")) norm = "ROLE_" + norm;
+    if (Authority.LEGACY_ILLUSTRACTOR.equals(norm)) {
+      norm = Authority.ILLUSTRATOR;
+    }
 
     for (Role r : Role.values()) {
       if (r.getAuthority().equals(norm)) return r;
@@ -40,25 +45,23 @@ public enum Role {
   }
 
   public static String toAuthority(String role) {
-    if (role == null) throw new IllegalArgumentException("권한이 공란입니다.");
-    String norm = role.trim();
-    if (norm.isEmpty()) throw new IllegalArgumentException("권한이 공란입니다.");
-    norm = norm.toUpperCase(Locale.ROOT);
-    if (!norm.startsWith(ROLE_PREFIX)) norm = ROLE_PREFIX + norm;
-
-    // 존재하는 Role인지 검증 (오타 방지)
-    for (Role r : Role.values()) {
-      if (r.getAuthority().equals(norm)) return norm;
-    }
-    throw new IllegalArgumentException("알 수 없는 권한입니다. : " + role);
+    return fromAuthority(role).getAuthority();
   }
 
   public static boolean isRole(String requestRole){
-    Role[] roleList = Role.values();
-    for(Role role : roleList) {
-      if (role.getAuthority().equals(requestRole))
-        return true;
+    try {
+      fromAuthority(requestRole);
+      return true;
+    } catch (IllegalArgumentException exception) {
+      return false;
     }
-    return false;
+  }
+
+  public boolean matchesAuthority(String authority) {
+    try {
+      return this == fromAuthority(authority);
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
   }
 }

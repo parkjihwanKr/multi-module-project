@@ -8,7 +8,7 @@ Parameters:
 
   InventoryTableName:
     Type: String
-    Default: memeowhub-inventories-dev
+    Default: memeowhub-inventory-dev
     Description: "DynamoDB table name for inventory"
 
   InventoryOutboxTableName:
@@ -16,21 +16,60 @@ Parameters:
     Default: memeowhub-inventory-outbox-dev
     Description: "DynamoDB table name for inventory outbox"
 
+  ProductTableName:
+    Type: String
+    Default: memeowhub-products-dev
+
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: memeowhub-commerce-catalog-outbox-dev
+
   ArtifactBucket:
     Type: String
     Description: "Inventory event Lambda artifact bucket name"
 
-  ArtifactKey:
+  StreamEventArtifactKey:
     Type: String
-    Description: "Inventory event Lambda artifact key"
+    Description: "Inventory stream event Lambda artifact key"
 
-  Runtime:
+  ConsumerEventArtifactKey:
     Type: String
-    Default: java17
+    Description: "Inventory consumer event Lambda artifact key"
+
+
+  InventoryReservationReleaseInboxTableName:
+    Type: String
+    Default: memeowhub-inventory-reservation-release-inbox-dev
+    Description: "Inbox table for reservation release events"
+
+
+Conditions:
+  UsePackagedConsumerEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ConsumerEventArtifactKey}:.layered.zip:-legacy']], '']
+  UsePackagedStreamEventArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${StreamEventArtifactKey}:.layered.zip:-legacy']], '']
 
 Resources:
+  PackagedConsumerEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedConsumerEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-inventory-consumerevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ConsumerEventArtifactKey}.layer.zip'
+
+  PackagedStreamEventArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedStreamEventArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-inventory-streamevent-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${StreamEventArtifactKey}.layer.zip'
+
   InventoryTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TableName: !Ref InventoryTableName
       BillingMode: PROVISIONED
@@ -38,11 +77,13 @@ Resources:
         ReadCapacityUnits: 1
         WriteCapacityUnits: 1
       AttributeDefinitions:
-        - AttributeName: productId
+        - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: productId
+        - AttributeName: id
           KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
@@ -79,6 +120,23 @@ Resources:
         - Key: Domain
           Value: inventory
 
+  InventoryReservationReleaseInboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref InventoryReservationReleaseInboxTableName
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
   InventoryOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
@@ -89,7 +147,8 @@ Resources:
     Type: AWS::SQS::Queue
     Properties:
       QueueName: !Sub "memeowhub-inventory-outbox-${DeployEnv}"
-      VisibilityTimeout: 180
+      VisibilityTimeout: 360
+      ReceiveMessageWaitTimeSeconds: 20
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt InventoryOutboxDlq.Arn
         maxReceiveCount: 5
@@ -125,6 +184,9 @@ Resources:
                 Resource:
                   - !GetAtt InventoryTable.Arn
                   - !GetAtt InventoryOutboxTable.Arn
+                  - !GetAtt InventoryReservationReleaseInboxTable.Arn
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
               - Sid: InventoryOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -132,15 +194,20 @@ Resources:
                   - dynamodb:GetRecords
                   - dynamodb:GetShardIterator
                   - dynamodb:ListStreams
-                Resource: !GetAtt InventoryOutboxTable.StreamArn
+                Resource:
+                  - !GetAtt InventoryOutboxTable.StreamArn
+                  - !GetAtt InventoryTable.StreamArn
               - Sid: InventoryOutboxTransactions
                 Effect: Allow
                 Action:
+                  - dynamodb:ConditionCheckItem
                   - dynamodb:TransactWriteItems
                   - dynamodb:TransactGetItems
                 Resource:
                   - !GetAtt InventoryTable.Arn
                   - !GetAtt InventoryOutboxTable.Arn
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
         - PolicyName: !Sub "memeowhub-inventory-sqs-policy-${DeployEnv}"
           PolicyDocument:
             Version: "2012-10-17"
@@ -156,48 +223,77 @@ Resources:
                 Resource:
                   - !GetAtt InventoryOutboxQueue.Arn
                   - !GetAtt InventoryOutboxDlq.Arn
+        - PolicyName: stream-failure-dlq
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt StreamFailureDlq.Arn
 
   InventoryOutboxStreamFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "inventory-outbox-stream-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
-      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxStreamHandler::handleRequest
+      Handler: com.memecommerce.inventory.adapters.lambda.stream.event.InventoryOutboxStreamEventHandler::handleRequest
       Role: !GetAtt InventoryLambdaRole.Arn
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 30
+      Layers: !If [UsePackagedStreamEventArtifactKey, [!Ref PackagedStreamEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref StreamEventArtifactKey
       Environment:
         Variables:
+          PRODUCTS_TABLE: !Ref ProductTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           INVENTORY_TABLE: !Ref InventoryTable
           INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+          INVENTORY_RESERVATION_RELEASE_INBOX_TABLE: !Ref InventoryReservationReleaseInboxTable
 
   InventoryOutboxConsumerFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "inventory-outbox-consumer-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Architectures:
         - x86_64
-      Handler: com.memecommerce.inventory.adapters.lambda.event.InventoryOutboxConsumerHandler::handleRequest
+      Handler: com.memecommerce.inventory.adapters.lambda.consumer.event.InventoryOutboxConsumerEventHandler::handleRequest
       Role: !GetAtt InventoryLambdaRole.Arn
-      MemorySize: 1024
+      MemorySize: 1536
       Timeout: 60
+      Layers: !If [UsePackagedConsumerEventArtifactKey, [!Ref PackagedConsumerEventArtifactKeyLayer], !Ref AWS::NoValue]
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ConsumerEventArtifactKey
       Environment:
         Variables:
+          PRODUCTS_TABLE: !Ref ProductTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
           INVENTORY_TABLE: !Ref InventoryTable
           INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTable
           INVENTORY_OUTBOX_QUEUE_URL: !Ref InventoryOutboxQueue
+          INVENTORY_RESERVATION_RELEASE_INBOX_TABLE: !Ref InventoryReservationReleaseInboxTable
+
+  InventoryStockStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt InventoryTable.StreamArn
+      FunctionName: !Ref InventoryOutboxStreamFunction
+      StartingPosition: LATEST
+      BatchSize: 1
+      Enabled: true
+      MaximumRetryAttempts: 3
+      BisectBatchOnFunctionError: true
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt StreamFailureDlq.Arn
 
   InventoryOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -205,17 +301,22 @@ Resources:
       EventSourceArn: !GetAtt InventoryOutboxTable.StreamArn
       FunctionName: !Ref InventoryOutboxStreamFunction
       StartingPosition: LATEST
-      BatchSize: 10
+      BatchSize: 1
       Enabled: true
       MaximumRetryAttempts: 3
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt StreamFailureDlq.Arn
 
   InventoryOutboxConsumerEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
       EventSourceArn: !GetAtt InventoryOutboxQueue.Arn
       FunctionName: !Ref InventoryOutboxConsumerFunction
-      BatchSize: 10
+      BatchSize: 1
       Enabled: true
+      ScalingConfig:
+        MaximumConcurrency: 2
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
@@ -244,6 +345,13 @@ Resources:
               - !GetAtt InventoryTable.Arn
               - !GetAtt InventoryOutboxTable.Arn
 
+  StreamFailureDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memeowhub-inventory-stream-failure-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+
 Outputs:
   InventoryTableName:
     Value: !Ref InventoryTable
@@ -269,6 +377,11 @@ Outputs:
     Value: !Ref InventoryOutboxQueue
     Export:
       Name: !Sub "${AWS::StackName}-InventoryOutboxQueueUrl"
+
+  InventoryOutboxQueueArn:
+    Value: !GetAtt InventoryOutboxQueue.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryOutboxQueueArn"
 
   InventoryDynamoDbPolicyArn:
     Value: !Ref InventoryDynamoDbPolicy

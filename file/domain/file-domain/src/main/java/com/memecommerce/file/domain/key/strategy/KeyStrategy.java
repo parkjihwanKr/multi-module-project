@@ -36,8 +36,10 @@ public interface KeyStrategy {
       case "emoji-draft-image" -> new EmojiDraftImageKeyStrategy();
       case "emoji-image", "emoji-public-image" -> new EmojiPublicImageKeyStrategy();
       case "meme-emoji-image" -> new MemeEmojiImageKeyStrategy();
-      default -> throw new FileCustomException(
-          FileExceptionCode.UNSUPPORTED_TYPE, "Unsupported upload type: " + type);
+      case "promotion-image" -> new PromotionImageKeyStrategy();
+      default ->
+          throw new FileCustomException(
+              FileExceptionCode.UNSUPPORTED_TYPE, "Unsupported upload type: " + type);
     };
   }
 
@@ -56,6 +58,7 @@ public interface KeyStrategy {
       case EMOJI_DRAFT_IMAGE -> new EmojiDraftImageKeyStrategy();
       case EMOJI_IMAGE -> new EmojiPublicImageKeyStrategy();
       case MEME_EMOJI_IMAGE -> new MemeEmojiImageKeyStrategy();
+      case PROMOTION_IMAGE -> new PromotionImageKeyStrategy();
     };
   }
 
@@ -97,8 +100,7 @@ public interface KeyStrategy {
     @Override
     public String keyFor(String pubId, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      return "%s/users/%s/profile/%s"
-          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.randName(ext));
+      return "%s/users/%s/profile/%s".formatted(PRIVATE_ROOT, pubId, KeyStrategy.randName(ext));
     }
 
     @Override
@@ -117,18 +119,28 @@ public interface KeyStrategy {
     public String keyFor(String pubId, String filename) {
       String ext = KeyStrategy.extOf(filename);
       return "%s/users/%s/emojis/drafts/%s/%s"
-          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(PUBLIC_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
 
     @Override
     public String prefixFor(String pubId) {
-      return "%s/users/%s/emojis/drafts/".formatted(PRIVATE_ROOT, pubId);
+      return "%s/users/%s/emojis/drafts/".formatted(PUBLIC_ROOT, pubId);
     }
 
     @Override
     public boolean isPublic() {
-      return false;
+      return true;
     }
+  }
+
+  static String uuidWithOriginalFilename(String filename) {
+    String base = filename == null ? "" : filename.trim();
+    int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+    if (slash >= 0) base = base.substring(slash + 1);
+    base = base.replaceAll("[^\\p{L}\\p{N}._() -]", "_").trim();
+    if (base.isBlank()) base = "file";
+    if (base.length() > 180) base = base.substring(0, 180);
+    return UUID.randomUUID() + "_" + base;
   }
 
   final class EmojiPublicImageKeyStrategy implements KeyStrategy {
@@ -188,6 +200,28 @@ public interface KeyStrategy {
     }
   }
 
+  final class PromotionImageKeyStrategy implements KeyStrategy {
+    @Override
+    public String keyFor(String pubId, String filename) {
+      return "%s/users/%s/promotions/%s/%s"
+          .formatted(
+              PUBLIC_ROOT,
+              pubId,
+              KeyStrategy.ymPath(),
+              KeyStrategy.randName(KeyStrategy.extOf(filename)));
+    }
+
+    @Override
+    public String prefixFor(String pubId) {
+      return "%s/users/%s/promotions/".formatted(PUBLIC_ROOT, pubId);
+    }
+
+    @Override
+    public boolean isPublic() {
+      return true;
+    }
+  }
+
   final class ProductImageKeyStrategy implements KeyStrategy {
     private static final String PEPPER_ENV = "KEYHASH_PEPPER";
     private final String productName;
@@ -204,11 +238,7 @@ public interface KeyStrategy {
 
       return "%s/users/%s/products/%s/images/%s/%s"
           .formatted(
-              PUBLIC_ROOT,
-              pubId,
-              hashProductName,
-              KeyStrategy.ymPath(),
-              KeyStrategy.randName(ext));
+              PUBLIC_ROOT, pubId, hashProductName, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
 
     @Override
@@ -263,9 +293,12 @@ public interface KeyStrategy {
   final class RoleDocKeyStrategy implements KeyStrategy {
     @Override
     public String keyFor(String pubId, String filename) {
-      String ext = KeyStrategy.extOf(filename);
       return "%s/roles/users/%s/credentials/%s/%s"
-          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(
+              PRIVATE_ROOT,
+              pubId,
+              KeyStrategy.ymPath(),
+              KeyStrategy.uuidWithOriginalFilename(filename));
     }
 
     @Override

@@ -19,10 +19,19 @@ public final class CreateOrderOutboxPrepareCompensateCommand {
   private final boolean holdRollbackFailed;
 
   @Builder
-  private CreateOrderOutboxPrepareCompensateCommand(String orderId, String idempotencyKey,
-      String targetId, String orderedSub, Long reservedQty, String prepareMode,
-      String inventoryAction, long appliedDelta, boolean holdDone, boolean inventoryApplied,
-      boolean invRollbackFailed, boolean holdRollbackFailed) {
+  private CreateOrderOutboxPrepareCompensateCommand(
+      String orderId,
+      String idempotencyKey,
+      String targetId,
+      String orderedSub,
+      Long reservedQty,
+      String prepareMode,
+      String inventoryAction,
+      long appliedDelta,
+      boolean holdDone,
+      boolean inventoryApplied,
+      boolean invRollbackFailed,
+      boolean holdRollbackFailed) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
     this.targetId = targetId;

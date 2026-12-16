@@ -44,6 +44,10 @@ domain
   - Domain policy
   - Domain-specific assert
 
+contract
+  - DomainResponse
+  - DomainRequest
+
 port
   - InboundPort
   - OutboundPort
@@ -82,13 +86,15 @@ wiring
 모듈 간 의존 방향은 다음을 따른다.
 
 ```text
-adapters → api, contract, wiring 
-api → contract 
-app → contract, user-port, user-export, auth-export, auth-port, domain, external BC port 
-infra → contract, user-port, user-export, auth-export, auth-port, domain, platform/common infrastructure 
-wiring → app, infra, contract, user-port, user-export, auth-export, auth-port, external BC port 
-contract → common only 
-port → contract, domain, common 
+adapters → api, contract, wiring
+api → contract
+app → contract, port | export, domain, external BC port
+infra → contract, port, domain, platform/common infrastructure
+export-infra → contract, export, domain, platform/common infrastructure
+wiring → app, infra, contract, port, auth-port, external BC port
+contract → common only | domain
+port → contract, domain, common
+export → contract, domain, common
 domain → common only
 ```
 
@@ -96,7 +102,7 @@ domain → common only
 
 ```text
 domain   → app / port / infra / api / adapters
-app      → infra implementation
+app      → infra implementation, excluded from external BC export
 api      → infra
 adapters → infra 직접 의존
 adapters → domain 직접 의존
@@ -129,6 +135,10 @@ StandardResponse<PromotionResponseDto>
 ## RequestDto Rules
 
 요청 DTO는 외부 API 입력 계층이므로, 클라이언트에서 전달되는 값은 가능한 한 **문자열 기반의 원시 입력 값**으로 받는다.
+
+요청 DTO(`*RequestDto` 및 그 안의 중첩 DTO)는 class로 통일하고, 인스턴스 필드는 `private final`로 선언해 생성 이후 재할당을 금지한다. 요청 DTO에 record는 사용하지 않는다.
+
+JSON 역직렬화는 생성자 또는 `@Builder` + `@Jacksonized`로 생성 시 값을 전달하며, final 필드 주입을 위한 `@NoArgsConstructor(force = true)`는 사용하지 않는다. 기존 JSON 필드명·별칭·기본값·검증 조건은 유지한다. `final`은 참조 재할당을 제한하며 컬렉션 내부까지 불변으로 만들거나 입력의 진위를 보장하지는 않는다.
 
 도메인 타입으로의 변환은 `ApiConverter` 또는 별도 Mapper 계층에서 수행한다.
 
@@ -198,7 +208,7 @@ BigDecimal price = new BigDecimal(dto.getPrice());
 
 날짜/시간 값은 `Instant`로 직접 받지 않고 `String`으로 받는다.
 
-요청 표준 형식은 **ISO-8601 UTC Instant 문자열**을 사용한다.
+요청 표준 형식은 **ISO-8601 Instant 문자열**을 사용한다.
 
 ```text
 yyyy-MM-dd'T'HH:mm:ss'Z'
@@ -473,7 +483,7 @@ RequestDto는 외부 입력을 안정적으로 받는 역할까지만 담당한�
 
 Request는 RequestDto 안의 필드를 :app 모듈(orchestraction layer)로 옮기는 역할이다.
 
-Patch...Request안의 필드는 null을 부분적으로 허용 가능하다. 
+Patch...Request안의 필드는 null을 부분적으로 허용 가능하다.
 
 ```text
 PatchPromotionRequest
@@ -534,6 +544,27 @@ ApiErrorResponses.from(exception)
 
 ---
 
+### 객체 선언 방식
+
+같은 도메인에서 같은 도메인의 포트/계약 선언
+```text
+예시) PrepareOrderLineHandler
+- PrepareOrderApplicationServiceImplV1 applicationService;
+
+예시 2) PrepareOrderServiceImplV1
+- PrepareOrderDdbAdapterV1 adapter;
+```
+
+앱 모듈에서 도메인 선언 방식
+```text
+예시) PrepareOrderApplicationServiceImplV1
+- PrepareOrderServiceV1 service;
+- Supplier<CommerceCatalogOutboundPortV1> commerceCatalogOutboundPortSupplier
+- PromotionCommandOutboundPortV1 promotionCommandOutboundPort;
+```
+
+---
+
 ### app → 다른 BC와의 연결
 
 ApplicationServiceImplV1 내부에서 다른 영역의 port를 주입 받을 수 있다.
@@ -541,6 +572,8 @@ ApplicationServiceImplV1 내부에서 다른 영역의 port를 주입 받을 수
 단, 순환 참조 이슈로 인한 ...OutboundPort의 이름을 가진 Port를 제외하고는 다른 Port를 주입 받을 수 없다.
 
 DO NOT : ProductApplicationServiceImplV1 → OrderApplicationServiceV1
+
+DO NOT : app 모듈을 제외한 다른 책임의 모듈 또는 인프라를 가지는 것을 금지한다. 
 
 ### app → infra / service
 
@@ -620,6 +653,47 @@ RequestDto, ...Request에서 값을 정제해서 가지고 와, 실제 DynamoDB�
 Query/Command/Result에 해당하는 객체/필드는 null 일 수 없다.
 
 
+## Infra DDB Adapter / Service Naming Rules
+
+### 도메인 경계·조립·인프라 책임 규칙
+
+다음 규칙은 기존 예시 및 전체 엔티티 전달 허용 규칙보다 우선한다.
+
+1. `:app`은 외부 BC의 `...OutboundPort`를 통해 도메인 간 흐름을 조율한다. Order DDB adapter가 독립 BC인 Product/BurstProduct 또는 Inventory 테이블을 직접 조회·수정하거나 해당 BC의 필드·조건식을 소유해서는 안 된다. Order에 종속된 Reservation 테이블은 Order 저장 경계에 포함할 수 있다.
+2. 여러 BC의 변경에 원자성이 필요하면 각 BC의 infra가 자기 변경 계획을 만들고, app이 외부 포트를 통해 이를 모아 전달한다. app에 AWS SDK 타입·테이블명·DynamoDB 표현식을 노출하지 않는다. 책임 분리를 이유로 기존 원자성·멱등성·조건부 재고 보호를 없애지 않는다.
+3. app은 검증된 `...Command`/`...TxnCommand`를 infra service에 전달한다. 신규 주문을 `Order.builder()`나 `OrderFactory`로 app에서 조립하지 않는다. 도메인 조립·Factory 호출은 Command를 받은 infra service/mapper가 수행한다. app이 도메인 타입을 아는 것과 도메인 조립을 담당하는 것은 다르다.
+4. 타입을 한 번만 사용하더라도 `import`를 사용하고 본문에서 패키지 전체 경로를 반복하지 않는다. 실제 단순 이름 충돌이 있을 때만 필요한 타입에 한해 예외를 허용한다.
+5. 신규 ApplicationService는 기존/legacy ApplicationService를 DI하거나 `Supplier<ApplicationService>`로 감싸 호출하지 않는다. 특히 Burst EmojiItem 흐름은 legacy `PrepareOrderApplicationServiceV1#prepareLine`을 호출하지 않는다. 중복이 생겨도 자신의 app 내부에서 조회·정책·Command 생성 흐름을 처리하고 자신의 service port를 호출한다. 순수 정책/helper의 재사용은 허용한다.
+6. DDB와 SQS처럼 저장소/전송 책임이 다르면 `...DdbAdapterV1`, `...SqsAdapterV1`로 나눈다. 같은 BC 안에서 접수→발행→결과 기록 및 실패 복구를 조율하는 책임은 infra `...ServiceImplV1`에 둔다. 다른 BC를 조율하는 책임은 app에 둔다.
+7. 최하위 adapter는 AWS client, table/queue 설정, validator 등 직접 IO에 필요한 의존성만 받는다. Clock·직렬화기 등 직접 IO에 필요한 값/유틸리티는 허용하되, 다른 service나 다른 adapter를 주입받아 연쇄적으로 호출하지 않는다. `QueueAdapter → RetryServiceImpl → RetryTaskAdapter` 형태를 만들지 않는다.
+8. retry task와 queue receipt의 저장·조회·조건부 변경은 각각의 leaf adapter가 맡고, 재시도 순서·lease·발행 복구의 조율은 service가 leaf adapter들을 직접 조합한다. wiring에서 동일 AWS client를 공유한다. 동일 client를 여러 leaf adapter에 전달하는 것 자체를 중복 연결이나 자원 낭비로 판단하지 않는다.
+9. 테스트 및 테스트 helper/fixture는 해당 모듈의 `src/test/java` 아래에서 관리한다. 별도 fixture 모듈이나 `testFixtures` 소스셋을 만들지 않는다.
+10. 재구성 시 기존 app/wiring 모듈을 우선 활용한다. 단순 코드 이동을 위해 Gradle 모듈을 늘리지 않는다. 새 모듈이 실제로 필요하면 추가 목적과 기존 모듈로 처리하기 어려운 이유를 먼저 설명한다.
+
+### 행동별 app 정책 소유 규칙
+
+- 정책은 해당 행동을 수행하는 `:app` 모듈 안에 둔다. 정책 공유만을 위한 `order-prepare-policy-app` 같은 별도 Gradle 모듈을 만들지 않는다.
+- 일반 주문 준비, Burst 상품 주문 준비, Burst 이모지 주문 준비, 삭제 등은 각자의 정책을 소유한다. 주문 준비의 판매 중 검증을 삭제 정책으로 전파하지 않는다.
+- 동일한 계산·멱등성 규칙이 있어도 행동별 변경 이유가 다르면 정책을 분리한다. 공통 데이터 계약이나 순수 유틸리티의 재사용과 업무 정책의 공통화를 구분한다.
+
+### Order DynamoDB 요청 구성 규칙
+
+- `:order`에서 `DynamoDbClient`를 주입받아 실제 요청을 실행하는 모든 DDB adapter에 적용한다. 이름이 아직 `Repository`/`Adapter`이거나 내부 클래스로 구현된 경우에도 동일하다. 클라이언트 검증만 하는 support와 wiring은 요청 실행 adapter로 보지 않는다.
+- 기존 `OrderDdbSchema`, `OrderDdbTokens`, `OrderDdbExpressions` 및 Outbox 전용 상수를 먼저 확인하고 재사용한다. 새로운 필드·인덱스·토큰·표현식도 해당 상수 파일에 선언한다. 요청 코드에 컬럼명, `#name`/`:value` placeholder, 조건식·갱신식·조회식을 문자열로 반복하지 않는다.
+- 각 adapter에는 그 책임에 대응하는 `...DdbRequestMapper` 클래스를 반드시 둔다. mapper는 SDK 요청·트랜잭션 항목·키·attribute name/value map의 구성을 담당한다. builder를 단순히 다른 이름으로 감싸는 데 그치지 않고 요청 조립을 옮긴다.
+- adapter는 validator 호출, AWS IO 실행, 응답 전달 및 예외/멱등 충돌 처리가 드러나도록 유지한다. mapper에 client, 다른 adapter/service, IO, 업무 정책을 넣지 않는다.
+- mapper는 stateless static 함수로 구성하며 필요한 table·Command·Query·시간·값을 인자로 받는다. 기존 mapper가 있으면 확장하거나 명칭을 정리하고 같은 책임의 mapper를 중복 생성하지 않는다.
+- 기준 예시는 `:product:infra:product-crud-infra`의 `ProductCrudRepositoryV1`와 `ProductCrudRequestMapper`이다. 참고를 위해 Product 코드를 읽는 것과 해당 Product 클래스의 이름/동작을 변경하는 것은 별개이며, Order 작업 중 Product의 예정된 rename을 임의 수행하지 않는다.
+
+아래 규칙은 기존 Repository 명명 예시보다 우선 적용한다.
+
+1. `DomainRepositoryV1`, `DomainRepositoryImplV1`는 `DomainDdbAdapterV1`으로 명명한다.
+2. 책임에 따라 `DomainQueryDdbAdapterV1`, `DomainCommandDdbAdapterV1`, `DomainTxnDdbAdapterV1`으로 구분할 수 있다.
+3. DDB Adapter는 별도의 Repository/Adapter 인터페이스를 구현하지 않는다. 런타임에서는 infra의 `Domain...ServiceImplV1` 내부에서만 구현체를 직접 DI하여 사용한다. wiring의 생성·조립과 테스트의 직접 검증은 허용한다.
+4. `DomainServiceImplV1`는 `:port` 모듈에 정의된 `DomainServiceV1` 인터페이스를 구현할 수 있다. app은 이 Service 인터페이스에 의존하고 DDB Adapter 구현체를 알지 않는다.
+5. Service에도 Query/Command/Txn 수식어를 사용할 수 있다. 예: `ProductCommandServiceV1`, `ProductCommandServiceImplV1`.
+6. DDB Adapter는 low-level `DynamoDbClient`를 사용한다. 조회 Adapter는 조회만 담당하며 full table scan을 사용하지 않는다. 명령 Adapter의 단순 조회 및 도메인 orchestration은 Service/app으로 분리한다.
+
 ## Repository Rules
 
 Repository는 책임에 따라 분리한다.
@@ -683,7 +757,7 @@ PaymentTxnRepository
 InventoryReservationTxnRepository
 ```
 
-요청 객체 
+요청 객체
 
 ```text
 [Domain] + [Txn] + [Command]
@@ -696,7 +770,7 @@ InventoryReservationTxnRepository
 [Domain] + [Txn] + [Result]
 ```
 
-응답 객체는 Domain의 반환보다, DomainTxnResult 형태를 선호한다. 
+응답 객체는 Domain의 반환보다, DomainTxnResult 형태를 선호한다.
 
 단, 데이터의 정합성이 깨질 수 있다는 tradeOff가 발생할 수 있는 점을 주의 할 것
 
@@ -752,24 +826,18 @@ NotificationOutboundPort
 
 ---
 
-## Versioning Rule
-
-`@DynamoDbVersionAttribute`는 EnhancedClient를 통해 저장 / 수정할 때 적용된다.
-
-low-level DynamoDbClient에는 자동 적용되지 않는다.
-
-따라서 low-level update에서는 직접 version condition / update를 작성한다.
-
-예시:
-
-```text
-ConditionExpression: ver = :expectedVer
-UpdateExpression: SET ver = ver + :one
-```
-
----
-
 ## Request / Query / Command Validation Rules
+
+### 제목·이름·설명 입력 정책
+
+- `product`, `commerce-catalog`, `promotion`, `emoji`, `meme-emoji`, `meme`의 생성·수정 입력은 `common:contract`의 `ContentTextAssert`를 사용한다. API뿐 아니라 export Command와 비동기 catalog 소비 경로에도 적용한다.
+- 문자·결합 문자·십진 숫자·일반 공백과 특수문자 `(`, `)`, `,`, `[`, `]`, `-`, `_`, `/`를 제목·이름에 허용한다. 설명에는 마침표 `.`, 느낌표 `!`, LF/CRLF 줄바꿈, `%`, `°`, `℃`, `℉`를 추가 허용한다. 역슬래시, 탭, 제어·제로폭 문자, 이모지, 따옴표, 꺾쇠 등 목록 밖 문자는 허용하지 않는다.
+- 잘못된 문자를 자동 삭제·치환하지 않고 400 입력 오류로 거부한다. 선택 필드의 null/필수 여부와 기존 길이 제한은 각 Request/Command의 기존 검증을 유지한다.
+- 공통 검증 객체는 `final` + private 생성자 + 정적 검증 메서드로 구현한다. 필드명 인자를 먼저 받으며, Request/Command 생성자에서 호출한다. 전달 객체는 private final 필드, 생성자 검증, `of`/Builder와 getter를 사용하고 setter를 추가하지 않는다.
+- 욕설은 `ProfanityFilter`의 공통 사전 `common/utils/src/main/resources/content/profanity-tokens.txt`와 기존 NFKC·공백/기호 무시·반복/리트스피크 정규화로 검사한다. 원문을 보존하며 검사용 정규화 결과를 저장하지 않는다.
+- 프론트 사전은 `prod-frontend/scripts/sync-content-policy.mjs`로 동기화하며, 사전과 Java/TypeScript 검증의 공통 테스트 사례를 함께 갱신한다. 새 금칙어는 정상 단어의 부분 일치 오탐을 검토한 뒤 추가한다.
+- 업로드를 수반하는 상품·이모지 초안은 presign 워크플로우 입력에서도 먼저 검증하고, 실제 도메인 생성 때 재검증한다.
+- 이 정책은 입력·검색 품질 제한이며 SQL Injection/XSS 방어 전체를 대체하지 않는다. 출력은 일반 텍스트로 인코딩하고, 사용자 입력을 SQL/HTML/스크립트 문자열에 직접 조립하지 않는다.
 
 Request, Query, Command 생성자에서는 기본 검증을 수행한다.
 
@@ -796,7 +864,7 @@ ProductAssert
 
 OrderAssert
   - 주문 상태 전이 검증
-  
+
 UseCaseSupport
   - Instants → String 변환
 ```
@@ -997,12 +1065,54 @@ PromotionCleanupApplicationServiceImplV1
 
 선호 스타일은 다음과 같다.
 
+
+
 ```java
-// 1) 사용자 검증
-// 2) 상품 스냅샷 조회
-// 3) 상태 전이 가능 여부 확인
-// 4) 저장 요청 생성
-// 5) 결과 응답 변환
+@Override
+public void softDeleteOfRestore(DeleteProductRequest request) {
+  // 1) 시간 측정
+  Instant now = Instant.now(clock);
+
+  // 2) 사용자 신원 조회
+  UserIdentitySnapshot user = userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+
+  // 3) 상품 조회
+  Product product = queryService.getById(request.getId());
+
+  // 4) 삭제 정책 검증
+  policies.validateDelete(request, now, user, product);
+
+  // 5) 플래그에 따른 소프트 딜리트/재생 로직
+  if (request.isFlags()) {
+    String catalogOutboxId = generateId();
+    String catalogPayloadJson = payloadJson(product, ProductStatus.DELETED);
+    SoftDeleteRestoreProductTxnCommand command =
+            SoftDeleteRestoreProductTxnCommand.softDelete(
+                    product.getId(),
+                    user.getSub(),
+                    product.getStatus(),
+                    product.getVer(),
+                    now,
+                    catalogOutboxId,
+                    catalogPayloadJson);
+    commandService.softDelete(command);
+  } else {
+    String catalogOutboxId = generateId();
+    String catalogPayloadJson = payloadJson(product, product.getPreviousStatus());
+    SoftDeleteRestoreProductTxnCommand command =
+            SoftDeleteRestoreProductTxnCommand.restore(
+                    product.getId(),
+                    user.getSub(),
+                    product.getStatus(),
+                    product.getPreviousStatus(),
+                    product.getVer(),
+                    now,
+                    catalogOutboxId,
+                    catalogPayloadJson);
+    commandService.restore(command);
+  }
+}
+
 ```
 
 피해야 할 스타일은 다음과 같다.
@@ -1245,7 +1355,7 @@ PaymentOutboxConsumeApplicationServiceImplV1
   - payment status update
 ```
 
-infra가 다른 BC port를 직접 알게 되는 경우를 피함. 단, 서로의 영역이 유사 관계가 적절할 때는 사용 
+infra가 다른 BC port를 직접 알게 되는 경우를 피함. 단, 서로의 영역이 유사 관계가 적절할 때는 사용
 
 ```text
 Product <→ Inventory
@@ -1573,7 +1683,7 @@ Mismatch:
   2. 다른 BC와의 영역과의 의존성 관계를 가지지 않는다.
   3. 자신의 영역의 app 모듈의 의존성은 허용하나, infra, domain 모듈의 의존성은 허용하지 않는다.
   4. Request 요청은 api layer의 DomainConverter를 통해 이루어진다.
-  5. try-catch 블록의 Exception 처리에 BusinessException의 catch 블록이 필수로 등록되어야한다. 
+  5. try-catch 블록의 Exception 처리에 BusinessException의 catch 블록이 필수로 등록되어야한다.
 - api layer rule
   1. app layer로 전달하는 Request 요청은 해당 레이어의 변환 계층에서 일어난다.
   2. Client에서 전달 받는 RequestDto의 검증을 import jakarta.validation.constraints를 통해 진행한다.
@@ -1586,20 +1696,20 @@ Mismatch:
   2. 해당 메서드에 맞는 규칙을 처리한다.
 - wiring layer rule
   1. 최소한의 DI로 구성한다.
-  2. 공통적으로 Clock 또는 AWS Infra는 상위 모듈에서 의존받아 처리한다. 
+  2. 공통적으로 Clock 또는 AWS Infra는 상위 모듈에서 의존받아 처리한다.
 - infra layer rule
-  1. ServiceImplV1는 [Query/Command/Txn] + [ServiceImplV1]만 허용한다. 단, 역할이 적으면 DomainService 형태를 허용한다. ex) InventoryService
-  2. RepositoryImplV1는 [Query/Atomic/Txn] + [RepositoryImplV1]의 네이밍만 허용한다. 단, 역할이 적으면 DomainRepository 형태를 허용한다. ex) InventoryRepository
-  3. RepositoryImplV1는 low-level DynamoDbClient 사용만 가능하다.
-  4. RepositoryImplV1의 검증은 모두 DomainValidator가 수행한다. ex) EmojiValidator
-  5. QueryRepository에서는 무조건 조회만 일어나게 한다.
-  6. QueryRepository에서는 full table scan이 일어나지 않게 한다.
-  7. AtomicRepository에서 단순 조회 로직을 처리하지 않고 app layer에서 조회한다.
+  1. DomainServiceImplV1는 :port의 DomainServiceV1 계약을 구현할 수 있다. Query/Command/Txn 수식어를 허용한다. ex) ProductCommandServiceImplV1
+  2. DomainRepositoryV1 / DomainRepositoryImplV1 대신 DomainDdbAdapterV1를 사용한다. Query/Command/Txn 수식어를 허용한다.
+  3. DdbAdapterV1는 low-level DynamoDbClient만 사용하며 별도 인터페이스를 구현하지 않는다. 구현체 직접 DI는 infra ServiceImplV1에서만 수행한다.
+  4. DdbAdapterV1의 검증은 DomainValidator가 수행한다. ex) EmojiValidator
+  5. QueryDdbAdapterV1에서는 조회만 일어나게 한다.
+  6. QueryDdbAdapterV1에서는 full table scan이 일어나지 않게 한다.
+  7. CommandDdbAdapterV1의 단순 조회 로직은 Service/app에서 조회 Adapter를 통해 처리한다.
   8. 여러 BC의 port를 의존하지 않는다.
 - domain layer rule
   1. 도메인만의 Exception 처리를 구성한다.
   2. 조회가 자주 일어날 필드에 GSI를 구성한다.
-  3. 
+  3.
 ```
 
 ---
@@ -1628,7 +1738,7 @@ Codex는 back 작업 시 다음 순서를 따른다.
    - 예: `user` 모듈이면 Gradle path는 `:user:adapters:lambda`이고, `settings.gradle`의 project name 기준 예시는 `user-adapters-lambda`이다.
    - Handler는 해당 `:adapters:lambda` 모듈 안의 `*Handler.class`를 기준으로 확인한다.
    - 예외: `user`의 로그인 프로세스는 AWS Cognito와 연결되어 있으므로, 일반 `:user:adapters:lambda`가 아니라 Cognito UserPool trigger 모듈을 우선 확인한다. 현재 `settings.gradle` 기준 Gradle path는 `:user:triggers:cognito-userpool`이다.
-   
+
 ```text
 // adapters:lambda leaf name 충돌 방지를 위해 아래와 같은 표현 사용
 project(":order:adapters:lambda").name = "order-adapters-lambda"
@@ -1658,6 +1768,7 @@ project(":order:adapters:lambda").name = "order-adapters-lambda"
 
 ### 파일 수정 전 확인 명령 예시
 
+가독성 좋은 코드를 선호함.
 Windows PowerShell에서는 필요하면 아래 명령으로 콘솔 출력 인코딩을 UTF-8로 맞춘다.
 
 ```powershell
@@ -1669,8 +1780,8 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 ### 프론트 연동 작업 순서
 
 ```text
-1. back API 계약 확인 
-  - 도메인 모듈 안의 docs/domain-api-documentation.md 파일을 참고할 것 
+1. back API 계약 확인
+  - 도메인 모듈 안의 docs/domain-api-documentation.md 파일을 참고할 것
   - ex) order/docs/order-api-documentation.md
 2. front API client 구조 확인
 3. front type / interface 확인

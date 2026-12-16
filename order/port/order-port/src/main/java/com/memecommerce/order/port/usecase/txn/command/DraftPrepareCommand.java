@@ -8,14 +8,14 @@ import lombok.Getter;
 
 @Getter
 public class DraftPrepareCommand {
-  // 二쇰Ц
+  // 주문 정보
   private final String prevOrderId;
   private final String currentOrderId;
   private final String idempotencyKey;
   private final String orderedSub;
   private final OrderType orderType;
 
-  // ?곹뭹
+  // 상품 정보
   private final String targetId;
   private final long quantity;
   private final long amount;
@@ -24,7 +24,7 @@ public class DraftPrepareCommand {
   private final String itemOwnerSub;
   private final String itemOwnerNickname;
 
-  // ?섎졊???뺣낫
+  // 배송 정보
   private final String recipientName;
   private final String recipientAddress;
   private final String recipientPhoneNumber;
@@ -32,10 +32,21 @@ public class DraftPrepareCommand {
 
   @Builder
   private DraftPrepareCommand(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long quantity, long amount,
-      String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long quantity,
+      long amount,
+      String itemName,
+      String itemCoverImageKey,
+      String itemOwnerSub,
+      String itemOwnerNickname,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     ValidationAssert.requireNonBlank("prevOrderId", prevOrderId);
     ValidationAssert.requireNonBlank("currentOrderId", currentOrderId);
@@ -68,9 +79,16 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, String targetId, long amount, long quantity,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      String targetId,
+      long amount,
+      long quantity,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return of(
         prevOrderId,
@@ -92,10 +110,21 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
-      String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long amount,
+      long quantity,
+      String itemName,
+      String itemCoverImageKey,
+      String itemOwnerSub,
+      String itemOwnerNickname,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return DraftPrepareCommand.builder()
         .prevOrderId(prevOrderId)
@@ -118,9 +147,17 @@ public class DraftPrepareCommand {
   }
 
   public static DraftPrepareCommand of(
-      String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
-      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String prevOrderId,
+      String currentOrderId,
+      String idempotencyKey,
+      String orderedSub,
+      OrderType orderType,
+      String targetId,
+      long amount,
+      long quantity,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
       String shippingMemo) {
     return of(
         prevOrderId,

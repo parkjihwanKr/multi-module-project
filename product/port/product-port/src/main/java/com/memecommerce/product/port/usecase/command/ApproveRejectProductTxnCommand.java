@@ -1,5 +1,6 @@
 package com.memecommerce.product.port.usecase.command;
 
+import com.memecommerce.product.domain.entity.ProductStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -16,11 +17,21 @@ public class ApproveRejectProductTxnCommand {
   private final long expectedVer;
   private final String catalogOutboxId;
   private final String catalogPayloadToJson;
+  private final ProductStatus nextStatus;
 
   @Builder
-  private ApproveRejectProductTxnCommand(String sub, String id, String ownerSub, String productName,
-      String ownerNickname, String productOutboxId, String productEventType, long expectedVer,
-      String catalogOutboxId, String catalogPayloadToJson) {
+  private ApproveRejectProductTxnCommand(
+      String sub,
+      String id,
+      String ownerSub,
+      String productName,
+      String ownerNickname,
+      String productOutboxId,
+      String productEventType,
+      long expectedVer,
+      String catalogOutboxId,
+      String catalogPayloadToJson,
+      ProductStatus nextStatus) {
     this.sub = sub;
     this.id = id;
     this.ownerSub = ownerSub;
@@ -31,6 +42,7 @@ public class ApproveRejectProductTxnCommand {
     this.expectedVer = expectedVer;
     this.catalogOutboxId = catalogOutboxId;
     this.catalogPayloadToJson = catalogPayloadToJson;
+    this.nextStatus = nextStatus;
   }
 
   public static ApproveRejectProductTxnCommand of(
@@ -41,8 +53,10 @@ public class ApproveRejectProductTxnCommand {
       String ownerNickname,
       String productOutboxId,
       String productEventType,
+      long expectedVer,
       String catalogOutboxId,
-      String catalogPayloadToJson) {
+      String catalogPayloadToJson,
+      ProductStatus nextStatus) {
     return ApproveRejectProductTxnCommand.builder()
         .sub(sub)
         .id(id)
@@ -51,9 +65,10 @@ public class ApproveRejectProductTxnCommand {
         .ownerNickname(ownerNickname)
         .productOutboxId(productOutboxId)
         .productEventType(productEventType)
-        .expectedVer(builder().expectedVer)
+        .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
+        .nextStatus(nextStatus)
         .build();
   }
 }

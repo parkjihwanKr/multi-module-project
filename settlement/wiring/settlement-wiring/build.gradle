@@ -1,0 +1,8 @@
+dependencies {
+  api project(':settlement:contract:settlement-contract')
+  api project(':settlement:port:settlement-port')
+  implementation project(':settlement:app:settlement-app')
+  implementation project(':settlement:infra:settlement-infra')
+  implementation project(':platform:aws:ddb')
+  implementation 'software.amazon.awssdk:dynamodb'
+}

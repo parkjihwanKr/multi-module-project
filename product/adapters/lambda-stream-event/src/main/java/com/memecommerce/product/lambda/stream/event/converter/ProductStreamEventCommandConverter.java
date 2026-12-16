@@ -2,7 +2,6 @@ package com.memecommerce.product.lambda.stream.event.converter;
 
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;
-import com.memecommerce.platform.lambda.ddb.DdbStreamInsertMapper;
 import com.memecommerce.product.port.stream.event.usecase.command.ProductStreamEventQueueMessage;
 import com.memecommerce.product.port.stream.event.usecase.command.PublishProductStreamEventToQueueCommand;
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ public final class ProductStreamEventCommandConverter {
   private ProductStreamEventCommandConverter() {}
 
   public static PublishProductStreamEventToQueueCommand toCommand(DynamodbEvent event) {
-    List<Map<String, AttributeValue>> newImages = DdbStreamInsertMapper.extractInsertNewImages(event);
+    List<Map<String, AttributeValue>> newImages = extractInsertNewImages(event);
     if (newImages.isEmpty()) return PublishProductStreamEventToQueueCommand.empty();
 
     List<ProductStreamEventQueueMessage> messages = new ArrayList<>();
@@ -50,16 +49,17 @@ public final class ProductStreamEventCommandConverter {
         continue;
       }
 
-      messages.add(ProductStreamEventQueueMessage.of(
-          TYPE_PRODUCT_OUTBOX,
-          eventType,
-          outboxId,
-          productId,
-          userSub,
-          productName,
-          ownerNickname,
-          catalogOutboxId,
-          catalogPayloadJson));
+      messages.add(
+          ProductStreamEventQueueMessage.of(
+              TYPE_PRODUCT_OUTBOX,
+              eventType,
+              outboxId,
+              productId,
+              userSub,
+              productName,
+              ownerNickname,
+              catalogOutboxId,
+              catalogPayloadJson));
     }
 
     return messages.isEmpty()
@@ -74,5 +74,19 @@ public final class ProductStreamEventCommandConverter {
 
   private static boolean isBlank(String value) {
     return value == null || value.isBlank();
+  }
+
+  private static List<Map<String, AttributeValue>> extractInsertNewImages(DynamodbEvent event) {
+    if (event == null || event.getRecords() == null) return List.of();
+    List<Map<String, AttributeValue>> images = new ArrayList<>();
+    for (DynamodbEvent.DynamodbStreamRecord record : event.getRecords()) {
+      if (record != null
+          && "INSERT".equals(record.getEventName())
+          && record.getDynamodb() != null
+          && record.getDynamodb().getNewImage() != null) {
+        images.add(record.getDynamodb().getNewImage());
+      }
+    }
+    return images;
   }
 }

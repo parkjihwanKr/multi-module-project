@@ -3,6 +3,9 @@ plugins {
 }
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
 
@@ -11,11 +14,6 @@ dependencies {
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
-}
-
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }
 
 tasks.named('shadowJar') {
@@ -28,3 +26,5 @@ tasks.named('shadowJar') {
 
 // 껍데기 jar 파일 중복 제거
 tasks.named('jar') { enabled = false }
+
+tasks.named('test') { useJUnitPlatform() }

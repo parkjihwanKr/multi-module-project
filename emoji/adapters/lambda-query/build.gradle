@@ -1,0 +1,15 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":common:api")
+    implementation project(":common:error")
+    implementation project(":emoji:api:emoji-query-api")
+    implementation project(":emoji:port:emoji-query-port")
+    implementation project(":emoji:wiring:emoji-query-wiring")
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:lambda:http-contract")
+}

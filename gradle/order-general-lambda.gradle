@@ -1,0 +1,49 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+def isAwsSdk = { component ->
+    component instanceof ModuleComponentIdentifier && component.group == 'software.amazon.awssdk'
+}
+
+def sdkLayer = tasks.register('orderGeneralSdkLayer', Zip) {
+    description = 'Packages the AWS SDK shared by General Order Lambda functions'
+    archiveFileName = 'order-shared-aws-sdk.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+project(':order:adapters').childProjects.values().each { adapter ->
+    if (adapter.name == 'lambda-burst-prepare') {
+        return
+    }
+
+    adapter.pluginManager.withPlugin('java-library') {
+        def runtimeClasspath = adapter.configurations.getByName('runtimeClasspath')
+        def functionLibraries = runtimeClasspath.incoming.artifactView {
+            componentFilter { !isAwsSdk(it) }
+        }.files
+        def sdkLibraries = runtimeClasspath.incoming.artifactView {
+            componentFilter { isAwsSdk(it) }
+        }.files
+
+        adapter.tasks.register('generalLambdaZip', Zip) {
+            description = 'Packages the General Order Lambda function for use with the shared SDK layer'
+            archiveFileName = "${adapter.name}.zip"
+            destinationDirectory = adapter.layout.buildDirectory.dir('distributions')
+            reproducibleFileOrder = true
+            preserveFileTimestamps = false
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+            into('lib') {
+                from(adapter.tasks.named('jar')) { rename { 'handler.jar' } }
+                from(functionLibraries)
+            }
+        }
+
+        sdkLayer.configure {
+            into('java/lib') {
+                from(sdkLibraries)
+            }
+        }
+    }
+}

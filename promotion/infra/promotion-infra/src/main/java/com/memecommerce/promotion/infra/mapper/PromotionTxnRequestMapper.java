@@ -25,8 +25,22 @@ public final class PromotionTxnRequestMapper {
     Map<String, AttributeValue> values = new HashMap<>(
         PatchPromotionItemMapper.updateAttributeValues(command, now));
 
-    boolean shouldMatchStatus = command.getExpectedStatus() != null || fromStatus != null;
-    if (shouldMatchStatus && !values.containsKey(PromotionDdbExpressions.VALUE_EXPECTED_STATUS)) {
+    boolean isDraftPatch = command.isDraftPatchOnly();
+    boolean shouldMatchStatus = isDraftPatch || command.getExpectedStatus() != null || fromStatus != null;
+    if (isDraftPatch) {
+      values.put(
+          PromotionDdbExpressions.VALUE_DRAFT_SUBMITTED,
+          PromotionItemMapper.statusAttr(PromotionStatus.DRAFT_SUBMITTED));
+      values.put(
+          PromotionDdbExpressions.VALUE_DRAFT_REJECTED,
+          PromotionItemMapper.statusAttr(PromotionStatus.DRAFT_REJECTED));
+      values.put(
+          PromotionDdbExpressions.VALUE_FINALS_REQUESTER_REJECTED,
+          PromotionItemMapper.statusAttr(PromotionStatus.FINALS_REQUESTER_REJECTED));
+      values.put(
+          PromotionDdbExpressions.VALUE_FINALS_ADMIN_REJECTED,
+          PromotionItemMapper.statusAttr(PromotionStatus.FINALS_ADMIN_REJECTED));
+    } else if (shouldMatchStatus && !values.containsKey(PromotionDdbExpressions.VALUE_EXPECTED_STATUS)) {
       values.put(
           PromotionDdbExpressions.VALUE_EXPECTED_STATUS,
           PromotionItemMapper.statusAttr(fromStatus));
@@ -41,12 +55,33 @@ public final class PromotionTxnRequestMapper {
             PromotionDdbSchema.FIELD_ID,
             PromotionItemMapper.stringAttr(command.getId())))
         .updateExpression(PatchPromotionItemMapper.updateExpression(command))
-        .conditionExpression(shouldMatchStatus
+        .conditionExpression(isDraftPatch
+            ? PromotionDdbExpressions.conditionExistsIdAndMatchUserSubAndPatchableDraftStatus()
+            : shouldMatchStatus
             ? PromotionDdbExpressions.conditionExistsIdAndMatchUserSubAndStatus()
             : PromotionDdbExpressions.conditionExistsIdAndMatchUserSub())
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .build();
+  }
+
+  public static Update approveImages(Update update, Map<String, AttributeValue> stored, Instant now) {
+    Map<String, String> names = new HashMap<>(update.expressionAttributeNames());
+    Map<String, AttributeValue> values = new HashMap<>(update.expressionAttributeValues());
+    String expression = update.updateExpression();
+    for (String field : java.util.List.of(PromotionDdbSchema.FIELD_IMAGE_REF,
+        PromotionDdbSchema.FIELD_MOBILE_IMAGE_REF)) {
+      AttributeValue ref = stored.get(field);
+      if (ref == null || !ref.hasM()) continue;
+      Map<String, AttributeValue> approved = new HashMap<>(ref.m());
+      approved.put("status", AttributeValue.fromS("APPROVED"));
+      approved.put("updatedAt", PromotionItemMapper.instantEpochMillisAttr(now));
+      names.put("#" + field, field);
+      values.put(":" + field, AttributeValue.fromM(approved));
+      expression += ", #" + field + " = :" + field;
+    }
+    return update.toBuilder().updateExpression(expression).expressionAttributeNames(names)
+        .expressionAttributeValues(values).build();
   }
 
   public static Update buildSoftDeletePromotionUpdate(
@@ -150,6 +185,14 @@ public final class PromotionTxnRequestMapper {
 
     String fromStatusCountName = statusCountAttributeName(fromStatus);
     String toStatusCountName = statusCountAttributeName(toStatus);
+    boolean hasFromStatusCount = fromStatusCountName != null;
+    boolean hasToStatusCount = toStatusCountName != null;
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(PromotionDdbExpressions.VALUE_UPDATED_AT, epochMillis(now));
+    if (hasFromStatusCount || hasToStatusCount) {
+      values.put(PromotionDdbExpressions.VALUE_ZERO, AttributeValue.fromN("0"));
+      values.put(PromotionDdbExpressions.VALUE_ONE, AttributeValue.fromN("1"));
+    }
 
     return Update.builder()
         .tableName(table)
@@ -157,15 +200,12 @@ public final class PromotionTxnRequestMapper {
             PromotionDdbSchema.FIELD_ID,
             AttributeValue.fromS(PromotionSummary.idOf(userSub))))
         .updateExpression(PromotionDdbExpressions.updatePromotionSummaryStatusTransition(
-            fromStatusCountName != null,
-            toStatusCountName != null))
+            hasFromStatusCount,
+            hasToStatusCount))
         .expressionAttributeNames(PromotionDdbExpressions.namesForPromotionSummaryStatusTransition(
             fromStatusCountName,
             toStatusCountName))
-        .expressionAttributeValues(Map.of(
-            PromotionDdbExpressions.VALUE_UPDATED_AT, epochMillis(now),
-            PromotionDdbExpressions.VALUE_ZERO, AttributeValue.fromN("0"),
-            PromotionDdbExpressions.VALUE_ONE, AttributeValue.fromN("1")))
+        .expressionAttributeValues(values)
         .build();
   }
 
@@ -178,10 +218,13 @@ public final class PromotionTxnRequestMapper {
       return null;
     }
     return switch (status) {
-      case PAYMENT_PENDING -> PromotionDdbSchema.FIELD_PAYMENT_PENDING_COUNT;
+      case PAYMENT_PENDING, PAYMENT_COMPLETE -> PromotionDdbSchema.FIELD_PAYMENT_PENDING_COUNT;
       case DRAFT_SUBMITTED -> PromotionDdbSchema.FIELD_DRAFT_SUBMITTED_COUNT;
-      case SCHEDULED -> PromotionDdbSchema.FIELD_SCHEDULED_COUNT;
-      case IN_PROGRESS -> PromotionDdbSchema.FIELD_IN_PROGRESS_COUNT;
+      case FINALS_PENDING, FINALS_REQUESTER_PENDING, REQUESTER_APPROVED, FINALS_REQUESTER_REJECTED,
+          FINALS_ADMIN_REJECTED, IMAGE_SUBMITTED -> null;
+      case COMING_SOON -> PromotionDdbSchema.FIELD_COMING_SOON_COUNT;
+      case ACTIVE -> PromotionDdbSchema.FIELD_ACTIVE_COUNT;
+      case CANCELLED -> null;
       case ENDED -> PromotionDdbSchema.FIELD_ENDED_COUNT;
       case DRAFT_REJECTED -> PromotionDdbSchema.FIELD_DRAFT_REJECTED_COUNT;
       case DELETED -> PromotionDdbSchema.FIELD_DELETED_COUNT;

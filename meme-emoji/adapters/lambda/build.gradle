@@ -4,10 +4,9 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
-    api project(':common:types')
-    api project(":meme-emoji:api:meme-emoji-api")
-    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(':common:error')
+    implementation project(':common:utils')
+    implementation project(":meme-emoji:api:meme-emoji-api")
 
     implementation project(":meme-emoji:wiring:meme-emoji-wiring")
 
@@ -15,6 +14,10 @@ dependencies {
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
     implementation project(":platform:idempotency")
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish.expressly:expressly:5.0.0'
+    implementation 'org.slf4j:slf4j-api:2.0.13'
 }
+
+tasks.named('shadowJar') { mergeServiceFiles() }

@@ -21,6 +21,8 @@ import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.cognito.service.CognitoUserAttributeCommandPort;
+import com.memecommerce.user.port.cognito.usecase.command.UpdateCognitoUserAttributesCommand;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
   private final UserServiceV1 userService;
   private final FileOutboundPortV1 fileOutboundPort;
   private final PatchUserPolicyV1 patchUserPolicy;
+  private final CognitoUserAttributeCommandPort cognitoUserAttributeCommandPort;
 
   @Override
   public GetUserResponse get(String sub) {
@@ -53,15 +56,16 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     PatchUserPlan plan = patchUserPolicy.plan(request, before, nicknameAvailable);
 
     // 3) 사용자 정보 수정
-    User after = userService.patch(plan.getCommand());
+    User after = plan.isNicknameChanged()
+        ? userService.patchWithNicknameOutbox(plan.getCommand(), before)
+        : userService.patch(plan.getCommand());
 
-    // 4) 프로필 파일 메타 동기화
-    if (plan.isNicknameChanged()) {
-      fileOutboundPort.replaceUserFile(
-          ReplaceUserFileCommand.of(after.getSub(), after.getPubId(), after.getNickname()));
-    }
+    cognitoUserAttributeCommandPort.updateCustomAttributes(
+        UpdateCognitoUserAttributesCommand.of(
+            after.getSub(), after.getId(), after.getSub(), after.getRole().getAuthority(),
+            after.getNickname(), after.getPubId()));
 
-    // 5) 응답 반환
+    // 4) 응답 반환
     return PatchUserResponse.of(
         after.getName(), after.getGender().getCode(), after.getNickname(),
         after.getPhoneNumber(), after.getAddress(), after.getEmail());
@@ -112,8 +116,9 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
   public CheckNicknameResponse checkNickname(CheckNicknameRequest request) {
     User before = userService.get(request.getSub());
 
-    if (before.getNickname().equals(request.getNickname()))
-      throw new UserCustomException(UserExceptionCode.MATCH_NICKNAME);
+    if (before.getNickname().equals(request.getNickname())) {
+      return CheckNicknameResponse.from(request.getNickname());
+    }
 
     if (!userService.isNicknameAvailable(request.getNickname()))
       throw new UserCustomException(UserExceptionCode.DUPLICATE_NICKNAME);

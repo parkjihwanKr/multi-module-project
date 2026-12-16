@@ -1,0 +1,12 @@
+dependencies {
+    implementation project(":commerce-catalog:port:commerce-catalog-consumer-event-port")
+    implementation project(":commerce-catalog:infra:commerce-catalog-consumer-event-infra")
+
+    implementation project(":platform:json")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:aws:sqs")
+    implementation project(":platform:aws:scheduler")
+
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:scheduler"
+}

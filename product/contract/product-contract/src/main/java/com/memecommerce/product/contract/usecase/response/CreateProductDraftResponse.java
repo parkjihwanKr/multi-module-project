@@ -14,15 +14,13 @@ public class CreateProductDraftResponse {
   private final String description;
   private final String price;
   private final String categories;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final String ownerNickname;
   private final String createdAt;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final List<String> productTags;
-  private final boolean searchable;
-  private final Long searchBoostScore;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final boolean certVisibility;
@@ -33,25 +31,37 @@ public class CreateProductDraftResponse {
 
   @Builder
   private CreateProductDraftResponse(
-      String id, String name, String description, BigDecimal price,
-      String categories, String color, String size, String ownerNickname, String createdAt,
-      List<String> certificatesToString, List<String> imageListToString, List<String> productTags,
-      boolean searchable, Long searchBoostScore, String coverImageKey, List<String> imageKeyList,
-      boolean certVisibility, long availableQty, long reservedQty, long totalQty, String message) {
+      String id,
+      String name,
+      String description,
+      BigDecimal price,
+      String categories,
+      List<String> color,
+      List<String> size,
+      String ownerNickname,
+      String createdAt,
+      List<String> certificatesToString,
+      List<String> imageListToString,
+      List<String> productTags,
+      String coverImageKey,
+      List<String> imageKeyList,
+      boolean certVisibility,
+      long availableQty,
+      long reservedQty,
+      long totalQty,
+      String message) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.price = ProductResponseSupport.decimal(price);
     this.categories = categories;
-    this.color = color;
-    this.size = size;
+    this.color = color == null ? List.of() : List.copyOf(color);
+    this.size = size == null ? List.of() : List.copyOf(size);
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;
     this.certificatesToString = certificatesToString;
     this.imageListToString = imageListToString;
     this.productTags = productTags;
-    this.searchable = searchable;
-    this.searchBoostScore = searchBoostScore;
     this.coverImageKey = coverImageKey;
     this.imageKeyList = imageKeyList;
     this.certVisibility = certVisibility;
@@ -67,22 +77,19 @@ public class CreateProductDraftResponse {
       String description,
       BigDecimal price,
       String categories,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String ownerNickname,
       Instant createdAt,
       List<String> certificatesToString,
       List<String> imageListToString,
       List<String> productTags,
-      boolean searchable,
-      Long searchBoostScore,
       String coverImageKey,
       List<String> imageKeyList,
       boolean certVisibility,
       long availableQty,
       long reservedQty,
-      long totalQty
-  ) {
+      long totalQty) {
     return CreateProductDraftResponse.builder()
         .id(id)
         .name(name)
@@ -96,8 +103,6 @@ public class CreateProductDraftResponse {
         .certificatesToString(nullToEmpty(certificatesToString))
         .imageListToString(nullToEmpty(imageListToString))
         .productTags(nullToEmpty(productTags))
-        .searchable(searchable)
-        .searchBoostScore(searchBoostScore)
         .coverImageKey(coverImageKey)
         .imageKeyList(nullToEmpty(imageKeyList))
         .certVisibility(certVisibility)

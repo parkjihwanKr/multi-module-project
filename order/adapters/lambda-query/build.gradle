@@ -13,10 +13,5 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:idempotency")
-    implementation project(":platform:lambda:ddb")
-}
-
-configurations.configureEach {
-    exclude group: "software.amazon.awssdk", module: "apache-client"
-    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+    runtimeOnly files(project(":platform:aws:ddb").tasks.named("jar").flatMap { it.archiveFile })
 }

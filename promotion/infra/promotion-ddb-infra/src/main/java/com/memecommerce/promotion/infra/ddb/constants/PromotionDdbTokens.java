@@ -5,7 +5,12 @@ final class PromotionDdbTokens {
 
   static final String NAME_ID = "#id";
   static final String NAME_TARGET_ID = "#targetId";
+  static final String NAME_TARGET_NAME = "#targetName";
+  static final String NAME_TARGET_STATUS = "#targetStatus";
+  static final String NAME_TARGET_SALE_START_AT = "#targetSaleStartAt";
+  static final String NAME_TARGET_SALE_END_AT = "#targetSaleEndAt";
   static final String NAME_USER_SUB = "#userSub";
+  static final String NAME_OWNER_NICKNAME = "#ownerNickname";
   static final String NAME_TYPE = "#type";
   static final String NAME_STATUS = "#status";
   static final String NAME_PREVIOUS_STATUS = "#previousStatus";
@@ -15,6 +20,10 @@ final class PromotionDdbTokens {
   static final String NAME_START_AT = "#startAt";
   static final String NAME_END_AT = "#endAt";
   static final String NAME_CANCEL_REASON = "#cancelReason";
+  static final String NAME_REJECT_REASON = "#rejectReason";
+  static final String NAME_REJECT_REASON_DETAIL = "#rejectReasonDetail";
+  static final String NAME_REFUND_REASON = "#refundReason";
+  static final String NAME_IMAGE_REF = "#imageRef";
   static final String NAME_UPDATED_AT = "#updatedAt";
   static final String NAME_DELETED_AT = "#deletedAt";
   static final String NAME_VIEW_COUNT = "#viewCount";
@@ -27,10 +36,21 @@ final class PromotionDdbTokens {
   static final String NAME_CREATED_AT = "#createdAt";
 
   static final String VALUE_TARGET_ID = ":targetId";
+  static final String VALUE_TARGET_NAME = ":targetName";
+  static final String VALUE_TARGET_STATUS = ":targetStatus";
+  static final String VALUE_TARGET_SALE_START_AT = ":targetSaleStartAt";
+  static final String VALUE_TARGET_SALE_END_AT = ":targetSaleEndAt";
   static final String VALUE_USER_SUB = ":userSub";
+  static final String VALUE_OWNER_NICKNAME = ":ownerNickname";
   static final String VALUE_TYPE = ":type";
   static final String VALUE_STATUS = ":status";
   static final String VALUE_EXPECTED_STATUS = ":expectedStatus";
+  static final String VALUE_DRAFT_SUBMITTED = ":draftSubmitted";
+  static final String VALUE_DRAFT_REJECTED = ":draftRejected";
+  static final String VALUE_FINALS_PENDING = ":finalsPending";
+  static final String VALUE_FINALS_REQUESTER_PENDING = ":finalsRequesterPending";
+  static final String VALUE_FINALS_REQUESTER_REJECTED = ":finalsRequesterRejected";
+  static final String VALUE_FINALS_ADMIN_REJECTED = ":finalsAdminRejected";
   static final String VALUE_PREVIOUS_STATUS = ":previousStatus";
   static final String VALUE_TITLE = ":title";
   static final String VALUE_DESCRIPTION = ":description";
@@ -38,14 +58,18 @@ final class PromotionDdbTokens {
   static final String VALUE_START_AT = ":startAt";
   static final String VALUE_END_AT = ":endAt";
   static final String VALUE_CANCEL_REASON = ":cancelReason";
+  static final String VALUE_REJECT_REASON = ":rejectReason";
+  static final String VALUE_REJECT_REASON_DETAIL = ":rejectReasonDetail";
+  static final String VALUE_REFUND_REASON = ":refundReason";
+  static final String VALUE_IMAGE_REF = ":imageRef";
   static final String VALUE_UPDATED_AT = ":updatedAt";
   static final String VALUE_DELETED_AT = ":deletedAt";
   static final String VALUE_DISPLAY_AT = ":displayAt";
   static final String VALUE_UPDATED_AT_THRESHOLD = ":updatedAtThreshold";
   static final String VALUE_DELETED_AT_THRESHOLD = ":deletedAtThreshold";
   static final String VALUE_UPDATED_AT_CANDIDATE_THRESHOLD = ":updatedAtCandidateThreshold";
-  static final String VALUE_SCHEDULED = ":scheduled";
-  static final String VALUE_IN_PROGRESS = ":inProgress";
+  static final String VALUE_COMING_SOON = ":scheduled";
+  static final String VALUE_ACTIVE = ":inProgress";
   static final String VALUE_ENDED = ":ended";
   static final String VALUE_VIEW_COUNT = ":viewCount";
   static final String VALUE_ORDER_COUNT = ":orderCount";

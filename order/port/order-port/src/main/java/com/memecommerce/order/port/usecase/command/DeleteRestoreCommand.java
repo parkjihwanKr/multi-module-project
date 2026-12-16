@@ -12,17 +12,13 @@ public class DeleteRestoreCommand {
   private final Long expectedVer;
 
   @Builder
-  DeleteRestoreCommand(String id, boolean flag, Long expectedVer){
+  DeleteRestoreCommand(String id, boolean flag, Long expectedVer) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.flag = flag;
     this.expectedVer = ValidationAssert.requireNonNull("expectedVer", expectedVer);
   }
 
-  public static DeleteRestoreCommand of(String id, boolean flag, Long expectedVer){
-    return DeleteRestoreCommand.builder()
-        .id(id)
-        .flag(flag)
-        .expectedVer(expectedVer)
-        .build();
+  public static DeleteRestoreCommand of(String id, boolean flag, Long expectedVer) {
+    return DeleteRestoreCommand.builder().id(id).flag(flag).expectedVer(expectedVer).build();
   }
 }

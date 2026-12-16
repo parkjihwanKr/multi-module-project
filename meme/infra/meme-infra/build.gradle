@@ -1,8 +1,10 @@
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation 'org.mockito:mockito-core:5.12.0'
     implementation project(':meme:domain:meme-domain')
     implementation project(':meme:port:meme-port')
 
-    
+
     // implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
@@ -20,7 +22,11 @@ dependencies {
 
     // AWS SDK v2 (DynamoDB models)
     implementation 'software.amazon.awssdk:dynamodb'
+    implementation 'software.amazon.awssdk:s3'
 
     // Publisher uses SQS
     // implementation 'software.amazon.awssdk:sqs'
 }
+tasks.named("test") { useJUnitPlatform() }
+
+sourceSets.test.resources.srcDir(rootProject.file('meme/fixtures/weekly-sync'))

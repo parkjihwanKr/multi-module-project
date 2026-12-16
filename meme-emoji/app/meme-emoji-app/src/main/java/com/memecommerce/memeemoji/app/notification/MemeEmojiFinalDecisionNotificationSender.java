@@ -3,7 +3,7 @@ package com.memecommerce.memeemoji.app.notification;
 import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCommissionRejectReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
@@ -138,7 +138,7 @@ public class MemeEmojiFinalDecisionNotificationSender {
       return "\"" + memeEmojiPack.getName() + "\" final image was approved.";
     }
 
-    MemeEmojiPackCancelReason reason = memeEmojiPack.getCancelReason();
+    MemeEmojiPackCommissionRejectReason reason = memeEmojiPack.getCommissionRejectReason();
     String suffix = reason == null ? "" : " Reason: " + reason.getCode();
     return "\"" + memeEmojiPack.getName() + "\" final image was rejected." + suffix;
   }

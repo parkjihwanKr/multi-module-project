@@ -1,7 +1,7 @@
 package com.memecommerce.order.app.create.compensate;
 
 import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
-import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryOutboxOutboundPortV1;
 import com.memecommerce.order.app.create.CompensateCartCheckoutFailureCommand;
 import com.memecommerce.order.contract.app.OrderCompensateApplicationServiceV1;
 import com.memecommerce.order.port.create.compensate.command.CreateOrderOutboxPrepareCompensateCommand;
@@ -18,13 +18,14 @@ public class OrderCompensateApplicationServiceImplV1
   private static final String PREPARE_MODE_NEW = "NEW";
   private static final String INVENTORY_ACTION_INCREASE_RESERVED = "INCREASE_RESERVED";
 
-  private final InventoryReservationEventOutboundPortV1 reservationEventOutboundPort;
-  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
-  private final CreateOrderOutboxCompensateServiceV1 orderOutboxCompensateService;
+  private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
+  private final InventoryOutboxOutboundPortV1 inventoryOutboxOutboundPort;
+  private final CreateOrderOutboxCompensateServiceV1 service;
 
   @Override
   public void compensateCartCheckoutFailure(Object rawCommand) {
-    CompensateCartCheckoutFailureCommand command = (CompensateCartCheckoutFailureCommand) rawCommand;
+    CompensateCartCheckoutFailureCommand command =
+        (CompensateCartCheckoutFailureCommand) rawCommand;
     for (CheckOutOrderItemCommand item : command.getCheckoutItems()) {
       if (!TARGET_TYPE_PRODUCT.equals(item.getTargetType())) {
         continue;
@@ -35,7 +36,7 @@ public class OrderCompensateApplicationServiceImplV1
       String targetId = item.getTargetId();
 
       try {
-        reservationEventOutboundPort.release(
+        inventoryReservationEventOutboundPort.release(
             ReleaseInventoryReservationEventCommand.of(
                 command.getOrderId(),
                 targetId,
@@ -47,7 +48,7 @@ public class OrderCompensateApplicationServiceImplV1
       }
 
       try {
-        inventoryEventOutboundPort.compensatePrepare(
+        inventoryOutboxOutboundPort.compensatePrepare(
             CompensatePrepareInventoryEventCommand.of(
                 command.getOrderId(),
                 targetId,
@@ -63,7 +64,7 @@ public class OrderCompensateApplicationServiceImplV1
       }
 
       if (holdRollbackFailed || invRollbackFailed) {
-        orderOutboxCompensateService.request(
+        service.request(
             CreateOrderOutboxPrepareCompensateCommand.of(
                 command.getOrderId(),
                 command.getIdempotencyKey(),

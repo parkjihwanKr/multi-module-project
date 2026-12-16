@@ -7,6 +7,7 @@ dependencies {
     api project(':common:error')
     api project(':user:api:user-api')
     implementation project(':user:wiring:user-wiring')
+    implementation project(':user:contract:user-contract')
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
@@ -21,11 +22,6 @@ dependencies {
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
-}
-
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }
 
 tasks.named('shadowJar') {

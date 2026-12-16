@@ -10,14 +10,13 @@ dependencies {
 
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
-    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:port:inventory-export")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 
     implementation project(":common:utils")
     
     implementation project(":platform:aws:sqs")
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:url-connection-client"
 }

@@ -35,8 +35,10 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getTargetId()));
     item.put(OrderDdbSchema.FIELD_ORDERED_SUB, s(command.getOrderedSub()));
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_SUB, command.getItemOwnerSub());
-    putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, command.getItemOwnerNickname());
-    putNullableString(item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey());
+    putNullableString(
+        item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, command.getItemOwnerNickname());
+    putNullableString(
+        item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey());
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_NAME, command.getItemName());
     item.put(OrderDdbSchema.FIELD_QUANTITY, n(command.getQuantity()));
     item.put(OrderDdbSchema.FIELD_PRICE, n(command.getAmount()));
@@ -85,7 +87,8 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, s(command.getCurrency()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED));
     item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(paymentConfirmedPayload(command, outboxId, now)));
+    item.put(
+        OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(paymentConfirmedPayload(command, outboxId, now)));
     item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_LAST_ERROR, s(OrderDdbSchema.EMPTY));
@@ -132,6 +135,7 @@ public final class OrderTxnItemMapper {
         .price(readBigDecimal(attrs, OrderDdbSchema.FIELD_PRICE))
         .totalPrice(readBigDecimal(attrs, OrderDdbSchema.FIELD_TOTAL_PRICE))
         .paidAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_PAID_AT))
+        .completedAt(readInstantEpochMillis(attrs, OrderDdbSchema.FIELD_COMPLETED_AT))
         .ver(readLong(attrs, OrderDdbSchema.FIELD_VER))
         .itemOwnerSub(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_SUB))
         .itemOwnerNickname(readS(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME))
@@ -155,19 +159,32 @@ public final class OrderTxnItemMapper {
   private static String paymentConfirmedPayload(
       PatchTxnCommand command, String outboxId, Instant now) {
     return "{"
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ID, outboxId) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TYPE, OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_STATUS, OrderDdbSchema.OUTBOX_STATUS_PENDING) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, command.getOrderId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, OrderType.PRODUCT.getCode()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getTargetId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_ID, command.getPaymentId()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_KEY, command.getPaymentKey()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_QTY, command.getQuantity()) + ","
-        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, command.getAmount()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, command.getCurrency()) + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ID, outboxId)
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TYPE, OrderDdbSchema.OUTBOX_TYPE_PAYMENT_CONFIRMED)
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_STATUS, OrderDdbSchema.OUTBOX_STATUS_PENDING)
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, command.getOrderId())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, OrderType.PRODUCT.getCode())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getTargetId())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_ID, command.getPaymentId())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_KEY, command.getPaymentKey())
+        + ","
+        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_QTY, command.getQuantity())
+        + ","
+        + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_AMOUNT, command.getAmount())
+        + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_CURRENCY, command.getCurrency())
+        + ","
         + jsonNumberField(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, now.toEpochMilli())
         + "}";
   }

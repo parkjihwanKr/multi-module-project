@@ -5,6 +5,7 @@ import com.memecommerce.session.domain.entity.Session;
 import com.memecommerce.session.domain.entity.SessionType;
 import com.memecommerce.session.domain.exception.SessionCustomException;
 import com.memecommerce.session.domain.exception.SessionExceptionCode;
+import com.memecommerce.session.port.usecase.snapshot.SessionAuthorizationSnapshot;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,6 +27,9 @@ public final class SessionRecordMapper {
     putS(item, SessionDbConstants.SESSION_TYPE, session.getSessionType().getCode());
     putS(item, SessionDbConstants.SESSION_ID, session.getSessionId());
     putS(item, SessionDbConstants.REFRESH_TOKEN, session.getRefreshToken());
+    putS(item, SessionDbConstants.ROLE, session.getRole());
+    putS(item, SessionDbConstants.PUB_ID, session.getPubId());
+    putS(item, SessionDbConstants.NICKNAME, session.getNickname());
     putN(item, SessionDbConstants.CREATED_AT, session.getCreatedAt());
     putN(item, SessionDbConstants.UPDATED_AT, session.getUpdatedAt());
     putN(item, SessionDbConstants.EXPIRES_AT, session.getExpiresAt());
@@ -42,8 +46,26 @@ public final class SessionRecordMapper {
         .sessionType(requiredSessionType(item))
         .sessionId(requiredS(item, SessionDbConstants.SESSION_ID))
         .refreshToken(requiredS(item, SessionDbConstants.REFRESH_TOKEN))
+        .role(requiredS(item, SessionDbConstants.ROLE))
+        .pubId(requiredS(item, SessionDbConstants.PUB_ID))
+        .nickname(requiredS(item, SessionDbConstants.NICKNAME))
         .createdAt(requiredInstant(item, SessionDbConstants.CREATED_AT))
         .updatedAt(requiredInstant(item, SessionDbConstants.UPDATED_AT))
+        .expiresAt(requiredInstant(item, SessionDbConstants.EXPIRES_AT))
+        .build();
+  }
+
+  public static SessionAuthorizationSnapshot toAuthorizationSnapshot(
+      Map<String, AttributeValue> item) {
+    if (item == null || item.isEmpty()) {
+      throw new SessionCustomException(SessionExceptionCode.INVALID_STORED_SESSION, "item");
+    }
+    return SessionAuthorizationSnapshot.builder()
+        .sub(requiredS(item, SessionDbConstants.USER_SUB))
+        .role(requiredS(item, SessionDbConstants.ROLE))
+        .pubId(requiredS(item, SessionDbConstants.PUB_ID))
+        .nickname(requiredS(item, SessionDbConstants.NICKNAME))
+        .sessionType(requiredS(item, SessionDbConstants.SESSION_TYPE))
         .expiresAt(requiredInstant(item, SessionDbConstants.EXPIRES_AT))
         .build();
   }

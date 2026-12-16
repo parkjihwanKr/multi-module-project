@@ -2,8 +2,9 @@ package com.memecommerce.commerce.catalog.infra.repository;
 
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
-import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogDdbExpressions;
-import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogDdbSchema;
+import com.memecommerce.commerce.catalog.infra.ddb.constants.CommerceCatalogDdbExpressions;
+import com.memecommerce.commerce.catalog.infra.ddb.schema.CommerceCatalogDdbSchema;
+import com.memecommerce.commerce.catalog.infra.ddb.support.CommerceCatalogRepositorySupport;
 import com.memecommerce.commerce.catalog.infra.mapper.CommerceCatalogItemMapper;
 import com.memecommerce.commerce.catalog.infra.validator.CommerceCatalogValidator;
 import com.memecommerce.commerce.catalog.port.repository.CommerceCatalogAtomicRepositoryV1;
@@ -11,13 +12,13 @@ import com.memecommerce.commerce.catalog.port.usecase.command.CommerceCatalogCom
 import java.util.LinkedHashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class CommerceCatalogAtomicRepositoryImplV1 implements
     CommerceCatalogAtomicRepositoryV1 {
@@ -87,7 +88,7 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
                       CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
                       CommerceCatalogDdbSchema.FIELD_NAME,
                       CommerceCatalogDdbSchema.FIELD_DESCRIPTION,
-                      CommerceCatalogDdbSchema.FIELD_THUMBNAIL_KEY,
+                      CommerceCatalogDdbSchema.FIELD_THUMBNAIL_IMAGE_KEY,
                       CommerceCatalogDdbSchema.FIELD_PRICE,
                       CommerceCatalogDdbSchema.FIELD_TAGS,
                       CommerceCatalogDdbSchema.FIELD_SEARCHABLE,
@@ -184,7 +185,9 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
       return false;
     }
 
-    return isSameSource(item, command) && !isIncomingNewer(item, command);
+    return isSameSource(item, command)
+        && ("POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+            || !isIncomingNewer(item, command));
   }
 
   private boolean isStaleProjection(CommerceCatalogCommand command) {
@@ -193,7 +196,8 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
       return false;
     }
 
-    return !isIncomingNewer(item, command);
+    return "POLICY_VIOLATION".equals(readString(item, CommerceCatalogDdbSchema.FIELD_STATUS))
+        || !isIncomingNewer(item, command);
   }
 
   private Map<String, AttributeValue> getCurrentItem(CommerceCatalogCommand command) {

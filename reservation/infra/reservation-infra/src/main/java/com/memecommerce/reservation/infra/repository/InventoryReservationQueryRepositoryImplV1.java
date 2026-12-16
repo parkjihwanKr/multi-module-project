@@ -19,12 +19,14 @@ import com.memecommerce.reservation.domain.exception.InventoryReservationCustomE
 import com.memecommerce.reservation.domain.exception.InventoryReservationExceptionCode;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
 public class InventoryReservationQueryRepositoryImplV1
     implements InventoryReservationQueryRepositoryV1 {
@@ -59,6 +61,52 @@ public class InventoryReservationQueryRepositoryImplV1
         .orElse(null);
   }
 
+  @Override
+  public List<InventoryReservation> findExpiredHeld(Instant now, int limit) {
+    return independentReservations(dynamoDbClient.query(expiredHeldQuery(now, limit)).items());
+  }
+
+  @Override
+  public Iterable<List<InventoryReservation>> getExpiredIndependentReservationPages(
+      Instant now, int pageSize) {
+    QueryRequest query = expiredHeldQuery(now, pageSize);
+    // 1) 다음 페이지 키는 infra 안에서 처리하고 AWS 타입을 포트에 노출하지 않는다.
+    return () -> dynamoDbClient.queryPaginator(query).stream()
+        .map(page -> independentReservations(page.items()))
+        .iterator();
+  }
+
+  private QueryRequest expiredHeldQuery(Instant now, int limit) {
+    if (now == null) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "now");
+    }
+    if (limit <= 0) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "limit");
+    }
+
+    return QueryRequest.builder()
+        .tableName(inventoryReservationTable)
+        .indexName("StatusExpiresAtIndex")
+        .keyConditionExpression("#status = :held AND #expiresAt <= :now")
+        .expressionAttributeNames(Map.of("#status", STATUS, "#expiresAt", EXPIRES_AT))
+        .expressionAttributeValues(
+            Map.of(
+                ":held", AttributeValue.fromS(InventoryReservationStatus.HELD.getCode()),
+                ":now", AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
+        .limit(limit)
+        .build();
+  }
+
+  private List<InventoryReservation> independentReservations(
+      List<Map<String, AttributeValue>> items) {
+    return items.stream()
+        .filter(item -> !item.containsKey("parentOrderId"))
+        .map(this::toDomain)
+        .toList();
+  }
+
   private Optional<InventoryReservation> findItem(String orderId) {
     GetItemResponse response =
         dynamoDbClient.getItem(
@@ -90,7 +138,7 @@ public class InventoryReservationQueryRepositoryImplV1
         .idempotencyKey(getS(attrs, IDEMPOTENCY_KEY))
         .createdAt(getInstantEpochMillis(attrs, CREATED_AT))
         .updatedAt(getInstantEpochMillis(attrs, UPDATED_AT))
-        .expiresAt(getInstantEpochMillis(attrs, EXPIRES_AT))
+        .expiresAt(getInstantEpochMillis(attrs, attrs.containsKey(EXPIRES_AT) ? EXPIRES_AT : "orderExpiresAt"))
         .releasedAt(getInstantEpochMillis(attrs, RELEASED_AT))
         .ttl(getNLong(attrs, TTL))
         .ver(getNLong(attrs, VER))

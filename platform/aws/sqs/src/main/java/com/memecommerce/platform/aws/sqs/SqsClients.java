@@ -18,15 +18,25 @@ public final class SqsClients {
   private static final SdkHttpClient SQS_HTTP =
       UrlConnectionHttpClient.builder()
           .connectionTimeout(Duration.ofMillis(300))
-          .socketTimeout(Duration.ofSeconds(3))
+          .socketTimeout(Duration.ofMillis(1500))
           .build();
 
   // 3) SQS API 호출 타임아웃과 재시도 정책 설정
   private static final ClientOverrideConfiguration SQS_OVERRIDES =
       ClientOverrideConfiguration.builder()
+          .addExecutionInterceptor(new software.amazon.awssdk.core.interceptor.ExecutionInterceptor() {
+            @Override public void beforeExecution(software.amazon.awssdk.core.interceptor.Context.BeforeExecution context,
+                software.amazon.awssdk.core.interceptor.ExecutionAttributes attributes) {
+              com.memecommerce.common.contract.retry.ExecutionBudget.requireCall(8500);
+            }
+          })
           .apiCallAttemptTimeout(Duration.ofSeconds(2))
           .apiCallTimeout(Duration.ofSeconds(8))
-          .retryPolicy(RetryPolicy.defaultRetryPolicy())
+          .retryPolicy(RetryPolicy.builder(software.amazon.awssdk.core.retry.RetryMode.STANDARD).numRetries(2)
+              .backoffStrategy(software.amazon.awssdk.core.retry.backoff.FullJitterBackoffStrategy.builder()
+                  .baseDelay(Duration.ofMillis(100)).maxBackoffTime(Duration.ofMillis(500)).build())
+              .throttlingBackoffStrategy(software.amazon.awssdk.core.retry.backoff.FullJitterBackoffStrategy.builder()
+                  .baseDelay(Duration.ofMillis(200)).maxBackoffTime(Duration.ofSeconds(1)).build()).build())
           .build();
 
   // 4) 애플리케이션 전역에서 재사용할 SqsClient 생성

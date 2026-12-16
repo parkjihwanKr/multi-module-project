@@ -45,9 +45,15 @@ public final class PaymentDdbExpressions {
       "attribute_exists("
           + PaymentDdbTokens.NAME_ID
           + ") AND "
+          + "("
           + PaymentDdbTokens.NAME_STATUS
           + " = "
-          + PaymentDdbTokens.VALUE_PENDING_STATUS;
+          + PaymentDdbTokens.VALUE_PENDING_STATUS
+          + " OR "
+          + PaymentDdbTokens.NAME_STATUS
+          + " = "
+          + PaymentDdbTokens.VALUE_SUCCEEDED_STATUS
+          + ")";
 
   public static final String UPDATE_PAYMENT_SUCCEEDED =
       "SET "

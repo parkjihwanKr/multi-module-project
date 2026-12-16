@@ -21,11 +21,6 @@ dependencies {
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }
 
-configurations.configureEach {
-    exclude group: 'software.amazon.awssdk', module: 'apache-client'
-    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-}
-
 tasks.named('shadowJar') {
     archiveBaseName.set('user-adapters-lambda-user-auth')
     archiveVersion.set('')

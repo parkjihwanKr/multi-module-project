@@ -4,12 +4,15 @@ import com.memecommerce.platform.aws.ddb.AwsDdbClients;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
+import com.memecommerce.meme.app.MemeSnapshotApplicationServiceImplV1;
 import com.memecommerce.meme.domain.factory.MemeFactoryV2;
 import com.memecommerce.meme.infra.export.MemeQueryOutboundPortImplV1;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
+import com.memecommerce.meme.infra.repository.MemeSnapshotDdbAdapterV1;
 import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
 import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
+import com.memecommerce.meme.infra.service.MemeSnapshotServiceImplV1;
 import com.memecommerce.meme.infra.validator.MemeValidator;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -17,8 +20,10 @@ import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
+import com.memecommerce.meme.port.service.MemeSnapshotApplicationServiceV1;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.user.wiring.export.UserExportWiring;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -26,30 +31,39 @@ import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.s3.S3Client;
 
 public class MemeWiring {
   private MemeWiring() {}
 
   private static final String MEMES_TABLE =
       Optional.ofNullable(System.getenv("MEMES_TABLE"))
-          .orElse("memeowhub-memes");
+          .orElse("memeowhub-meme");
 
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile String cachedMemesTableName;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<String> cachedMemesTableName = new LazyWiring<>(MemeWiring.class);
 
-  private static volatile ObjectMapper cachedObjectMapper;
+  private static final LazyWiring<ObjectMapper> cachedObjectMapper =
+      new LazyWiring<>(MemeWiring.class);
 
-  private static volatile MemeFactoryV2 cachedMemeFactory;
-  private static volatile MemeApplicationServiceV1 cachedApplicationService;
-  private static volatile MemeQueryServiceV1 cachedQueryService;
-  private static volatile MemeCommandServiceV1 cachedCommandService;
-  private static volatile MemeQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile MemeValidator cachedValidator;
-  private static volatile MemeQueryRepositoryV1 cachedQueryRepository;
-  private static volatile MemeAtomicRepositoryV1 cachedAtomicRepository;
+  private static final LazyWiring<MemeFactoryV2> cachedMemeFactory =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeApplicationServiceV1> cachedApplicationService =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeQueryServiceV1> cachedQueryService =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeCommandServiceV1> cachedCommandService =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeQueryOutboundPortV1> cachedQueryOutboundPort =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeValidator> cachedValidator =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeQueryRepositoryV1> cachedQueryRepository =
+      new LazyWiring<>(MemeWiring.class);
+  private static final LazyWiring<MemeAtomicRepositoryV1> cachedAtomicRepository =
+      new LazyWiring<>(MemeWiring.class);
 
   private static String requireNonBlank(String name, String value) {
     if (value == null || value.trim().isEmpty()) {
@@ -59,15 +73,7 @@ public class MemeWiring {
   }
 
   public static String memesTableName() {
-    String local = cachedMemesTableName;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedMemesTableName == null) {
-        cachedMemesTableName = requireNonBlank("MEMES_TABLE", MEMES_TABLE);
-      }
-      return cachedMemesTableName;
-    }
+    return cachedMemesTableName.get(() -> requireNonBlank("MEMES_TABLE", MEMES_TABLE));
   }
 
   private static final Clock UTC_CLOCK = Clock.systemUTC();
@@ -76,127 +82,57 @@ public class MemeWiring {
   }
 
   private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      }
-      return cachedObjectMapper;
-    }
+    return cachedObjectMapper.get(() -> JsonMapperFactory.defaultMapper());
   }
 
   public static MemeFactoryV2 factory() {
-    MemeFactoryV2 local = cachedMemeFactory;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedMemeFactory == null) {
-        cachedMemeFactory = new MemeFactoryV2();
-      }
-      return cachedMemeFactory;
-    }
+    return cachedMemeFactory.get(() -> new MemeFactoryV2());
   }
 
   public static MemeValidator validator() {
-    MemeValidator local = cachedValidator;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new MemeValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new MemeValidator());
   }
 
   public static MemeQueryRepositoryV1 queryRepository() {
-    MemeQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedQueryRepository == null) {
-        cachedQueryRepository =
+    return cachedQueryRepository.get(
+        () ->
             new MemeQueryRepositoryImplV1(
-                ddbClient(),
-                memesTableName(),
-                objectMapper(),
-                validator());
-      }
-      return cachedQueryRepository;
-    }
+                ddbClient(), memesTableName(), objectMapper(), validator()));
   }
 
   public static MemeAtomicRepositoryV1 atomicRepository() {
-    MemeAtomicRepositoryV1 local = cachedAtomicRepository;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedAtomicRepository == null) {
-        cachedAtomicRepository =
-            new MemeAtomicRepositoryImplV1(
-                memesTableName(),
-                ddbClient(),
-                validator());
-      }
-      return cachedAtomicRepository;
-    }
+    return cachedAtomicRepository.get(
+        () -> new MemeAtomicRepositoryImplV1(memesTableName(), ddbClient(), validator()));
   }
 
   public static MemeQueryServiceV1 queryService() {
-    MemeQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new MemeQueryServiceImplV1(
-            queryRepository());
-      }
-      return cachedQueryService;
-    }
+    return cachedQueryService.get(() -> new MemeQueryServiceImplV1(queryRepository()));
   }
 
   public static MemeCommandServiceV1 commandService() {
-    MemeCommandServiceV1 local = cachedCommandService;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedCommandService == null) {
-        cachedCommandService = new MemeCommandServiceImplV1(
-            clock(),
-            factory(),
-            atomicRepository());
-      }
-      return cachedCommandService;
-    }
+    return cachedCommandService.get(
+        () -> new MemeCommandServiceImplV1(clock(), factory(), atomicRepository()));
   }
 
   public static MemeQueryOutboundPortV1 queryOutboundPort() {
-    MemeQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new MemeQueryOutboundPortImplV1(queryRepository());
-      }
-      return cachedQueryOutboundPort;
-    }
+    return cachedQueryOutboundPort.get(() -> new MemeQueryOutboundPortImplV1(queryRepository()));
   }
 
   public static MemeApplicationServiceV1 applicationService() {
-    MemeApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
+    return cachedApplicationService.get(
+        () ->
+            new MemeApplicationServiceImplV1(
+                queryService(), commandService(), UserExportWiring.useOutboundPort(ddbClient())));
+  }
 
-    synchronized (MemeWiring.class) {
-      if (cachedApplicationService == null) {
-        cachedApplicationService = new MemeApplicationServiceImplV1(
-            queryService(),
-            commandService(),
-            UserExportWiring.useOutboundPort(ddbClient()));
-      }
-      return cachedApplicationService;
-    }
+  public static MemeSnapshotApplicationServiceV1 snapshotService() {
+    String publicSnapshotBucket =
+        requireNonBlank("MEME_SNAPSHOT_BUCKET", System.getenv("MEME_SNAPSHOT_BUCKET"));
+    return new MemeSnapshotApplicationServiceImplV1(
+        new MemeSnapshotServiceImplV1(
+            new MemeSnapshotDdbAdapterV1(ddbClient(), memesTableName()),
+            S3Client.builder().httpClientBuilder(UrlConnectionHttpClient.builder()).build(),
+            objectMapper(), clock(), publicSnapshotBucket));
   }
 
   private static DynamoDbClient ddbClient() {
@@ -204,21 +140,12 @@ public class MemeWiring {
   }
 
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (MemeWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {

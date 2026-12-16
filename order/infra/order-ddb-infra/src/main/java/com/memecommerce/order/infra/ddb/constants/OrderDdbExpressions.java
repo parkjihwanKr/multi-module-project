@@ -1,24 +1,25 @@
 package com.memecommerce.order.infra.ddb.constants;
 
+import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class OrderDdbExpressions {
+  public static final String CONDITION_LINE_PENDING_EXPIRED =
+      "#status = :pending AND #expiresAt <= :now";
+  public static final String CONDITION_LINE_PENDING_ACTIVE =
+      "#status = :pending AND #expiresAt > :now";
 
-  private OrderDdbExpressions() {
-  }
+  private OrderDdbExpressions() {}
 
-  public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_PK =
-      conditionAttributeNotExistsPk();
+  public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_PK = conditionAttributeNotExistsPk();
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME =
       conditionAttributeNotExistsIdName();
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID_FIELD =
       conditionAttributeNotExistsIdField();
-  public static final String CONDITION_ATTRIBUTE_EXISTS_ID_NAME =
-      conditionAttributeExistsIdName();
-  public static final String CONDITION_UPDATE_ON_CREATE_ALLOWED =
-      conditionUpdateOnCreateAllowed();
+  public static final String CONDITION_ATTRIBUTE_EXISTS_ID_NAME = conditionAttributeExistsIdName();
+  public static final String CONDITION_UPDATE_ON_CREATE_ALLOWED = conditionUpdateOnCreateAllowed();
   public static final String CONDITION_MARK_PAID_ALLOWED = conditionMarkPaidAllowed();
   public static final String CONDITION_STATUS_PREPARE_OR_CANCELLED =
       conditionStatusPrepareOrCancelled();
@@ -28,8 +29,7 @@ public final class OrderDdbExpressions {
   public static final String CONDITION_FILTER_NOT_DELETED = conditionFilterNotDeleted();
   public static final String CONDITION_FILTER_STATUS_AND_NOT_DELETED =
       conditionFilterStatusAndNotDeleted();
-  public static final String KEY_CONDITION_ORDERED_SUB_TARGET_ID =
-      keyConditionOrderedSubTargetId();
+  public static final String KEY_CONDITION_ORDERED_SUB_TARGET_ID = keyConditionOrderedSubTargetId();
   public static final String KEY_CONDITION_IDEMPOTENCY_KEY = keyConditionIdempotencyKey();
   public static final String KEY_CONDITION_ORDERED_SUB = keyConditionOrderedSub();
   public static final String KEY_CONDITION_ITEM_OWNER_SUB = keyConditionItemOwnerSub();
@@ -51,8 +51,7 @@ public final class OrderDdbExpressions {
   public static final String CONDITION_SOFT_DELETE_ALLOWED = conditionSoftDeleteAllowed();
   public static final String CONDITION_RESTORE_ALLOWED = conditionRestoreAllowed();
   public static final String CONDITION_VERSION_MATCH = conditionVersionMatch();
-  public static final String CONDITION_VERSION_MATCH_IF_PRESENT =
-      conditionVersionMatchIfPresent();
+  public static final String CONDITION_VERSION_MATCH_IF_PRESENT = conditionVersionMatchIfPresent();
   public static final String UPDATE_SET_STATUS = updateSetStatus();
   public static final String UPDATE_SET_PREFIX = updateSetPrefix();
   public static final String UPDATE_VER_INCREMENT = updateVerIncrement();
@@ -73,9 +72,141 @@ public final class OrderDdbExpressions {
   public static final String UPDATE_RESTORE_FIELDS = updateRestoreFields();
   public static final String PROJECTION_STATUS_SUB_IDEMPOTENCY_KEY =
       projectionStatusSubIdempotencyKey();
-  public static final String PROJECTION_STATUS_IDEMPOTENCY_KEY =
-      projectionStatusIdempotencyKey();
+  public static final String PROJECTION_STATUS_IDEMPOTENCY_KEY = projectionStatusIdempotencyKey();
   public static final String PROJECTION_STATUS = projectionStatus();
+
+  public static String conditionAutoConfirmCompletedOrder() {
+    return OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_COMPLETED
+        + " AND "
+        + OrderDdbTokens.NAME_COMPLETED_AT
+        + " <= "
+        + OrderDdbTokens.VALUE_CUTOFF
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " IN (" + OrderDdbTokens.VALUE_PRODUCT + ", :lineOrder)";
+  }
+
+  public static String conditionAutoConfirmOrder() {
+    return "(("
+        + conditionAutoConfirmCompletedOrder()
+        + ") OR ("
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PAID
+        + " AND "
+        + OrderDdbTokens.NAME_PAID_AT
+        + " <= "
+        + OrderDdbTokens.VALUE_CUTOFF
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " IN ("
+        + OrderDdbTokens.VALUE_EMOJI
+        + ", "
+        + OrderDdbTokens.VALUE_MEME_EMOJI
+        + "))) AND attribute_not_exists(refundReviewKey)";
+  }
+
+  public static String conditionStatusAndItemOwner(String statusValue) {
+    return OrderDdbTokens.NAME_STATUS
+        + " = "
+        + statusValue
+        + " AND "
+        + OrderDdbTokens.NAME_ITEM_OWNER_SUB
+        + " = "
+        + OrderDdbTokens.VALUE_ITEM_OWNER_SUB;
+  }
+
+  public static String conditionStatusAndOrderType(String statusValue) {
+    return OrderDdbTokens.NAME_STATUS
+        + " = "
+        + statusValue
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " IN (" + OrderDdbTokens.VALUE_PRODUCT + ", :lineOrder)";
+  }
+
+  public static String conditionStatusOrderedSubAndOrderType(String statusValue) {
+    return OrderDdbTokens.NAME_STATUS
+        + " = "
+        + statusValue
+        + " AND "
+        + OrderDdbTokens.NAME_ORDERED_SUB
+        + " = "
+        + OrderDdbTokens.VALUE_ORDERED_SUB
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " = "
+        + OrderDdbTokens.VALUE_PRODUCT;
+  }
+
+  public static String conditionConfirmOrderReceiptAllowed() {
+    return OrderDdbTokens.NAME_ORDERED_SUB
+        + " = "
+        + OrderDdbTokens.VALUE_ORDERED_SUB
+        + " AND (("
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_COMPLETED
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " IN (" + OrderDdbTokens.VALUE_PRODUCT + ", :lineOrder)"
+        + ") OR ("
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PAID
+        + " AND "
+        + OrderDdbTokens.NAME_ORDER_TYPE
+        + " IN ("
+        + OrderDdbTokens.VALUE_EMOJI
+        + ", "
+        + OrderDdbTokens.VALUE_MEME_EMOJI
+        + "))) AND attribute_not_exists(refundReviewKey)";
+  }
+
+  public static String updateStatusWithOccurredAtAndIdempotency(
+      String targetStatusValue, String occurredAtValue) {
+    return "SET "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + targetStatusValue
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + occurredAtValue
+        + ", "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
+        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
+        + " ADD "
+        + OrderDdbTokens.NAME_VER
+        + " "
+        + OrderDdbTokens.VALUE_VER_INCREMENT;
+  }
+
+  public static String updateCompletedStatusWithIdempotency() {
+    return "SET "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_COMPLETED
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_COMPLETED_AT
+        + ", "
+        + OrderDdbTokens.NAME_COMPLETED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_COMPLETED_AT
+        + ", "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
+        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
+        + " ADD "
+        + OrderDdbTokens.NAME_VER
+        + " "
+        + OrderDdbTokens.VALUE_VER_INCREMENT;
+  }
 
   public static String conditionAttributeNotExistsPk() {
     return "attribute_not_exists(" + OrderDdbTokens.NAME_PK + ")";
@@ -99,152 +230,267 @@ public final class OrderDdbExpressions {
 
   public static String conditionUpdateOnCreateAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PREPARE;
+        + " AND "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PREPARE;
   }
 
   public static String conditionMarkPaidAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PREPARE
-        + " OR " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_CANCELLED + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PREPARE
+        + " OR "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_CANCELLED
+        + ")";
   }
 
   public static String conditionStatusPrepareOrCancelled() {
     return OrderDdbTokens.NAME_STATUS
-        + " IN (" + OrderDdbTokens.VALUE_PREPARE
-        + ", " + OrderDdbTokens.VALUE_CANCELLED + ")";
+        + " IN ("
+        + OrderDdbTokens.VALUE_PREPARE
+        + ", "
+        + OrderDdbTokens.VALUE_CANCELLED
+        + ")";
   }
 
   public static String conditionMarkDeletedAllowed() {
     return OrderDdbTokens.NAME_STATUS
-        + " IN (" + OrderDdbTokens.VALUE_CONFIRMED
-        + ", " + OrderDdbTokens.VALUE_CANCELLED
-        + ", " + OrderDdbTokens.VALUE_REFUNDED
-        + ", " + OrderDdbTokens.VALUE_REJECTED + ")";
+        + " IN ("
+        + OrderDdbTokens.VALUE_CONFIRMED
+        + ", "
+        + OrderDdbTokens.VALUE_CANCELLED
+        + ", "
+        + OrderDdbTokens.VALUE_REFUNDED
+        + ", "
+        + OrderDdbTokens.VALUE_REJECTED
+        + ")";
   }
 
   public static String conditionMarkPaidIfAwaitingPayment() {
     return conditionAttributeExistsIdField()
-        + " AND (" + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PREPARE
-        + " OR " + OrderDdbTokens.NAME_STATUS + " = "
-        + OrderDdbTokens.VALUE_PAYMENT_PENDING + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PREPARE
+        + " OR "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PAYMENT_PENDING
+        + ")";
   }
 
   public static String conditionFilterNotDeleted() {
-    return "attribute_not_exists(" + OrderDdbTokens.NAME_IS_DELETED + ") OR "
-        + OrderDdbTokens.NAME_IS_DELETED + " = " + OrderDdbTokens.VALUE_FALSE;
+    return "attribute_not_exists("
+        + OrderDdbTokens.NAME_IS_DELETED
+        + ") OR "
+        + OrderDdbTokens.NAME_IS_DELETED
+        + " = "
+        + OrderDdbTokens.VALUE_FALSE;
   }
 
   public static String conditionFilterStatusAndNotDeleted() {
     return OrderDdbTokens.NAME_STATUS
-        + " = " + OrderDdbTokens.VALUE_STATUS
-        + " AND (" + conditionFilterNotDeleted() + ")";
+        + " = "
+        + OrderDdbTokens.VALUE_STATUS
+        + " AND ("
+        + conditionFilterNotDeleted()
+        + ")";
   }
 
   public static String keyConditionOrderedSubTargetId() {
     return OrderDdbSchema.FIELD_ORDERED_SUB
-        + " = " + OrderDdbTokens.VALUE_ORDERED_SUB
-        + " AND " + OrderDdbSchema.FIELD_TARGET_ID
-        + " = " + OrderDdbTokens.VALUE_TARGET_ID;
+        + " = "
+        + OrderDdbTokens.VALUE_ORDERED_SUB
+        + " AND "
+        + OrderDdbSchema.FIELD_TARGET_ID
+        + " = "
+        + OrderDdbTokens.VALUE_TARGET_ID;
   }
 
   public static String keyConditionIdempotencyKey() {
-    return OrderDdbSchema.FIELD_IDEMPOTENCY_KEY
-        + " = " + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY;
+    return OrderDdbSchema.FIELD_IDEMPOTENCY_KEY + " = " + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY;
   }
 
   public static String keyConditionOrderedSub() {
-    return OrderDdbSchema.FIELD_ORDERED_SUB
-        + " = " + OrderDdbTokens.VALUE_ORDERED_SUB;
+    return OrderDdbSchema.FIELD_ORDERED_SUB + " = " + OrderDdbTokens.VALUE_ORDERED_SUB;
   }
 
   public static String keyConditionItemOwnerSub() {
-    return OrderDdbSchema.FIELD_ITEM_OWNER_SUB
-        + " = " + OrderDdbTokens.VALUE_ITEM_OWNER_SUB;
+    return OrderDdbSchema.FIELD_ITEM_OWNER_SUB + " = " + OrderDdbTokens.VALUE_ITEM_OWNER_SUB;
   }
 
   public static String conditionPrepareReuseAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PAYMENT_PENDING
-        + " AND " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + "="
+        + " AND "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PAYMENT_PENDING
+        + " AND "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + "="
         + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY;
   }
 
   public static String conditionPatchAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_ORDERED_SUB + "=" + OrderDdbTokens.VALUE_SUB
-        + " AND " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + "="
+        + " AND "
+        + OrderDdbTokens.NAME_ORDERED_SUB
+        + "="
+        + OrderDdbTokens.VALUE_SUB
+        + " AND "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + "="
         + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
-        + " AND " + OrderDdbTokens.NAME_TARGET_ID + "=" + OrderDdbTokens.VALUE_TARGET_ID
-        + " AND (" + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PAYMENT_PENDING
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PREPARE + ")";
+        + " AND "
+        + OrderDdbTokens.NAME_TARGET_ID
+        + "="
+        + OrderDdbTokens.VALUE_TARGET_ID
+        + " AND ("
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PAYMENT_PENDING
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PREPARE
+        + ")";
   }
 
   public static String conditionPrepareOverwriteAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_PAYMENT_PENDING;
+        + " AND "
+        + OrderDdbTokens.NAME_ST
+        + " = "
+        + OrderDdbTokens.VALUE_PAYMENT_PENDING;
   }
 
   public static String conditionCancelAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_ORDERED_SUB + " = " + OrderDdbTokens.VALUE_SUB
+        + " AND "
+        + OrderDdbTokens.NAME_ORDERED_SUB
+        + " = "
+        + OrderDdbTokens.VALUE_SUB
         + " AND ("
-        + "(" + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_PAYMENT_PENDING
-        + " AND " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + " = "
-        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY + ") OR "
-        + "(" + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_CANCELLED
-        + " AND " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + " = "
-        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY + ")"
+        + "("
+        + OrderDdbTokens.NAME_ST
+        + " = "
+        + OrderDdbTokens.VALUE_PAYMENT_PENDING
+        + " AND "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
+        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
+        + ") OR "
+        + "("
+        + OrderDdbTokens.NAME_ST
+        + " = "
+        + OrderDdbTokens.VALUE_CANCELLED
+        + " AND "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
+        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
+        + ")"
         + ")";
   }
 
   public static String conditionOutboxPending() {
     return conditionAttributeExistsIdName()
-        + " AND " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PENDING;
+        + " AND "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PENDING;
   }
 
   public static String conditionOutboxDoneAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PROCESSING
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PENDING
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PUBLISHED + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PROCESSING
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PENDING
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PUBLISHED
+        + ")";
   }
 
   public static String conditionOutboxDoneFromProcessingOrPending() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PROCESSING
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PENDING + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PROCESSING
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PENDING
+        + ")";
   }
 
   public static String conditionOutboxRetryProcessingAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PUBLISHED
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PENDING
-        + " OR " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_FAILED + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PUBLISHED
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PENDING
+        + " OR "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_FAILED
+        + ")";
   }
 
   public static String conditionRefundSyncOrderAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_SHIPPING
-        + " OR " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PAID
-        + " OR " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_COMPLETED + ")";
+        + " AND " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PAID;
   }
 
   public static String conditionRefundMarkDoneOrderAllowed() {
     return conditionAttributeExistsIdName()
-        + " AND (" + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_REFUNDING + ")"
-        + " AND (" + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + " = "
-        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY + ")";
+        + " AND ("
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_REFUNDING
+        + ")"
+        + " AND ("
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
+        + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
+        + ")";
   }
 
   public static String conditionSoftDeleteAllowed() {
-    return "attribute_exists(" + OrderDdbSchema.FIELD_ID + ")"
-        + " AND (attribute_not_exists(" + OrderDdbTokens.NAME_IS_DELETED + ") OR "
-        + OrderDdbTokens.NAME_IS_DELETED + " = " + OrderDdbTokens.VALUE_EXPECTED_FLAG + ")";
+    return "attribute_exists("
+        + OrderDdbSchema.FIELD_ID
+        + ")"
+        + " AND (attribute_not_exists("
+        + OrderDdbTokens.NAME_IS_DELETED
+        + ") OR "
+        + OrderDdbTokens.NAME_IS_DELETED
+        + " = "
+        + OrderDdbTokens.VALUE_EXPECTED_FLAG
+        + ")";
   }
 
   public static String conditionRestoreAllowed() {
-    return "attribute_exists(" + OrderDdbSchema.FIELD_ID + ")"
-        + " AND " + OrderDdbTokens.NAME_IS_DELETED + " = "
+    return "attribute_exists("
+        + OrderDdbSchema.FIELD_ID
+        + ")"
+        + " AND "
+        + OrderDdbTokens.NAME_IS_DELETED
+        + " = "
         + OrderDdbTokens.VALUE_EXPECTED_FLAG;
   }
 
@@ -253,8 +499,13 @@ public final class OrderDdbExpressions {
   }
 
   public static String conditionVersionMatchIfPresent() {
-    return "(attribute_not_exists(" + OrderDdbTokens.NAME_VER + ") OR "
-        + OrderDdbTokens.NAME_VER + " = " + OrderDdbTokens.VALUE_EXPECTED_VER + ")";
+    return "(attribute_not_exists("
+        + OrderDdbTokens.NAME_VER
+        + ") OR "
+        + OrderDdbTokens.NAME_VER
+        + " = "
+        + OrderDdbTokens.VALUE_EXPECTED_VER
+        + ")";
   }
 
   public static String updateSetStatus() {
@@ -267,123 +518,297 @@ public final class OrderDdbExpressions {
 
   public static String updateVerIncrement() {
     return OrderDdbTokens.NAME_VER
-        + " = if_not_exists(" + OrderDdbTokens.NAME_VER
-        + ", " + OrderDdbTokens.VALUE_INITIAL_VER + ") + "
+        + " = if_not_exists("
+        + OrderDdbTokens.NAME_VER
+        + ", "
+        + OrderDdbTokens.VALUE_INITIAL_VER
+        + ") + "
         + OrderDdbTokens.VALUE_VER_INCREMENT;
   }
 
   public static String updateSetMarkPaidIfAwaitingPayment() {
-    return "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PAID
-        + ", " + OrderDdbTokens.NAME_PAID_AT + " = " + OrderDdbTokens.VALUE_PAID_AT
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_UPDATED_AT
-        + ", " + updateVerIncrement();
+    return "SET "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_PAID
+        + ", "
+        + OrderDdbTokens.NAME_PAID_AT
+        + " = "
+        + OrderDdbTokens.VALUE_PAID_AT
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_UPDATED_AT
+        + " ADD "
+        + OrderDdbTokens.NAME_VER
+        + " "
+        + OrderDdbTokens.VALUE_VER_INCREMENT;
   }
 
   public static String updateSetPrepareReuse() {
-    return "SET " + OrderDdbTokens.NAME_RECIPIENT_NAME + "="
+    return "SET "
+        + OrderDdbTokens.NAME_QUANTITY
+        + "="
+        + OrderDdbTokens.VALUE_QUANTITY
+        + ", "
+        + OrderDdbTokens.NAME_PRICE
+        + "="
+        + OrderDdbTokens.VALUE_PRICE
+        + ", "
+        + OrderDdbTokens.NAME_TOTAL_PRICE
+        + "="
+        + OrderDdbTokens.VALUE_TOTAL_PRICE
+        + ", "
+        + OrderDdbTokens.NAME_ITEM_OWNER_SUB
+        + "="
+        + OrderDdbTokens.VALUE_ITEM_OWNER_SUB
+        + ", "
+        + OrderDdbTokens.NAME_ITEM_OWNER_NICKNAME
+        + "="
+        + OrderDdbTokens.VALUE_ITEM_OWNER_NICKNAME
+        + ", "
+        + OrderDdbTokens.NAME_ITEM_COVER_IMAGE_KEY
+        + "="
+        + OrderDdbTokens.VALUE_ITEM_COVER_IMAGE_KEY
+        + ", "
+        + OrderDdbTokens.NAME_ITEM_NAME
+        + "="
+        + OrderDdbTokens.VALUE_ITEM_NAME
+        + ", "
+        + OrderDdbTokens.NAME_ITEM_DESCRIPTION
+        + "="
+        + OrderDdbTokens.VALUE_ITEM_DESCRIPTION
+        + ", "
+        + OrderDdbTokens.NAME_RECIPIENT_NAME
+        + "="
         + OrderDdbTokens.VALUE_RECIPIENT_NAME
-        + ", " + OrderDdbTokens.NAME_RECIPIENT_PHONE + "="
+        + ", "
+        + OrderDdbTokens.NAME_RECIPIENT_PHONE
+        + "="
         + OrderDdbTokens.VALUE_RECIPIENT_PHONE
-        + ", " + OrderDdbTokens.NAME_RECIPIENT_ADDRESS + "="
+        + ", "
+        + OrderDdbTokens.NAME_RECIPIENT_ADDRESS
+        + "="
         + OrderDdbTokens.VALUE_RECIPIENT_ADDRESS
-        + ", " + OrderDdbTokens.NAME_SHIPPING_MEMO + "="
+        + ", "
+        + OrderDdbTokens.NAME_SHIPPING_MEMO
+        + "="
         + OrderDdbTokens.VALUE_SHIPPING_MEMO
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW
-        + ", " + updateVerIncrement();
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetPatchPayment() {
-    return "SET " + OrderDdbTokens.NAME_QUANTITY + "=" + OrderDdbTokens.VALUE_QUANTITY
-        + ", " + OrderDdbTokens.NAME_PAYMENT_KEY + "=" + OrderDdbTokens.VALUE_PAYMENT_KEY
-        + ", " + OrderDdbTokens.NAME_PAYMENT_PROVIDER + "="
+    return "SET "
+        + OrderDdbTokens.NAME_QUANTITY
+        + "="
+        + OrderDdbTokens.VALUE_QUANTITY
+        + ", "
+        + OrderDdbTokens.NAME_PAYMENT_KEY
+        + "="
+        + OrderDdbTokens.VALUE_PAYMENT_KEY
+        + ", "
+        + OrderDdbTokens.NAME_PAYMENT_PROVIDER
+        + "="
         + OrderDdbTokens.VALUE_PAYMENT_PROVIDER
-        + ", " + OrderDdbTokens.NAME_PAYMENT_METHOD + "="
+        + ", "
+        + OrderDdbTokens.NAME_PAYMENT_METHOD
+        + "="
         + OrderDdbTokens.VALUE_PAYMENT_METHOD
-        + ", " + OrderDdbTokens.NAME_AMOUNT + "=" + OrderDdbTokens.VALUE_AMOUNT
-        + ", " + OrderDdbTokens.NAME_CURRENCY + "=" + OrderDdbTokens.VALUE_CURRENCY
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW
-        + ", " + updateVerIncrement();
+        + ", "
+        + OrderDdbTokens.NAME_AMOUNT
+        + "="
+        + OrderDdbTokens.VALUE_AMOUNT
+        + ", "
+        + OrderDdbTokens.NAME_CURRENCY
+        + "="
+        + OrderDdbTokens.VALUE_CURRENCY
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetPrepareOverwriteCancel() {
-    return "SET " + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_CANCEL
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW
-        + ", " + updateVerIncrement();
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + " = "
+        + OrderDdbTokens.VALUE_CANCEL
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetCancel() {
-    return "SET " + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_CANCELLED
-        + ", " + OrderDdbTokens.NAME_CANCEL_REASON + " = " + OrderDdbTokens.VALUE_REASON
-        + ", " + OrderDdbTokens.NAME_CANCEL_REASON_CODE + " = "
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + " = "
+        + OrderDdbTokens.VALUE_CANCELLED
+        + ", "
+        + OrderDdbTokens.NAME_CANCEL_REASON
+        + " = "
+        + OrderDdbTokens.VALUE_REASON
+        + ", "
+        + OrderDdbTokens.NAME_CANCEL_REASON_CODE
+        + " = "
         + OrderDdbTokens.VALUE_REASON_CODE
-        + ", " + OrderDdbTokens.NAME_CANCELLED_AT + " = " + OrderDdbTokens.VALUE_NOW
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW
-        + ", " + updateVerIncrement();
+        + ", "
+        + OrderDdbTokens.NAME_CANCELLED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetOutboxPublished() {
-    return "SET " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PUBLISHED
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW;
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PUBLISHED
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW;
   }
 
   public static String updateSetOutboxProcessing() {
-    return "SET " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_PROCESSING
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW;
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_PROCESSING
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW;
   }
 
   public static String updateSetOutboxDone() {
-    return "SET " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_DONE
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW;
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_DONE
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW;
   }
 
   public static String updateSetOutboxFailed() {
-    return "SET " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_FAILED
-        + ", " + OrderDdbTokens.NAME_LAST_ERROR + "=" + OrderDdbTokens.VALUE_ERROR
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW;
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_FAILED
+        + ", "
+        + OrderDdbTokens.NAME_LAST_ERROR
+        + "="
+        + OrderDdbTokens.VALUE_ERROR
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW;
   }
 
   public static String updateSetRefundDone() {
-    return "SET " + OrderDdbTokens.NAME_ST + "=" + OrderDdbTokens.VALUE_REFUNDED
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + "=" + OrderDdbTokens.VALUE_NOW
-        + ", " + updateVerIncrement();
+    return "SET "
+        + OrderDdbTokens.NAME_ST
+        + "="
+        + OrderDdbTokens.VALUE_REFUNDED
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + "="
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetRefundSync() {
-    return "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDING
-        + ", " + OrderDdbTokens.NAME_CANCEL_CODE + " = " + OrderDdbTokens.VALUE_CANCEL_CODE
-        + ", " + OrderDdbTokens.NAME_CANCELLED_AT + " = " + OrderDdbTokens.VALUE_NOW
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW
-        + ", " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY + " = "
+    return "SET "
+        + OrderDdbTokens.NAME_STATUS
+        + " = "
+        + OrderDdbTokens.VALUE_REFUNDING
+        + ", "
+        + OrderDdbTokens.NAME_CANCEL_CODE
+        + " = "
+        + OrderDdbTokens.VALUE_CANCEL_CODE
+        + ", "
+        + OrderDdbTokens.NAME_CANCELLED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_NOW
+        + ", "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY
+        + " = "
         + OrderDdbTokens.VALUE_IDEMPOTENCY_KEY
-        + ", " + updateVerIncrement();
+        + ", "
+        + updateVerIncrement();
   }
 
   public static String updateSetSoftDeleteFields() {
     return "SET "
-        + OrderDdbTokens.NAME_DELETED_AT + " = " + OrderDdbTokens.VALUE_DELETED_AT
-        + ", " + OrderDdbTokens.NAME_IS_DELETED + " = " + OrderDdbTokens.VALUE_FLAG
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_UPDATED_AT
-        + ", " + OrderDdbTokens.NAME_VER + " = " + OrderDdbTokens.NAME_VER
-        + " + " + OrderDdbTokens.VALUE_VER_INCREMENT;
+        + OrderDdbTokens.NAME_DELETED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_DELETED_AT
+        + ", "
+        + OrderDdbTokens.NAME_IS_DELETED
+        + " = "
+        + OrderDdbTokens.VALUE_FLAG
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_UPDATED_AT
+        + ", "
+        + OrderDdbTokens.NAME_VER
+        + " = "
+        + OrderDdbTokens.NAME_VER
+        + " + "
+        + OrderDdbTokens.VALUE_VER_INCREMENT;
   }
 
   public static String updateRestoreFields() {
-    return "REMOVE " + OrderDdbTokens.NAME_DELETED_AT
-        + " SET " + OrderDdbTokens.NAME_IS_DELETED + " = " + OrderDdbTokens.VALUE_FLAG
-        + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_UPDATED_AT
-        + ", " + OrderDdbTokens.NAME_VER + " = " + OrderDdbTokens.NAME_VER
-        + " + " + OrderDdbTokens.VALUE_VER_INCREMENT;
+    return "REMOVE "
+        + OrderDdbTokens.NAME_DELETED_AT
+        + " SET "
+        + OrderDdbTokens.NAME_IS_DELETED
+        + " = "
+        + OrderDdbTokens.VALUE_FLAG
+        + ", "
+        + OrderDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + OrderDdbTokens.VALUE_UPDATED_AT
+        + ", "
+        + OrderDdbTokens.NAME_VER
+        + " = "
+        + OrderDdbTokens.NAME_VER
+        + " + "
+        + OrderDdbTokens.VALUE_VER_INCREMENT;
   }
 
   public static String projectionStatusSubIdempotencyKey() {
     return OrderDdbTokens.NAME_ST
-        + ", " + OrderDdbTokens.NAME_SUB
-        + ", " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY;
+        + ", "
+        + OrderDdbTokens.NAME_SUB
+        + ", "
+        + OrderDdbTokens.NAME_IDEMPOTENCY_KEY;
   }
 
   public static String projectionStatusIdempotencyKey() {
-    return OrderDdbTokens.NAME_ST
-        + ", " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY;
+    return OrderDdbTokens.NAME_ST + ", " + OrderDdbTokens.NAME_IDEMPOTENCY_KEY;
   }
 
   public static String projectionStatus() {
@@ -419,6 +844,7 @@ public final class OrderDdbExpressions {
     names.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
     names.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
     names.put(OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT);
+    names.put(OrderDdbTokens.NAME_COMPLETED_AT, OrderDdbSchema.FIELD_COMPLETED_AT);
     return names;
   }
 
@@ -447,7 +873,7 @@ public final class OrderDdbExpressions {
         return entry.getKey();
       }
     }
-    throw new IllegalArgumentException("Unsupported order field: " + field);
+    throw OrderCustomException.invalidArgument("Unsupported order field: " + field);
   }
 
   public static String valuePrepare() {
@@ -641,4 +1067,146 @@ public final class OrderDdbExpressions {
   public static String valueVerIncrement() {
     return OrderDdbTokens.VALUE_VER_INCREMENT;
   }
+
+  // Shared DynamoDB request vocabulary for the Order bounded context.
+  public static final String UPDATE_CLOSE =
+      "SET " + OrderDdbSchema.FIELD_CAMPAIGN_STATUS + " = " + OrderDdbTokens.VALUE_CLOSED + ", " + OrderDdbSchema.FIELD_CLOSE_REASON + " = if_not_exists(" + OrderDdbSchema.FIELD_CLOSE_REASON + ", " + OrderDdbTokens.VALUE_REASON + "), " + OrderDdbSchema.FIELD_CLOSED_AT + " = if_not_exists(" + OrderDdbSchema.FIELD_CLOSED_AT + ", " + OrderDdbTokens.VALUE_NOW + ")";
+  public static final String CONDITION_MARK_CAPACITY_REDUCED =
+      OrderDdbSchema.FIELD_CAMPAIGN_STATUS + " = " + OrderDdbTokens.VALUE_CLOSED;
+  public static final String UPDATE_MARK_CAPACITY_REDUCED =
+      "SET " + OrderDdbSchema.FIELD_CAPACITY_REDUCED + " = " + OrderDdbTokens.VALUE_YES + ", " + OrderDdbSchema.FIELD_CAPACITY_REDUCED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String OP_AND =
+      " AND ";
+  public static final String OP_EQUALS =
+      " = ";
+  public static final String CONDITION_CANCEL_ORDER_UPDATE_2 =
+      " AND (";
+  public static final String OP_OR =
+      " OR ";
+  public static final String CONDITION_UPDATE_CREATE_ORDER_SUMMARY =
+      " = if_not_exists(";
+  public static final String CONDITION_MARK_EXPIRY_DONE =
+      "attribute_exists(" + OrderDdbSchema.FIELD_ID + ")";
+  public static final String UPDATE_MARK_EXPIRY_DONE =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_DONE + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String OP_ADD =
+      " ADD ";
+  public static final String UPDATE_SUMMARY =
+      "SET " + OrderDdbSchema.FIELD_USER_SUB + " = if_not_exists(" + OrderDdbSchema.FIELD_USER_SUB + ", " + OrderDdbTokens.VALUE_SUB + "), " + OrderDdbSchema.FIELD_CREATED_AT + " = if_not_exists(" + OrderDdbSchema.FIELD_CREATED_AT + ", " + OrderDdbTokens.VALUE_NOW + "),";
+  public static final String CONDITION_SUMMARY =
+      " " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + ", " + OrderDdbTokens.NAME_NEXT + " = if_not_exists(" + OrderDdbTokens.NAME_NEXT + ", " + OrderDdbTokens.VALUE_ZERO + ") + " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_SUMMARY_2 =
+      ", " + OrderDdbSchema.FIELD_TOTAL_COUNT + " = if_not_exists(" + OrderDdbSchema.FIELD_TOTAL_COUNT + ", " + OrderDdbTokens.VALUE_ZERO + ") + " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_SUMMARY_3 =
+      ", " + OrderDdbTokens.NAME_PREVIOUS + " = " + OrderDdbTokens.NAME_PREVIOUS + " - " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_PREPARE =
+      "attribute_not_exists(" + OrderDdbSchema.FIELD_CAMPAIGN_STATUS + ") OR " + OrderDdbSchema.FIELD_CAMPAIGN_STATUS + " <> " + OrderDdbTokens.VALUE_CLOSED;
+  public static final String UPDATE_PREPARE =
+      "SET " + OrderDdbTokens.NAME_KIND + " = " + OrderDdbTokens.VALUE_KIND + " ADD " + OrderDdbTokens.NAME_COUNT + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_PREPARE_2 =
+      "attribute_not_exists(" + OrderDdbTokens.NAME_COUNT + ") OR " + OrderDdbTokens.NAME_COUNT + " < " + OrderDdbTokens.VALUE_LIMIT;
+  public static final String CONDITION_CLAIM_PAYMENT =
+      OrderDdbSchema.FIELD_ORDERED_SUB + " = " + OrderDdbTokens.VALUE_SUB + " AND (";
+  public static final String UPDATE_CLAIM_PAYMENT =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_CONFIRMING + ", " + OrderDdbSchema.FIELD_CONFIRM_KEY + " = " + OrderDdbTokens.VALUE_KEY + ", " + OrderDdbSchema.FIELD_CONFIRM_PAYMENT_KEY + " = " + OrderDdbTokens.VALUE_PAYMENT_KEY + ",";
+  public static final String CONDITION_CLAIM_PAYMENT_2 =
+      " " + OrderDdbSchema.FIELD_CONFIRM_PROVIDER + " = " + OrderDdbTokens.VALUE_PROVIDER + ", " + OrderDdbSchema.FIELD_CONFIRM_CURRENCY + " = " + OrderDdbTokens.VALUE_CURRENCY + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " =";
+  public static final String CONDITION_CLAIM_PAYMENT_3 =
+      " " + OrderDdbTokens.VALUE_NOW + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_FINISH =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_NEXT + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + ", ";
+  public static final String CONDITION_FINISH =
+      " = " + OrderDdbTokens.VALUE_NOW + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_FINISH_2 =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_HELD + " AND " + OrderDdbSchema.FIELD_PRODUCT_ID + " = " + OrderDdbTokens.VALUE_PRODUCT + " AND " + OrderDdbSchema.FIELD_QUANTITY + " = " + OrderDdbTokens.VALUE_QUANTITY;
+  public static final String UPDATE_FINISH_2 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_NEXT + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + " REMOVE " + OrderDdbTokens.NAME_TTL + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_FINISH_3 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_NEXT + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + ", " + OrderDdbTokens.NAME_TTL + " = " + OrderDdbTokens.VALUE_TTL + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_FINISH_4 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_NEXT + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String CONDITION_REFUNDED =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDING + " AND " + OrderDdbSchema.FIELD_IDEMPOTENCY_KEY + " = " + OrderDdbTokens.VALUE_KEY;
+  public static final String UPDATE_REFUNDED =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDED + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String CONDITION_REFUNDED_2 =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_CONSUMED + " AND " + OrderDdbSchema.FIELD_PRODUCT_ID + " = " + OrderDdbTokens.VALUE_PRODUCT + " AND " + OrderDdbSchema.FIELD_QUANTITY + " = " + OrderDdbTokens.VALUE_QUANTITY;
+  public static final String UPDATE_REFUNDED_2 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDED + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + ", " + OrderDdbTokens.NAME_TTL + " = " + OrderDdbTokens.VALUE_TTL + " ADD " + OrderDdbSchema.FIELD_VER + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_REFUNDED_3 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDED + ", " + OrderDdbSchema.FIELD_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String CONDITION_PREPARE_ORDER_2 =
+      "attribute_not_exists(" + OrderDdbSchema.FIELD_ORDER_ID + ")";
+  public static final String CONDITION_FINISH_ORDER =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_CONFIRMING + " AND " + OrderDdbSchema.FIELD_CONFIRM_KEY + " = " + OrderDdbTokens.VALUE_KEY;
+  public static final String CONDITION_FINISH_ORDER_2 =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_PENDING;
+  public static final String UPDATE_HISTORY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_CONFIRMED + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String UPDATE_SUMMARY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + ", " + OrderDdbTokens.NAME_SOURCE_COUNT + " = if_not_exists(" + OrderDdbTokens.NAME_SOURCE_COUNT + ", " + OrderDdbTokens.VALUE_ZERO + ") - " + OrderDdbTokens.VALUE_ONE + ",";
+  public static final String CONDITION_SUMMARY_UPDATE =
+      " " + OrderDdbTokens.NAME_CONFIRMED_COUNT + " = if_not_exists(" + OrderDdbTokens.NAME_CONFIRMED_COUNT + ", " + OrderDdbTokens.VALUE_ZERO + ") + " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_REFUND_COMPLETED_HISTORY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDED + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String UPDATE_REFUND_COMPLETED_SUMMARY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + " ADD " + OrderDdbTokens.NAME_REFUNDING_COUNT + " " + OrderDdbTokens.VALUE_MINUS_ONE + ", " + OrderDdbTokens.NAME_REFUNDED_COUNT + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String UPDATE_UPDATE_ITEM_OWNER_NICKNAME =
+      "SET " + OrderDdbTokens.NAME_ITEM_OWNER_NICKNAME + " = " + OrderDdbTokens.VALUE_ITEM_OWNER_NICKNAME + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_UPDATED_AT;
+  public static final String CONDITION_HAS_PURCHASED_CATALOG_ITEM =
+      OrderDdbTokens.NAME_ORDERED_SUB + " = " + OrderDdbTokens.VALUE_ORDERED_SUB + " AND " + OrderDdbTokens.NAME_TARGET_ID + " = " + OrderDdbTokens.VALUE_TARGET_ID;
+  public static final String CONDITION_HAS_PURCHASED_CATALOG_ITEM_2 =
+      OrderDdbTokens.NAME_ID + " <> " + OrderDdbTokens.VALUE_CURRENT_ORDER_ID + " AND " + OrderDdbTokens.NAME_STATUS + " IN (" + OrderDdbTokens.VALUE_PAID + ", " + OrderDdbTokens.VALUE_SHIPPING + ", " + OrderDdbTokens.VALUE_COMPLETED + ",";
+  public static final String CONDITION_FIND_LATEST_PAID_BY_TARGET =
+      OrderDdbTokens.NAME_TARGET_ID + " = " + OrderDdbTokens.VALUE_TARGET_ID;
+  public static final String CONDITION_FIND_LATEST_PAID_BY_TARGET_2 =
+      OrderDdbTokens.NAME_ORDER_TYPE + " = " + OrderDdbTokens.VALUE_ORDER_TYPE;
+  public static final String CONDITION_FIND_LATEST_PAID_BY_TARGET_3 =
+      " AND " + OrderDdbTokens.NAME_STATUS + " IN (" + OrderDdbTokens.VALUE_PAID + ", " + OrderDdbTokens.VALUE_SHIPPING + ", " + OrderDdbTokens.VALUE_COMPLETED + ", " + OrderDdbTokens.VALUE_REFUNDING + ", " + OrderDdbTokens.VALUE_REFUNDED + ")";
+  public static final String CONDITION_COUNT_PAID_BY_TARGET_ID_UNTIL =
+      OrderDdbSchema.FIELD_TARGET_ID + " = " + OrderDdbTokens.VALUE_TARGET_ID + " AND " + OrderDdbSchema.FIELD_PAID_AT + " <= " + OrderDdbTokens.VALUE_PAID_UNTIL;
+  public static final String CONDITION_FIND_RECENT_HISTORY_SUMMARIES_BY_SUB =
+      "begins_with(";
+  public static final String CONDITION_COUNT_PAID_BY_TARGET_ID_UNTIL_2 =
+      OrderDdbSchema.FIELD_PRODUCT_ID + " = " + OrderDdbTokens.VALUE_PRODUCT_ID + " AND " + OrderDdbSchema.FIELD_PAID_AT + " <= " + OrderDdbTokens.VALUE_PAID_UNTIL;
+  public static final String FILTER_NOT_BEGINS_WITH_OPEN =
+      "NOT begins_with(";
+  public static final String OP_IN_OPEN =
+      " IN (";
+  public static final String CONDITION_CREATE_PUT =
+      "attribute_not_exists(" + OrderDdbSchema.FIELD_REQUEST_ID + ")";
+  public static final String CONDITION_QUEUED =
+      OrderDdbTokens.NAME_ST + " <> " + OrderDdbTokens.VALUE_SUCCESS + " AND " + OrderDdbTokens.NAME_ST + " <> " + OrderDdbTokens.VALUE_FAILED;
+  public static final String UPDATE_QUEUED =
+      "SET " + OrderDdbTokens.NAME_ST + " = " + OrderDdbTokens.VALUE_QUEUED;
+  public static final String CONDITION_RESULT =
+      OrderDdbSchema.FIELD_ORDERED_SUB + " = " + OrderDdbTokens.VALUE_SUB + " AND " + OrderDdbTokens.NAME_STATUS + " <> " + OrderDdbTokens.VALUE_SUCCESS;
+  public static final String UPDATE_RESULT =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_NEXT + ", " + OrderDdbTokens.NAME_RESULT + " = " + OrderDdbTokens.VALUE_VALUE_PREFIX + " REMOVE ";
+  public static final String CONDITION_ENQUEUE =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_FAILED;
+  public static final String UPDATE_ENQUEUE =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_SUBMITTING;
+  public static final String CONDITION_ENQUEUE_2 =
+      OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_SUBMITTING;
+  public static final String UPDATE_ENQUEUE_2 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_FAILED;
+  public static final String UPDATE_ENQUEUE_3 =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_QUEUED;
+  public static final String UPDATE_REFUND_HISTORY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_STATUS + " = " + OrderDdbTokens.VALUE_REFUNDING + ", " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW;
+  public static final String UPDATE_REFUND_SUMMARY_UPDATE =
+      "SET " + OrderDdbTokens.NAME_UPDATED_AT + " = " + OrderDdbTokens.VALUE_NOW + " ADD " + OrderDdbTokens.NAME_FROM_COUNT + " " + OrderDdbTokens.VALUE_MINUS_ONE + ", " + OrderDdbTokens.NAME_REFUNDING_COUNT + " " + OrderDdbTokens.VALUE_ONE;
+  public static final String PROJECTION_GET_SCOPE =
+      OrderDdbSchema.FIELD_STORAGE_SCOPE;
+
+  // Shared DynamoDB request vocabulary for the Order bounded context.
+  public static final String CONDITION_HAS_PURCHASED_CATALOG_ITEM_3 =
+      " " + OrderDdbTokens.VALUE_CONFIRMED + ")";
+  public static final String CONDITION_FIND_RECENT_HISTORY_SUMMARIES_BY_SUB_2 =
+      ", " + OrderDdbTokens.VALUE_HISTORY_PREFIX + ")";
+  public static final String CONDITION_PAGE_FILTER_EXPRESSION_3 =
+      ", " + OrderDdbTokens.VALUE_ORDER_HISTORY_SUMMARY_PREFIX + ")";
+  public static final String CONDITION_PAGE_FILTER_EXPRESSION_4 =
+      ", " + OrderDdbTokens.VALUE_ORDER_SUMMARY_PREFIX + ")";
 }

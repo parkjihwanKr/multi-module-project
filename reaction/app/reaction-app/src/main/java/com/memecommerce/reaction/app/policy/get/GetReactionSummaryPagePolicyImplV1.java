@@ -23,6 +23,13 @@ public class GetReactionSummaryPagePolicyImplV1 implements GetReactionSummaryPag
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
 
+    if (request.getTargetType() == ReactionTargetType.CATALOG_COMMENT) {
+      if (commentSnapshot == null || !request.getTargetId().equals(commentSnapshot.getId())
+          || !commentSnapshot.isVisibleCatalogComment()) {
+        throw new ReactionCustomException(ReactionExceptionCode.NOT_FOUND);
+      }
+      return;
+    }
     validatePostAvailable(postSnapshot);
 
     if (request.getTargetType() == ReactionTargetType.POST) {

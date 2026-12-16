@@ -63,13 +63,13 @@ public enum CommentExceptionCode {
   ),
 
   PATCH_CONTEXT_REQUIRED(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-010",
       "댓글 수정 검증에 필요한 요청자 또는 댓글 정보가 없습니다."
   ),
 
   PATCH_COMMENT_ID_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-011",
       "수정 요청 댓글 id와 조회된 댓글 id가 일치하지 않습니다."
   ),
@@ -87,7 +87,7 @@ public enum CommentExceptionCode {
   ),
 
   DELETE_CONTEXT_REQUIRED(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-014",
       "댓글 삭제 검증에 필요한 요청자 또는 댓글 정보가 없습니다."
   ),
@@ -99,7 +99,7 @@ public enum CommentExceptionCode {
   ),
 
   CREATE_REPLY_CONTEXT_REQUIRED(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-016",
       "답글 생성 검증에 필요한 정보가 없습니다."
   ),
@@ -177,19 +177,19 @@ public enum CommentExceptionCode {
   ),
 
   PATCH_REPLY_PARENT_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-029",
       "답글의 부모 댓글 id와 요청의 부모 댓글 id가 일치하지 않습니다."
   ),
 
   GET_REPLY_PAGE_CONTEXT_REQUIRED(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-030",
       "답글 페이지 조회 검증에 필요한 정보가 없습니다."
   ),
 
   GET_REPLY_PAGE_PARENT_MISMATCH(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
       "COMMENT-031",
       "답글 페이지 조회 대상 부모 댓글 id가 요청과 일치하지 않습니다."
   ),
@@ -201,10 +201,18 @@ public enum CommentExceptionCode {
   ),
 
   POST_DELETED_REQUEST_FORBIDDEN(
-      DomainHttpStatus.FORBIDDEN.getValue(),
+      DomainHttpStatus.CONFLICT.getValue(),
       "COMMENT-033",
       "삭제된 게시글에는 댓글 요청을 수행할 수 없습니다."
   ),
+  CATALOG_NOT_AVAILABLE(DomainHttpStatus.NOT_FOUND.getValue(), "COMMENT-034",
+      "댓글을 작성할 수 있는 상품 카탈로그가 아닙니다."),
+  CATALOG_COMMENT_FORBIDDEN(DomainHttpStatus.FORBIDDEN.getValue(), "COMMENT-035",
+      "해당 상품 후기 또는 답글에 접근할 권한이 없습니다."),
+  INVALID_RATING(DomainHttpStatus.BAD_REQUEST.getValue(), "COMMENT-036",
+      "별점은 1점부터 5점까지 입력해야 합니다."),
+  MODERATION_CRITERIA_NOT_MET(DomainHttpStatus.BAD_REQUEST.getValue(), "COMMENT-037",
+      "공개된 욕설·금지어 기준에 해당하지 않아 숨길 수 없습니다."),
   ;
 
   private final int httpStatus;

@@ -55,6 +55,7 @@ public class NotificationFactory {
         .occurredAt(effectiveNow)
         .createdAt(effectiveNow)
         .updatedAt(effectiveNow)
+        .isRead(false)
         .isDeleted(false)
         .ver(1L)
         .build();

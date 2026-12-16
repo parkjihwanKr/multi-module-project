@@ -1,16 +1,14 @@
 package com.memecommerce.platform.lambda.http.response;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public record GatewayHttpResponse(
-    int status,
-    Map<String, String> headers,
-    String body,
-    List<String> cookies
-) {
+    int status, Map<String, String> headers, String body, List<String> cookies) {
 
   private static final String HEADER_LOCATION = "Location";
   private static final String HEADER_CACHE_CONTROL = "Cache-Control";
@@ -18,10 +16,8 @@ public record GatewayHttpResponse(
   private static final String HEADER_ACCESS_CONTROL_ALLOW_ORIGIN = "Access-Control-Allow-Origin";
   private static final String HEADER_ACCESS_CONTROL_ALLOW_CREDENTIALS =
       "Access-Control-Allow-Credentials";
-  private static final String HEADER_ACCESS_CONTROL_ALLOW_METHODS =
-      "Access-Control-Allow-Methods";
-  private static final String HEADER_ACCESS_CONTROL_ALLOW_HEADERS =
-      "Access-Control-Allow-Headers";
+  private static final String HEADER_ACCESS_CONTROL_ALLOW_METHODS = "Access-Control-Allow-Methods";
+  private static final String HEADER_ACCESS_CONTROL_ALLOW_HEADERS = "Access-Control-Allow-Headers";
 
   private static final String VALUE_NO_STORE = "no-store";
   private static final String VALUE_NO_CACHE = "no-cache";
@@ -37,17 +33,13 @@ public record GatewayHttpResponse(
     cookies = cookies == null ? List.of() : List.copyOf(cookies);
   }
 
-  public static GatewayHttpResponse of(
-      int status,
-      Map<String, String> headers,
-      String body
-  ) {
+  public static GatewayHttpResponse of(int status, Map<String, String> headers, String body) {
     return new GatewayHttpResponse(status, headers, body, List.of());
   }
 
   public static GatewayHttpResponse redirect(String location, int status) {
     if (location == null || location.isBlank()) {
-      throw new IllegalArgumentException("redirect location is required");
+      throw new GlobalCustomException(GlobalExceptionCode.VALIDATION_ERROR, "리다이렉트 주소는 필수입니다.");
     }
 
     Map<String, String> headers = new HashMap<>();
@@ -67,9 +59,7 @@ public record GatewayHttpResponse(
         .withHeader(HEADER_ACCESS_CONTROL_ALLOW_CREDENTIALS, VALUE_ALLOW_CREDENTIALS)
         .withHeader(HEADER_ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PATCH,DELETE,OPTIONS")
         .withHeader(
-            HEADER_ACCESS_CONTROL_ALLOW_HEADERS,
-            "Content-Type,Authorization,Idempotency-Key"
-        );
+            HEADER_ACCESS_CONTROL_ALLOW_HEADERS, "Content-Type,Authorization,Idempotency-Key");
   }
 
   public GatewayHttpResponse withCookie(String setCookie) {

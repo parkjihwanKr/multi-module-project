@@ -10,23 +10,23 @@ public class GetPaymentQuery {
   private final String targetItemId;
   private final String paymentKeyId;
 
-  public GetPaymentQuery(String targetItemId, String paymentKeyId){
+  public GetPaymentQuery(String targetItemId, String paymentKeyId) {
     this.targetItemId = targetItemId;
     this.paymentKeyId = paymentKeyId;
   }
 
-  public static GetPaymentQuery of(String itemType, String targetItemId, String paymentKeyId){
+  public static GetPaymentQuery of(String itemType, String targetItemId, String paymentKeyId) {
     return GetPaymentQuery.builder()
         .targetItemId(getTargetItemId(itemType, targetItemId))
         .paymentKeyId(paymentKeyId)
         .build();
   }
 
-  public static String getTargetItemId(String itemType, String targetItemId){
+  public static String getTargetItemId(String itemType, String targetItemId) {
     return getDomainType(itemType) + targetItemId;
   }
 
-  private static String getDomainType(String itemType){
+  private static String getDomainType(String itemType) {
     return switch (itemType) {
       case "product" -> "PRODUCT#";
       case "promotion" -> "PROMOTION#";

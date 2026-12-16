@@ -1,7 +1,12 @@
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
     api project(":common:contract")
     api project(":common:types")
 
     implementation project(":common:utils")
+    implementation project(":product:domain:product-domain")
     
 }
+
+tasks.named('test') { useJUnitPlatform() }

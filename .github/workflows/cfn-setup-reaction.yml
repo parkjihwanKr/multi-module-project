@@ -84,8 +84,7 @@ jobs:
       MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
       EMOJIS_TABLE_NAME: memeowhub-emojis-dev
       COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memeowhub-comment-reaction-cleanup' }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
     steps:
       - name: Checkout
@@ -118,11 +117,10 @@ jobs:
             "CommentReactionCleanupQueueName=${COMMENT_REACTION_CLEANUP_QUEUE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
           )
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

@@ -7,17 +7,22 @@ import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import java.util.Locale;
 
 public enum RefundStatus {
-  NONE("NONE"),               // 환불 대상 아님/요청 없음
-  REFUNDING("REFUNDING"),     // 환불 요청 접수(취소 버튼 누름/정책 승인 등)
-  PROCESSING("PROCESSING"),   // PG 환불 호출 진행중(락 역할)
-  SUCCEEDED("SUCCEEDED"),     // 환불 완료
-  FAILED("FAILED");           // 환불 실패(재시도)
+  NONE("NONE"), // 환불 대상 아님/요청 없음
+  REFUNDING("REFUNDING"), // 환불 요청 접수(취소 버튼 누름/정책 승인 등)
+  PROCESSING("PROCESSING"), // PG 환불 호출 진행중(락 역할)
+  SUCCEEDED("SUCCEEDED"), // 환불 완료
+  FAILED("FAILED"); // 환불 실패(재시도)
 
   private final String code;
-  RefundStatus(String code) { this.code = code; }
+
+  RefundStatus(String code) {
+    this.code = code;
+  }
 
   @JsonValue
-  public String getCode() { return code; }
+  public String getCode() {
+    return code;
+  }
 
   @JsonCreator
   public static RefundStatus from(String v) {
@@ -49,4 +54,3 @@ public enum RefundStatus {
     return null;
   }
 }
-

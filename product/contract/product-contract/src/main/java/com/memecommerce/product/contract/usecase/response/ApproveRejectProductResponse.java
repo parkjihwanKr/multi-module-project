@@ -13,7 +13,7 @@ public class ApproveRejectProductResponse {
 
   @Builder
   private ApproveRejectProductResponse(
-      String id, String status, Instant updatedAt, String message){
+      String id, String status, Instant updatedAt, String message) {
     this.id = id;
     this.status = status;
     this.updatedAt = ProductResponseSupport.isoInstant(updatedAt);
@@ -21,7 +21,7 @@ public class ApproveRejectProductResponse {
   }
 
   public static ApproveRejectProductResponse of(
-      String id, String status, Instant updatedAt, boolean flags){
+      String id, String status, Instant updatedAt, boolean flags) {
     String message = flags ? "해당 상품 판매를 승인하였습니다. " : "해당 상품 판매를 거절하였습니다.";
     return ApproveRejectProductResponse.builder()
         .id(id)
@@ -30,5 +30,4 @@ public class ApproveRejectProductResponse {
         .message(message)
         .build();
   }
-
 }

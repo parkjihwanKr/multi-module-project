@@ -8,8 +8,8 @@ public final class ProductCatalogPayload {
   private final String name;
   private final String description;
   private final String price;
-  private final String color;
-  private final String size;
+  private final List<String> color;
+  private final List<String> size;
   private final String ownerSub;
   private final String ownerNickname;
   private final String coverImageKey;
@@ -24,8 +24,8 @@ public final class ProductCatalogPayload {
     this.name = requireText("name", builder.name);
     this.description = normalizeBlankToNull(builder.description);
     this.price = requireText("price", builder.price);
-    this.color = normalizeBlankToNull(builder.color);
-    this.size = normalizeBlankToNull(builder.size);
+    this.color = normalizeList(builder.color);
+    this.size = normalizeList(builder.size);
     this.ownerSub = requireText("ownerSub", builder.ownerSub);
     this.ownerNickname = requireText("ownerNickname", builder.ownerNickname);
     this.coverImageKey = normalizeBlankToNull(builder.coverImageKey);
@@ -41,8 +41,8 @@ public final class ProductCatalogPayload {
       String name,
       String description,
       String price,
-      String color,
-      String size,
+      List<String> color,
+      List<String> size,
       String ownerSub,
       String ownerNickname,
       String coverImageKey,
@@ -90,11 +90,11 @@ public final class ProductCatalogPayload {
     return price;
   }
 
-  public String getColor() {
+  public List<String> getColor() {
     return color;
   }
 
-  public String getSize() {
+  public List<String> getSize() {
     return size;
   }
 
@@ -173,8 +173,8 @@ public final class ProductCatalogPayload {
     private String description;
     private String price;
     private String category;
-    private String color;
-    private String size;
+    private List<String> color;
+    private List<String> size;
     private String ownerSub;
     private String ownerNickname;
     private String coverImageKey;
@@ -212,13 +212,13 @@ public final class ProductCatalogPayload {
       return this;
     }
 
-    public Builder color(String color) {
-      this.color = color;
+    public Builder color(List<String> color) {
+      this.color = color == null ? List.of() : List.copyOf(color);
       return this;
     }
 
-    public Builder size(String size) {
-      this.size = size;
+    public Builder size(List<String> size) {
+      this.size = size == null ? List.of() : List.copyOf(size);
       return this;
     }
 

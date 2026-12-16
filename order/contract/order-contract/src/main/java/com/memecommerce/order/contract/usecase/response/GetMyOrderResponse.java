@@ -1,19 +1,28 @@
 package com.memecommerce.order.contract.usecase.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class GetMyOrderResponse {
+  @Builder.Default private final List<String> color = List.of();
+  @Builder.Default private final List<String> size = List.of();
+  @Builder.Default private final List<PrepareOrderLineResponse.Item> items = List.of();
   private final String id;
   private final String targetType;
   private final String targetId;
+  private final String itemName;
   private final Long quantity;
+  private final Long price;
   private final String itemOwnerNickname;
   private final String orderStatus;
-  private final BigDecimal totalPrice;
+  private final boolean refundReviewPending;
+  private final Long returnShippingCost;
+  private final Long approvedRefundAmount;
+  private final String totalPrice;
   private final String createdAt;
   private final String paidAt;
   private final String cancelledAt;
@@ -26,8 +35,10 @@ public class GetMyOrderResponse {
       String id,
       String targetType,
       String targetId,
+      String itemName,
       String orderStatus,
       Long quantity,
+      Long price,
       String createdAt,
       String cancelReason,
       String cancelledAt,
@@ -41,13 +52,15 @@ public class GetMyOrderResponse {
         .id(id)
         .targetType(targetType)
         .targetId(targetId)
+        .itemName(itemName)
         .orderStatus(orderStatus)
         .quantity(quantity)
+        .price(price)
         .createdAt(createdAt)
         .cancelReason(cancelReason)
         .cancelledAt(cancelledAt)
         .paidAt(paidAt)
-        .totalPrice(totalPrice)
+        .totalPrice(totalPrice == null ? null : totalPrice.toPlainString())
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
         .itemOwnerNickname(itemOwnerNickname)

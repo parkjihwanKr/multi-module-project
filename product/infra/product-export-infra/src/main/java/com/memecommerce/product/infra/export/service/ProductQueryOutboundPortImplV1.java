@@ -6,10 +6,10 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.export.repository.ProductSnapshotDdbOutboundAdapterImplV1;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.export.snapshot.BurstProductSalesSnapshot;
 import com.memecommerce.product.port.export.snapshot.ProductSalesSnapshot;
 import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
 import lombok.RequiredArgsConstructor;
-
 @RequiredArgsConstructor
 public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV1 {
 
@@ -30,8 +30,13 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
         product.getDescription(),
         product.getPrice(),
         product.getStatus().getCode(),
-        product.getCoverImageKey()
-    );
+        product.getCoverImageKey(),
+        product.getVer());
+  }
+
+  @Override
+  public BurstProductSalesSnapshot getBurstSalesSnapshot(String id) {
+    return adapter.getBurstSalesSnapshot(id);
   }
 
   @Override
@@ -50,8 +55,7 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
         product.getPrice(),
         product.getStatus().getCode(),
         product.getSaleStartAt(),
-        product.getSaleEndAt()
-    );
+        product.getSaleEndAt());
   }
 
   @Override
@@ -65,8 +69,8 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
         product.getDescription(),
         product.getPrice(),
         product.getStatus().getCode(),
-        product.getCoverImageKey()
-    );
+        product.getCoverImageKey(),
+        product.getVer());
   }
 
   @Override
@@ -75,7 +79,8 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
   }
 
   private Product findById(String productId) {
-    return adapter.findById(productId)
+    return adapter
+        .findById(productId)
         .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
   }
 }

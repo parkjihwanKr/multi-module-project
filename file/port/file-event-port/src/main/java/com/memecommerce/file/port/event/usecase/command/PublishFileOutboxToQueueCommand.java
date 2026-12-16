@@ -16,16 +16,12 @@ public final class PublishFileOutboxToQueueCommand {
   }
 
   public static PublishFileOutboxToQueueCommand of(PublishFileOutboxStreamRecordCommand record) {
-    return PublishFileOutboxToQueueCommand.builder()
-        .records(List.of(record))
-        .build();
+    return PublishFileOutboxToQueueCommand.builder().records(List.of(record)).build();
   }
 
   public static PublishFileOutboxToQueueCommand ofList(
       List<PublishFileOutboxStreamRecordCommand> records) {
-    return PublishFileOutboxToQueueCommand.builder()
-        .records(records)
-        .build();
+    return PublishFileOutboxToQueueCommand.builder().records(records).build();
   }
 
   @Getter
@@ -40,8 +36,12 @@ public final class PublishFileOutboxToQueueCommand {
 
     @Builder
     private PublishFileOutboxStreamRecordCommand(
-        String id, String fileId, String type,
-        String status, Map<String, Object> payload, Long createdAt) {
+        String id,
+        String fileId,
+        String type,
+        String status,
+        Map<String, Object> payload,
+        Long createdAt) {
       this.id = id;
       this.fileId = fileId;
       this.type = type;
@@ -51,8 +51,12 @@ public final class PublishFileOutboxToQueueCommand {
     }
 
     public static PublishFileOutboxStreamRecordCommand of(
-        String id, String fileId, String type,
-        String status, Map<String, Object> payload, Long createdAt) {
+        String id,
+        String fileId,
+        String type,
+        String status,
+        Map<String, Object> payload,
+        Long createdAt) {
       return PublishFileOutboxStreamRecordCommand.builder()
           .id(id)
           .fileId(fileId)

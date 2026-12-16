@@ -50,7 +50,17 @@ public class PutPaymentPaymentPendingOrderOutboxCommand {
 
   public static PutPaymentPaymentPendingOrderOutboxCommand of(
       String targetId, String orderedSub, String nextStatus, Long amount, String currency) {
-    return of("PROMOTION", "PROMOTION", targetId, orderedSub, nextStatus, amount, 1L, currency, null, null);
+    return of(
+        "PROMOTION_REGISTRATION",
+        "PROMOTION_REGISTRATION",
+        targetId,
+        orderedSub,
+        nextStatus,
+        amount,
+        1L,
+        currency,
+        null,
+        null);
   }
 
   public static PutPaymentPaymentPendingOrderOutboxCommand of(
@@ -95,7 +105,7 @@ public class PutPaymentPaymentPendingOrderOutboxCommand {
     return value;
   }
 
-  private static String generateId(){
+  private static String generateId() {
     return UUID.randomUUID().toString();
   }
 }

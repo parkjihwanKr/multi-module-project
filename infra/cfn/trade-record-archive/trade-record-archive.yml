@@ -1,0 +1,198 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: MeMeowHub scheduled archive for order, payment and promotion records
+
+Parameters:
+  DeployEnv:
+    Type: String
+    AllowedValues: [dev, prod]
+    Default: dev
+  ArtifactBucket:
+    Type: String
+  ArtifactKey:
+    Type: String
+  OrdersTableName:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9_.-]{3,255}'
+  PaymentsTableName:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9_.-]{3,255}'
+  PromotionsTableName:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9_.-]{3,255}'
+  ArchiveMode:
+    Type: String
+    AllowedValues: [COPY, MOVE]
+    Default: COPY
+  EnableSchedule:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  PageSize:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    MaxValue: 25
+
+Conditions:
+  CanMove: !Equals [!Ref ArchiveMode, MOVE]
+  ScheduleEnabled: !Equals [!Ref EnableSchedule, 'true']
+
+Resources:
+  TradeArchiveBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'memeowhub-trade-archive-${AWS::AccountId}-${DeployEnv}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+
+  TradeArchiveBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TradeArchiveBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTls
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt TradeArchiveBucket.Arn
+              - !Sub '${TradeArchiveBucket.Arn}/*'
+            Condition:
+              Bool: {'aws:SecureTransport': 'false'}
+
+  TradeArchiveCatalog:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub 'memeowhub-trade-archive-catalog-${DeployEnv}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+      SSESpecification: {SSEEnabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+
+  ArchiveWorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: trade-record-archive
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/ArchiveStatusUpdatedAtIndex'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentsTableName}/index/ArchiveStatusUpdatedAtIndex'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}/index/UpdatedAtIndex'
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentsTableName}'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}'
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt TradeArchiveCatalog.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${TradeArchiveBucket.Arn}/trade-records/v1/*'
+              - !If
+                - CanMove
+                - Effect: Allow
+                  Action: dynamodb:DeleteItem
+                  Resource:
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}'
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentsTableName}'
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}'
+                  Condition:
+                    StringEquals: {'dynamodb:EnclosingOperation': TransactWriteItems}
+                - !Ref AWS::NoValue
+              - !If
+                - CanMove
+                - Effect: Allow
+                  Action: dynamodb:ConditionCheckItem
+                  Resource:
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}'
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentsTableName}'
+                    - !GetAtt TradeArchiveCatalog.Arn
+                - !Ref AWS::NoValue
+
+  ArchiveWorker:
+    Type: AWS::Lambda::Function
+    DependsOn: TradeArchiveBucketPolicy
+    Properties:
+      FunctionName: !Sub 'memeowhub-trade-record-archive-${DeployEnv}'
+      Runtime: python3.12
+      Handler: worker.handler
+      Role: !GetAtt ArchiveWorkerRole.Arn
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey}
+      MemorySize: 256
+      Timeout: 180
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          ORDER_TABLE: !Ref OrdersTableName
+          PAYMENT_TABLE: !Ref PaymentsTableName
+          PROMOTION_TABLE: !Ref PromotionsTableName
+          ARCHIVE_BUCKET: !Ref TradeArchiveBucket
+          ARCHIVE_CATALOG: !Ref TradeArchiveCatalog
+          ARCHIVE_MODE: !Ref ArchiveMode
+          PAGE_SIZE: !Sub '${PageSize}'
+
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-trade-record-archive
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ArchiveWorker.Arn
+
+  ArchiveSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub 'memeowhub-trade-record-archive-${DeployEnv}'
+      State: !If [ScheduleEnabled, ENABLED, DISABLED]
+      ScheduleExpression: 'rate(15 minutes)'
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !GetAtt ArchiveWorker.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        Input: '{}'
+
+Outputs:
+  ArchiveBucketName: {Value: !Ref TradeArchiveBucket}
+  ArchiveCatalogTableName: {Value: !Ref TradeArchiveCatalog}
+  ArchiveFunctionName: {Value: !Ref ArchiveWorker}

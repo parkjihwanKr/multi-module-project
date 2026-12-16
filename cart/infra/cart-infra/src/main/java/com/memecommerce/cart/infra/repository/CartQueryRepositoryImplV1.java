@@ -1,6 +1,7 @@
 package com.memecommerce.cart.infra.repository;
 
 import com.memecommerce.cart.domain.entity.Cart;
+import com.memecommerce.cart.domain.entity.CartStatus;
 import com.memecommerce.cart.domain.entity.CartSummary;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
@@ -16,6 +17,7 @@ import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -107,17 +109,36 @@ public class CartQueryRepositoryImplV1 {
         PageRequestDefaults.MAX_SIZE);
     Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
 
+    Map<String, AttributeValue> expressionValues = new HashMap<>();
+    expressionValues.put(
+        CartDdbConstants.VALUE_USER_SUB,
+        AttributeValue.fromS(query.getSub()));
+    Map<String, String> expressionNames = new HashMap<>(summaryExpressionAttributeNames());
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
         .indexName(CartDdbConstants.USER_SUB_CREATED_AT_INDEX)
         .keyConditionExpression(CartDdbConstants.KEY_CONDITION_USER_SUB)
-        .expressionAttributeNames(summaryExpressionAttributeNames())
-        .expressionAttributeValues(Map.of(
-            CartDdbConstants.VALUE_USER_SUB,
-            AttributeValue.fromS(query.getSub())))
         .projectionExpression(CartDdbConstants.PROJECTION_SUMMARY)
         .scanIndexForward(false)
         .limit(size);
+
+    // 합계 행도 userSub/createdAt GSI에 포함되므로 상품 행만 조회한다.
+    String itemFilter = "attribute_exists(" + CartDdbConstants.NAME_ITEM_TYPE + ")";
+    if (query.getStatus() != null) {
+      expressionValues.put(
+          CartDdbConstants.VALUE_STATUS,
+          AttributeValue.fromS(query.getStatus().name()));
+      expressionNames.put(CartDdbConstants.NAME_STATUS, CartDdbConstants.FIELD_STATUS);
+      String statusFilter = CartDdbConstants.NAME_STATUS + " = " + CartDdbConstants.VALUE_STATUS;
+      if (query.getStatus() == CartStatus.ACTIVE) {
+        statusFilter = "(" + statusFilter + " OR attribute_not_exists("
+            + CartDdbConstants.NAME_STATUS + "))";
+      }
+      itemFilter += " AND " + statusFilter;
+    }
+    builder.filterExpression(itemFilter);
+    builder.expressionAttributeNames(expressionNames)
+        .expressionAttributeValues(expressionValues);
 
     if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
       builder.exclusiveStartKey(lastEvaluatedKey);
@@ -221,12 +242,11 @@ public class CartQueryRepositoryImplV1 {
         Map.entry(
             CartDdbConstants.NAME_THUMBNAIL_IMAGE_KEY,
             CartDdbConstants.FIELD_THUMBNAIL_IMAGE_KEY),
-        Map.entry(CartDdbConstants.NAME_QUANTITY, CartDdbConstants.FIELD_QUANTITY),
         Map.entry(CartDdbConstants.NAME_UNIT_PRICE, CartDdbConstants.FIELD_UNIT_PRICE),
-        Map.entry(CartDdbConstants.NAME_TOTAL_PRICE, CartDdbConstants.FIELD_TOTAL_PRICE),
         Map.entry(CartDdbConstants.NAME_SELECTED, CartDdbConstants.FIELD_SELECTED),
         Map.entry(CartDdbConstants.NAME_CREATED_AT, CartDdbConstants.FIELD_CREATED_AT),
         Map.entry(CartDdbConstants.NAME_UPDATED_AT, CartDdbConstants.FIELD_UPDATED_AT),
-        Map.entry(CartDdbConstants.NAME_VER, CartDdbConstants.FIELD_VER));
+        Map.entry(CartDdbConstants.NAME_VER, CartDdbConstants.FIELD_VER),
+        Map.entry(CartDdbConstants.NAME_STATUS, CartDdbConstants.FIELD_STATUS));
   }
 }

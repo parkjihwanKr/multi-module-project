@@ -6,9 +6,12 @@ dependencies {
     implementation project(':platform:aws:ddb-codec')
     implementation project(':common:utils')
 
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:sqs"
     implementation "software.amazon.awssdk:url-connection-client"
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
 }
+
+tasks.named('test') { useJUnitPlatform() }

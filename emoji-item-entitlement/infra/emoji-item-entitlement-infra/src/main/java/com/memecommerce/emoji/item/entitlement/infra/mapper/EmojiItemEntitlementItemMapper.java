@@ -6,6 +6,7 @@ import com.memecommerce.emoji.item.entitlement.domain.entity.EmojiItemEntitlemen
 import com.memecommerce.emoji.item.entitlement.infra.ddb.schema.EmojiItemEntitlementDdbSchema;
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class EmojiItemEntitlementItemMapper {
@@ -31,6 +32,9 @@ public class EmojiItemEntitlementItemMapper {
         .name(readS(item, EmojiItemEntitlementDdbSchema.FIELD_NAME))
         .description(readS(item, EmojiItemEntitlementDdbSchema.FIELD_DESCRIPTION))
         .primaryImageKey(readS(item, EmojiItemEntitlementDdbSchema.FIELD_PRIMARY_IMAGE_KEY))
+        .emojiItemCoverImageKey(readS(item, EmojiItemEntitlementDdbSchema.FIELD_EMOJI_ITEM_COVER_IMAGE_KEY))
+        .emojiItemImageKeyList(readStringList(item, EmojiItemEntitlementDdbSchema.FIELD_EMOJI_ITEM_IMAGE_KEY_LIST))
+        .isDerivative(readBoolean(item, EmojiItemEntitlementDdbSchema.FIELD_IS_DERIVATIVE))
         .ownerSub(readS(item, EmojiItemEntitlementDdbSchema.FIELD_OWNER_SUB))
         .ownerNickname(readS(item, EmojiItemEntitlementDdbSchema.FIELD_OWNER_NICKNAME))
         .purchasedAt(readInstant(item, EmojiItemEntitlementDdbSchema.FIELD_PURCHASED_AT))
@@ -63,11 +67,22 @@ public class EmojiItemEntitlementItemMapper {
     return value == null ? null : Instant.parse(value);
   }
 
+  private static List<String> readStringList(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    if (value == null || value.l() == null) return List.of();
+    return value.l().stream().map(AttributeValue::s).filter(v -> v != null && !v.isBlank()).toList();
+  }
+
   private static Long readLong(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue value = item.get(fieldName);
     if (value == null || value.n() == null || value.n().isBlank()) {
       return null;
     }
     return Long.parseLong(value.n());
+  }
+
+  private static Boolean readBoolean(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    return value == null || value.bool() == null ? null : value.bool();
   }
 }

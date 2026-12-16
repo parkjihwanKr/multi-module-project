@@ -14,8 +14,8 @@ public class GetMyProductOrderPageQuery {
   private final PageRequest pageRequest;
 
   @Builder
-  private GetMyProductOrderPageQuery(String itemOwnerSub, String status, List<OrderType> orderTypes,
-      PageRequest pageRequest) {
+  private GetMyProductOrderPageQuery(
+      String itemOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest) {
     this.itemOwnerSub = itemOwnerSub;
     this.status = status;
     this.orderTypes = orderTypes;

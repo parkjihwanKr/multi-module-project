@@ -1,8 +1,0 @@
-dependencies {
-    api project(":meme-emoji-entitlement:domain:meme-emoji-entitlement-domain")
-    api project(":common:error")
-    api project(":common:domain")
-
-    implementation platform("software.amazon.awssdk:bom:2.35.0")
-    implementation "software.amazon.awssdk:dynamodb"
-}

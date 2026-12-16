@@ -24,6 +24,7 @@ public final class UserRecordMapper extends UserItemMapper {
     // 2) DDB 저장 Item 조립
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(UserDdbSchema.FIELD_SUB, UserDdbAttributeValues.s(user.getSub()));
+    putIfHasText(item, UserDdbSchema.FIELD_ID, user.getId());
     putIfHasText(item, UserDdbSchema.FIELD_EMAIL, user.getEmail());
     putIfHasText(item, UserDdbSchema.FIELD_PROVIDER_NAME, user.getProvider());
     putIfHasText(item, UserDdbSchema.FIELD_NICKNAME, user.getNickname());

@@ -6,12 +6,12 @@ import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
+import com.memecommerce.payment.infra.ddb.constants.PaymentOutboundDdbExpressions;
 import com.memecommerce.payment.infra.ddb.constants.PaymentOutboundDdbTokens;
 import com.memecommerce.payment.infra.ddb.constants.PaymentOutboundOutboxDdbConstants;
 import com.memecommerce.payment.infra.ddb.mapper.PaymentItemMapper;
 import com.memecommerce.payment.infra.ddb.schema.PaymentDdbSchema;
 import com.memecommerce.payment.infra.ddb.support.PaymentRepositorySupport;
-import com.memecommerce.payment.infra.ddb.constants.PaymentOutboundDdbExpressions;
 import com.memecommerce.payment.infra.export.validator.PaymentOutboundValidator;
 import java.time.Instant;
 import java.util.HashMap;
@@ -34,6 +34,8 @@ public class PaymentDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final String outboxTable;
+  private final String alternateTable;
+  private final String alternateOutbox;
   private final PaymentOutboundValidator validator;
 
   public PaymentDdbAdapterV1(
@@ -46,6 +48,18 @@ public class PaymentDdbAdapterV1 {
       String table,
       String outboxTable,
       PaymentOutboundValidator validator) {
+    this(dynamoDbClient, table, outboxTable, validator, null, null);
+  }
+
+  public PaymentDdbAdapterV1(
+      DynamoDbClient dynamoDbClient,
+      String table,
+      String outboxTable,
+      PaymentOutboundValidator validator,
+      String alternateTable,
+      String alternateOutbox) {
+    this.alternateTable = alternateTable;
+    this.alternateOutbox = alternateOutbox;
     this.dynamoDbClient = dynamoDbClient;
     this.table = table;
     this.outboxTable = outboxTable;
@@ -60,10 +74,14 @@ public class PaymentDdbAdapterV1 {
   public Optional<Payment> findById(String paymentId) {
     validator.validGetPaymentWithVerById(paymentId);
 
-    Map<String, AttributeValue> item = dynamoDbClient.getItem(g -> g
-            .tableName(table)
-            .key(PaymentRepositorySupport.pk(paymentId)))
-        .item();
+    Map<String, AttributeValue> item =
+        dynamoDbClient
+            .getItem(
+                g ->
+                    g.tableName(resolveTable(paymentId))
+                        .key(PaymentRepositorySupport.pk(paymentId))
+                        .consistentRead(true))
+            .item();
 
     if (item == null || item.isEmpty()) {
       return Optional.empty();
@@ -81,7 +99,7 @@ public class PaymentDdbAdapterV1 {
 
     UpdateItemRequest request =
         UpdateItemRequest.builder()
-            .tableName(table)
+            .tableName(resolveTable(paymentId))
             .key(PaymentRepositorySupport.pk(paymentId))
             .updateExpression(PaymentOutboundDdbExpressions.UPDATE_MARK_REFUNDING)
             .conditionExpression(PaymentOutboundDdbExpressions.CONDITION_MARK_REFUNDING)
@@ -117,23 +135,19 @@ public class PaymentDdbAdapterV1 {
 
     Update updatePayment =
         Update.builder()
-            .tableName(table)
+            .tableName(resolveTable(paymentId))
             .key(PaymentRepositorySupport.pk(paymentId))
             .updateExpression(PaymentOutboundDdbExpressions.UPDATE_MARK_REFUNDING)
             .conditionExpression(PaymentOutboundDdbExpressions.CONDITION_MARK_REFUNDING)
             .expressionAttributeNames(attributeNames())
             .expressionAttributeValues(
-                attributeValues(
-                    expectedVer,
-                    updatedIntentKey,
-                    refundReason,
-                    now))
+                attributeValues(expectedVer, updatedIntentKey, refundReason, now))
             .build();
 
     Put putOutbox =
         Put.builder()
-            .tableName(outboxTable)
-            .item(toRefundRequestedOutboxItem(before, now))
+            .tableName(resolveTable(paymentId).equals(table) ? outboxTable : alternateOutbox)
+            .item(toRefundRequestedOutboxItem(before, now, updatedIntentKey))
             .conditionExpression(PaymentOutboundOutboxDdbConstants.CONDITION_ID_NOT_EXISTS)
             .expressionAttributeNames(
                 Map.of(
@@ -155,6 +169,31 @@ public class PaymentDdbAdapterV1 {
     }
   }
 
+  private String resolveTable(String paymentId) {
+    if (alternateTable == null || alternateTable.isBlank() || alternateTable.equals(table))
+      return table;
+    var current =
+        dynamoDbClient
+            .getItem(
+                software.amazon.awssdk.services.dynamodb.model.GetItemRequest.builder()
+                    .tableName(table)
+                    .key(PaymentRepositorySupport.pk(paymentId))
+                    .consistentRead(true)
+                    .build())
+            .item();
+    if (!current.isEmpty()) return table;
+    var alternate =
+        dynamoDbClient
+            .getItem(
+                software.amazon.awssdk.services.dynamodb.model.GetItemRequest.builder()
+                    .tableName(alternateTable)
+                    .key(PaymentRepositorySupport.pk(paymentId))
+                    .consistentRead(true)
+                    .build())
+            .item();
+    return alternate.isEmpty() ? table : alternateTable;
+  }
+
   private static Map<String, String> attributeNames() {
     Map<String, String> names = new HashMap<>();
     names.put(PaymentOutboundDdbTokens.NAME_ID, PaymentDdbSchema.FIELD_ID);
@@ -166,8 +205,7 @@ public class PaymentDdbAdapterV1 {
         PaymentOutboundDdbTokens.NAME_REFUND_REQUESTED_AT,
         PaymentDdbSchema.FIELD_REFUND_REQUESTED_AT);
     names.put(
-        PaymentOutboundDdbTokens.NAME_PAYMENT_INTENT_ID,
-        PaymentDdbSchema.FIELD_PAYMENT_INTENT_ID);
+        PaymentOutboundDdbTokens.NAME_PAYMENT_INTENT_ID, PaymentDdbSchema.FIELD_PAYMENT_INTENT_ID);
     names.put(PaymentOutboundDdbTokens.NAME_REFUND_REASON, PaymentDdbSchema.FIELD_REFUND_REASON);
     return names;
   }
@@ -182,9 +220,6 @@ public class PaymentDdbAdapterV1 {
         PaymentOutboundDdbTokens.VALUE_PAYMENT_REFUNDING_STATUS,
         AttributeValue.fromS(PaymentStatus.REFUNDING.getCode()));
     values.put(
-        PaymentOutboundDdbTokens.VALUE_PENDING_STATUS,
-        AttributeValue.fromS(PaymentStatus.PENDING.getCode()));
-    values.put(
         PaymentOutboundDdbTokens.VALUE_SUCCEEDED_STATUS,
         AttributeValue.fromS(PaymentStatus.SUCCEEDED.getCode()));
     values.put(
@@ -194,11 +229,8 @@ public class PaymentDdbAdapterV1 {
         PaymentOutboundDdbTokens.VALUE_EXPECTED_VER,
         AttributeValue.fromN(Long.toString(expectedVer)));
     values.put(
-        PaymentOutboundDdbTokens.VALUE_PAYMENT_INTENT_ID,
-        AttributeValue.fromS(updatedIntentKey));
-    values.put(
-        PaymentOutboundDdbTokens.VALUE_REFUND_REASON,
-        AttributeValue.fromS(refundReason));
+        PaymentOutboundDdbTokens.VALUE_PAYMENT_INTENT_ID, AttributeValue.fromS(updatedIntentKey));
+    values.put(PaymentOutboundDdbTokens.VALUE_REFUND_REASON, AttributeValue.fromS(refundReason));
     values.put(PaymentOutboundDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
     values.put(
         PaymentOutboundDdbTokens.VALUE_NOW,
@@ -207,7 +239,7 @@ public class PaymentDdbAdapterV1 {
   }
 
   private static Map<String, AttributeValue> toRefundRequestedOutboxItem(
-      Payment payment, Instant now) {
+      Payment payment, Instant now, String idempotencyKey) {
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_ID, s("payment-outbox-" + UUID.randomUUID()));
     item.put(
@@ -219,7 +251,9 @@ public class PaymentDdbAdapterV1 {
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_PAYMENT_ID, s(payment.getId()));
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_TARGET_TYPE, s(targetTypeCode(payment)));
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_TARGET_ID, s(payment.getTargetItemId()));
-    item.put(PaymentOutboundOutboxDdbConstants.FIELD_PRODUCT_ID, s(payment.getTargetId()));
+    item.put(PaymentOutboundOutboxDdbConstants.FIELD_ORDER_ID, s(orderId(payment)));
+    item.put(PaymentOutboundOutboxDdbConstants.FIELD_ORDERED_SUB, s(payment.getSub()));
+    item.put(PaymentOutboundOutboxDdbConstants.FIELD_IDEMPOTENCY_KEY, s(idempotencyKey));
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_UPDATED_AT, n(now.toEpochMilli()));
     item.put(PaymentOutboundOutboxDdbConstants.FIELD_VER, n(0L));
@@ -229,6 +263,16 @@ public class PaymentDdbAdapterV1 {
   private static String targetTypeCode(Payment payment) {
     PaymentItemTargetType targetType = payment.getItemTargetType();
     return targetType == null ? PaymentItemTargetType.PRODUCT.getCode() : targetType.getCode();
+  }
+
+  private static String orderId(Payment payment) {
+    if (payment.getTargetId() != null && !payment.getTargetId().isBlank()) {
+      return payment.getTargetId();
+    }
+    String paymentId = payment.getId();
+    return paymentId != null && paymentId.startsWith("ORDER#")
+        ? paymentId.substring("ORDER#".length())
+        : paymentId;
   }
 
   private static AttributeValue s(String value) {

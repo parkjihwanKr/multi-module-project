@@ -2,4 +2,13 @@ dependencies {
     implementation project(":promotion:port:promotion-export")
     implementation project(":promotion:infra:promotion-ddb-infra")
     implementation project(":promotion:domain:promotion-domain")
+    implementation project(":promotion:infra:promotion-register-infra")
+    implementation project(":promotion:infra:promotion-infra")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation 'org.mockito:mockito-core:5.11.0'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }

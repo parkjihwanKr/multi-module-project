@@ -14,9 +14,13 @@ import static com.memecommerce.reservation.infra.constants.InventoryReservationC
 import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.VER;
 
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
+import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import com.memecommerce.reservation.domain.exception.InventoryReservationCustomException;
 import com.memecommerce.reservation.domain.exception.InventoryReservationExceptionCode;
 import com.memecommerce.reservation.infra.constants.InventoryReservationConstants;
+import com.memecommerce.reservation.infra.outbox.InventoryReservationOutbox;
+import com.memecommerce.reservation.infra.outbox.InventoryReservationOutboxDdbConstants;
+import com.memecommerce.reservation.infra.outbox.InventoryReservationOutboxItemMapper;
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
 import java.time.Instant;
 import java.util.HashMap;
@@ -28,15 +32,18 @@ import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public class InventoryReservationTxnRepositoryImplV1 implements InventoryReservationTxnRepositoryV1 {
   private final String inventoryReservationTable;
+  private final String reservationOutboxTable;
   private final DynamoDbClient dynamoDbClient;
 
   public InventoryReservationTxnRepositoryImplV1(
-      DynamoDbClient dynamoDbClient, String inventoryReservationTable) {
+      DynamoDbClient dynamoDbClient, String inventoryReservationTable, String reservationOutboxTable) {
     this.dynamoDbClient = dynamoDbClient;
     this.inventoryReservationTable = inventoryReservationTable;
+    this.reservationOutboxTable = reservationOutboxTable;
   }
 
   @Override
@@ -100,6 +107,109 @@ public class InventoryReservationTxnRepositoryImplV1 implements InventoryReserva
       throw new InventoryReservationCustomException(
           InventoryReservationExceptionCode.TRANS_WRITE_CONFLICT);
     }
+  }
+
+  @Override
+  public boolean expireAndReleaseInventory(InventoryReservation reservation, Instant now) {
+    if (reservation == null || reservation.getOrderId() == null || reservation.getOrderId().isBlank()) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "reservation.orderId");
+    }
+    if (now == null) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "now");
+    }
+    if (reservation.getProductId() == null || reservation.getProductId().isBlank()) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "reservation.productId");
+    }
+    if (reservation.getQuantity() == null || reservation.getQuantity() <= 0) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REQUIRED_FIELDS, "reservation.quantity");
+    }
+    Map<String, String> names = Map.of(
+        "#pk", ORDER_ID,
+        "#status", STATUS,
+        "#expiresAt", EXPIRES_AT,
+        "#updatedAt", UPDATED_AT,
+        "#releasedAt", RELEASED_AT,
+        "#parentOrderId", "parentOrderId",
+        "#ttl", TTL,
+        "#ver", VER);
+    Map<String, AttributeValue> values = Map.of(
+        ":held", s(InventoryReservationStatus.HELD.getCode()),
+        ":expired", s(InventoryReservationStatus.EXPIRED.getCode()),
+        ":now", n(now.toEpochMilli()),
+        ":zero", n(0L),
+        ":inc", n(1L));
+
+    Update expireReservation = Update.builder()
+        .tableName(inventoryReservationTable)
+        .key(Map.of(ORDER_ID, s(reservation.getOrderId())))
+        .updateExpression(
+            "SET #status = :expired, #updatedAt = :now, #releasedAt = :now, #ttl = :zero ADD #ver :inc")
+        .conditionExpression(
+            "attribute_exists(#pk) AND attribute_not_exists(#parentOrderId) AND #status = :held AND #expiresAt <= :now")
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
+        .build();
+
+    String idempotencyKey = "EXPIRE#" + reservation.getOrderId();
+    String outboxId = InventoryReservationOutboxDdbConstants.TYPE_RELEASE
+        + InventoryReservationOutboxDdbConstants.ID_DELIMITER
+        + reservation.getOrderId()
+        + InventoryReservationOutboxDdbConstants.ID_DELIMITER
+        + idempotencyKey;
+    InventoryReservationOutbox outbox = InventoryReservationOutbox.of(
+        outboxId,
+        InventoryReservationOutboxDdbConstants.TYPE_RELEASE,
+        InventoryReservationOutboxDdbConstants.STATUS_PENDING,
+        reservation.getOrderId(),
+        reservation.getProductId(),
+        reservation.getOrderedSub(),
+        idempotencyKey,
+        reservation.getQuantity(),
+        releasePayload(reservation, outboxId, idempotencyKey, now),
+        now);
+    Put putOutbox = Put.builder()
+        .tableName(reservationOutboxTable)
+        .item(InventoryReservationOutboxItemMapper.toItem(outbox))
+        .conditionExpression("attribute_not_exists(#id)")
+        .expressionAttributeNames(Map.of("#id", "id"))
+        .build();
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder().update(expireReservation).build(),
+                  TransactWriteItem.builder().put(putOutbox).build())
+              .build());
+      return true;
+    } catch (TransactionCanceledException e) {
+      // 1) 다른 실행이 이미 처리한 예약만 건너뛰고 일시 장애는 재시도한다.
+      var reasons = e.cancellationReasons();
+      if (reasons != null && !reasons.isEmpty()
+          && reasons.stream().anyMatch(reason -> "ConditionalCheckFailed".equals(reason.code()))
+          && reasons.stream().allMatch(reason -> reason.code() == null
+              || "None".equals(reason.code()) || "ConditionalCheckFailed".equals(reason.code()))) {
+        return false;
+      }
+      throw e;
+    }
+  }
+
+  private static String releasePayload(
+      InventoryReservation reservation, String outboxId, String idempotencyKey, Instant now) {
+    return "{\"id\":\"" + outboxId
+        + "\",\"type\":\"" + InventoryReservationOutboxDdbConstants.TYPE_RELEASE
+        + "\",\"status\":\"" + InventoryReservationOutboxDdbConstants.STATUS_PENDING
+        + "\",\"orderId\":\"" + reservation.getOrderId()
+        + "\",\"productId\":\"" + reservation.getProductId()
+        + "\",\"orderedSub\":\"" + reservation.getOrderedSub()
+        + "\",\"idempotencyKey\":\"" + idempotencyKey
+        + "\",\"qty\":" + reservation.getQuantity()
+        + ",\"createdAt\":" + now.toEpochMilli() + "}";
   }
 
   /**

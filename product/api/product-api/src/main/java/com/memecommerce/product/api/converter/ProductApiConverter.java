@@ -10,12 +10,14 @@ import com.memecommerce.product.contract.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.contract.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
+import java.util.List;
 
 public final class ProductApiConverter {
   private ProductApiConverter() {}
 
   public static CreateProductDraftRequest toCreateRequest(CreateDraftDto dto, String userSub) {
     return CreateProductDraftRequest.of(
+        dto.getProductId(),
         userSub,
         dto.getName(),
         dto.getDescription(),
@@ -25,14 +27,31 @@ public final class ProductApiConverter {
         dto.getColor(),
         dto.getSize(),
         dto.getCoverImageKey(),
+        dto.getThumbnailProductImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
+        toImageDimensions(dto.getImageDimensions()),
         dto.getProductTags(),
-        dto.isSearchable(),
+        dto.isCertificateVisible(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());
+  }
+
+  private static List<CreateProductDraftRequest.ImageDimension> toImageDimensions(
+      List<com.memecommerce.product.api.dto.ProductRequestDto.ImageDimensionDto> dimensions) {
+    if (dimensions == null) {
+      return List.of();
+    }
+    return dimensions.stream()
+        .map(
+            dimension ->
+                new CreateProductDraftRequest.ImageDimension(
+                    dimension.getKey(),
+                    dimension.getWidth() == null ? null : dimension.getWidth().longValue(),
+                    dimension.getHeight() == null ? null : dimension.getHeight().longValue()))
+        .toList();
   }
 
   public static ApproveRejectProductRequest toApproveRejectRequest(
@@ -41,18 +60,15 @@ public final class ProductApiConverter {
   }
 
   public static DeleteProductRequest toDeleteRequest(
-      String productId,
-      String userSub,
-      boolean flags) {
+      String productId, String userSub, boolean flags) {
     return DeleteProductRequest.of(productId, userSub, flags);
   }
 
   public static PatchProductRequest toPatchRequest(
-      PatchOneDto dto, String productId, String userSub, String role) {
+      PatchOneDto dto, String productId, String userSub) {
     return PatchProductRequest.of(
         productId,
         userSub,
-        role,
         dto.getName(),
         dto.getDescription(),
         dto.getQuantity(),
@@ -61,25 +77,23 @@ public final class ProductApiConverter {
         dto.getColor(),
         dto.getSize(),
         dto.getCoverImageKey(),
+        dto.getThumbnailProductImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
         dto.getIsCertVisibility(),
         dto.getProductTags(),
-        dto.getSearchable(),
         dto.getSaleStartAt(),
         dto.getSaleEndAt());
   }
 
   public static PatchProductTagsRequest toPatchTagsRequest(
-      String id, String sub, String role, PatchTagsDto dto){
-    return PatchProductTagsRequest.of(
-        id, sub, role, dto.getProductTags());
+      String id, String sub, String role, PatchTagsDto dto) {
+    return PatchProductTagsRequest.of(id, sub, role, dto.getProductTags());
   }
 
-  public static GetProductDetailsRequest toGetDetailsRequest(
-      String sub, String id) {
+  public static GetProductDetailsRequest toGetDetailsRequest(String sub, String id) {
     return GetProductDetailsRequest.of(sub, id);
   }
 }

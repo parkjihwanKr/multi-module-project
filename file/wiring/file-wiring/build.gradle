@@ -1,11 +1,14 @@
 dependencies {
+    implementation project(':settlement:wiring:settlement-wiring')
     implementation project(":file:port:file-port")
     implementation project(":file:app:file-app")
     implementation project(":file:infra:file-s3-infra")
+    implementation project(":file:infra:file-outbox-infra")
     implementation project(":file:contract:file-contract")
 
     implementation project(":common:port")
-    implementation project(":user:port:user-export")
-    
     implementation project(":platform:aws:s3")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:json")
+    implementation "software.amazon.awssdk:dynamodb"
 }

@@ -86,14 +86,11 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-notification-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-notification
-      HOSTED_ZONE_NAME: memeowhub.com
-      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
-      CREATE_CUSTOM_DOMAIN: "false"
-      HTTP_API_AUTHORIZER_ID: ""
+      CREATE_CUSTOM_DOMAIN_MAPPING: "true"
+      AUTH_STACK_NAME: memeowhub-auth-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -138,10 +135,8 @@ jobs:
           echo "STACK_NAME=${STACK_NAME}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
-          echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
-          echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
-          echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
-          echo "HTTP_API_AUTHORIZER_ID=${HTTP_API_AUTHORIZER_ID}"
+          echo "CREATE_CUSTOM_DOMAIN_MAPPING=${CREATE_CUSTOM_DOMAIN_MAPPING}"
+          echo "AUTH_STACK_NAME=${AUTH_STACK_NAME}"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -150,25 +145,22 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupNotificationDeploy
 
-      - name: Check ACM certificate
+      - name: Resolve session authorizer environment
         shell: bash
         run: |
           set -euo pipefail
-
-          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
-            aws acm describe-certificate \
-              --certificate-arn "${API_CERTIFICATE_ARN}" \
-              --region "${AWS_REGION}" \
-              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
-              --output table
-          fi
+          USER_STACK_NAME="memeowhub-user-${DEPLOY_ENV}"
+          SESSION_AUTHORIZER_ARN="$(aws cloudformation describe-stacks --stack-name "${USER_STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='SessionAuthorizerArn'].OutputValue | [0]" --output text)"
+          test -n "${SESSION_AUTHORIZER_ARN}"
+          test "${SESSION_AUTHORIZER_ARN}" != "None"
+          echo "SESSION_AUTHORIZER_ARN=${SESSION_AUTHORIZER_ARN}" >> "$GITHUB_ENV"
 
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
 
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
@@ -177,14 +169,12 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
+              SessionAuthorizerArn="${SESSION_AUTHORIZER_ARN}" \
               ApiName="${API_NAME}" \
-              HostedZoneName="${HOSTED_ZONE_NAME}" \
-              ApiCertificateArn="${API_CERTIFICATE_ARN}" \
-              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
-              HttpApiAuthorizerId="${HTTP_API_AUTHORIZER_ID}"
+              ApiCustomDomainName="__shared__" \
+              CreateCustomDomainMapping="${CREATE_CUSTOM_DOMAIN_MAPPING}"
 
       - name: Print stack status on failure
         if: failure()

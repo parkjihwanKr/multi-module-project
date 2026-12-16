@@ -1,3 +1,4 @@
 dependencies {
     implementation project(":promotion:domain:promotion-domain")
 }
+dependencies { implementation project(":common:contract") }

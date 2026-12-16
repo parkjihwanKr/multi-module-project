@@ -1,7 +1,9 @@
 dependencies {
     api project(":common:api")
+    implementation project(":common:domain")
     api project(":common:types")
     implementation project(":commerce-catalog:port:commerce-catalog-port")
+    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
     // TODO : 이거 임시 주입, 없애야함.
     implementation project(":platform:lambda:ddb")
 }

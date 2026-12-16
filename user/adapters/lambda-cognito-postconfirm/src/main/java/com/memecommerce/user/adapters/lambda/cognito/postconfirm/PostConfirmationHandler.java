@@ -13,16 +13,17 @@ import lombok.extern.slf4j.Slf4j;
 // 테스트 4
 @Slf4j
 public class PostConfirmationHandler
-    implements RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
+    implements RequestHandler<
+        CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
   private final PostConfirmationApplicationServiceV1 applicationService;
 
   public PostConfirmationHandler() {
-    this(CognitoTriggerWiring.postConfirmationApplicationService());
+    // userPoolId는 실제 이벤트에서 결정하므로 런타임 생성 시 wiring을 지연한다.
+    this.applicationService = null;
   }
 
   public PostConfirmationHandler(PostConfirmationApplicationServiceV1 applicationService) {
-    this.applicationService =
-        Objects.requireNonNull(applicationService, "applicationService must not be null");
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -50,21 +51,44 @@ public class PostConfirmationHandler
       return event;
     }
 
-    applicationService.postConfirm(
-        toPostConfirmRequest(
-        sub, email,
-            CognitoUserPoolConstants.DEFAULT_NICKNAME,
-            firstText(attrs.get(CognitoUserPoolConstants.NAME), attrs.get(CognitoUserPoolConstants.NICKNAME)),
-        attrs.get(CognitoUserPoolConstants.GENDER), attrs.get(CognitoUserPoolConstants.PHONE_NUMBER),
-        attrs.get(CognitoUserPoolConstants.ADDRESS), attrs.get(CognitoUserPoolConstants.IDENTITIES)));
+    postConfirmationApplicationService(event)
+        .postConfirm(
+            toPostConfirmRequest(
+                sub,
+                email,
+                firstText(
+                    attrs.get(CognitoUserPoolConstants.NICKNAME),
+                    attrs.get(CognitoUserPoolConstants.NAME),
+                    CognitoUserPoolConstants.DEFAULT_NICKNAME),
+                firstText(
+                    attrs.get(CognitoUserPoolConstants.NAME),
+                    attrs.get(CognitoUserPoolConstants.NICKNAME)),
+                attrs.get(CognitoUserPoolConstants.GENDER),
+                attrs.get(CognitoUserPoolConstants.PHONE_NUMBER),
+                attrs.get(CognitoUserPoolConstants.ADDRESS),
+                attrs.get(CognitoUserPoolConstants.IDENTITIES)));
 
     log.info("[PostConfirm] done. sub={}", sub);
     return event;
   }
 
+  private PostConfirmationApplicationServiceV1 postConfirmationApplicationService(
+      CognitoUserPoolPostConfirmationEvent event) {
+    if (applicationService != null) {
+      return applicationService;
+    }
+    return CognitoTriggerWiring.postConfirmationApplicationService(event.getUserPoolId());
+  }
+
   private static PostConfirmRequest toPostConfirmRequest(
-      String sub, String email, String nickname, String name,
-      String gender, String phoneNumber, String address, String identitiesJson){
+      String sub,
+      String email,
+      String nickname,
+      String name,
+      String gender,
+      String phoneNumber,
+      String address,
+      String identitiesJson) {
     return PostConfirmRequest.builder()
         .sub(sub)
         .email(email)

@@ -6,6 +6,7 @@ import com.memecommerce.user.infra.export.repository.UserQueryDdbAdapterImplV1;
 import com.memecommerce.user.infra.export.service.UserQueryOutboundPortImplV1;
 import com.memecommerce.user.infra.export.validator.UserOutboundValidator;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.platform.wiring.LazyWiring;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
@@ -20,32 +21,27 @@ public class UserExportWiring {
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
       .orElse("memeowhub-users");
-  private static volatile DynamoDbClient cachedDdbClient;
-  private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile UserQueryOutboundPortV1 cachedPort;
-  private static volatile UserQueryDdbAdapterImplV1 cachedOutboundDdbPort;
-  private static volatile UserOutboundValidator cachedValidator;
+  private static final LazyWiring<SdkHttpClient> cachedDdbHttpClient =
+      new LazyWiring<>(UserExportWiring.class);
+  private static final LazyWiring<UserQueryOutboundPortV1> cachedPort =
+      new LazyWiring<>(UserExportWiring.class);
+  private static final LazyWiring<UserQueryDdbAdapterImplV1> cachedOutboundDdbPort =
+      new LazyWiring<>(UserExportWiring.class);
+  private static final LazyWiring<UserOutboundValidator> cachedValidator =
+      new LazyWiring<>(UserExportWiring.class);
+
   private static DynamoDbClient ddbClient() {
     return AwsDdbClients.ddbClient();
   }
 
   // 경량 Lambda 사용을 위해 사용, 공식 AWS 문서 참조
   private static SdkHttpClient ddbHttpClient() {
-    SdkHttpClient local = cachedDdbHttpClient;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (UserExportWiring.class) {
-      if (cachedDdbHttpClient == null) {
-        cachedDdbHttpClient =
+    return cachedDdbHttpClient.get(
+        () ->
             UrlConnectionHttpClient.builder()
                 .connectionTimeout(Duration.ofMillis(250))
                 .socketTimeout(Duration.ofMillis(800))
-                .build();
-      }
-      return cachedDdbHttpClient;
-    }
+                .build());
   }
 
   private static ClientOverrideConfiguration ddbOverrides() {
@@ -59,16 +55,8 @@ public class UserExportWiring {
         .build();
   }
 
-  public static UserQueryOutboundPortV1 useOutboundPort(){
-    UserQueryOutboundPortV1 local = cachedPort;
-    if (local != null) return local;
-
-    synchronized (UserExportWiring.class) {
-      if (cachedPort == null) {
-        cachedPort = new UserQueryOutboundPortImplV1(useOutboundPortDdb());
-      }
-      return cachedPort;
-    }
+  public static UserQueryOutboundPortV1 useOutboundPort() {
+    return cachedPort.get(() -> new UserQueryOutboundPortImplV1(useOutboundPortDdb()));
   }
 
   public static UserQueryOutboundPortV1 useOutboundPort(DynamoDbClient dynamoDbClient) {
@@ -77,29 +65,11 @@ public class UserExportWiring {
   }
 
   private static UserQueryDdbAdapterImplV1 useOutboundPortDdb() {
-    UserQueryDdbAdapterImplV1 local = cachedOutboundDdbPort;
-    if (local != null)
-      return local;
-
-    synchronized (UserExportWiring.class) {
-      if (cachedOutboundDdbPort == null) {
-        cachedOutboundDdbPort
-            = new UserQueryDdbAdapterImplV1(ddbClient(), ENV_TABLE, validator());
-      }
-      return cachedOutboundDdbPort;
-    }
+    return cachedOutboundDdbPort.get(
+        () -> new UserQueryDdbAdapterImplV1(ddbClient(), ENV_TABLE, validator()));
   }
 
   private static UserOutboundValidator validator() {
-    UserOutboundValidator local = cachedValidator;
-    if (local != null)
-      return local;
-
-    synchronized (UserExportWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new UserOutboundValidator();
-      }
-      return cachedValidator;
-    }
+    return cachedValidator.get(() -> new UserOutboundValidator());
   }
 }

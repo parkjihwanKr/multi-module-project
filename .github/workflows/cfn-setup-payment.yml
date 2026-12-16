@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       artifact_key:
-        description: "S3 key containing deployment jar"
+        description: "S3 key containing HTTP payment Lambda jar"
+        required: true
+      event_artifact_key:
+        description: "S3 key containing payment outbox stream/consumer Lambda jar"
         required: true
       deploy_env:
         description: "Environment"
@@ -17,6 +20,9 @@ on:
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -79,10 +85,10 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-payment-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || github.event.inputs.event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
-      RUNTIME: java17
-      MEMORY_SIZE: "1024"
+      MEMORY_SIZE: "1536"
       TIMEOUT: "30"
       API_NAME: api-payment
       PAYMENT_TABLE_NAME: memeowhub-payments-dev
@@ -90,11 +96,13 @@ jobs:
       ORDER_TABLE_NAME: memeowhub-orders-dev
       ORDER_OUTBOX_TABLE_NAME: memeowhub-orders-outbox-dev
       PRODUCT_TABLE_NAME: memeowhub-products-dev
-      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
+      INVENTORY_TABLE_NAME: memeowhub-inventory-dev
       RESERVATION_TABLE_NAME: memeowhub-reservations-dev
       EMOJI_TABLE_NAME: memeowhub-emojis-dev
       MEME_EMOJI_TABLE_NAME: memeowhub-meme-emojis-dev
-      TOSS_BASE_URL: https://api.tosspayments.com
+      PROMOTION_TABLE_NAME: memeowhub-promotions-dev
+      PROMOTION_OUTBOX_TABLE_NAME: memeowhub-promotions-outbox-dev
+      COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-commerce-catalog-outbox-dev
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -122,6 +130,13 @@ jobs:
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${EVENT_ARTIFACT_KEY:?EVENT_ARTIFACT_KEY is required}"
+      - name: Verify Lambda artifacts exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${ARTIFACT_KEY}" >/dev/null
+          aws s3api head-object --bucket "${ARTIFACT_BUCKET}" --key "${EVENT_ARTIFACT_KEY}" >/dev/null
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -130,25 +145,28 @@ jobs:
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
-            "Runtime=${RUNTIME}"
+            "EventArtifactKey=${EVENT_ARTIFACT_KEY}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
             "ApiName=${API_NAME}"
             "PaymentTableName=${PAYMENT_TABLE_NAME}"
             "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
             "OrderTableName=${ORDER_TABLE_NAME}"
+            "CartTableName=memeowhub-carts-${DEPLOY_ENV}"
             "OrderOutboxTableName=${ORDER_OUTBOX_TABLE_NAME}"
             "ProductTableName=${PRODUCT_TABLE_NAME}"
             "InventoryTableName=${INVENTORY_TABLE_NAME}"
             "ReservationTableName=${RESERVATION_TABLE_NAME}"
             "EmojiTableName=${EMOJI_TABLE_NAME}"
             "MemeEmojiTableName=${MEME_EMOJI_TABLE_NAME}"
-            "TossBaseUrl=${TOSS_BASE_URL}"
+            "PromotionTableName=${PROMOTION_TABLE_NAME}"
+            "PromotionOutboxTableName=${PROMOTION_OUTBOX_TABLE_NAME}"
+            "CommerceCatalogOutboxTableName=${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}"
           )
           if [[ -n "${TOSS_SECRET_KEY}" ]]; then
             PARAMETER_OVERRIDES+=("TossSecretKey=${TOSS_SECRET_KEY}")
           fi
-          aws cloudformation deploy \
+          bash scripts/deploy-cfn-with-artifacts.sh \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \

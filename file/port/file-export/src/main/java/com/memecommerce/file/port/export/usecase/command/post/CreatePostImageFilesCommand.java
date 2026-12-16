@@ -12,8 +12,8 @@ public final class CreatePostImageFilesCommand {
   private final String nickname;
 
   @Builder
-  private CreatePostImageFilesCommand(List<S3ObjectMeta> fileMetaList, String userSub,
-      String nickname) {
+  private CreatePostImageFilesCommand(
+      List<S3ObjectMeta> fileMetaList, String userSub, String nickname) {
     this.fileMetaList = fileMetaList;
     this.userSub = userSub;
     this.nickname = nickname;

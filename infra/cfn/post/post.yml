@@ -8,6 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   PostTableName:
     Type: String
     Default: "memeowhub-posts-dev"
@@ -29,17 +32,27 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing post adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30
 
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-post-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   PostsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -190,6 +203,21 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  PostSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PostHttpApi
+      Name: !Sub "post-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
   PostHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -201,9 +229,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "create-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.CreatePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -219,9 +248,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -237,9 +267,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-post-summary-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPostSummaryPageHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -255,9 +286,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-public-post-summary-list-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.GetPublicPostSummaryListHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -273,9 +305,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.PatchPostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -291,9 +324,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "patch-post-image-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.PatchPostImageHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -309,9 +343,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.RestorePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -327,9 +362,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-post-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.post.adapters.lambda.SoftDeletePostHandler::handleRequest"
       Role: !GetAtt PostLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -354,6 +390,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "POST /v1/posts"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegCreatePost}"
 
   IntegGetPost:
@@ -369,6 +407,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "GET /v1/posts/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegGetPost}"
 
   IntegGetPostSummaryPage:
@@ -384,6 +424,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "GET /v1/posts/summarized"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegGetPostSummaryPage}"
 
   IntegGetPublicPostSummaryList:
@@ -414,6 +456,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchPost}"
 
   IntegPatchPostImage:
@@ -429,6 +473,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/images"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegPatchPostImage}"
 
   IntegRestorePost:
@@ -444,6 +490,8 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/restore"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegRestorePost}"
 
   IntegSoftDeletePost:
@@ -459,7 +507,17 @@ Resources:
     Properties:
       ApiId: !Ref PostHttpApi
       RouteKey: "PATCH /v1/posts/{id}/soft-delete"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref PostSessionAuthorizer
       Target: !Sub "integrations/${IntegSoftDeletePost}"
+
+  PermissionSessionAuthorizerFromPostApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/authorizers/${PostSessionAuthorizer}"
 
   PermInvokeCreatePost:
     Type: AWS::Lambda::Permission

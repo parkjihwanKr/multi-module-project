@@ -21,9 +21,11 @@ public class ProductCrudServiceImplV1 implements ProductCrudServiceV1 {
   private final ProductCrudRepositoryV1 repository;
 
   @Override
-  public Product existAndValidById(String productId, String ownerSub){
-    Product product = repository.findById(productId).orElseThrow(
-        ()-> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
+  public Product existAndValidById(String productId, String ownerSub) {
+    Product product =
+        repository
+            .findById(productId)
+            .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
     if (product.getUserSub().equals(ownerSub)) return product;
     throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
   }
@@ -43,7 +45,7 @@ public class ProductCrudServiceImplV1 implements ProductCrudServiceV1 {
     return repository.patchTags(command, getNow());
   }
 
-  private Instant getNow(){
+  private Instant getNow() {
     return Instant.now(clock);
   }
 }

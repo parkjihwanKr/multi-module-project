@@ -8,6 +8,9 @@ Parameters:
   DeployEnv:
     Type: String
     Default: "dev"
+  SessionAuthorizerArn:
+    Type: String
+    Description: "Shared REQUEST Lambda authorizer ARN that validates the __Host-sessionId cookie"
   UsersTableName:
     Type: String
     Default: "memeowhub-users-dev"
@@ -38,17 +41,27 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key containing my-page adapters jar"
-  Runtime:
-    Type: String
-    Default: "java17"
   MemorySize:
     Type: Number
-    Default: 1024
+    Default: 1536
   Timeout:
     Type: Number
     Default: 30
 
+
+Conditions:
+  UsePackagedArtifactKey: !Equals [!Select [1, !Split ['.layered.zip:', !Sub '${ArtifactKey}:.layered.zip:-legacy']], '']
+
 Resources:
+  PackagedArtifactKeyLayer:
+    Type: AWS::Lambda::LayerVersion
+    Condition: UsePackagedArtifactKey
+    Properties:
+      LayerName: !Sub 'memeowhub-packaged-mypage-main-${DeployEnv}'
+      Content:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Sub '${ArtifactKey}.layer.zip'
+
   MyPageLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -101,6 +114,21 @@ Resources:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  MyPageSessionAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref MyPageHttpApi
+      Name: !Sub "my-page-session-authorizer-${DeployEnv}"
+      AuthorizerType: REQUEST
+      IdentitySource:
+        - "$request.header.Cookie"
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      AuthorizerResultTtlInSeconds: 0
+      AuthorizerUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerArn}/invocations"
+        - AuthorizerArn: !Ref SessionAuthorizerArn
+
   MyPageHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -112,9 +140,10 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-page-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
+      Runtime: {Fn::GetStackOutput: {StackName: {Fn::Sub: 'memeowhub-config-${DeployEnv}'}, OutputName: JavaRuntime}}
       Handler: "com.memecommerce.mypage.adapters.lambda.GetMyPageHandler::handleRequest"
       Role: !GetAtt MyPageLambdaRole.Arn
+      Layers: !If [UsePackagedArtifactKey, [!Ref PackagedArtifactKeyLayer], !Ref AWS::NoValue]
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -143,7 +172,17 @@ Resources:
     Properties:
       ApiId: !Ref MyPageHttpApi
       RouteKey: "GET /v1/my-page"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref MyPageSessionAuthorizer
       Target: !Sub "integrations/${IntegGetMyPage}"
+
+  PermissionSessionAuthorizerFromMyPageApi:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionAuthorizerArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MyPageHttpApi}/authorizers/${MyPageSessionAuthorizer}"
 
   PermInvokeGetMyPage:
     Type: AWS::Lambda::Permission

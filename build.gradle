@@ -22,6 +22,10 @@ plugins {
     id 'com.github.johnrengelman.shadow' version '8.1.1' apply false
 }
 
+apply from: 'gradle/order-general-lambda.gradle'
+apply from: 'gradle/order-best-practice-lambda.gradle'
+apply from: 'gradle/lambda-layer.gradle'
+
 ext {
     isPublishable = { Project p ->
         def path = p.path
@@ -49,7 +53,7 @@ allprojects {
 }
 
 ext {
-    awsSdkBom = '2.25.53'
+    awsSdkBom = '2.42.4'
 }
 
 subprojects {
@@ -60,15 +64,20 @@ subprojects {
     // 모든 서브모듈 공통 설정
     apply plugin: 'java-library'
 
-    plugins.withId('java') {
+    dependencies {
+        api platform("software.amazon.awssdk:bom:${rootProject.ext.awsSdkBom}")
+    }
+
+    if (path.contains(':wiring:')) {
         dependencies {
-            api platform("software.amazon.awssdk:bom:${rootProject.ext.awsSdkBom}")
+            implementation project(':platform:wiring')
         }
     }
-    plugins.withId('java-library') {
-        dependencies {
-            api platform("software.amazon.awssdk:bom:${rootProject.ext.awsSdkBom}")
-        }
+
+    configurations.configureEach {
+        exclude group: 'software.amazon.awssdk', module: 'apache-client'
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+        exclude group: 'software.amazon.awssdk', module: 'dynamodb-enhanced'
     }
 
     repositories {

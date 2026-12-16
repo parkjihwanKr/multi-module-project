@@ -41,7 +41,7 @@ public class ApproveMemeEmojiFinalTxnCommand {
     this.actor = ValidationAssert.requireNonNull("actor", actor);
     this.fromStatus = ValidationAssert.requireNonNull("fromStatus", fromStatus);
     this.toStatus = ValidationAssert.requireNonNull("toStatus", toStatus);
-    this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
+    this.memeEmojiImageRefs = MemeEmojiAssert.requireFinalImageRefs(memeEmojiImageRefs);
     this.expectedVer = ValidationAssert.requirePositive("expectedVer", expectedVer);
     this.catalogOutboxId = ValidationAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
     this.catalogPayloadToJson =

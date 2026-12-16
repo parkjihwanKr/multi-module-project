@@ -7,6 +7,7 @@ import com.memecommerce.promotion.contract.app.ProcessDailyPromotionPerformanceA
 import com.memecommerce.promotion.contract.usecase.request.ProcessDailyPromotionPerformanceRequest;
 import com.memecommerce.promotion.wiring.performance.PerformancePromotionWiring;
 import java.util.Map;
+import java.util.Objects;
 
 // Lambda Function Name: process-daily-promotion-performance-adapters
 // EventBridge Scheduler Target
@@ -21,7 +22,7 @@ public class ProcessDailyPromotionPerformanceHandler
 
   public ProcessDailyPromotionPerformanceHandler(
       ProcessDailyPromotionPerformanceApplicationServiceV1 applicationService) {
-    this.applicationService = applicationService;
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
@@ -30,10 +31,15 @@ public class ProcessDailyPromotionPerformanceHandler
         PromotionApiConverter.toProcessDailyPerformanceRequest(event);
 
     applicationService.process(request);
-    context.getLogger().log(
-        "ProcessDailyPromotionPerformanceHandler 프로세스가 성공하였습니다."
-            + " promotionId=" + request.getPromotionId()
-            + ", aggregationDate=" + request.getAggregationDate() + "\n");
+    context
+        .getLogger()
+        .log(
+            "ProcessDailyPromotionPerformanceHandler 프로세스가 성공하였습니다."
+                + " promotionId="
+                + request.getPromotionId()
+                + ", aggregationDate="
+                + request.getAggregationDate()
+                + "\n");
     return null;
   }
 }

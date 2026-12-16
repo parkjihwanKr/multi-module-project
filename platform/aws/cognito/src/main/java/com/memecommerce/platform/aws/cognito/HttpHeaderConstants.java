@@ -1,9 +1,12 @@
 package com.memecommerce.platform.aws.cognito;
 
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
+
 public final class HttpHeaderConstants {
 
   private HttpHeaderConstants() {
-    throw new IllegalStateException("Utility class");
+    throw new GlobalCustomException(GlobalExceptionCode.PLATFORM_CONFIGURATION_ERROR, "유틸리티 클래스는 생성할 수 없습니다.");
   }
 
   public static final String HEADER_CONNECTION = "Connection";

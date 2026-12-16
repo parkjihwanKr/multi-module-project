@@ -1,0 +1,11 @@
+dependencies {
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":common:domain")
+    implementation project(":common:contract")
+    implementation project(":commerce-catalog:port:commerce-catalog-search-port")
+    implementation project(":commerce-catalog:port:commerce-catalog-export")
+    implementation project(":common:types")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named("test") { useJUnitPlatform() }

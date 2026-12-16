@@ -42,9 +42,7 @@ public class UserProfileFileCommandValidator {
     support.requireNotNull("UploadFile", file);
 
     support.validateFileKeyPrefix(
-        "profile-image",
-        support.requireNonBlank("requiredPrefix", requiredPrefix),
-        file.getKey());
+        "profile-image", support.requireNonBlank("requiredPrefix", requiredPrefix), file.getKey());
   }
 
   public String requiredProfileImagePrefix(String pubId) {
@@ -55,8 +53,7 @@ public class UserProfileFileCommandValidator {
   private static FileCommandValidatorSupport requireSupport(FileCommandValidatorSupport support) {
     if (support == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          "FileCommandValidatorSupport는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, "FileCommandValidatorSupport는 필수입니다.");
     }
 
     return support;

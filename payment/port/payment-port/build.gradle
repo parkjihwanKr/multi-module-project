@@ -1,4 +1,5 @@
 dependencies {
+    api project(":payment:contract:payment-contract")
     api project(":common:contract")
     api project(":payment:domain:payment-domain")
 }

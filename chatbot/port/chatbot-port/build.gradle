@@ -1,0 +1,7 @@
+dependencies {
+    api project(":chatbot:contract:chatbot-contract")
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testImplementation "org.mockito:mockito-core:5.12.0"
+}
+tasks.named("test") { useJUnitPlatform() }
+

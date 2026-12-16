@@ -281,7 +281,7 @@ public class InventoryReservationAtomicRepositoryImplV1
         .idempotencyKey(getS(attrs, IDEMPOTENCY_KEY))
         .createdAt(getInstantEpochMillis(attrs, CREATED_AT))
         .updatedAt(getInstantEpochMillis(attrs, UPDATED_AT))
-        .expiresAt(getInstantEpochMillis(attrs, EXPIRES_AT))
+        .expiresAt(getInstantEpochMillis(attrs, attrs.containsKey(EXPIRES_AT) ? EXPIRES_AT : "orderExpiresAt"))
         .releasedAt(getInstantEpochMillis(attrs, RELEASED_AT))
         .ttl(getNLong(attrs, TTL))
         .ver(getNLong(attrs, VER))

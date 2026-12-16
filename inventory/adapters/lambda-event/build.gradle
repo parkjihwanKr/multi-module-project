@@ -1,5 +1,5 @@
 dependencies {
-    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:port:inventory-export")
     implementation project(":inventory:wiring:inventory-event-wiring")
 
     implementation "com.amazonaws:aws-lambda-java-core:1.2.3"

@@ -4,6 +4,7 @@ import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackCommissionRejectReason;
 import com.memecommerce.emoji.domain.entity.EmojiPackRefundReason;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
@@ -33,11 +34,14 @@ public class EmojiItemMapper {
           .deletedAt(getInstantOrNull(item, EmojiDdbSchema.FIELD_DELETED_AT))
           .ver(getLong(item, EmojiDdbSchema.FIELD_VER))
           .ownerSub(getString(item, EmojiDdbSchema.FIELD_OWNER_SUB))
+          .ownerNickname(emptyToNull(getString(item, EmojiDdbSchema.FIELD_OWNER_NICKNAME)))
           .primaryImageKey(emptyToNull(getString(item, EmojiDdbSchema.FIELD_PRIMARY_IMAGE_KEY)))
           .emojiImageRefs(toEmojiImageRefs(item.get(EmojiDdbSchema.FIELD_EMOJI_IMAGE_REFS)))
           .isDerivative(Boolean.TRUE.equals(getBoolean(item, EmojiDdbSchema.FIELD_IS_DERIVATIVE)))
           .searchable(Boolean.TRUE.equals(getBoolean(item, EmojiDdbSchema.FIELD_SEARCHABLE)))
           .searchBoostScore(getLong(item, EmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE))
+          .commissionRejectReason(EmojiPackCommissionRejectReason.fromCode(
+              getString(item, EmojiDdbSchema.FIELD_COMMISSION_REJECT_REASON)))
           .refundReason(EmojiPackRefundReason.fromCode(
               getString(item, EmojiDdbSchema.FIELD_REFUND_REASON)))
           .build();

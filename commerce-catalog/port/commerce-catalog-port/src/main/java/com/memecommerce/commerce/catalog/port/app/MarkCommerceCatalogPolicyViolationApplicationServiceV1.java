@@ -1,0 +1,8 @@
+package com.memecommerce.commerce.catalog.port.app;
+
+import com.memecommerce.commerce.catalog.port.usecase.request.MarkCommerceCatalogPolicyViolationRequest;
+import com.memecommerce.commerce.catalog.port.usecase.response.MarkCommerceCatalogPolicyViolationResponse;
+
+public interface MarkCommerceCatalogPolicyViolationApplicationServiceV1 {
+  MarkCommerceCatalogPolicyViolationResponse markPolicyViolation(MarkCommerceCatalogPolicyViolationRequest request);
+}

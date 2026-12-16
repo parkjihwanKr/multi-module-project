@@ -2,7 +2,6 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.contract.app.ApproveMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.DeleteMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
@@ -12,7 +11,7 @@ import com.memecommerce.memeemoji.contract.app.RejectMemeEmojiApplicationService
 import com.memecommerce.memeemoji.contract.app.SubmitMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiRequesterFinalRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
@@ -24,7 +23,6 @@ import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalR
 import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiFinalResponse;
-import com.memecommerce.memeemoji.contract.usecase.response.CreateMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiSummaryResponse;
 import com.memecommerce.memeemoji.contract.usecase.response.PatchMemeEmojiFinalImageResponse;
@@ -39,18 +37,12 @@ import lombok.RequiredArgsConstructor;
 public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationServiceV1 {
 
   private final ApproveMemeEmojiApplicationServiceV1 approveMemeEmojiApplicationService;
-  private final CreateMemeEmojiApplicationServiceV1 createMemeEmojiApplicationService;
   private final DeleteMemeEmojiApplicationServiceV1 deleteMemeEmojiApplicationService;
   private final GetMemeEmojiApplicationServiceV1 getMemeEmojiApplicationService;
   private final PatchMemeEmojiApplicationServiceV1 patchMemeEmojiApplicationService;
   private final RejectMemeEmojiApplicationServiceV1 rejectMemeEmojiApplicationService;
   private final SubmitMemeEmojiApplicationServiceV1 submitMemeEmojiApplicationService;
   private final RefundMemeEmojiApplicationServiceV1 refundMemeEmojiApplicationService;
-
-  @Override
-  public CreateMemeEmojiDraftResponse createDraft(CreateMemeEmojiDraftRequest request) {
-    return createMemeEmojiApplicationService.createDraft(request);
-  }
 
   @Override
   public ApproveMemeEmojiDraftResponse approveDraft(ApproveMemeEmojiDraftRequest request) {
@@ -63,8 +55,13 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   }
 
   @Override
-  public ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request) {
-    return approveMemeEmojiApplicationService.approveFinal(request);
+  public ApproveMemeEmojiFinalResponse approveFinalByRequester(ApproveMemeEmojiRequesterFinalRequest request) {
+    return approveMemeEmojiApplicationService.approveFinalByRequester(request);
+  }
+
+  @Override
+  public ApproveMemeEmojiFinalResponse approveFinalByAdmin(ApproveMemeEmojiFinalRequest request) {
+    return approveMemeEmojiApplicationService.approveFinalByAdmin(request);
   }
 
   @Override

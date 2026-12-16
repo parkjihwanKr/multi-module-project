@@ -10,7 +10,8 @@ import com.memecommerce.order.contract.usecase.response.GetOrderResponse;
 
 public interface GetOrderApplicationServiceV1 {
   GetOrderResponse get(GetOrderRequest request);
+
   PageResult<GetMyOrderResponse> getMySummaryPage(GetMyOrderPageRequest request);
-  PageResult<GetMyItemOrderResponse> getMyItemSummaryPage(
-      GetMyItemOrderPageRequest request);
+
+  PageResult<GetMyItemOrderResponse> getMyItemSummaryPage(GetMyItemOrderPageRequest request);
 }

@@ -30,8 +30,8 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: meme-emoji/adapters/lambda
-      GRADLE_PROJECT: :meme-emoji:adapters:meme-emoji-adapters-lambda
-      ARTIFACT_NAME: meme-emoji-adapters-lambda
+      GRADLE_PROJECT: :meme-emoji:adapters:lambda-meme-emoji-adapters
+      ARTIFACT_NAME: lambda-meme-emoji-adapters
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -82,30 +82,6 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve Gradle project and artifact name
-        shell: bash
-        run: |
-          set -euo pipefail
-          DERIVED_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          LEAF_NAME="$(basename "${MODULE_DIR}")"
-          PARENT_PATH="${DERIVED_PROJECT%:${LEAF_NAME}}"
-          RENAMED_LEAF="$(
-            grep -F "project(\"${DERIVED_PROJECT}\").name =" settings.gradle |
-            sed -E 's/.*"([^"]+)".*/\1/' |
-            head -n1
-          )"
-          if [[ -n "${RENAMED_LEAF}" ]]; then
-            RESOLVED_PROJECT="${PARENT_PATH}:${RENAMED_LEAF}"
-            RESOLVED_ARTIFACT_NAME="${RENAMED_LEAF}"
-          else
-            RESOLVED_PROJECT="${DERIVED_PROJECT}"
-            RESOLVED_ARTIFACT_NAME="${LEAF_NAME}"
-          fi
-          echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
-          echo "Resolved GRADLE_PROJECT=${RESOLVED_PROJECT}"
-          echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
-
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
@@ -123,18 +99,18 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.layered.zip" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build meme-emoji adapters fat jar
+      - name: Build meme-emoji adapters ZIP and dependency layer
         shell: bash
         run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew ${GRADLE_PROJECT}:layeredLambdaZip --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Derive S3 bucket and key
         id: s3
@@ -150,16 +126,16 @@ jobs:
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload meme-emoji adapters jar
+      - name: Upload meme-emoji adapters ZIP packages
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+          ZIP_PATH="${MODULE_DIR}/build/distributions/lambda-layered.zip"
+          if [[ ! -f "${ZIP_PATH}" ]]; then
+            echo "Function ZIP not found in ${MODULE_DIR}/build/distributions"
             exit 1
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          bash scripts/upload-layered-lambda.sh "${ZIP_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       - name: Print artifact output
         shell: bash

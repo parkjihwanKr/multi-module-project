@@ -40,12 +40,8 @@ public enum OrderTerminationReason {
   }
 
   public static boolean exist(OrderTerminationReason cancelReason) {
-    Set<OrderTerminationReason> reasonSet = Set.of(
-        SELLER_CANCELLED,
-        OTHER,
-        OUT_OF_STOCK,
-        PAYMENT_FAILED,
-        USER_CHANGED_MIND);
+    Set<OrderTerminationReason> reasonSet =
+        Set.of(SELLER_CANCELLED, OTHER, OUT_OF_STOCK, PAYMENT_FAILED, USER_CHANGED_MIND);
     return reasonSet.contains(cancelReason);
   }
 }

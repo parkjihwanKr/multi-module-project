@@ -4,9 +4,11 @@ plugins {
 }
 
 dependencies {
+    implementation project(":common:error")
     api project(":file:api:file-api")
     implementation project(":file:wiring:file-event-wiring")
     api project(':platform:json')
 
     implementation project(":platform:lambda:ddb")
+    implementation project(":platform:aws:ddb")
 }

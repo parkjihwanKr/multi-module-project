@@ -9,6 +9,7 @@ import lombok.Getter;
 
 public enum OrderOutboxType {
   TYPE_DEFAULT("ORDER_DEFAULT"),
+  TYPE_ORDER_EXPIRE("ORDER_EXPIRE"),
   TYPE_PREPARE_COMPENSATE("ORDER_PREPARE_COMPENSATE"),
   TYPE_CONFIRM_PAYMENT_FAILED("ORDER_CONFIRM_PAYMENT_FAILED"),
   TYPE_REFUND_REQUESTED("ORDER_REFUND_REQUESTED"),
@@ -16,10 +17,9 @@ public enum OrderOutboxType {
   TYPE_STATUS_REQUESTED("ORDER_PAYMENT_CONFIRMED"),
   ;
 
-  @Getter
-  private final String code;
+  @Getter private final String code;
 
-  OrderOutboxType(String code){
+  OrderOutboxType(String code) {
     this.code = code;
   }
 
@@ -40,17 +40,18 @@ public enum OrderOutboxType {
 
     return TYPE_PREPARE_COMPENSATE;
   }
-  
-  public static OrderOutboxType fromCode(String code){
-    Set<OrderOutboxType> typeSet = Set.of(
-        TYPE_PREPARE_COMPENSATE,
-        TYPE_CONFIRM_PAYMENT_FAILED,
-        TYPE_PAYMENT_PENDING,
-        TYPE_STATUS_REQUESTED,
-        TYPE_REFUND_REQUESTED);
+
+  public static OrderOutboxType fromCode(String code) {
+    Set<OrderOutboxType> typeSet =
+        Set.of(
+            TYPE_ORDER_EXPIRE,
+            TYPE_PREPARE_COMPENSATE,
+            TYPE_CONFIRM_PAYMENT_FAILED,
+            TYPE_PAYMENT_PENDING,
+            TYPE_STATUS_REQUESTED,
+            TYPE_REFUND_REQUESTED);
     for (OrderOutboxType type : typeSet)
-      if (type.getCode().equals(code) || type.name().equals(code))
-        return type;
+      if (type.getCode().equals(code) || type.name().equals(code)) return type;
     throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_OUTBOX_ORDER_TYPE);
   }
 }

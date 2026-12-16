@@ -19,27 +19,22 @@ public class FileOutboundAdapterValidator {
     String trimmed = trimToNull(value);
 
     if (trimmed == null) {
-      throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          name + "는 필수입니다.");
+      throw new FileCustomException(FileExceptionCode.REQUIRED_FIELDS, name + "는 필수입니다.");
     }
 
     return trimmed;
   }
 
   public void requireSameSize(
-      String leftName, List<String> left,
-      String rightName, List<String> right) {
+      String leftName, List<String> left, String rightName, List<String> right) {
     if (left == null || right == null) {
       throw new FileCustomException(
-          FileExceptionCode.REQUIRED_FIELDS,
-          leftName + ", " + rightName + "는 필수입니다.");
+          FileExceptionCode.REQUIRED_FIELDS, leftName + ", " + rightName + "는 필수입니다.");
     }
 
     if (left.size() != right.size()) {
       throw new FileCustomException(
-          FileExceptionCode.INVALID_ARGUMENT,
-          leftName + ", " + rightName + "의 크기가 일치하지 않습니다.");
+          FileExceptionCode.INVALID_ARGUMENT, leftName + ", " + rightName + "의 크기가 일치하지 않습니다.");
     }
   }
 }

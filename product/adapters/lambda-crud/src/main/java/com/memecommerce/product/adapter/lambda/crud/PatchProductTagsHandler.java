@@ -4,12 +4,13 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.exception.CustomException;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -24,35 +25,35 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Locale;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : "patch-product-tags-adapters"
-// Route Path : PATCH /v1/products/{id}/tags
+// Lambda 함수명: "patch-product-tags-adapters"
+// 요청 경로: PATCH /v1/products/{id}/tags
 @Slf4j
 public class PatchProductTagsHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
-  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
+  private static final ObjectMapper MAPPER = JsonMapperFactory.defaultMapper();
 
-  private final PatchProductApplicationServiceV1 productApplicationService;
+  private final PatchProductApplicationServiceV1 applicationService;
 
   public PatchProductTagsHandler() {
     this(ProductCrudWiring.patchApplication());
   }
 
-  public PatchProductTagsHandler(PatchProductApplicationServiceV1 productApplicationService) {
-    this.productApplicationService = productApplicationService;
+  public PatchProductTagsHandler(PatchProductApplicationServiceV1 applicationService) {
+    this.applicationService = Objects.requireNonNull(applicationService, "applicationService");
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
 
-    long t0 = System.nanoTime();
+    long startedAtNanos = System.nanoTime();
 
     try {
       // 1) 인증 정보 확인
@@ -65,32 +66,33 @@ public class PatchProductTagsHandler
       String id = GatewayRequestParams.requirePathParam(req, "id");
 
       // 3) 요청 Body 파싱 및 검증
-      PatchTagsDto dto = OM.readValue(req.body(), PatchTagsDto.class);
+      PatchTagsDto dto = MAPPER.readValue(req.body(), PatchTagsDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", joinMessages(violations), t0);
+            "VALIDATION_ERROR", joinMessages(violations), startedAtNanos);
       }
 
       // 4) 상품 태그 수정 처리
       PatchProductTagsResponse response =
-          productApplicationService.patchTags(
-              ProductApiConverter.toPatchTagsRequest(id, sub, role, dto));
+          applicationService.patchTags(ProductApiConverter.toPatchTagsRequest(id, sub, role, dto));
 
       StandardResponse<PatchProductTagsResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    } catch (BusinessException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(),
-          de.getMessage(),
-          t0);
-    } catch (NoSuchElementException e) {
-      return ApiErrorResponses.notFound("NOT_FOUND", e.getMessage(), t0);
-    } catch (Exception e) {
-      return ApiErrorResponses.serverError("INTERNAL_ERROR", e.getMessage(), t0);
+      return ApiSuccessResponses.ok(
+          payload, startedAtNanos, (context == null ? null : context.getAwsRequestId()));
+    } catch (BusinessException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (JsonProcessingException exception) {
+      return ApiErrorResponses.badRequest(
+          "INVALID-JSON", "요청 본문이 올바른 JSON 형식이 아닙니다.", startedAtNanos);
+    } catch (IllegalArgumentException exception) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", exception.getMessage(), startedAtNanos);
+    } catch (NoSuchElementException exception) {
+      return ApiErrorResponses.notFound("NOT_FOUND", exception.getMessage(), startedAtNanos);
+    } catch (CustomException exception) {
+      return ApiErrorResponses.from(exception, startedAtNanos);
+    } catch (Exception exception) {
+      return ApiErrorResponses.unexpected(exception, startedAtNanos);
     }
   }
 

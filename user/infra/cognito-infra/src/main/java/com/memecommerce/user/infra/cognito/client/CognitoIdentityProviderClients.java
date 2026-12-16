@@ -3,6 +3,7 @@ package com.memecommerce.user.infra.cognito.client;
 import java.time.Duration;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 
@@ -30,6 +31,7 @@ public final class CognitoIdentityProviderClients {
   public static CognitoIdentityProviderClient create(Region region) {
     return CognitoIdentityProviderClient.builder()
         .region(region)
+        .httpClientBuilder(UrlConnectionHttpClient.builder())
         .credentialsProvider(DefaultCredentialsProvider.create())
         .overrideConfiguration(ClientOverrideConfiguration.builder()
             .apiCallTimeout(Duration.ofSeconds(5))

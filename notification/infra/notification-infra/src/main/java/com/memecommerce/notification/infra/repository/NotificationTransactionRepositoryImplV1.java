@@ -166,6 +166,7 @@ public class NotificationTransactionRepositoryImplV1
     return Map.of(
         NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
         NotificationDdbConstants.NAME_READ_AT, NotificationDdbConstants.FIELD_READ_AT,
+        NotificationDdbConstants.NAME_IS_READ, NotificationDdbConstants.FIELD_IS_READ,
         NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
   }
 
@@ -182,7 +183,11 @@ public class NotificationTransactionRepositoryImplV1
     // 1) 현재 시각 기반 DynamoDB AttributeValue를 구성한다.
     return Map.of(
         NotificationDdbConstants.VALUE_NOW,
-        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+        NotificationDdbConstants.VALUE_FALSE,
+        AttributeValue.fromBool(false),
+        NotificationDdbConstants.VALUE_TRUE,
+        AttributeValue.fromBool(true));
   }
 
   private boolean execute(Update update) {

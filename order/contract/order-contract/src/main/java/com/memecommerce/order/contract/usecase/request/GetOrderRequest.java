@@ -11,11 +11,12 @@ public class GetOrderRequest {
   private final String sub;
 
   @Builder
-  private GetOrderRequest(String id, String sub){
+  private GetOrderRequest(String id, String sub) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
   }
-  public static GetOrderRequest of(String id, String sub){
+
+  public static GetOrderRequest of(String id, String sub) {
     return GetOrderRequest.builder().id(id).sub(sub).build();
   }
 }

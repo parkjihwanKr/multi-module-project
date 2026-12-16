@@ -24,9 +24,18 @@ public class OrderHistorySummarySnapshot {
 
   @Builder
   private OrderHistorySummarySnapshot(
-      String id, String orderedSub, String orderType, String targetId,
-      String itemName, String itemCoverImageKey, String status, String totalPrice, Long quantity,
-      String createdAt, String paidAt, String updatedAt) {
+      String id,
+      String orderedSub,
+      String orderType,
+      String targetId,
+      String itemName,
+      String itemCoverImageKey,
+      String status,
+      String totalPrice,
+      Long quantity,
+      String createdAt,
+      String paidAt,
+      String updatedAt) {
     this.id = id;
     this.orderedSub = orderedSub;
     this.orderType = orderType;
@@ -41,7 +50,7 @@ public class OrderHistorySummarySnapshot {
     this.updatedAt = updatedAt;
   }
 
-  public static OrderHistorySummarySnapshot from(OrderHistorySummary historySummary){
+  public static OrderHistorySummarySnapshot from(OrderHistorySummary historySummary) {
     return OrderHistorySummarySnapshot.builder()
         .id(historySummary.getId())
         .orderedSub(historySummary.getOrderedSub())

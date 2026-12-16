@@ -8,6 +8,8 @@ import lombok.Getter;
 @Getter
 public enum PromotionTargetType {
   PRODUCT,
+  EMOJI,
+  MEME_EMOJI,
   MEME_EMOJI_PACK,
   EMOJI_PACK;
 
